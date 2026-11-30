@@ -1,0 +1,211 @@
+package fr.colonie.player;
+
+import fr.colonie.skills.Skill;
+import fr.colonie.skills.SkillSet;
+import net.minecraft.nbt.CompoundTag;
+
+import javax.annotation.Nullable;
+
+/**
+ * Données RPG d'un joueur : classe, compétences, mana, talents, temps de recharge.
+ * Attachée au joueur (sauvegardée avec lui, conservée à la mort). Le client en reçoit une copie.
+ */
+public class PlayerProfile {
+    /** Un point de talent tous les {@value} niveaux de compétence gagnés. */
+    public static final int LEVELS_PER_POINT = 5;
+    public static final int BASE_MANA = 20;
+
+    @Nullable
+    private PlayerClass playerClass;
+    private SkillSet skills = new SkillSet();
+    private float mana = BASE_MANA;
+    private final int[] talents = new int[3];
+    /** Niveaux de compétence gagnés depuis le choix de la classe (pour les points de talent). */
+    private int earnedLevels;
+    /** Temps de recharge restant, en ticks, par emplacement. */
+    private final int[] cooldowns = new int[4];
+
+    // État temporaire (non sauvegardé)
+    private long backstabUntil;
+    private long eloquenceUntil;
+    private boolean dirty = true;
+
+    @Nullable
+    public PlayerClass playerClass() {
+        return playerClass;
+    }
+
+    public void setPlayerClass(@Nullable PlayerClass c) {
+        this.playerClass = c;
+        markDirty();
+    }
+
+    public SkillSet skills() {
+        return skills;
+    }
+
+    public int level(Skill s) {
+        return skills.level(s);
+    }
+
+    // ---- mana ----
+
+    public float mana() {
+        return mana;
+    }
+
+    public float maxMana() {
+        int bonus = playerClass == null ? 0 : playerClass.manaBonus();
+        return (float) (BASE_MANA + bonus + 2 * (level(Skill.MAGIE) - 1) + talentValue(TalentEffect.MANA));
+    }
+
+    /** Mana regagné par seconde. */
+    public float manaRegen() {
+        return (float) (0.5 + 0.03 * (level(Skill.MAGIE) - 1) + talentValue(TalentEffect.MANA_REGEN));
+    }
+
+    public void setMana(float mana) {
+        float clamped = Math.max(0, Math.min(maxMana(), mana));
+        if (Math.abs(clamped - this.mana) > 0.001f) {
+            this.mana = clamped;
+            markDirty();
+        }
+    }
+
+    // ---- talents ----
+
+    public int talentRank(int branch) {
+        return branch >= 0 && branch < 3 ? talents[branch] : 0;
+    }
+
+    /** Valeur cumulée d'un effet de talent (rangs × valeur par rang), toutes branches confondues. */
+    public double talentValue(TalentEffect effect) {
+        if (playerClass == null) return 0;
+        double total = 0;
+        for (int i = 0; i < 3; i++) {
+            if (playerClass.branches().get(i) == effect) total += talents[i] * effect.perRank();
+        }
+        return total;
+    }
+
+    public int earnedLevels() {
+        return earnedLevels;
+    }
+
+    public int talentPoints() {
+        int spent = talents[0] + talents[1] + talents[2];
+        return Math.max(0, earnedLevels / LEVELS_PER_POINT - spent);
+    }
+
+    public boolean spendTalent(int branch) {
+        if (playerClass == null || branch < 0 || branch >= 3) return false;
+        if (talentPoints() <= 0 || talents[branch] >= TalentEffect.MAX_RANK) return false;
+        talents[branch]++;
+        markDirty();
+        return true;
+    }
+
+    /** Ajoute de l'XP ; retourne le nouveau niveau s'il a augmenté, sinon 0. */
+    public int addXp(Skill skill, long xp) {
+        int before = skills.level(skill);
+        int up = skills.addXp(skill, xp);
+        if (up > 0) {
+            if (playerClass != null) earnedLevels += up - before;
+            markDirty();
+        }
+        return up;
+    }
+
+    // ---- recharge ----
+
+    public int cooldown(int slot) {
+        return slot >= 0 && slot < 4 ? cooldowns[slot] : 0;
+    }
+
+    public void setCooldown(int slot, int ticks) {
+        cooldowns[slot] = ticks;
+        markDirty();
+    }
+
+    /** Fait avancer les temps de recharge d'un tick. */
+    public void tickCooldowns() {
+        for (int i = 0; i < 4; i++) {
+            if (cooldowns[i] > 0) {
+                cooldowns[i]--;
+                if (cooldowns[i] == 0 || cooldowns[i] % 20 == 0) markDirty();
+            }
+        }
+    }
+
+    public long backstabUntil() {
+        return backstabUntil;
+    }
+
+    public void setBackstabUntil(long tick) {
+        this.backstabUntil = tick;
+    }
+
+    public long eloquenceUntil() {
+        return eloquenceUntil;
+    }
+
+    public void setEloquenceUntil(long tick) {
+        this.eloquenceUntil = tick;
+    }
+
+    // ---- synchronisation ----
+
+    public void markDirty() {
+        dirty = true;
+    }
+
+    public boolean consumeDirty() {
+        boolean d = dirty;
+        dirty = false;
+        return d;
+    }
+
+    /** Changement de classe exceptionnel : talents et recharges repartent de zéro (les compétences restent). */
+    public void resetClassState() {
+        java.util.Arrays.fill(talents, 0);
+        java.util.Arrays.fill(cooldowns, 0);
+        markDirty();
+    }
+
+    /** Remise à zéro complète (événement exceptionnel ou test). */
+    public void reset() {
+        playerClass = null;
+        skills = new SkillSet();
+        mana = BASE_MANA;
+        java.util.Arrays.fill(talents, 0);
+        java.util.Arrays.fill(cooldowns, 0);
+        earnedLevels = 0;
+        markDirty();
+    }
+
+    // ---- sauvegarde (aussi utilisée pour la copie envoyée au client) ----
+
+    public CompoundTag save() {
+        CompoundTag tag = new CompoundTag();
+        if (playerClass != null) tag.putString("class", playerClass.id());
+        tag.put("skills", skills.save());
+        tag.putFloat("mana", mana);
+        tag.putIntArray("talents", talents.clone());
+        tag.putInt("earned", earnedLevels);
+        tag.putIntArray("cooldowns", cooldowns.clone());
+        return tag;
+    }
+
+    public static PlayerProfile load(CompoundTag tag) {
+        PlayerProfile p = new PlayerProfile();
+        p.playerClass = PlayerClass.byId(tag.getString("class"));
+        p.skills = SkillSet.load(tag.getCompound("skills"));
+        p.mana = tag.contains("mana") ? tag.getFloat("mana") : BASE_MANA;
+        int[] t = tag.getIntArray("talents");
+        System.arraycopy(t, 0, p.talents, 0, Math.min(3, t.length));
+        p.earnedLevels = tag.getInt("earned");
+        int[] cd = tag.getIntArray("cooldowns");
+        System.arraycopy(cd, 0, p.cooldowns, 0, Math.min(4, cd.length));
+        return p;
+    }
+}

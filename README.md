@@ -6,7 +6,7 @@ autonomes.
 
 La vision, les décisions et la feuille de route sont dans [`docs/CONCEPTION.md`](docs/CONCEPTION.md).
 
-## État actuel : phase 1 (PNJ « personnes »)
+## État actuel : phase 2 (classes et compétences du joueur)
 
 | Fonction | État |
 |---|---|
@@ -20,6 +20,37 @@ La vision, les décisions et la feuille de route sont dans [`docs/CONCEPTION.md`
 | Confiance et souvenirs envers chaque joueur | ✅ phase 1 |
 | Fiche du PNJ (écran) | ✅ phase 1 |
 | Les monstres s'en prennent aux PNJ, qui fuient | ✅ phase 1 |
+| 9 classes, choix au premier lancement, kit de départ | ✅ phase 2 |
+| Mana, 4 compétences actives par classe (touches R, G, V, B) | ✅ phase 2 |
+| Talents (3 branches × 5 rangs), fiche de personnage (touche K) | ✅ phase 2 |
+| Compétences du joueur qui montent à l'usage, avec effet réel | ✅ phase 2 |
+
+### Classes et compétences du joueur
+
+À la première connexion, un écran propose les **9 classes** (épéiste, archer, mage, prêtre, voleur,
+marchand, forgeron, paysan, barde). Le choix est **définitif** et donne un kit de départ, des
+compétences de départ et **4 compétences actives** (touches R, G, V, B, modifiables dans les options),
+qui coûtent du mana et ont un temps de recharge. Touche **K** : fiche de personnage.
+
+- **Mana** : 20 + bonus de classe + 2 par niveau de Magie ; régénération selon la Magie.
+- **Puissance** des compétences actives : selon la compétence associée (×1 au niveau 1, ×2 au niveau 100) et les talents.
+- **Talents** : 1 point tous les 5 niveaux de compétence gagnés, à placer dans 3 branches propres à la classe (5 rangs chacune).
+
+| Compétence | Elle monte en… | Effet |
+|---|---|---|
+| Combat | frappant au corps à corps | +1 % de dégâts au corps à corps par niveau |
+| Tir | touchant avec des flèches | +1 % de dégâts à distance par niveau |
+| Magie | lançant des compétences de mage | mana max et régénération |
+| Soin | soignant | puissance des soins |
+| Furtivité | s'approchant accroupi des monstres sans être vu | les monstres vous repèrent plus tard |
+| Commerce | commerçant avec les villageois | parfois une émeraude offerte (0,5 %/niveau) |
+| Persuasion | gagnant la confiance des PNJ | +1 % de confiance gagnée par niveau |
+| Forge | fabriquant outils/armes/armures, fondant des lingots | objets fabriqués plus solides (+0,5 %/niveau) |
+| Cuisine | cuisinant | les repas nourrissent plus (+1 %/niveau) |
+| Agriculture | récoltant des cultures mûres | chance de double récolte (1 %/niveau) |
+| Bûcheronnage | abattant des bûches | coupe plus vite (+1 %/niveau) |
+| Minage | minant | mine plus vite, chance de double minerai |
+| Construction | posant des blocs | portée de pose/cassage plus longue |
 
 ### Les PNJ
 
@@ -57,6 +88,11 @@ Un colon qui travaille progresse dans la compétence de son métier et travaille
 | `/colonie temps avancer <jours>` | avance le temps (op) |
 | `/colonie temps avancerTicks <ticks>` | idem, au tick près (op) |
 | `/colonie colonies` | liste les colonies du monde (op) |
+| `/colonie joueur <joueur> info` | classe, mana, talents, compétences (op) |
+| `/colonie joueur <joueur> classe <classe>` | impose une classe (op ; événement exceptionnel ou test) |
+| `/colonie joueur <joueur> reinitialiser` | efface classe, compétences et talents (op) |
+| `/colonie joueur <joueur> competence <compétence> <xp>` | ajoute de l'XP (op, test) |
+| `/colonie joueur <joueur> lancer <1-4>` / `talent <1-3>` | lance une compétence / dépense un point (op, test) |
 | `/colonie pnjs` | nombre de PNJ vivants, partis, morts (op) |
 | `/colonie pnj <cible> info [joueur]` | fiche du PNJ dans le chat (op) |
 | `/colonie pnj <cible> confiance <joueur> <événement>` | applique un événement de confiance (op, test) |
@@ -119,7 +155,8 @@ On oriente le joueur depuis le serveur (`tp Dev x y z <yaw> <pitch>`), pas en bo
 | `time/` | `ColonieCalendar` (horloge et dates, sauvegardée avec le monde) |
 | `colony/` | `ColonyData` (registre des colonies), `JobType`, blocs hôtel de ville et huttes |
 | `skills/` | `Skill`, `SkillSet` : compétences communes joueur/PNJ |
+| `player/` | `PlayerClass`, `Ability` + `AbilityEffects` (36 compétences actives), `TalentEffect`, `PlayerProfile` (attaché au joueur), `ProfileService`, `PlayerEvents` (XP et effets des compétences) |
 | `npc/` | `ColonistEntity`, `NpcRecord` (fiche), `NpcRegistry` (tous les PNJ, même non chargés), `Personality`, `Relation`, `TrustEvent`, `NpcEvents` |
 | `core/network/` | messages réseau (fiche PNJ) |
 | `ai/` | `WorkGoal` (IA du prototype, remplacée par l'utility AI en phase 3) |
-| `client/` | rendu, `NpcInfoScreen` |
+| `client/` | rendu, `NpcInfoScreen`, `ClassChoiceScreen`, `CharacterScreen`, `AbilityHud`, touches |

@@ -32,4 +32,8 @@ with socket.create_connection((HOST, PORT), timeout=10) as s:
     read(s)
     for cmd in sys.argv[1:]:
         s.sendall(packet(2, 2, cmd))
+        if cmd == "stop":
+            # Le serveur attend la fermeture des connexions RCON pour s'arrêter : on n'attend pas de réponse.
+            print("> stop")
+            break
         print(f"> {cmd}\n{read(s)[2]}")

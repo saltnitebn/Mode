@@ -48,11 +48,13 @@ cmd)
     ;;
 stop)
     python3 tools/rcon.py "save-all flush" "stop" >/dev/null || true
-    for _ in $(seq 1 120); do
-        kill -0 "$(cat "$PIDFILE" 2>/dev/null)" 2>/dev/null || { echo "serveur arrêté"; exit 0; }
+    for _ in $(seq 1 90); do
+        pgrep -f "devlaunch.Main @.*/build/moddev/server" >/dev/null || { echo "serveur arrêté"; exit 0; }
         sleep 1
     done
-    echo "arrêt forcé"; kill "$(cat "$PIDFILE")" || true
+    echo "arrêt forcé"
+    pkill -f "devlaunch.Main @.*/build/moddev/server" || true
+    kill "$(cat "$PIDFILE")" 2>/dev/null || true
     ;;
 errors)
     if grep -nE 'Exception|\[[^]]*/ERROR\]' "$RUN/logs/latest.log" \

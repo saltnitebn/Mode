@@ -4,6 +4,7 @@ import fr.colonie.core.ColonieConfig;
 import fr.colonie.core.Reg;
 import fr.colonie.core.network.ColonieNetwork;
 import fr.colonie.npc.ColonistEntity;
+import fr.colonie.player.PlayerData;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -24,6 +25,7 @@ public class ColonieMod {
         Reg.BLOCK_ENTITIES.register(modBus);
         Reg.ENTITIES.register(modBus);
         Reg.TABS.register(modBus);
+        PlayerData.ATTACHMENTS.register(modBus);
         modBus.addListener(ColonieMod::onAttributes);
         modBus.addListener(ColonieNetwork::register);
     }

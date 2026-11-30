@@ -1,6 +1,8 @@
 package fr.colonie.client;
 
+import fr.colonie.player.PlayerProfile;
 import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -9,7 +11,29 @@ import java.util.List;
 public final class ClientHooks {
     private ClientHooks() {}
 
+    /** Copie locale du profil RPG du joueur, tenue à jour par le serveur. */
+    private static PlayerProfile profile = new PlayerProfile();
+
+    public static PlayerProfile profile() {
+        return profile;
+    }
+
     public static void openNpcInfo(List<Component> lines) {
         Minecraft.getInstance().setScreen(new NpcInfoScreen(lines));
+    }
+
+    public static void syncProfile(CompoundTag tag) {
+        profile = PlayerProfile.load(tag);
+        if (Minecraft.getInstance().screen instanceof CharacterScreen cs) cs.refresh();
+    }
+
+    public static void openClassChoice() {
+        Minecraft.getInstance().setScreen(new ClassChoiceScreen());
+    }
+
+    /** Touche « fiche de personnage » : choix de classe si le joueur n'en a pas encore. */
+    public static void openCharacter() {
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(profile.playerClass() == null ? new ClassChoiceScreen() : new CharacterScreen());
     }
 }

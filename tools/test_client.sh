@@ -45,9 +45,8 @@ input)
     shift; python3 tools/xinput.py "$@"
     ;;
 stop)
+    pkill -f "devlaunch.Main @.*/build/moddev/clientTest" || true
     pkill -f "runClientTest" || true
-    pkill -f "fml.*client" || true
-    pkill -f "neoforge.*clientTest\|ClientTest" || true
     echo "client arrêté"
     ;;
 *)

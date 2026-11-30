@@ -1,5 +1,7 @@
 package fr.colonie.npc;
 
+import fr.colonie.player.ProfileService;
+import fr.colonie.skills.Skill;
 import fr.colonie.time.ColonieCalendar;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -42,14 +44,14 @@ public final class NpcInteractions {
         if (money > 0) {
             event = TrustEvent.ARGENT;
             record.addCoins(money);
-            delta = record.applyTrust(player.getUUID(), event, Math.sqrt(money), day);
+            delta = apply(player, record, event, Math.sqrt(money), day);
         } else {
             event = switch (record.personality().taste(gift)) {
                 case AIME -> TrustEvent.CADEAU_AIME;
                 case DETESTE -> TrustEvent.CADEAU_DETESTE;
                 case NEUTRE -> TrustEvent.CADEAU;
             };
-            delta = record.applyTrust(player.getUUID(), event, 1.0, day);
+            delta = apply(player, record, event, 1.0, day);
         }
         if (!player.getAbilities().instabuild) held.shrink(1);
         feedback(player, npc, record, event, delta);
@@ -58,13 +60,24 @@ public final class NpcInteractions {
 
     /** Discussion quotidienne : un peu de confiance, une fois par jour. */
     public static int chat(ServerPlayer player, NpcRecord record) {
-        return record.applyTrust(player.getUUID(), TrustEvent.DISCUSSION, 1.0, today(player.serverLevel()));
+        return apply(player, record, TrustEvent.DISCUSSION, 1.0, today(player.serverLevel()));
     }
 
     /** Applique un événement « vu » (défense, agression…) et affiche un retour au joueur. */
     public static int witness(ServerPlayer player, LivingEntity npc, NpcRecord record, TrustEvent event) {
-        int delta = record.applyTrust(player.getUUID(), event, 1.0, today(player.serverLevel()));
+        int delta = apply(player, record, event, 1.0, today(player.serverLevel()));
         feedback(player, npc, record, event, delta);
+        return delta;
+    }
+
+    /**
+     * Applique un événement venant d'un joueur : les gains sont amplifiés par sa persuasion
+     * (et ses talents), et lui font gagner de l'XP de persuasion.
+     */
+    private static int apply(ServerPlayer player, NpcRecord record, TrustEvent event, double magnitude, long day) {
+        if (event.base() > 0) magnitude *= ProfileService.trustMultiplier(player);
+        int delta = record.applyTrust(player.getUUID(), event, magnitude, day);
+        if (delta > 0) ProfileService.grantXp(player, Skill.PERSUASION, delta * 2L);
         return delta;
     }
 

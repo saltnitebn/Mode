@@ -24,6 +24,8 @@ public enum TrustEvent {
     AGRESSION("attacked", -25, Motivation.SECURITE),
     AGRESSION_TEMOIN("attack_witness", -8, Motivation.SECURITE),
     VOL("theft", -30, Motivation.HONNEUR),
+    VOL_TEMOIN("theft_witness", -12, Motivation.HONNEUR),
+    CHARME("charmed", 5, Motivation.COMMUNAUTE),
     MENSONGE("lie", -15, Motivation.HONNEUR),
     ABANDON("abandoned", -20, Motivation.COMMUNAUTE);
 
@@ -53,7 +55,7 @@ public enum TrustEvent {
 
     /** Les cadeaux et dons répétés le même jour rapportent de moins en moins (la discussion est limitée à une par jour). */
     public boolean diminishing() {
-        return this == CADEAU_AIME || this == CADEAU || this == ARGENT;
+        return this == CADEAU_AIME || this == CADEAU || this == ARGENT || this == CHARME;
     }
 
     public Component displayName() {

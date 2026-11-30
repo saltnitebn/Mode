@@ -15,6 +15,10 @@ import fr.colonie.npc.NpcRecord;
 import fr.colonie.npc.NpcRegistry;
 import fr.colonie.npc.TrustEvent;
 import fr.colonie.skills.Skill;
+import fr.colonie.player.PlayerClass;
+import fr.colonie.player.PlayerData;
+import fr.colonie.player.PlayerProfile;
+import fr.colonie.player.ProfileService;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.UUIDUtil;
@@ -48,6 +52,38 @@ public final class ColonieCommands {
                                         .executes(ctx -> advance(ctx.getSource(), LongArgumentType.getLong(ctx, "ticks"))))))
                 .then(Commands.literal("colonies").requires(s -> s.hasPermission(2))
                         .executes(ctx -> listColonies(ctx.getSource())))
+                .then(Commands.literal("joueur").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("joueur", EntityArgument.player())
+                                .then(Commands.literal("info").executes(ctx -> playerInfo(ctx.getSource(), EntityArgument.getPlayer(ctx, "joueur"))))
+                                .then(Commands.literal("classe")
+                                        .then(Commands.argument("classe", StringArgumentType.word())
+                                                .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
+                                                        Arrays.stream(PlayerClass.values()).map(PlayerClass::id), b))
+                                                .executes(ctx -> playerClass(ctx.getSource(), EntityArgument.getPlayer(ctx, "joueur"),
+                                                        StringArgumentType.getString(ctx, "classe")))))
+                                .then(Commands.literal("reinitialiser").executes(ctx -> playerReset(ctx.getSource(), EntityArgument.getPlayer(ctx, "joueur"))))
+                                .then(Commands.literal("competence")
+                                        .then(Commands.argument("competence", StringArgumentType.word())
+                                                .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
+                                                        Arrays.stream(Skill.values()).map(Skill::id), b))
+                                                .then(Commands.argument("xp", IntegerArgumentType.integer(1))
+                                                        .executes(ctx -> playerXp(ctx.getSource(), EntityArgument.getPlayer(ctx, "joueur"),
+                                                                StringArgumentType.getString(ctx, "competence"),
+                                                                IntegerArgumentType.getInteger(ctx, "xp"))))))
+                                .then(Commands.literal("lancer")
+                                        .then(Commands.argument("emplacement", IntegerArgumentType.integer(1, 4))
+                                                .executes(ctx -> {
+                                                    ProfileService.cast(EntityArgument.getPlayer(ctx, "joueur"),
+                                                            IntegerArgumentType.getInteger(ctx, "emplacement") - 1);
+                                                    return playerInfo(ctx.getSource(), EntityArgument.getPlayer(ctx, "joueur"));
+                                                })))
+                                .then(Commands.literal("talent")
+                                        .then(Commands.argument("branche", IntegerArgumentType.integer(1, 3))
+                                                .executes(ctx -> {
+                                                    ProfileService.spendTalent(EntityArgument.getPlayer(ctx, "joueur"),
+                                                            IntegerArgumentType.getInteger(ctx, "branche") - 1);
+                                                    return playerInfo(ctx.getSource(), EntityArgument.getPlayer(ctx, "joueur"));
+                                                })))))
                 .then(Commands.literal("pnjs").requires(s -> s.hasPermission(2))
                         .executes(ctx -> npcCensus(ctx.getSource())))
                 .then(Commands.literal("pnj").requires(s -> s.hasPermission(2))
@@ -92,6 +128,55 @@ public final class ColonieCommands {
         if (name == null) return src.getEntity() instanceof ServerPlayer p ? p.getUUID() : null;
         ServerPlayer online = src.getServer().getPlayerList().getPlayerByName(name);
         return online != null ? online.getUUID() : UUIDUtil.createOfflinePlayerUUID(name);
+    }
+
+    // ---- joueurs ----
+
+    private static int playerInfo(CommandSourceStack src, ServerPlayer player) {
+        PlayerProfile p = PlayerData.get(player);
+        PlayerClass c = p.playerClass();
+        Component cls = c == null ? Component.translatable("class.colonie.none") : c.displayName();
+        src.sendSuccess(() -> Component.translatable("msg.colonie.player_info", player.getName(), cls,
+                String.format("%.1f", p.mana()), (int) p.maxMana(), p.talentPoints(), p.earnedLevels()), false);
+        if (c != null) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 4; i++) sb.append(c.abilities().get(i).id()).append('=').append(p.cooldown(i)).append(' ');
+            for (int i = 0; i < 3; i++) sb.append(c.branches().get(i).id()).append(':').append(p.talentRank(i)).append(' ');
+            String detail = sb.toString().trim();
+            src.sendSuccess(() -> Component.literal(detail), false);
+        }
+        StringBuilder sk = new StringBuilder();
+        for (Skill s : Skill.values()) sk.append(s.id()).append('=').append(p.level(s)).append(' ');
+        String skills = sk.toString().trim();
+        src.sendSuccess(() -> Component.literal(skills), false);
+        return p.talentPoints();
+    }
+
+    private static int playerClass(CommandSourceStack src, ServerPlayer player, String id) {
+        PlayerClass c = PlayerClass.byId(id);
+        if (c == null) {
+            src.sendFailure(Component.translatable("msg.colonie.unknown_class", id));
+            return 0;
+        }
+        ProfileService.chooseClass(player, c, true);
+        return playerInfo(src, player);
+    }
+
+    private static int playerReset(CommandSourceStack src, ServerPlayer player) {
+        PlayerData.get(player).reset();
+        ProfileService.refreshAttributes(player);
+        ProfileService.onLogin(player);
+        return playerInfo(src, player);
+    }
+
+    private static int playerXp(CommandSourceStack src, ServerPlayer player, String skillId, int xp) {
+        Skill skill = Skill.byId(skillId);
+        if (skill == null) {
+            src.sendFailure(Component.translatable("msg.colonie.unknown_skill", skillId));
+            return 0;
+        }
+        ProfileService.grantXp(player, skill, xp);
+        return playerInfo(src, player);
     }
 
     private static int npcCensus(CommandSourceStack src) {
