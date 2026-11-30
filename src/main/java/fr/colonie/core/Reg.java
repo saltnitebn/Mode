@@ -1,9 +1,11 @@
-package fr.colonie;
+package fr.colonie.core;
 
-import fr.colonie.block.HutBlock;
-import fr.colonie.block.TownHallBlock;
-import fr.colonie.block.TownHallBlockEntity;
-import fr.colonie.entity.ColonistEntity;
+import fr.colonie.colony.JobType;
+import fr.colonie.ColonieMod;
+import fr.colonie.colony.block.HutBlock;
+import fr.colonie.colony.block.TownHallBlock;
+import fr.colonie.colony.block.TownHallBlockEntity;
+import fr.colonie.npc.ColonistEntity;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;

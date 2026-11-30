@@ -1,36 +1,86 @@
-# Colonie – un mod façon MineColonies (NeoForge 1.21.1)
+# Colonie – RPG médiéval et colonie (NeoForge 1.21.1)
 
-Fondez une colonie : posez un **Hôtel de ville**, construisez des **huttes** et regardez vos colons travailler.
+Mod Minecraft Java qui transforme le jeu en RPG médiéval : on commence avec une classe dans un monde
+habité, et on peut vivre en aventurier, devenir vassal ou **fonder son propre village** peuplé de PNJ
+autonomes.
 
-## Jouer
+La vision, les décisions et la feuille de route sont dans [`docs/CONCEPTION.md`](docs/CONCEPTION.md).
 
-1. **Hôtel de ville** (`BBB / BCB / PPP` : briques, coffre, planches). Il sert aussi de coffre de stockage (clic droit) et fait apparaître des colons toutes les ~20 s : `2 + nombre de huttes` colons maximum (20 au plus).
-2. **Huttes** (`PPP / PTP / PPP` : planches + outil en pierre) à moins de **48 blocs** de l'hôtel de ville :
-   - **Bûcheron** (hache) : abat les arbres naturels entiers dans 18 blocs, replante une pousse, rapporte le bois.
-   - **Mineur** (pioche) : creuse un escalier dans la direction opposée à la face avant de la hutte (30 blocs de profondeur, puis une galerie de 40 blocs), récupère les minerais proches, s'arrête devant l'eau/la lave.
-   - **Fermier** (houe) : récolte les cultures mûres et replante. Le joueur prépare la terre labourée et irriguée. Il démarre avec 8 graines de blé.
-3. Un colon sans emploi rejoint la hutte libre la plus proche. Quand son sac est presque plein (ou qu'il n'a plus de travail), il va ranger ses ressources dans l'hôtel de ville.
-4. Clic droit sur une hutte, un colon ou l'hôtel de ville : infos dans la barre d'action. Un **œuf d'apparition de colon** est dans l'onglet créatif « Colonie ».
-5. Casser l'hôtel de ville dissout la colonie (les colons partent).
+## État actuel : phase 0 (fondations)
+
+| Fonction | État |
+|---|---|
+| Code organisé en modules (`core`, `time`, `colony`, `npc`, `ai`, `client`) | ✅ |
+| Fichier de config d'équilibrage | ✅ |
+| Calendrier du mod (1 mois = 5 jours, 1 an = 12 mois) | ✅ |
+| Commandes `/colonie` | ✅ |
+| Banc de test serveur + RCON | ✅ |
+| Colonie du prototype (hôtel de ville, huttes bûcheron/mineur/fermier) | ✅ provisoire, sera remplacée phases 3 à 5 |
+
+### Jouer avec le prototype actuel
+
+1. **Hôtel de ville** (`BBB / BCB / PPP` : briques, coffre, planches) : coffre de la colonie. Il fait encore
+   apparaître des colons automatiquement (comportement du prototype, remplacé en phase 4 par le
+   recrutement et les naissances).
+2. **Huttes** (`PPP / PTP / PPP` : planches + outil en pierre) à moins de 48 blocs : bûcheron, mineur, fermier.
+3. Clic droit sur une hutte, un colon ou l'hôtel de ville : infos dans la barre d'action.
+
+### Commandes
+
+| Commande | Rôle |
+|---|---|
+| `/colonie date` | date du calendrier (jour, mois, an, heure) |
+| `/colonie temps avancer <jours>` | avance le temps (op) |
+| `/colonie temps avancerTicks <ticks>` | idem, au tick près (op) |
+| `/colonie colonies` | liste les colonies du monde (op) |
+
+### Configuration
+
+`config/colonie-server.toml` (créé au premier lancement) :
+
+| Section | Clé | Défaut |
+|---|---|---|
+| `temps` | `joursParMois` / `moisParAn` | 5 / 12 |
+| `population` | `grossesseMinutes` | 20 (1 jour Minecraft) |
+| `population` | `ageAdulteMinutes` | 120 (2 h de jeu) |
+| `population` | `vieMinMinutes` / `vieMaxMinutes` | 1200 / 1800 (20 h à 30 h) |
+| `colonie` | `rayon` / `maxColons` / `membresFondation` | 48 / 100 / 5 |
+| `monde` | `tailleCarte` | 2048 blocs |
+
+Le calendrier utilise son propre compteur, qui ne recule jamais. Dormir le fait avancer ; un `/time set`
+n'a aucun effet dessus.
 
 ## Construire
 
 ```
-gradle build          # jar dans build/libs/
-gradle runClient      # lancer le jeu
-gradle runServer      # serveur de test
+gradle build          # jar dans build/libs/ → à copier dans le dossier mods/ (NeoForge 21.1.x)
+gradle runClient      # lancer le jeu de développement
 ```
 
-Java 21 requis. Les textures et JSON de ressources sont générés par `tools/gen_textures.py` et `tools/gen_data.py` (modifiez-les puis relancez-les).
+Java 21 requis. Les blockstates, modèles, recettes et textures sont générés par `tools/gen_data.py` et
+`tools/gen_textures.py`. Les fichiers de langue (`assets/colonie/lang/fr_fr.json`, `en_us.json`) sont
+édités à la main.
 
-## Structure
+## Tester (serveur headless)
 
-- `Reg.java` : tous les enregistrements (blocs, objets, entité, onglet).
-- `colony/ColonyData.java` : registre des hôtels de ville et huttes (SavedData, évite de scanner le monde).
-- `block/` : `TownHallBlock(+Entity)`, `HutBlock`.
-- `entity/ColonistEntity.java` : le colon (métier, sac, hutte assignée).
-- `entity/WorkGoal.java` : l'IA de travail (recherche → déplacement → travail → rangement).
+```
+tools/test_server.sh reset                 # monde de test neuf (plat)
+tools/test_server.sh start                 # lance le serveur, attend qu'il soit prêt
+tools/test_server.sh cmd "colonie date" "tick sprint 2400"
+tools/test_server.sh stop                  # sauvegarde et arrête
+tools/test_server.sh errors                # exceptions dans les logs ?
+```
 
-## Pistes pour la suite
+Le rendu côté client (écrans, modèles, textures) ne peut pas être testé dans le conteneur headless.
 
-Niveaux de bâtiments, besoins (nourriture, lit, nuit), schémas de construction (bâtisseur), cuisinier/forgeron, interface de gestion de la colonie, menaces et gardes, coût d'apparition des colons.
+## Structure du code (`fr.colonie`)
+
+| Package | Contenu |
+|---|---|
+| `ColonieMod` | point d'entrée |
+| `core/` | `Reg` (enregistrements), `ColonieConfig`, `ColonieCommands`, `ServerEvents` |
+| `time/` | `ColonieCalendar` (horloge et dates, sauvegardée avec le monde) |
+| `colony/` | `ColonyData` (registre des colonies), `JobType`, blocs hôtel de ville et huttes |
+| `npc/` | `ColonistEntity` |
+| `ai/` | `WorkGoal` (IA du prototype, remplacée par l'utility AI en phase 3) |
+| `client/` | rendu |

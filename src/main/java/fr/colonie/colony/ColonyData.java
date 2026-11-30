@@ -1,6 +1,6 @@
 package fr.colonie.colony;
 
-import fr.colonie.JobType;
+import fr.colonie.core.ColonieConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -24,7 +24,6 @@ import java.util.UUID;
  * Évite de scanner le monde : les colons interrogent ce registre.
  */
 public class ColonyData extends SavedData {
-    public static final int COLONY_RADIUS = 48;
     private static final String NAME = "colonie_data";
 
     public static final class Hut {
@@ -45,7 +44,16 @@ public class ColonyData extends SavedData {
         return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(ColonyData::new, ColonyData::load, null), NAME);
     }
 
+    /** Rayon d'une colonie (config). */
+    public static int radius() {
+        return ColonieConfig.COLONY_RADIUS.get();
+    }
+
     // ---- hôtels de ville ----
+
+    public Set<BlockPos> townHalls() {
+        return java.util.Collections.unmodifiableSet(townHalls);
+    }
 
     public void addTownHall(BlockPos pos) {
         if (townHalls.add(pos.immutable())) setDirty();
@@ -83,7 +91,8 @@ public class ColonyData extends SavedData {
     public static boolean inColony(BlockPos townHall, BlockPos other) {
         int dx = townHall.getX() - other.getX();
         int dz = townHall.getZ() - other.getZ();
-        return dx * dx + dz * dz <= COLONY_RADIUS * COLONY_RADIUS && Math.abs(townHall.getY() - other.getY()) <= COLONY_RADIUS;
+        int r = radius();
+        return dx * dx + dz * dz <= r * r && Math.abs(townHall.getY() - other.getY()) <= r;
     }
 
     public List<BlockPos> hutsOf(BlockPos townHall) {

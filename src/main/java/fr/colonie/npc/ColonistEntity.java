@@ -1,8 +1,9 @@
-package fr.colonie.entity;
+package fr.colonie.npc;
 
-import fr.colonie.JobType;
-import fr.colonie.block.HutBlock;
-import fr.colonie.block.TownHallBlock;
+import fr.colonie.ai.WorkGoal;
+import fr.colonie.colony.JobType;
+import fr.colonie.colony.block.HutBlock;
+import fr.colonie.colony.block.TownHallBlock;
 import fr.colonie.colony.ColonyData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;

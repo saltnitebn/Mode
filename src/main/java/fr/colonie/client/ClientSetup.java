@@ -1,6 +1,7 @@
-package fr.colonie;
+package fr.colonie.client;
 
-import fr.colonie.entity.ColonistRenderer;
+import fr.colonie.ColonieMod;
+import fr.colonie.core.Reg;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;

@@ -1,7 +1,7 @@
-package fr.colonie.block;
+package fr.colonie.colony.block;
 
 import com.mojang.serialization.MapCodec;
-import fr.colonie.Reg;
+import fr.colonie.core.Reg;
 import fr.colonie.colony.ColonyData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

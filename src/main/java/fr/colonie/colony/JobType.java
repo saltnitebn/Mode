@@ -1,4 +1,4 @@
-package fr.colonie;
+package fr.colonie.colony;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.network.chat.Component;

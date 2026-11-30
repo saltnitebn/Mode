@@ -1,8 +1,8 @@
-package fr.colonie.block;
+package fr.colonie.colony.block;
 
-import fr.colonie.Reg;
+import fr.colonie.core.Reg;
 import fr.colonie.colony.ColonyData;
-import fr.colonie.entity.ColonistEntity;
+import fr.colonie.npc.ColonistEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -22,7 +22,6 @@ import net.minecraft.world.phys.AABB;
 import java.util.List;
 
 public class TownHallBlockEntity extends BaseContainerBlockEntity {
-    public static final int MAX_COLONISTS = 20;
     private static final int CHECK_INTERVAL = 100;
 
     private NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
@@ -125,12 +124,12 @@ public class TownHallBlockEntity extends BaseContainerBlockEntity {
     }
 
     private List<ColonistEntity> findColonists(Level level) {
-        AABB box = new AABB(worldPosition).inflate(ColonyData.COLONY_RADIUS + 16, 128, ColonyData.COLONY_RADIUS + 16);
+        AABB box = new AABB(worldPosition).inflate(ColonyData.radius() + 16, 128, ColonyData.radius() + 16);
         return level.getEntitiesOfClass(ColonistEntity.class, box, c -> worldPosition.equals(c.getTownHall()) && c.isAlive());
     }
 
     private static int maxColonists(int huts) {
-        return Math.min(MAX_COLONISTS, 2 + huts);
+        return Math.min(fr.colonie.core.ColonieConfig.MAX_COLONISTS.get(), 2 + huts);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, TownHallBlockEntity be) {

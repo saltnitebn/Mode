@@ -1,8 +1,8 @@
-package fr.colonie.block;
+package fr.colonie.colony.block;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import fr.colonie.JobType;
+import fr.colonie.colony.JobType;
 import fr.colonie.colony.ColonyData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -78,9 +78,9 @@ public class HutBlock extends HorizontalDirectionalBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (level instanceof ServerLevel sl && placer instanceof Player player) {
-            BlockPos hall = ColonyData.get(sl).nearestTownHall(pos, ColonyData.COLONY_RADIUS);
+            BlockPos hall = ColonyData.get(sl).nearestTownHall(pos, ColonyData.radius());
             if (hall == null) {
-                player.displayClientMessage(Component.translatable("msg.colonie.no_town_hall", ColonyData.COLONY_RADIUS), true);
+                player.displayClientMessage(Component.translatable("msg.colonie.no_town_hall", ColonyData.radius()), true);
             }
         }
     }

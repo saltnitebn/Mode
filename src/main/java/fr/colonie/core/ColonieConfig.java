@@ -1,0 +1,64 @@
+package fr.colonie.core;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * Configuration d'équilibrage (fichier {@code config/colonie-server.toml}).
+ * Les durées « en minutes » sont des minutes de jeu à vitesse normale (20 ticks/s, 1 jour = 20 min).
+ */
+public final class ColonieConfig {
+    private ColonieConfig() {}
+
+    public static final ModConfigSpec SPEC;
+
+    // ---- temps ----
+    public static final ModConfigSpec.IntValue DAYS_PER_MONTH;
+    public static final ModConfigSpec.IntValue MONTHS_PER_YEAR;
+
+    // ---- population ----
+    public static final ModConfigSpec.IntValue PREGNANCY_MINUTES;
+    public static final ModConfigSpec.IntValue ADULTHOOD_MINUTES;
+    public static final ModConfigSpec.IntValue LIFESPAN_MIN_MINUTES;
+    public static final ModConfigSpec.IntValue LIFESPAN_MAX_MINUTES;
+
+    // ---- colonie ----
+    public static final ModConfigSpec.IntValue COLONY_RADIUS;
+    public static final ModConfigSpec.IntValue MAX_COLONISTS;
+    public static final ModConfigSpec.IntValue FOUNDING_MIN_MEMBERS;
+
+    // ---- monde ----
+    public static final ModConfigSpec.IntValue MAP_SIZE;
+
+    static {
+        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+
+        b.comment("Calendrier").push("temps");
+        DAYS_PER_MONTH = b.comment("Jours Minecraft par mois").defineInRange("joursParMois", 5, 1, 120);
+        MONTHS_PER_YEAR = b.comment("Mois par an").defineInRange("moisParAn", 12, 1, 24);
+        b.pop();
+
+        b.comment("Population (durées en minutes de jeu ; 1 jour Minecraft = 20 minutes)").push("population");
+        PREGNANCY_MINUTES = b.comment("Durée d'une grossesse").defineInRange("grossesseMinutes", 20, 1, 100_000);
+        ADULTHOOD_MINUTES = b.comment("Âge auquel un enfant devient adulte").defineInRange("ageAdulteMinutes", 120, 1, 1_000_000);
+        LIFESPAN_MIN_MINUTES = b.comment("Espérance de vie minimale (mort de vieillesse)").defineInRange("vieMinMinutes", 1200, 10, 10_000_000);
+        LIFESPAN_MAX_MINUTES = b.comment("Espérance de vie maximale (mort de vieillesse)").defineInRange("vieMaxMinutes", 1800, 10, 10_000_000);
+        b.pop();
+
+        b.comment("Colonie").push("colonie");
+        COLONY_RADIUS = b.comment("Rayon de la zone d'une colonie autour de l'hôtel de ville (blocs)").defineInRange("rayon", 48, 16, 512);
+        MAX_COLONISTS = b.comment("Nombre maximal de PNJ actifs par colonie").defineInRange("maxColons", 100, 1, 1000);
+        FOUNDING_MIN_MEMBERS = b.comment("Personnes nécessaires pour fonder un village (dont au moins un bâtisseur)").defineInRange("membresFondation", 5, 1, 100);
+        b.pop();
+
+        b.comment("Monde").push("monde");
+        MAP_SIZE = b.comment("Côté de la carte en blocs (bordure du monde Colonie)").defineInRange("tailleCarte", 2048, 256, 60_000);
+        b.pop();
+
+        SPEC = b.build();
+    }
+
+    /** Minutes de jeu → ticks. */
+    public static long minutesToTicks(int minutes) {
+        return minutes * 1200L;
+    }
+}

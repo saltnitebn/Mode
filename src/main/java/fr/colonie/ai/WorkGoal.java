@@ -1,8 +1,9 @@
-package fr.colonie.entity;
+package fr.colonie.ai;
 
-import fr.colonie.JobType;
-import fr.colonie.block.HutBlock;
-import fr.colonie.block.TownHallBlockEntity;
+import fr.colonie.npc.ColonistEntity;
+import fr.colonie.colony.JobType;
+import fr.colonie.colony.block.HutBlock;
+import fr.colonie.colony.block.TownHallBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;

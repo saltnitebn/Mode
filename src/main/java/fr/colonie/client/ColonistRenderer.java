@@ -1,7 +1,8 @@
-package fr.colonie.entity;
+package fr.colonie.client;
 
+import fr.colonie.npc.ColonistEntity;
 import fr.colonie.ColonieMod;
-import fr.colonie.JobType;
+import fr.colonie.colony.JobType;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;

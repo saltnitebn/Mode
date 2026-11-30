@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Génère les JSON de ressources (blockstates, modèles, loot tables, recettes, langues)."""
+"""Génère les JSON de ressources (blockstates, modèles, loot tables, recettes, hors langues)."""
 import json
 from pathlib import Path
 
@@ -83,45 +83,5 @@ for hut, tool in (("hut_lumberjack", "minecraft:stone_axe"),
         "T": {"item": tool},
     })
 
-# langues
-FR = {
-    "itemGroup.colonie": "Colonie",
-    "block.colonie.town_hall": "Hôtel de ville",
-    "block.colonie.hut_lumberjack": "Hutte de bûcheron",
-    "block.colonie.hut_miner": "Hutte de mineur",
-    "block.colonie.hut_farmer": "Hutte de fermier",
-    "entity.colonie.colonist": "Colon",
-    "item.colonie.colonist_spawn_egg": "Œuf d'apparition de colon",
-    "container.colonie.town_hall": "Hôtel de ville",
-    "job.colonie.lumberjack": "Bûcheron",
-    "job.colonie.miner": "Mineur",
-    "job.colonie.farmer": "Fermier",
-    "job.colonie.none": "Sans emploi",
-    "msg.colonie.no_town_hall": "Aucun hôtel de ville à moins de %s blocs : cette hutte restera inactive.",
-    "msg.colonie.no_worker": "aucun colon assigné",
-    "msg.colonie.hut_info": "%s – %s",
-    "msg.colonie.town_hall_status": "Colons : %s/%s – Huttes : %s",
-    "msg.colonie.colonist_info": "%s (%s) – sac : %s/%s emplacements",
-}
-EN = {
-    "itemGroup.colonie": "Colony",
-    "block.colonie.town_hall": "Town Hall",
-    "block.colonie.hut_lumberjack": "Lumberjack's Hut",
-    "block.colonie.hut_miner": "Miner's Hut",
-    "block.colonie.hut_farmer": "Farmer's Hut",
-    "entity.colonie.colonist": "Colonist",
-    "item.colonie.colonist_spawn_egg": "Colonist Spawn Egg",
-    "container.colonie.town_hall": "Town Hall",
-    "job.colonie.lumberjack": "Lumberjack",
-    "job.colonie.miner": "Miner",
-    "job.colonie.farmer": "Farmer",
-    "job.colonie.none": "Unemployed",
-    "msg.colonie.no_town_hall": "No Town Hall within %s blocks: this hut will stay inactive.",
-    "msg.colonie.no_worker": "no worker assigned",
-    "msg.colonie.hut_info": "%s – %s",
-    "msg.colonie.town_hall_status": "Colonists: %s/%s – Huts: %s",
-    "msg.colonie.colonist_info": "%s (%s) – bag: %s/%s slots",
-}
-dump(ASSETS / "lang/fr_fr.json", FR)
-dump(ASSETS / "lang/en_us.json", EN)
+# langues : fichiers édités à la main (src/main/resources/assets/colonie/lang/)
 print("ok")
