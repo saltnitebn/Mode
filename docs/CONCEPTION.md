@@ -11,7 +11,7 @@ il est mis à jour à chaque phase.
 | Monde | **Type de monde dédié**, carte limitée par la bordure : **2 048 blocs** de côté par défaut (config), agrandissable. 600 chunks (≈ 9 600 blocs) jugé trop grand pour être « plein ». |
 | Joueurs | **Solo** d'abord. Données côté serveur pour garder le multijoueur possible plus tard. |
 | Donjons | À **faire** : explorer, battre un boss. |
-| Fondation | Il faut **au moins 5 personnes** (PNJ recrutés, ou joueurs plus tard), dont **au moins un bâtisseur**. |
+| Fondation | Il faut **au moins 5 personnes** (PNJ recrutés, ou joueurs plus tard), dont **au moins un bâtisseur**, et il faut **apporter des provisions** (nourriture de départ) pour éviter la famine du début. |
 | Noblesse | **Aucune classe noble.** On devient noble en le méritant (anobli par un seigneur, ou par la taille/renommée de sa colonie). Vrai aussi pour les PNJ. |
 | Classe | Choisie au premier lancement, **définitive** (changement seulement lors d'événements ultra rares). |
 | Combat / magie | Système custom léger : mana, 4 compétences actives par classe (touches dédiées, temps de recharge), talents. |
@@ -21,7 +21,7 @@ il est mis à jour à chaque phase.
 | Âge adulte | **2 heures** de jeu (= 6 jours Minecraft). |
 | Vieillesse | Mort de vieillesse : **oui**. Défaut : entre 20 h et 30 h de jeu (config). |
 | Mort | Un PNJ tombe d'abord **à terre** ; un prêtre/un soin peut le sauver dans un délai, sinon mort définitive et **enterrement au cimetière**. |
-| Couples | Se forment par **affinité**, sans accord du joueur. |
+| Couples | Se forment par **affinité**, sans accord du joueur. **Homme-femme uniquement** (décision du 30/11/2026). |
 | Logement | Colonie de taille illimitée, mais il faut des logements. Plus de logements n'amène pas plus de gens ; il peut y avoir des **sans-abri**, des pauvres et des riches. |
 | Économie | Les colons **ne donnent pas tout** : chacun garde sa production/son commerce et paie des **taxes** au seigneur (le joueur). |
 | Ateliers | Un colon peut travailler sans atelier, mais il est **beaucoup plus productif** avec. |
