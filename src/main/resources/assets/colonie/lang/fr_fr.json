@@ -364,5 +364,10 @@
   "npc.colonie.downed": "À TERRE – il a besoin de soins !",
   "npc.colonie.partner": "En couple avec %s",
   "npc.colonie.parents": "Enfant de %s et %s",
-  "npc.colonie.pregnant": "Attend un enfant (%s %%)"
+  "npc.colonie.pregnant": "Attend un enfant (%s %%)",
+  "msg.colonie.camp_hint": "Ce n'est encore qu'un camp : ni impôts ni naissances. Accroupi + clic sur l'hôtel de ville (ou /colonie fonder) pour fonder la colonie.",
+  "msg.colonie.founding_progress": "Fondation : %s personnes %s/%s (vous compris) – %s un bâtisseur – %s provisions %s/%s (dans l'hôtel de ville)",
+  "msg.colonie.founding_missing": "Il manque encore quelque chose pour fonder la colonie :",
+  "msg.colonie.founded": "%s a fondé une colonie en %s !",
+  "msg.colonie.already_founded": "Cette colonie est déjà fondée."
 }

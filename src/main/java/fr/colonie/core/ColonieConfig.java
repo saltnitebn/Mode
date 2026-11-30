@@ -29,6 +29,7 @@ public final class ColonieConfig {
     public static final ModConfigSpec.IntValue COLONY_RADIUS;
     public static final ModConfigSpec.IntValue MAX_COLONISTS;
     public static final ModConfigSpec.IntValue FOUNDING_MIN_MEMBERS;
+    public static final ModConfigSpec.IntValue FOUNDING_PROVISIONS;
 
     // ---- monde ----
     public static final ModConfigSpec.IntValue MAP_SIZE;
@@ -56,6 +57,7 @@ public final class ColonieConfig {
         COLONY_RADIUS = b.comment("Rayon de la zone d'une colonie autour de l'hôtel de ville (blocs)").defineInRange("rayon", 48, 16, 512);
         MAX_COLONISTS = b.comment("Nombre maximal de PNJ actifs par colonie").defineInRange("maxColons", 100, 1, 1000);
         FOUNDING_MIN_MEMBERS = b.comment("Personnes nécessaires pour fonder un village (dont au moins un bâtisseur)").defineInRange("membresFondation", 5, 1, 100);
+        FOUNDING_PROVISIONS = b.comment("Provisions à réunir dans l'hôtel de ville pour fonder (points de nourriture : un pain = 5)").defineInRange("provisionsFondation", 120, 0, 100_000);
         b.pop();
 
         b.comment("Monde").push("monde");

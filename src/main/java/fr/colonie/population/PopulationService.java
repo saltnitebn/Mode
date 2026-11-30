@@ -145,7 +145,7 @@ public final class PopulationService {
             List<ColonistEntity> people = level.getEntitiesOfClass(ColonistEntity.class, new AABB(hall).inflate(r, 96, r),
                     n -> hall.equals(n.getTownHall()) && n.isAlive());
             socialize(level, people, now);
-            conceive(level, people, now);
+            if (c.founded) conceive(level, people, now);
             births(level, hall, people, now);
             if (c.lastArrivalDay != day) {
                 c.lastArrivalDay = day;

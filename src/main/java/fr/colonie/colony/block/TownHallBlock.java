@@ -103,8 +103,19 @@ public class TownHallBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof TownHallBlockEntity be) {
+            ServerLevel sl = (ServerLevel) level;
+            ColonyData.Colony c = ColonyData.get(sl).colony(pos);
+            // camp : accroupi + clic = fonder la colonie
+            if (c != null && !c.founded && player.isShiftKeyDown() && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                fr.colonie.colony.Founding.tryFound(sl, c, sp);
+                return InteractionResult.SUCCESS;
+            }
             player.openMenu(be);
-            player.displayClientMessage(be.statusMessage((ServerLevel) level), true);
+            player.displayClientMessage(be.statusMessage(sl), true);
+            if (c != null && !c.founded) {
+                player.sendSystemMessage(Component.translatable("msg.colonie.camp_hint"));
+                player.sendSystemMessage(fr.colonie.colony.Founding.progress(sl, c).describe());
+            }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

@@ -70,6 +70,14 @@ public final class ColonyCommands {
                                             n.hurt(n.damageSources().magic(), 1000f);
                                             return 1;
                                         }))))
+                .then(Commands.literal("fonder").executes(ctx -> {
+                    ColonyData.Colony c = nearest(ctx.getSource());
+                    if (c == null) {
+                        ctx.getSource().sendFailure(Component.translatable("msg.colonie.no_colony"));
+                        return 0;
+                    }
+                    return Founding.tryFound(ctx.getSource().getLevel(), c, ctx.getSource().getPlayerOrException()) ? 1 : 0;
+                }))
                 .then(Commands.literal("impots")
                         .then(Commands.argument("pourcent", IntegerArgumentType.integer(0, 50))
                                 .executes(ctx -> setTax(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "pourcent")))))
@@ -129,6 +137,10 @@ public final class ColonyCommands {
         long finalWealth = wealth;
         src.sendSuccess(() -> Component.translatable("msg.colonie.colony_info", c.hall.toShortString(), finalOwner,
                 Math.round(c.taxRate * 100), c.treasury, finalMembers, finalWealth), false);
+        if (!c.founded) {
+            src.sendSuccess(() -> Component.translatable("msg.colonie.camp_hint"), false);
+            src.sendSuccess(() -> Founding.progress(level, c).describe(), false);
+        }
         String jobLine = sb.toString().trim();
         src.sendSuccess(() -> Component.literal(jobLine.isEmpty() ? "–" : jobLine), false);
         for (ColonyData.Request r : c.requests) {

@@ -58,6 +58,14 @@ La vision, les décisions et la feuille de route sont dans [`docs/CONCEPTION.md`
 
 Commandes de test (op) : `/colonie population arrivee | attrait | couple <a> <b> | vieillir <colon> <minutes> | blesser <colon>`.
 
+### Fondation : du camp à la colonie
+
+Poser un hôtel de ville crée d'abord un **camp** : des voyageurs peuvent s'y installer, mais il n'y a
+ni impôts ni naissances. Pour **fonder** la colonie (accroupi + clic sur l'hôtel de ville, ou
+`/colonie fonder`), il faut réunir **5 personnes** (le seigneur compte, pas les enfants), dont **un
+bâtisseur**, et **120 points de nourriture** dans l'hôtel de ville (un pain = 5). Un clic normal sur
+l'hôtel de ville affiche ce qui manque. Les colonies des anciennes sauvegardes sont déjà fondées.
+
 ### La colonie (phase 3)
 
 Les colons **n'attendent pas d'ordres**. Environ une fois par seconde, chacun note ce qu'il pourrait
@@ -156,6 +164,7 @@ Un colon qui travaille progresse dans la compétence de son métier et travaille
 | `/colonie temps avancer <jours>` | avance le temps (op) |
 | `/colonie temps avancerTicks <ticks>` | idem, au tick près (op) |
 | `/colonie colonies` | liste les colonies du monde (op) |
+| `/colonie fonder` | fonde la colonie la plus proche si les conditions sont réunies |
 | `/colonie joueur <joueur> info` | classe, mana, talents, compétences (op) |
 | `/colonie joueur <joueur> classe <classe>` | impose une classe (op ; événement exceptionnel ou test) |
 | `/colonie joueur <joueur> reinitialiser` | efface classe, compétences et talents (op) |
@@ -180,7 +189,7 @@ Un colon qui travaille progresse dans la compétence de son métier et travaille
 | `population` | `affiniteCouple` | 80 (sur 100) |
 | `population` | `chanceArriveeParJour` | 0,12 (× attrait de la colonie) |
 | `population` | `aTerreSecondes` | 60 |
-| `colonie` | `rayon` / `maxColons` / `membresFondation` | 48 / 100 / 5 |
+| `colonie` | `rayon` / `maxColons` / `membresFondation` / `provisionsFondation` | 48 / 100 / 5 / 120 |
 | `monde` | `tailleCarte` | 2048 blocs |
 
 Le calendrier utilise son propre compteur, qui ne recule jamais. Dormir le fait avancer ; un `/time set`

@@ -62,6 +62,8 @@ public class ColonyData extends SavedData {
         public int unburied;
         /** Dernier jour du calendrier où une arrivée a été tirée au sort. */
         public long lastArrivalDay = -1;
+        /** Faux tant que la colonie n'est qu'un camp : ni taxes ni naissances (voir {@link Founding}). */
+        public boolean founded;
 
         Colony(BlockPos hall) {
             this.hall = hall;
@@ -85,6 +87,7 @@ public class ColonyData extends SavedData {
             if (cemetery != null) t.putLong("cemetery", cemetery.asLong());
             t.putInt("unburied", unburied);
             t.putLong("lastArrivalDay", lastArrivalDay);
+            t.putBoolean("founded", founded);
             return t;
         }
 
@@ -101,6 +104,8 @@ public class ColonyData extends SavedData {
             if (t.contains("cemetery")) c.cemetery = BlockPos.of(t.getLong("cemetery"));
             c.unburied = t.getInt("unburied");
             c.lastArrivalDay = t.contains("lastArrivalDay") ? t.getLong("lastArrivalDay") : -1;
+            // anciennes sauvegardes : les colonies existantes sont considérées comme fondées
+            c.founded = !t.contains("founded") || t.getBoolean("founded");
             return c;
         }
     }

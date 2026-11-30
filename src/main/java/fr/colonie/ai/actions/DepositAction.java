@@ -69,7 +69,7 @@ public class DepositAction extends Action {
         Container chest = WorkSite.container(npc.level(), chestPos);
         if (chest == null) return Status.FAILURE;
         ColonyData.Colony colony = npc.colony();
-        double rate = colony == null ? 0 : colony.taxRate;
+        double rate = colony == null || !colony.founded ? 0 : colony.taxRate;
         Container hall = colony == null ? null : WorkSite.container(npc.level(), colony.hall);
         NpcRecord r = npc.record();
 
@@ -115,7 +115,7 @@ public class DepositAction extends Action {
                 food += s.getCount();
                 continue;
             }
-            int tax = Economy.taxShare(s.getCount(), colony.taxRate, npc.getRandom());
+            int tax = Economy.taxShare(s.getCount(), colony.founded ? colony.taxRate : 0, npc.getRandom());
             int sold = s.getCount() - tax;
             long price = (long) Economy.price(s) * sold;
             if (price > colony.treasury) continue; // le trésor ne peut pas payer : il garde
