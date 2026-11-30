@@ -37,7 +37,7 @@ public class HuntAction extends Action {
     private Animal prey() {
         List<Animal> animals = npc.level().getEntitiesOfClass(Animal.class, npc.getBoundingBox().inflate(RANGE),
                 a -> a.isAlive() && !a.isBaby()
-                        && (npc.getTownHall() == null || a.blockPosition().closerThan(npc.getTownHall(), fr.colonie.colony.ColonyData.radius())) && !a.hasCustomName() && !a.isLeashed()
+                        && (npc.getTownHall() == null || a.blockPosition().closerThan(npc.getTownHall(), fr.colonie.colony.ColonyData.radius(npc.getTownHall()))) && !a.hasCustomName() && !a.isLeashed()
                         && (a instanceof Cow || a instanceof Pig || a instanceof Chicken || a instanceof Sheep));
         Animal best = null;
         double bestD = Double.MAX_VALUE;

@@ -39,14 +39,34 @@ public final class TownNames {
     public static String generate(Random random, Set<String> taken, Kind kind) {
         for (int attempt = 0; attempt < 200; attempt++) {
             String name = switch (kind) {
-                case ABBAYE -> "Saint-" + pick(random, SAINTS);
-                case CHATEAU -> "Château de " + base(random);
+                case ABBAYE -> saint(random);
+                case CHATEAU -> "Château " + de(base(random));
                 case VILLE -> base(random) + (random.nextInt(3) == 0 ? "" : pick(random, COMPLEMENTS));
-                case VILLAGE -> random.nextInt(8) == 0 ? "Saint-" + pick(random, SAINTS) : base(random);
+                case VILLAGE -> random.nextInt(8) == 0 ? saint(random) : base(random);
             };
             if (!taken.contains(name)) return name;
         }
         return base(random) + " " + (taken.size() + 1);
+    }
+
+    private static final java.util.Set<String> FEMALE_SAINTS = java.util.Set.of("Odile", "Geneviève", "Agathe", "Colombe", "Radegonde", "Clotilde");
+
+    private static String saint(Random random) {
+        String n = pick(random, SAINTS);
+        return (FEMALE_SAINTS.contains(n) ? "Sainte-" : "Saint-") + n;
+    }
+
+    /** « de Valbrune », « d'Espbois » : élision devant une voyelle. */
+    public static String de(String name) {
+        char c = Character.toLowerCase(name.charAt(0));
+        return "aeiouéèêâîôûh".indexOf(c) >= 0 ? "d'" + name : "de " + name;
+    }
+
+    /** « Château de Valbrune » → « Valbrune ». */
+    public static String stripCastle(String name) {
+        if (name.startsWith("Château de ")) return name.substring("Château de ".length());
+        if (name.startsWith("Château d'")) return name.substring("Château d'".length());
+        return name;
     }
 
     private static String base(Random random) {

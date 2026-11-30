@@ -40,7 +40,7 @@ public final class Founding {
     }
 
     public static Progress progress(ServerLevel level, ColonyData.Colony c) {
-        int members = c.owner != null ? 1 : 0;
+        int members = 1; // le seigneur (actuel ou futur) compte
         boolean builder = false;
         long now = fr.colonie.time.ColonieCalendar.get(level.getServer()).totalTicks();
         for (NpcRecord r : WorkSite.members(level, c.hall)) {

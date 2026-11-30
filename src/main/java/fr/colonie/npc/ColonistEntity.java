@@ -153,7 +153,7 @@ public class ColonistEntity extends PathfinderMob {
 
     public void setTownHall(@Nullable BlockPos pos) {
         this.townHall = pos;
-        if (pos != null) restrictTo(pos, ColonyData.radius());
+        if (pos != null) restrictTo(pos, ColonyData.radius(pos));
     }
 
     /** La colonie du colon, ou null. Serveur uniquement. */
@@ -198,11 +198,12 @@ public class ColonistEntity extends PathfinderMob {
         if (level() instanceof ServerLevel) refreshName();
     }
 
-    private void refreshName() {
+    public void refreshName() {
         if (!(level() instanceof ServerLevel)) return;
         JobType job = record().job();
         Component name = Component.literal(record().fullName());
-        if (job != null) name = name.copy().append(Component.literal(" – ")).append(job.displayName());
+        if (record().role() != NpcRole.NONE) name = name.copy().append(Component.literal(" – ")).append(record().role().displayName());
+        else if (job != null) name = name.copy().append(Component.literal(" – ")).append(job.displayName());
         setCustomName(name);
         setCustomNameVisible(false);
     }
@@ -511,7 +512,7 @@ public class ColonistEntity extends PathfinderMob {
         // logement
         if (maintainTimer % 200 == 0) fr.colonie.population.PopulationService.ensureHome(this);
         // sans métier : un atelier libre, sinon le métier qui correspond le mieux à ses compétences
-        if (r.job() == null && !child && maintainTimer % 100 == 0) {
+        if (r.job() == null && !child && r.role() == NpcRole.NONE && maintainTimer % 100 == 0) {
             JobType chosen = WorkSite.chooseJob(this, sl, data);
             if (chosen != null) assignJob(chosen);
         }
@@ -549,7 +550,7 @@ public class ColonistEntity extends PathfinderMob {
             } else {
                 NpcInteractions.chat(sp, r);
                 ColonyData.Colony c = colony();
-                boolean lord = c != null && (c.owner == null || c.owner.equals(sp.getUUID()));
+                boolean lord = c != null && c.isLord(sp.getUUID());
                 java.util.List<Component> lines = new java.util.ArrayList<>(
                         NpcDescriber.describe(r, ColonieCalendar.get(sp.server).totalTicks(), jobName(), sp.getUUID(), this));
                 if (c != null) {
@@ -560,6 +561,7 @@ public class ColonistEntity extends PathfinderMob {
                                 .withStyle(net.minecraft.ChatFormatting.GRAY));
                     }
                 }
+                lines.addAll(1, fr.colonie.social.NpcActions.infoLines(sp, this));
                 PacketDistributor.sendToPlayer(sp, new NpcInfoPayload(getId(), lord, lines,
                         fr.colonie.quest.QuestService.offers(sp, this)));
             }

@@ -75,6 +75,26 @@ public class ColonyData extends SavedData {
         /** Colonie suzeraine (vassalité), ou null. Les seigneurs PNJ des châteaux arrivent avec la phase 6. */
         @Nullable
         public BlockPos suzerain;
+        /** Colonie de PNJ (lieu généré) : aucun joueur ne la dirige. */
+        public boolean npcOwned;
+        /** Lieu du plan du monde (-1 : colonie de joueur). */
+        public int siteId = -1;
+        /** Rayon de la colonie (0 : valeur de la configuration). */
+        public int radius;
+        /** Titre accordé par un suzerain (rang de {@link Nobility.Title}), 0 si aucun. */
+        public int grantedTitle;
+        /** Titre du seigneur PNJ d'un château (rang de {@link Nobility.Title}). */
+        public int lordTitle;
+        /** Seigneur PNJ d'un château, ou null. */
+        @Nullable
+        public UUID lordNpc;
+        /** Dernier jour où le tribut a été versé. */
+        public long lastTributeDay = -1;
+
+        /** Personne ne peut y agir en seigneur sauf son propriétaire (joueur) ; une colonie de PNJ n'en a pas. */
+        public boolean isLord(UUID player) {
+            return !npcOwned && (owner == null || owner.equals(player));
+        }
 
         public int reputationOf(UUID player) {
             return reputation.getOrDefault(player, 0);
@@ -119,6 +139,13 @@ public class ColonyData extends SavedData {
             });
             t.put("reputation", reps);
             if (suzerain != null) t.putLong("suzerain", suzerain.asLong());
+            t.putBoolean("npc", npcOwned);
+            t.putInt("site", siteId);
+            t.putInt("radius", radius);
+            t.putInt("granted", grantedTitle);
+            t.putInt("lordTitle", lordTitle);
+            if (lordNpc != null) t.putUUID("lordNpc", lordNpc);
+            t.putLong("tributeDay", lastTributeDay);
             return t;
         }
 
@@ -145,12 +172,23 @@ public class ColonyData extends SavedData {
                 c.reputation.put(rt.getUUID("p"), rt.getInt("v"));
             }
             if (t.contains("suzerain")) c.suzerain = BlockPos.of(t.getLong("suzerain"));
+            c.npcOwned = t.getBoolean("npc");
+            c.siteId = t.contains("site") ? t.getInt("site") : -1;
+            c.radius = t.getInt("radius");
+            c.grantedTitle = t.getInt("granted");
+            c.lordTitle = t.getInt("lordTitle");
+            if (t.hasUUID("lordNpc")) c.lordNpc = t.getUUID("lordNpc");
+            c.lastTributeDay = t.contains("tributeDay") ? t.getLong("tributeDay") : -1;
             return c;
         }
     }
 
     private final Map<BlockPos, Colony> colonies = new HashMap<>();
     private final Map<BlockPos, Hut> huts = new HashMap<>();
+
+    public ColonyData() {
+        RADII.clear();
+    }
 
     public static ColonyData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(ColonyData::new, ColonyData::load, null), NAME);
@@ -159,6 +197,29 @@ public class ColonyData extends SavedData {
     /** Rayon d'une colonie (config). */
     public static int radius() {
         return ColonieConfig.COLONY_RADIUS.get();
+    }
+
+    /** Rayons particuliers (lieux générés), connus sans accès à la sauvegarde. */
+    private static final Map<BlockPos, Integer> RADII = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Rayon de la colonie de cet hôtel de ville. */
+    public static int radius(@Nullable BlockPos hall) {
+        if (hall == null) return radius();
+        Integer r = RADII.get(hall);
+        return r != null && r > 0 ? r : radius();
+    }
+
+    /** Plus grand rayon de colonie (pour chercher l'hôtel de ville d'un bloc). */
+    public static int maxRadius() {
+        int m = radius();
+        for (int r : RADII.values()) m = Math.max(m, r);
+        return m;
+    }
+
+    public void setRadius(Colony c, int r) {
+        c.radius = r;
+        if (r > 0) RADII.put(c.hall, r);
+        setDirty();
     }
 
     // ---- colonies ----
@@ -187,12 +248,18 @@ public class ColonyData extends SavedData {
         return out;
     }
 
+    /** « de Rougebois » pour le domaine d'un château, « de Valbrune », « d'Espbois »… */
+    public static String ofDomain(Colony c) {
+        return TownNames.de(TownNames.stripCastle(displayName(c)));
+    }
+
     /** Nom affichable d'une colonie (repli sur la position). */
     public static String displayName(Colony c) {
         return c.name.isEmpty() ? c.hall.toShortString() : c.name;
     }
 
     public void removeTownHall(BlockPos pos) {
+        RADII.remove(pos);
         if (colonies.remove(pos) != null) setDirty();
     }
 
@@ -256,7 +323,7 @@ public class ColonyData extends SavedData {
     public static boolean inColony(BlockPos townHall, BlockPos other) {
         int dx = townHall.getX() - other.getX();
         int dz = townHall.getZ() - other.getZ();
-        int r = radius();
+        int r = radius(townHall);
         return dx * dx + dz * dz <= r * r && Math.abs(townHall.getY() - other.getY()) <= r;
     }
 
@@ -351,10 +418,12 @@ public class ColonyData extends SavedData {
 
     public static ColonyData load(CompoundTag tag, HolderLookup.Provider registries) {
         ColonyData data = new ColonyData();
+        RADII.clear();
         for (Tag raw : tag.getList("halls", Tag.TAG_COMPOUND)) {
             Colony c = Colony.load((CompoundTag) raw);
             if (c.name.isEmpty()) c.name = TownNames.generate(new java.util.Random(c.hall.asLong()), data.names());
             data.colonies.put(c.hall, c);
+            if (c.radius > 0) RADII.put(c.hall, c.radius);
         }
         for (Tag raw : tag.getList("huts", Tag.TAG_COMPOUND)) {
             CompoundTag t = (CompoundTag) raw;

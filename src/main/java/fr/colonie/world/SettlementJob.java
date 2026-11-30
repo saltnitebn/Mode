@@ -1,0 +1,592 @@
+package fr.colonie.world;
+
+import fr.colonie.ColonieMod;
+import fr.colonie.build.Blueprint;
+import fr.colonie.build.BuildTask;
+import fr.colonie.build.Buildings;
+import fr.colonie.build.Palette;
+import fr.colonie.build.Placer;
+import fr.colonie.colony.ColonyData;
+import fr.colonie.colony.JobType;
+import fr.colonie.core.Reg;
+import fr.colonie.dungeon.DungeonDef;
+import fr.colonie.dungeon.DungeonGenerator;
+import fr.colonie.dungeon.DungeonLoader;
+import fr.colonie.dungeon.DungeonService;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Le chantier d'un lieu : charger la zone, tracer la place et les rues, choisir les parcelles, poser les
+ * bâtiments (par petites étapes), puis peupler. Exécuté quelques millisecondes par tick.
+ */
+public final class SettlementJob {
+    private final Site site;
+    private final RandomSource random;
+    private final Deque<BuildTask> tasks = new ArrayDeque<>();
+    private Palette palette;
+    private final Set<Long> occupied = new HashSet<>();
+    private final Set<Long> roads = new HashSet<>();
+    private final List<long[]> lamps = new ArrayList<>();
+    final List<Placer.Placed> placed = new ArrayList<>();
+    BlockPos hall;
+    private BlockPos center;
+
+    public SettlementJob(Site site) {
+        this.site = site;
+        this.random = RandomSource.create(site.seed);
+        tasks.add(loadArea());
+        tasks.add(level -> {
+            plan(level);
+            return true;
+        });
+    }
+
+    public Site site() {
+        return site;
+    }
+
+    /** Vrai dès que le chantier a commencé à charger sa zone. */
+    public boolean started() {
+        return !held.isEmpty() || center != null;
+    }
+
+    /** Avance le chantier jusqu'à l'échéance. Vrai quand tout est fini. */
+    public boolean run(ServerLevel level, long deadline) {
+        while (!tasks.isEmpty() && System.nanoTime() < deadline) {
+            BuildTask t = tasks.peekFirst();
+            boolean done;
+            try {
+                done = t.step(level);
+            } catch (Exception e) {
+                ColonieMod.LOGGER.error("Chantier de {} : étape en échec", site.name, e);
+                done = true;
+            }
+            if (done) tasks.pollFirst();
+        }
+        return tasks.isEmpty();
+    }
+
+    // ================= zone =================
+
+    /** Ticket qui garde les chunks du chantier chargés jusqu'à la fin. */
+    private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> TICKET =
+            net.minecraft.server.level.TicketType.create("colonie_chantier", Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong));
+    private final List<net.minecraft.world.level.ChunkPos> held = new ArrayList<>();
+
+    /** Libère les chunks du chantier. */
+    public void release(ServerLevel level) {
+        for (var cp : held) level.getChunkSource().removeRegionTicket(TICKET, cp, 1, cp);
+        held.clear();
+    }
+
+    private BuildTask loadArea() {
+        int r = site.radius() + (site.kind == SiteKind.CHATEAU ? 50 : 20);
+        int cx0 = (site.center.getX() - r) >> 4, cx1 = (site.center.getX() + r) >> 4;
+        int cz0 = (site.center.getZ() - r) >> 4, cz1 = (site.center.getZ() + r) >> 4;
+        List<long[]> chunks = new ArrayList<>();
+        for (int x = cx0; x <= cx1; x++) for (int z = cz0; z <= cz1; z++) chunks.add(new long[]{x, z});
+        int[] i = {0};
+        return level -> {
+            for (int n = 0; n < 2 && i[0] < chunks.size(); n++, i[0]++) {
+                long[] c = chunks.get(i[0]);
+                var cp = new net.minecraft.world.level.ChunkPos((int) c[0], (int) c[1]);
+                level.getChunkSource().addRegionTicket(TICKET, cp, 1, cp);
+                held.add(cp);
+                level.getChunk((int) c[0], (int) c[1]);
+            }
+            return i[0] >= chunks.size();
+        };
+    }
+
+    private static long key(int x, int z) {
+        return ((long) x << 32) ^ (z & 0xffffffffL);
+    }
+
+    /** Hauteur du vrai sol (les troncs, feuilles et plantes ne comptent pas). */
+    int ground(ServerLevel level, int x, int z) {
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, y, z);
+        int min = level.getMinBuildHeight();
+        while (p.getY() > min) {
+            BlockState s = level.getBlockState(p);
+            if (s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || s.isAir() || (s.canBeReplaced() && s.getFluidState().isEmpty())
+                    || s.is(Blocks.MUSHROOM_STEM) || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.RED_MUSHROOM_BLOCK)
+                    || s.is(Blocks.BAMBOO) || s.is(Blocks.CACTUS)) {
+                p.move(0, -1, 0);
+            } else break;
+        }
+        return p.getY();
+    }
+
+    boolean wet(ServerLevel level, int x, int z) {
+        BlockPos p = new BlockPos(x, ground(level, x, z), z);
+        return !level.getFluidState(p).isEmpty() || level.getBlockState(p).is(Blocks.ICE);
+    }
+
+    // ================= plan =================
+
+    private void plan(ServerLevel level) {
+        center = new BlockPos(site.center.getX(), ground(level, site.center.getX(), site.center.getZ()), site.center.getZ());
+        if (site.kind != SiteKind.DONJON && wet(level, center.getX(), center.getZ())) {
+            // centre dans l'eau : on cherche la terre ferme la plus proche
+            outer:
+            for (int rr = 4; rr <= 32; rr += 4) {
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    int x = center.getX() + d.getStepX() * rr, z = center.getZ() + d.getStepZ() * rr;
+                    if (!wet(level, x, z) && !wet(level, x + d.getStepX() * 8, z + d.getStepZ() * 8)) {
+                        center = new BlockPos(x, ground(level, x, z), z);
+                        break outer;
+                    }
+                }
+            }
+        }
+        palette = Palette.forBiome(level.getBiome(center), site.kind == SiteKind.VILLE);
+        switch (site.kind) {
+            case VILLE -> town(level, 8, 2, 4, true, cityQueue());
+            case VILLAGE -> town(level, 4, 1, 2 + random.nextInt(3), false, villageQueue());
+            case PORT -> town(level, 4, 1, 3, false, portQueue());
+            case MINE -> town(level, 3, 1, 2, false, mineQueue());
+            case ABBAYE -> town(level, 5, 1, 2, false, abbeyQueue());
+            case CHATEAU -> castle(level);
+            case RUINE -> ruins(level);
+            case DONJON -> dungeon(level);
+        }
+        if (site.kind.populated) tasks.add(new Populator(this, site));
+    }
+
+    // ---- files de bâtiments (ordre = priorité, les premiers sont près de la place) ----
+
+    private List<Blueprint> villageQueue() {
+        Palette p = palette;
+        List<Blueprint> q = new ArrayList<>();
+        q.add(Buildings.townHall(p, random, false));
+        q.add(Buildings.workshop(p, random, JobType.FARMER));
+        q.add(Buildings.workshop(p, random, JobType.LUMBERJACK));
+        List<JobType> extra = new ArrayList<>(List.of(JobType.MINER, JobType.SMITH, JobType.COOK));
+        for (int i = 0; i < 1 + random.nextInt(2); i++) q.add(Buildings.workshop(p, random, extra.remove(random.nextInt(extra.size()))));
+        q.add(Buildings.workshop(p, random, JobType.GUARD));
+        if (random.nextInt(10) < 4) q.add(Buildings.church(p, random, false));
+        if (random.nextInt(10) < 3) q.add(Buildings.tavern(p, random));
+        for (int i = 0; i < 5 + random.nextInt(4); i++) q.add(Buildings.house(p, random));
+        q.add(Buildings.cemetery(p, random));
+        for (int i = 0; i < 2 + random.nextInt(2); i++) q.add(Buildings.farm(p, random));
+        return q;
+    }
+
+    private List<Blueprint> cityQueue() {
+        Palette p = palette;
+        List<Blueprint> q = new ArrayList<>();
+        q.add(Buildings.townHall(p, random, true));
+        q.add(Buildings.guild(p, random, true));
+        q.add(Buildings.guild(p, random, false));
+        q.add(Buildings.church(p, random, false));
+        q.add(Buildings.tavern(p, random));
+        for (JobType j : new JobType[]{JobType.SMITH, JobType.COOK, JobType.COOK, JobType.FARMER, JobType.FARMER,
+                JobType.LUMBERJACK, JobType.MINER, JobType.BUILDER}) {
+            q.add(Buildings.workshop(p, random, j));
+        }
+        q.add(Buildings.dormitory(p, random, 4, Blocks.RED_BED, JobType.GUARD));
+        for (int i = 0; i < 14 + random.nextInt(6); i++) q.add(Buildings.house(p, random));
+        q.add(Buildings.cemetery(p, random));
+        for (int i = 0; i < 3; i++) q.add(Buildings.farm(p, random));
+        return q;
+    }
+
+    private List<Blueprint> portQueue() {
+        Palette p = palette;
+        List<Blueprint> q = new ArrayList<>();
+        q.add(Buildings.townHall(p, random, false));
+        q.add(Buildings.tavern(p, random));
+        q.add(Buildings.workshop(p, random, JobType.COOK));
+        q.add(Buildings.workshop(p, random, JobType.COOK));
+        q.add(Buildings.workshop(p, random, JobType.LUMBERJACK));
+        q.add(Buildings.workshop(p, random, JobType.GUARD));
+        for (int i = 0; i < 5 + random.nextInt(3); i++) q.add(Buildings.house(p, random));
+        q.add(Buildings.cemetery(p, random));
+        q.add(Buildings.farm(p, random));
+        return q;
+    }
+
+    private List<Blueprint> mineQueue() {
+        Palette p = palette;
+        List<Blueprint> q = new ArrayList<>();
+        q.add(Buildings.townHall(p, random, false));
+        q.add(Buildings.mineEntrance(p, random));
+        q.add(Buildings.workshop(p, random, JobType.MINER));
+        q.add(Buildings.workshop(p, random, JobType.MINER));
+        q.add(Buildings.workshop(p, random, JobType.SMITH));
+        q.add(Buildings.workshop(p, random, JobType.COOK));
+        for (int i = 0; i < 3 + random.nextInt(2); i++) q.add(Buildings.house(p, random));
+        q.add(Buildings.farm(p, random));
+        return q;
+    }
+
+    private List<Blueprint> abbeyQueue() {
+        Palette p = palette;
+        List<Blueprint> q = new ArrayList<>();
+        q.add(Buildings.church(p, random, true));
+        q.add(Buildings.cloister(p, random));
+        q.add(Buildings.dormitory(p, random, 5, Blocks.WHITE_BED, JobType.FARMER));
+        q.add(Buildings.workshop(p, random, JobType.COOK));
+        q.add(Buildings.cemetery(p, random));
+        for (int i = 0; i < 3; i++) q.add(Buildings.farm(p, random));
+        return q;
+    }
+
+    // ---- disposition en rues ----
+
+    private record Road(BlockPos start, Direction dir, int length, int half, boolean main) {}
+
+    private record Lot(BlockPos door, Direction facing, double dist) {}
+
+    private void town(ServerLevel level, int plaza, int roadHalf, int roadCount, boolean cross, List<Blueprint> queue) {
+        int R = site.radius();
+        // place
+        for (int x = -plaza; x <= plaza; x++) for (int z = -plaza; z <= plaza; z++) markRoad(center.getX() + x, center.getZ() + z);
+        // rues principales
+        List<Direction> dirs = new ArrayList<>(List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST));
+        java.util.Collections.shuffle(dirs, new java.util.Random(site.seed));
+        if (site.sea != null) {
+            dirs.remove(site.sea);
+            dirs.add(0, site.sea);
+        }
+        List<Road> roadList = new ArrayList<>();
+        BlockPos dockStart = null;
+        for (int i = 0; i < Math.min(4, roadCount); i++) {
+            Direction d = dirs.get(i);
+            BlockPos start = center.relative(d, plaza + 1);
+            int len = 0, wetRun = 0;
+            for (int t = 0; t < R - plaza; t++) {
+                BlockPos c = start.relative(d, t);
+                if (wet(level, c.getX(), c.getZ())) {
+                    if (d == site.sea) {
+                        dockStart = c;
+                        break;
+                    }
+                    if (++wetRun > 4) break;
+                } else wetRun = 0;
+                len = t + 1;
+            }
+            Road road = new Road(start, d, len, roadHalf, true);
+            roadList.add(road);
+            paintRoad(road);
+            if (cross) {
+                for (int at : new int[]{22, 44}) {
+                    if (at >= len) continue;
+                    BlockPos mid = start.relative(d, at);
+                    for (Direction side : new Direction[]{d.getClockWise(), d.getCounterClockWise()}) {
+                        Road c = new Road(mid.relative(side, roadHalf + 1), side, 26, roadHalf, false);
+                        roadList.add(c);
+                        paintRoad(c);
+                    }
+                }
+            }
+        }
+        // parcelles candidates, des plus proches aux plus lointaines
+        List<Lot> lots = new ArrayList<>();
+        for (Road road : roadList) {
+            for (int t = 1; t < road.length; t += 2) {
+                BlockPos c = road.start.relative(road.dir, t);
+                for (Direction side : new Direction[]{road.dir.getClockWise(), road.dir.getCounterClockWise()}) {
+                    BlockPos door = c.relative(side, road.half + 1);
+                    lots.add(new Lot(door, side.getOpposite(), Math.sqrt(door.distSqr(center))));
+                }
+            }
+        }
+        // façades de la place
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            for (int o = -plaza + 2; o <= plaza - 2; o += 2) {
+                BlockPos door = center.relative(d, plaza + 1).relative(d.getClockWise(), o);
+                lots.add(new Lot(door, d.getOpposite(), Math.sqrt(door.distSqr(center)) - 3));
+            }
+        }
+        lots.sort(Comparator.comparingDouble(Lot::dist));
+
+        // puits (et étals en ville) sur la place
+        Blueprint well = Buildings.well(palette);
+        schedule(level, well, center.offset(-2, 0, -2), Rotation.NONE, ground(level, center.getX(), center.getZ()));
+        if (site.kind == SiteKind.VILLE) {
+            int o = plaza - 3;
+            int[][] corners = {{-o, -o}, {o - 3, -o}, {-o, o - 2}, {o - 3, o - 2}};
+            for (int[] c : corners) {
+                BlockPos at = center.offset(c[0], 0, c[1]);
+                schedule(level, Buildings.stall(palette, random), at, Rotation.NONE, ground(level, at.getX(), at.getZ()));
+            }
+        }
+
+        boolean first = true;
+        for (Blueprint bp : queue) {
+            boolean ok = tryPlace(level, bp, lots, first ? 7 : slopeLimit(bp), R);
+            if (!ok && first) ok = tryPlace(level, bp, lots, 30, R + 20);
+            first = false;
+        }
+        if (dockStart != null) {
+            Blueprint dock = Buildings.dock(palette, random);
+            Rotation rot = Blueprint.rotationFor(site.sea.getOpposite());
+            BlockPos origin = dockStart.subtract(Blueprint.rotate(new BlockPos(dock.doorX, 0, 0), rot));
+            schedule(level, dock, origin, rot, level.getSeaLevel());
+        }
+        tasks.add(lampTask());
+    }
+
+    private int slopeLimit(Blueprint bp) {
+        int extra = site.kind == SiteKind.MINE ? 2 : 0;
+        return extra + switch (bp.use) {
+            case FARM, CEMETERY -> 3;
+            case CHURCH, GUILD_MERCHANT, GUILD_ADVENTURER, HALL, TAVERN -> 5;
+            case MINE -> 12;
+            default -> 4;
+        };
+    }
+
+    private boolean tryPlace(ServerLevel level, Blueprint bp, List<Lot> lots, int slope, int R) {
+        for (Lot lot : lots) {
+            Rotation rot = Blueprint.rotationFor(lot.facing);
+            // la case devant la porte est la case de la parcelle
+            BlockPos origin = lot.door.subtract(Blueprint.rotate(new BlockPos(bp.doorX, 0, -1), rot));
+            int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE;
+            boolean ok = true;
+            List<Integer> heights = new ArrayList<>();
+            List<Long> cells = new ArrayList<>();
+            for (int x = -1; x <= bp.w && ok; x++) {
+                for (int z = 0; z <= bp.d && ok; z++) {
+                    BlockPos w = origin.offset(Blueprint.rotate(new BlockPos(x, 0, z), rot));
+                    long k = key(w.getX(), w.getZ());
+                    if (occupied.contains(k) || roads.contains(k)) {
+                        ok = false;
+                        break;
+                    }
+                    double dx = w.getX() - center.getX(), dz = w.getZ() - center.getZ();
+                    if (dx * dx + dz * dz > (double) (R + 6) * (R + 6)) {
+                        ok = false;
+                        break;
+                    }
+                    cells.add(k);
+                    if (x >= 0 && x < bp.w && z < bp.d) {
+                        if (bp.use != Blueprint.Use.DOCK && wet(level, w.getX(), w.getZ())) {
+                            ok = false;
+                            break;
+                        }
+                        int h = ground(level, w.getX(), w.getZ());
+                        heights.add(h);
+                        min = Math.min(min, h);
+                        max = Math.max(max, h);
+                    }
+                }
+            }
+            if (!ok || heights.isEmpty() || max - min > slope) continue;
+            occupied.addAll(cells);
+            heights.sort(Integer::compareTo);
+            int floor = heights.get(heights.size() / 2);
+            if (bp.use == Blueprint.Use.MINE) floor = heights.get(0);
+            markRoad(lot.door.getX(), lot.door.getZ());
+            schedule(level, bp, origin, rot, floor);
+            return true;
+        }
+        return false;
+    }
+
+    private void schedule(ServerLevel level, Blueprint bp, BlockPos origin, Rotation rot, int floorY) {
+        BlockPos o = new BlockPos(origin.getX(), floorY, origin.getZ());
+        tasks.add(new Placer(bp, o, rot, p -> {
+            placed.add(p);
+            onPlaced(level, p);
+        }));
+    }
+
+    /** Juste après la pose : l'hôtel de ville reçoit son rayon pour que les ateliers et le cimetière s'y rattachent. */
+    private void onPlaced(ServerLevel level, Placer.Placed p) {
+        for (var e : p.blueprint().blocks().entrySet()) {
+            if (e.getValue().is(Reg.TOWN_HALL.get())) {
+                hall = p.world(e.getKey());
+                ColonyData data = ColonyData.get(level);
+                ColonyData.Colony c = data.addTownHall(hall, null);
+                c.npcOwned = true;
+                c.founded = true;
+                c.name = site.name;
+                c.siteId = site.id;
+                data.setRadius(c, site.radius() + 8);
+            }
+        }
+        // les ateliers déjà posés avant l'hôtel de ville se rattachent d'eux-mêmes (rayon dynamique)
+    }
+
+    private void markRoad(int x, int z) {
+        roads.add(key(x, z));
+    }
+
+    private void paintRoad(Road road) {
+        for (int t = 0; t < road.length; t++) {
+            BlockPos c = road.start.relative(road.dir, t);
+            for (int w = -road.half; w <= road.half; w++) {
+                BlockPos p = c.relative(road.dir.getClockWise(), w);
+                markRoad(p.getX(), p.getZ());
+            }
+            if (road.main && t % 14 == 7) {
+                BlockPos lamp = c.relative(road.dir.getClockWise(), road.half);
+                lamps.add(new long[]{lamp.getX(), lamp.getZ()});
+            }
+        }
+    }
+
+    /** Pavage des rues et de la place, puis lampadaires. */
+    private BuildTask lampTask() {
+        List<Long> cells = new ArrayList<>(roads);
+        int[] i = {0};
+        return level -> {
+            int end = Math.min(cells.size(), i[0] + 300);
+            for (; i[0] < end; i[0]++) {
+                long k = cells.get(i[0]);
+                int x = (int) (k >> 32), z = (int) k;
+                int y = ground(level, x, z);
+                BlockPos p = new BlockPos(x, y, z);
+                BlockState s = level.getBlockState(p);
+                if (s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS)) {
+                    // un arbre sur la rue : on le coupe jusqu'au sol
+                    while ((s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS)) && p.getY() > level.getMinBuildHeight()) {
+                        level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                        p = p.below();
+                        s = level.getBlockState(p);
+                    }
+                    y = p.getY();
+                }
+                if (!level.getFluidState(p).isEmpty()) {
+                    level.setBlock(p, palette.planks(), 2);
+                } else if (s.is(BlockTags.DIRT) || s.is(Blocks.GRASS_BLOCK) || s.is(BlockTags.SAND) || s.is(Blocks.GRAVEL)
+                        || s.is(Blocks.SNOW_BLOCK) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(Blocks.PODZOL)) {
+                    level.setBlock(p, (random.nextInt(5) == 0 ? palette.pathAlt() : palette.path()).defaultBlockState(), 2);
+                }
+                for (int h = 1; h <= 7; h++) {
+                    BlockPos a = p.above(h);
+                    BlockState as = level.getBlockState(a);
+                    if (!as.isAir() && (as.canBeReplaced() || as.is(BlockTags.LEAVES) || as.is(BlockTags.LOGS) || as.is(Blocks.SNOW))) {
+                        level.setBlock(a, Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
+            }
+            if (i[0] < cells.size()) return false;
+            for (long[] l : lamps) {
+                int x = (int) l[0], z = (int) l[1];
+                int y = ground(level, x, z);
+                BlockPos base = new BlockPos(x, y + 1, z);
+                if (!level.getBlockState(base).isAir()) continue;
+                level.setBlock(base, palette.fence(), 3);
+                level.setBlock(base.above(), palette.fence(), 3);
+                level.setBlock(base.above(2), Blocks.LANTERN.defaultBlockState(), 3);
+            }
+            return true;
+        };
+    }
+
+    // ---- château ----
+
+    private void castle(ServerLevel level) {
+        Blueprint bp = Buildings.castle(palette, random);
+        Direction front = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+        Rotation rot = Blueprint.rotationFor(front);
+        BlockPos origin = center.subtract(Blueprint.rotate(new BlockPos(bp.w / 2, 0, bp.d / 2), rot));
+        List<Integer> hs = new ArrayList<>();
+        for (int x = 0; x < bp.w; x += 3) for (int z = 0; z < bp.d; z += 3) {
+            BlockPos w = origin.offset(Blueprint.rotate(new BlockPos(x, 0, z), rot));
+            hs.add(ground(level, w.getX(), w.getZ()));
+        }
+        hs.sort(Integer::compareTo);
+        int floor = hs.get(hs.size() / 2);
+        for (int x = -1; x <= bp.w; x++) for (int z = -1; z <= bp.d; z++) {
+            BlockPos w = origin.offset(Blueprint.rotate(new BlockPos(x, 0, z), rot));
+            occupied.add(key(w.getX(), w.getZ()));
+        }
+        schedule(level, bp, origin, rot, floor);
+        // route depuis la porte, et un hameau le long
+        BlockPos gate = origin.offset(Blueprint.rotate(new BlockPos(bp.doorX, 0, -1), rot));
+        Road road = new Road(gate, front, 40, 1, true);
+        paintRoad(road);
+        List<Lot> lots = new ArrayList<>();
+        for (int t = 6; t < 40; t += 2) {
+            BlockPos c = gate.relative(front, t);
+            for (Direction side : new Direction[]{front.getClockWise(), front.getCounterClockWise()}) {
+                BlockPos door = c.relative(side, 2);
+                lots.add(new Lot(door, side.getOpposite(), t));
+            }
+        }
+        for (Blueprint b : List.of(Buildings.house(palette, random), Buildings.house(palette, random),
+                Buildings.farm(palette, random), Buildings.farm(palette, random))) {
+            tryPlace(level, b, lots, slopeLimit(b), site.radius() + 40);
+        }
+        tasks.add(lampTask());
+    }
+
+    // ---- ruines, donjons ----
+
+    private void ruins(ServerLevel level) {
+        int n = 2 + random.nextInt(3);
+        List<Lot> lots = new ArrayList<>();
+        for (int i = 0; i < 40; i++) {
+            int dx = random.nextInt(site.radius() * 2) - site.radius(), dz = random.nextInt(site.radius() * 2) - site.radius();
+            lots.add(new Lot(center.offset(dx, 0, dz), Direction.Plane.HORIZONTAL.getRandomDirection(random), i));
+        }
+        for (int i = 0; i < n; i++) {
+            Blueprint src = switch (random.nextInt(4)) {
+                case 0 -> Buildings.church(palette, random, false);
+                case 1 -> Buildings.townHall(palette, random, false);
+                default -> Buildings.house(palette, random);
+            };
+            tryPlace(level, Buildings.ruin(src, random), lots, 8, site.radius() + 10);
+        }
+        tasks.add(level2 -> {
+            for (Placer.Placed p : placed) {
+                BlockPos chest = p.world(new BlockPos(1, 1, p.blueprint().d - 2));
+                DungeonGenerator.chest(level2, chest, BuiltInLootTables.SIMPLE_DUNGEON, random);
+            }
+            if (!placed.isEmpty() && random.nextInt(2) == 0) {
+                Placer.Placed p = placed.get(0);
+                BlockPos sp = p.world(new BlockPos(p.blueprint().w / 2, 1, p.blueprint().d / 2));
+                level2.setBlock(sp, Blocks.SPAWNER.defaultBlockState(), 2);
+                if (level2.getBlockEntity(sp) instanceof SpawnerBlockEntity s) {
+                    s.setEntityId(random.nextBoolean() ? net.minecraft.world.entity.EntityType.ZOMBIE
+                            : net.minecraft.world.entity.EntityType.SKELETON, random);
+                }
+            }
+            return true;
+        });
+    }
+
+    private void dungeon(ServerLevel level) {
+        List<DungeonDef> defs = new ArrayList<>(DungeonLoader.all());
+        if (defs.isEmpty()) return;
+        DungeonDef def = defs.stream().filter(d -> d.name().equals(site.name)).findFirst().orElse(defs.get(random.nextInt(defs.size())));
+        tasks.add(l -> {
+            DungeonService.createAt(l, def, center.above(), null);
+            return true;
+        });
+    }
+
+    // utilitaire pour les lampes suspendues (non utilisé par défaut)
+    static BlockState hangingLantern() {
+        return Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
+    }
+
+    static List<Direction> horizontals() {
+        return Arrays.asList(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST);
+    }
+}

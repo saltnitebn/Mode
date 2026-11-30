@@ -26,6 +26,8 @@ public class QuestLog {
         public final BlockPos hall;
         /** Donjon créé pour cette quête, ou -1. */
         public int dungeon = -1;
+        /** Lieu à visiter, ou -1. */
+        public int site = -1;
         public final long acceptedDay;
 
         public Active(ResourceLocation id, int objectives, @Nullable UUID giver, @Nullable BlockPos hall, long acceptedDay) {
@@ -43,6 +45,7 @@ public class QuestLog {
             if (giver != null) t.putUUID("giver", giver);
             if (hall != null) t.putLong("hall", hall.asLong());
             t.putInt("dungeon", dungeon);
+            t.putInt("site", site);
             t.putLong("day", acceptedDay);
             return t;
         }
@@ -54,6 +57,7 @@ public class QuestLog {
                     t.contains("hall") ? BlockPos.of(t.getLong("hall")) : null, t.getLong("day"));
             System.arraycopy(p, 0, a.progress, 0, p.length);
             a.dungeon = t.contains("dungeon") ? t.getInt("dungeon") : -1;
+            a.site = t.contains("site") ? t.getInt("site") : -1;
             return a;
         }
     }

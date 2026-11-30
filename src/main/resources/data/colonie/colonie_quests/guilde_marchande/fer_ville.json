@@ -1,0 +1,24 @@
+{
+  "title": "Du fer pour la ville",
+  "description": "Portez des lingots de fer à la guilde d'une autre ville.",
+  "giver": "merchant_guild",
+  "min_rank": 1,
+  "repeatable": true,
+  "cooldown_days": 4,
+  "deliver_elsewhere": true,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:iron_ingot",
+      "count": 24
+    }
+  ],
+  "rewards": {
+    "treasury": 120,
+    "guild_points": 4,
+    "xp": {
+      "skill": "trade",
+      "amount": 300
+    }
+  }
+}

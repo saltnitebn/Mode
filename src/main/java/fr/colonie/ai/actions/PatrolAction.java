@@ -33,7 +33,7 @@ public class PatrolAction extends Action {
         npc.equip(ToolKind.SWORD::matches);
         BlockPos hall = npc.getTownHall();
         if (hall == null) return;
-        int r = Math.max(8, ColonyData.radius() / 2);
+        int r = Math.max(8, ColonyData.radius(npc.getTownHall()) / 2);
         int x = hall.getX() + npc.getRandom().nextInt(2 * r + 1) - r;
         int z = hall.getZ() + npc.getRandom().nextInt(2 * r + 1) - r;
         point = new BlockPos(x, npc.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);

@@ -95,10 +95,24 @@ public final class QuestService {
         long day = today(level);
         int trust = r.trust(player.getUUID());
         ColonyData.Colony colony = npc.colony();
+        // qui donne quoi : les maîtres de guilde leurs contrats, le seigneur à ses vassaux, les autres leurs services
+        fr.colonie.npc.NpcRole role = r.role();
+        QuestDef.Giver kind = switch (role) {
+            case MERCHANT_MASTER -> QuestDef.Giver.MERCHANT_GUILD;
+            case ADVENTURER_MASTER -> QuestDef.Giver.ADVENTURER_GUILD;
+            case LORD -> QuestDef.Giver.LORD;
+            default -> QuestDef.Giver.NPC;
+        };
+        int guild = kind.guild();
+        fr.colonie.player.PlayerProfile prof = PlayerData.get(player);
+        if (guild >= 0 && !prof.guildMember(guild)) return List.of();
+        if (kind == QuestDef.Giver.LORD && !fr.colonie.social.Vassalage.isVassalOf(player, npc)) return List.of();
+        int rank = guild >= 0 ? fr.colonie.social.Guilds.rank(prof, guild) : 0;
         List<QuestDef> out = new ArrayList<>();
         for (QuestDef def : QuestLoader.all()) {
-            if (def.giver() != QuestDef.Giver.NPC) continue;
-            if (def.job() != null && def.job() != r.job()) continue;
+            if (def.giver() != kind) continue;
+            if (guild >= 0 && def.minRank() > rank) continue;
+            if (kind == QuestDef.Giver.NPC && def.job() != null && def.job() != r.job()) continue;
             if (trust < def.minTrust()) continue;
             if (def.requiresFounded() && (colony == null || !colony.founded)) continue;
             if (!requirementsMet(log, def, day)) continue;
@@ -107,7 +121,16 @@ public final class QuestService {
         long week = day / 7;
         long seed = npc.getUUID().getLeastSignificantBits() ^ week * 0x9E3779B97F4A7C15L;
         out.sort(Comparator.comparingLong(d -> mix(seed ^ d.id().hashCode())));
-        return out.size() > OFFERS_PER_NPC ? out.subList(0, OFFERS_PER_NPC) : out;
+        int max = guild >= 0 ? 3 + rank : kind == QuestDef.Giver.LORD ? 3 : OFFERS_PER_NPC;
+        return out.size() > max ? out.subList(0, max) : out;
+    }
+
+    /** Ce PNJ peut-il recevoir cette quête en cours ? (son donneur, ou tout maître de la même guilde) */
+    private static boolean canReceive(ColonistEntity npc, QuestDef def, QuestLog.Active a) {
+        if (npc.getUUID().equals(a.giver)) return true;
+        fr.colonie.npc.NpcRole role = npc.record().role();
+        return (def.giver() == QuestDef.Giver.MERCHANT_GUILD && role == fr.colonie.npc.NpcRole.MERCHANT_MASTER)
+                || (def.giver() == QuestDef.Giver.ADVENTURER_GUILD && role == fr.colonie.npc.NpcRole.ADVENTURER_MASTER);
     }
 
     private static long mix(long z) {
@@ -121,14 +144,16 @@ public final class QuestService {
         List<QuestOffer> out = new ArrayList<>();
         for (QuestLog.Active a : log(player).active().values()) {
             QuestDef def = QuestLoader.get(a.id);
-            if (def == null || !npc.getUUID().equals(a.giver)) continue;
-            boolean ready = complete(player, a, def);
+            if (def == null || !canReceive(npc, def, a)) continue;
+            boolean ready = complete(player, a, def) && !(def.deliverElsewhere() && npc.getTownHall() != null
+                    && npc.getTownHall().equals(a.hall));
             out.add(new QuestOffer(def.id().toString(), Component.literal(def.title()), tooltip(player, def, a),
                     ready ? QuestOffer.READY : QuestOffer.IN_PROGRESS));
         }
         for (QuestDef def : available(player, npc)) {
             out.add(new QuestOffer(def.id().toString(), Component.literal(def.title()), tooltip(player, def, null), QuestOffer.NEW));
         }
+        out.addAll(fr.colonie.social.NpcActions.list(player, npc));
         return out;
     }
 
@@ -163,6 +188,24 @@ public final class QuestService {
     private static void start(ServerPlayer player, QuestDef def, QuestLog.Active a, BlockPos origin) {
         ServerLevel level = player.serverLevel();
         for (QuestDef.Objective o : def.objectives()) {
+            if (o.type() == QuestDef.ObjectiveType.VISIT) {
+                fr.colonie.world.SiteKind k = "any".equals(o.site()) ? null : fr.colonie.world.SiteKind.byId(o.site());
+                fr.colonie.world.Site target = fr.colonie.world.ColonieWorld.nearest(level, origin, k, true, PlayerData.get(player));
+                if (target == null) target = fr.colonie.world.ColonieWorld.nearest(level, origin, k, false, null);
+                if (target != null) {
+                    a.site = target.id;
+                    ItemStack compass = new ItemStack(Items.COMPASS);
+                    compass.set(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER, new net.minecraft.world.item.component.LodestoneTracker(
+                            java.util.Optional.of(net.minecraft.core.GlobalPos.of(level.dimension(), target.center)), false));
+                    compass.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                            Component.translatable("item.colonie.dungeon_compass", target.name).withStyle(ChatFormatting.GOLD));
+                    if (!player.addItem(compass)) player.drop(compass, false);
+                    player.sendSystemMessage(Component.translatable("msg.colonie.visit_target", target.name,
+                            (int) Math.sqrt(target.center.distSqr(player.blockPosition())), direction(player.blockPosition(), target.center))
+                            .withStyle(ChatFormatting.GOLD));
+                }
+                continue;
+            }
             if (o.type() != QuestDef.ObjectiveType.DUNGEON) continue;
             DungeonDef dd = DungeonLoader.get(o.dungeon());
             if (dd == null) continue;
@@ -190,7 +233,11 @@ public final class QuestService {
         QuestLog log = log(player);
         QuestLog.Active a = log.active().get(id);
         QuestDef def = QuestLoader.get(id);
-        if (a == null || def == null || !npc.getUUID().equals(a.giver)) return;
+        if (a == null || def == null || !canReceive(npc, def, a)) return;
+        if (def.deliverElsewhere() && npc.getTownHall() != null && npc.getTownHall().equals(a.hall)) {
+            player.sendSystemMessage(Component.translatable("msg.colonie.deliver_elsewhere", def.title()));
+            return;
+        }
         if (!complete(player, a, def)) {
             player.sendSystemMessage(Component.translatable("msg.colonie.quest_not_done", def.title()));
             return;
@@ -218,12 +265,18 @@ public final class QuestService {
         save(player);
         QuestDef.Rewards rw = def.rewards();
         ColonyData.Colony mine = Recruitment.colonyOf(level, player);
-        if (rw.treasury() > 0) {
+        int guild = def.giver().guild();
+        int coins = rw.treasury();
+        if (guild >= 0) {
+            coins = (int) Math.round(coins * (1 + 0.15 * fr.colonie.social.Guilds.rank(PlayerData.get(player), guild)));
+            fr.colonie.social.Guilds.addPoints(player, guild, rw.guildPoints());
+        }
+        if (coins > 0) {
             if (mine != null) {
-                mine.treasury += rw.treasury();
+                mine.treasury += coins;
                 ColonyData.get(level).markDirty();
             } else {
-                give(player, new ItemStack(Items.GOLD_NUGGET, Math.min(64 * 9, rw.treasury())));
+                give(player, new ItemStack(Items.GOLD_NUGGET, Math.min(64 * 9, coins)));
             }
         }
         for (ItemStack s : rw.items()) give(player, s.copy());
@@ -305,7 +358,7 @@ public final class QuestService {
                 }
                 yield new Status(Math.min(n, o.count()), o.count());
             }
-            case KILL, DUNGEON -> new Status(a == null ? 0 : Math.min(a.progress[i], o.count()), o.count());
+            case KILL, DUNGEON, VISIT -> new Status(a == null ? 0 : Math.min(a.progress[i], o.count()), o.count());
             case COLONY -> {
                 ColonyData.Colony c = colonyFor(level, player, a);
                 yield new Status(c == null ? 0 : (int) Math.min(o.count(), stat(level, c, o.stat())), o.count());
@@ -406,11 +459,27 @@ public final class QuestService {
             QuestLog log = log(p);
             for (QuestLog.Active a : List.copyOf(log.active().values())) {
                 QuestDef def = QuestLoader.get(a.id);
-                if (def != null && def.giver() == QuestDef.Giver.COLONY && complete(p, a, def)) finish(p, def, a, null);
+                if (def == null) continue;
+                if (a.site != -1) visitProgress(p, def, a);
+                if (def.giver() == QuestDef.Giver.COLONY && complete(p, a, def)) finish(p, def, a, null);
             }
             if (server.overworld().getGameTime() % 1200 == 40) offerColonyQuests(level, p);
             ColonyData.Colony mine = Recruitment.colonyOf(level, p);
             if (mine != null) Nobility.update(level, mine); // titre à jour (naissances, arrivées, recrutements)
+        }
+    }
+
+    private static void visitProgress(ServerPlayer p, QuestDef def, QuestLog.Active a) {
+        fr.colonie.world.Site s = fr.colonie.world.WorldPlan.get(p.serverLevel()).byId(a.site);
+        if (s == null) return;
+        double dx = s.center.getX() - p.getX(), dz = s.center.getZ() - p.getZ();
+        if (dx * dx + dz * dz > (double) (s.radius() + 8) * (s.radius() + 8)) return;
+        for (int i = 0; i < def.objectives().size(); i++) {
+            if (def.objectives().get(i).type() == QuestDef.ObjectiveType.VISIT && a.progress[i] == 0) {
+                a.progress[i] = 1;
+                save(p);
+                p.sendSystemMessage(Component.translatable("msg.colonie.quest_objective_done", def.title()).withStyle(ChatFormatting.YELLOW));
+            }
         }
     }
 
@@ -446,6 +515,13 @@ public final class QuestService {
                             direction(player.blockPosition(), inst.entrance)).withStyle(ChatFormatting.GOLD));
                 }
             }
+            if (a.site != -1) {
+                fr.colonie.world.Site s = fr.colonie.world.WorldPlan.get(player.server.overworld()).byId(a.site);
+                if (s != null) lines.add(Component.translatable("quest.colonie.dungeon_where", s.name,
+                        (int) Math.sqrt(s.center.distSqr(player.blockPosition())), direction(player.blockPosition(), s.center))
+                        .withStyle(ChatFormatting.GOLD));
+            }
+            if (def.deliverElsewhere()) lines.add(Component.translatable("quest.colonie.deliver_elsewhere").withStyle(ChatFormatting.DARK_AQUA));
             Component rl = rewardsLine(def.rewards());
             if (rl != null) lines.add(rl);
         }
@@ -463,6 +539,18 @@ public final class QuestService {
             if (next != null) lines.add(Component.translatable("quest.colonie.next_title", next.displayName(), next.renown, next.population)
                     .withStyle(ChatFormatting.GRAY));
             if (!c.founded) lines.add(Founding.progress(level, c).describe());
+        }
+        fr.colonie.player.PlayerProfile prof = PlayerData.get(player);
+        for (int g = 0; g < 2; g++) {
+            if (!prof.guildMember(g)) continue;
+            lines.add(Component.translatable("quest.colonie.guild_line", fr.colonie.social.Guilds.name(g),
+                    fr.colonie.social.Guilds.rankName(g, fr.colonie.social.Guilds.rank(prof, g)), prof.guildPoints(g))
+                    .withStyle(ChatFormatting.AQUA));
+        }
+        if (c != null && c.suzerain != null) {
+            ColonyData.Colony lord = ColonyData.get(level).colony(c.suzerain);
+            if (lord != null) lines.add(Component.translatable("quest.colonie.vassal_line", ColonyData.displayName(lord))
+                    .withStyle(ChatFormatting.GOLD));
         }
         lines.add(Component.translatable("quest.colonie.journal_help").withStyle(ChatFormatting.DARK_GRAY));
         return lines;
@@ -483,6 +571,7 @@ public final class QuestService {
         for (ItemStack s : rw.items()) parts.add(Component.literal(s.getCount() + " × ").append(s.getHoverName()));
         if (rw.renown() > 0) parts.add(Component.translatable("quest.colonie.reward.renown", rw.renown()));
         if (rw.skill() != null && rw.xp() > 0) parts.add(Component.translatable("quest.colonie.reward.xp", rw.xp(), rw.skill().displayName()));
+        if (rw.guildPoints() > 0) parts.add(Component.translatable("quest.colonie.reward.guild", rw.guildPoints()));
         if (parts.isEmpty()) return null;
         MutableComponent line = Component.translatable("quest.colonie.rewards").withStyle(ChatFormatting.GOLD);
         for (int i = 0; i < parts.size(); i++) line.append(i == 0 ? " " : ", ").append(parts.get(i).copy().withStyle(ChatFormatting.WHITE));

@@ -11,6 +11,7 @@ public record QuestOffer(String id, Component title, Component tooltip, int stat
     public static final int NEW = 0;
     public static final int READY = 1;
     public static final int IN_PROGRESS = 2;
+    public static final int ACTION = 3;
 
     public static final StreamCodec<RegistryFriendlyByteBuf, QuestOffer> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, QuestOffer::id,

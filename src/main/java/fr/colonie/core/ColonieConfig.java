@@ -34,6 +34,9 @@ public final class ColonieConfig {
 
     // ---- monde ----
     public static final ModConfigSpec.IntValue MAP_SIZE;
+    public static final ModConfigSpec.IntValue BUILD_DISTANCE;
+    public static final ModConfigSpec.IntValue BUILD_BUDGET_MS;
+    public static final ModConfigSpec.DoubleValue TRIBUTE_RATE;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -64,6 +67,9 @@ public final class ColonieConfig {
 
         b.comment("Monde").push("monde");
         MAP_SIZE = b.comment("Côté de la carte en blocs (bordure du monde Colonie)").defineInRange("tailleCarte", 2048, 256, 60_000);
+        BUILD_DISTANCE = b.comment("Distance (au-delà du rayon du lieu) à laquelle un lieu prévu est construit quand un joueur approche").defineInRange("distanceConstruction", 128, 16, 1024);
+        BUILD_BUDGET_MS = b.comment("Temps de calcul (ms) accordé par tick aux chantiers des lieux générés").defineInRange("budgetChantierMs", 12, 1, 45);
+        TRIBUTE_RATE = b.comment("Part du trésor d'un vassal versée chaque jour à son suzerain").defineInRange("tribut", 0.05, 0.0, 0.5);
         b.pop();
 
         SPEC = b.build();

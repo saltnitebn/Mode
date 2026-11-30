@@ -177,7 +177,7 @@ public final class ColonyCommands {
 
     private static boolean isLord(CommandSourceStack src, ColonyData.Colony c) {
         if (src.hasPermission(2)) return true;
-        return src.getEntity() instanceof ServerPlayer p && (c.owner == null || c.owner.equals(p.getUUID()));
+        return src.getEntity() instanceof ServerPlayer p && c.isLord(p.getUUID());
     }
 
     private static int rename(CommandSourceStack src, String name) {
@@ -288,7 +288,7 @@ public final class ColonyCommands {
             return 0;
         }
         ServerLevel level = src.getLevel();
-        int r = ColonyData.radius() + 32;
+        int r = ColonyData.radius(c.hall) + 32;
         var list = level.getEntitiesOfClass(ColonistEntity.class, new net.minecraft.world.phys.AABB(c.hall).inflate(r, 96, r),
                 n -> c.hall.equals(n.getTownHall()));
         for (ColonistEntity n : list) {

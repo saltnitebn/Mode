@@ -54,7 +54,7 @@ public final class PopulationService {
         }
         BlockPos hall = npc.getTownHall();
         var taken = sl.getPoiManager().take(h -> h.is(PoiTypes.HOME),
-                (h, p) -> ColonyData.inColony(hall, p), npc.blockPosition(), ColonyData.radius() + 16);
+                (h, p) -> ColonyData.inColony(hall, p), npc.blockPosition(), ColonyData.radius(hall) + 16);
         taken.ifPresent(p -> r.setHome(p.immutable()));
         return r.home();
     }
@@ -141,7 +141,7 @@ public final class PopulationService {
         for (BlockPos hall : data.townHalls()) {
             ColonyData.Colony c = data.colony(hall);
             if (c == null || !level.isLoaded(hall)) continue;
-            int r = ColonyData.radius() + 32;
+            int r = ColonyData.radius(hall) + 32;
             List<ColonistEntity> people = level.getEntitiesOfClass(ColonistEntity.class, new AABB(hall).inflate(r, 96, r),
                     n -> hall.equals(n.getTownHall()) && n.isAlive());
             socialize(level, people, now);
@@ -257,7 +257,7 @@ public final class PopulationService {
             if (r.home() == null) homeless++;
         }
         a += Math.min(0.3, guards * 0.15);
-        long beds = level.getPoiManager().getCountInRange(h -> h.is(PoiTypes.HOME), c.hall, ColonyData.radius(),
+        long beds = level.getPoiManager().getCountInRange(h -> h.is(PoiTypes.HOME), c.hall, ColonyData.radius(c.hall),
                 net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.HAS_SPACE);
         a += Math.min(0.4, beds * 0.2);
         a -= homeless * 0.1;

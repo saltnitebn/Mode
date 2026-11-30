@@ -105,6 +105,11 @@ public class TownHallBlock extends BaseEntityBlock {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof TownHallBlockEntity be) {
             ServerLevel sl = (ServerLevel) level;
             ColonyData.Colony c = ColonyData.get(sl).colony(pos);
+            if (c != null && c.npcOwned && !(player.isCreative() && player.hasPermissions(2))) {
+                player.displayClientMessage(Component.translatable("msg.colonie.npc_hall", ColonyData.displayName(c),
+                        c.reputationOf(player.getUUID())), true);
+                return InteractionResult.SUCCESS;
+            }
             // camp : accroupi + clic = fonder la colonie
             if (c != null && !c.founded && player.isShiftKeyDown() && player instanceof net.minecraft.server.level.ServerPlayer sp) {
                 fr.colonie.colony.Founding.tryFound(sl, c, sp);

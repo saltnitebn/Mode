@@ -50,6 +50,10 @@ public final class Nobility {
         public Component displayName() {
             return Component.translatable("title.colonie." + id);
         }
+
+        public Component displayName(boolean female) {
+            return Component.translatable("title.colonie." + id + (female ? "_f" : ""));
+        }
     }
 
     public static Title titleOf(ColonyData.Colony c, int population) {
@@ -58,6 +62,8 @@ public final class Nobility {
         for (Title t : Title.values()) {
             if (t.noble && c.renown >= t.renown && population >= t.population) best = t;
         }
+        // titre accordé par un suzerain (adoubement)
+        if (c.grantedTitle > best.ordinal() && c.grantedTitle < Title.values().length) best = Title.values()[c.grantedTitle];
         return best;
     }
 

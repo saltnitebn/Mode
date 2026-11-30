@@ -47,6 +47,10 @@ public final class ColonieNetwork {
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
             if (!(sp.serverLevel().getEntity(payload.entityId()) instanceof fr.colonie.npc.ColonistEntity npc)
                     || npc.distanceToSqr(sp) > 8 * 8) return;
+            if (payload.questId().startsWith(fr.colonie.social.NpcActions.PREFIX)) {
+                fr.colonie.social.NpcActions.handle(sp, npc, payload.questId());
+                return;
+            }
             net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(payload.questId());
             if (id == null) return;
             if (payload.turnIn()) fr.colonie.quest.QuestService.turnIn(sp, npc, id);

@@ -1,0 +1,24 @@
+{
+  "title": "Les brigands des bois",
+  "description": "Purgez le domaine des morts qui rôdent la nuit.",
+  "giver": "lord",
+  "repeatable": true,
+  "cooldown_days": 3,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:zombie",
+      "count": 15
+    },
+    {
+      "type": "kill",
+      "entity": "minecraft:skeleton",
+      "count": 10
+    }
+  ],
+  "rewards": {
+    "treasury": 110,
+    "renown": 8,
+    "reputation": 5
+  }
+}

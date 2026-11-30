@@ -1,0 +1,17 @@
+{
+  "title": "Cartographier le royaume",
+  "description": "Découvrez un lieu que vous n'avez jamais vu.",
+  "giver": "adventurer_guild",
+  "repeatable": true,
+  "cooldown_days": 2,
+  "objectives": [
+    {
+      "type": "visit",
+      "site": "any"
+    }
+  ],
+  "rewards": {
+    "treasury": 50,
+    "guild_points": 2
+  }
+}

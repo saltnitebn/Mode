@@ -1,0 +1,22 @@
+{
+  "title": "Commande de cuir",
+  "description": "Un sellier passe commande.",
+  "giver": "merchant_guild",
+  "repeatable": true,
+  "cooldown_days": 3,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:leather",
+      "count": 20
+    }
+  ],
+  "rewards": {
+    "treasury": 55,
+    "guild_points": 2,
+    "xp": {
+      "skill": "trade",
+      "amount": 150
+    }
+  }
+}

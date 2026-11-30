@@ -1,0 +1,19 @@
+{
+  "title": "Bois précieux",
+  "description": "Un ébéniste veut du chêne noir.",
+  "giver": "merchant_guild",
+  "min_rank": 1,
+  "repeatable": true,
+  "cooldown_days": 4,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:dark_oak_log",
+      "count": 32
+    }
+  ],
+  "rewards": {
+    "treasury": 90,
+    "guild_points": 3
+  }
+}

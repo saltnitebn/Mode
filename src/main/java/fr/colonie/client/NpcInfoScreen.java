@@ -64,6 +64,7 @@ public class NpcInfoScreen extends Screen {
             String key = switch (q.state()) {
                 case fr.colonie.core.network.QuestOffer.NEW -> "screen.colonie.quest_accept";
                 case fr.colonie.core.network.QuestOffer.READY -> "screen.colonie.quest_turn_in";
+                case fr.colonie.core.network.QuestOffer.ACTION -> "screen.colonie.action";
                 default -> "screen.colonie.quest_in_progress";
             };
             Button b = Button.builder(Component.translatable(key, q.title()), btn -> {

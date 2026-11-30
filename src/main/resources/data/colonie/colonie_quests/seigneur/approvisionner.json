@@ -1,0 +1,24 @@
+{
+  "title": "Approvisionner le château",
+  "description": "Le château doit tenir un siège : du pain et de la viande.",
+  "giver": "lord",
+  "repeatable": true,
+  "cooldown_days": 4,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:bread",
+      "count": 48
+    },
+    {
+      "type": "deliver",
+      "item": "minecraft:cooked_beef",
+      "count": 24
+    }
+  ],
+  "rewards": {
+    "treasury": 100,
+    "renown": 8,
+    "reputation": 5
+  }
+}

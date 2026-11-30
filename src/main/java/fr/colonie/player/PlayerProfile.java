@@ -26,6 +26,11 @@ public class PlayerProfile {
     private final int[] cooldowns = new int[4];
     /** Journal de quêtes (serveur uniquement : pas envoyé dans la copie client). */
     private fr.colonie.quest.QuestLog quests = new fr.colonie.quest.QuestLog();
+    /** Lieux découverts (identifiants du plan du monde). */
+    private final java.util.Set<Integer> discovered = new java.util.LinkedHashSet<>();
+    /** Points de guilde (marchande, aventuriers) et adhésions. */
+    private final int[] guildPoints = new int[2];
+    private final boolean[] guildMember = new boolean[2];
 
     // État temporaire (non sauvegardé)
     private long backstabUntil;
@@ -159,6 +164,26 @@ public class PlayerProfile {
         return quests;
     }
 
+    public java.util.Set<Integer> discovered() {
+        return discovered;
+    }
+
+    public boolean guildMember(int guild) {
+        return guildMember[guild];
+    }
+
+    public void setGuildMember(int guild, boolean member) {
+        guildMember[guild] = member;
+    }
+
+    public int guildPoints(int guild) {
+        return guildPoints[guild];
+    }
+
+    public void addGuildPoints(int guild, int points) {
+        guildPoints[guild] = Math.max(0, guildPoints[guild] + points);
+    }
+
     // ---- synchronisation ----
 
     public void markDirty() {
@@ -200,6 +225,10 @@ public class PlayerProfile {
         tag.putInt("earned", earnedLevels);
         tag.putIntArray("cooldowns", cooldowns.clone());
         tag.put("quests", quests.save());
+        tag.putIntArray("discovered", discovered.stream().mapToInt(Integer::intValue).toArray());
+        tag.putIntArray("guildPoints", guildPoints.clone());
+        tag.putBoolean("guildM0", guildMember[0]);
+        tag.putBoolean("guildM1", guildMember[1]);
         return tag;
     }
 
@@ -214,6 +243,11 @@ public class PlayerProfile {
         int[] cd = tag.getIntArray("cooldowns");
         System.arraycopy(cd, 0, p.cooldowns, 0, Math.min(4, cd.length));
         p.quests = fr.colonie.quest.QuestLog.load(tag.getCompound("quests"));
+        for (int id : tag.getIntArray("discovered")) p.discovered.add(id);
+        int[] gp = tag.getIntArray("guildPoints");
+        System.arraycopy(gp, 0, p.guildPoints, 0, Math.min(2, gp.length));
+        p.guildMember[0] = tag.getBoolean("guildM0");
+        p.guildMember[1] = tag.getBoolean("guildM1");
         return p;
     }
 }

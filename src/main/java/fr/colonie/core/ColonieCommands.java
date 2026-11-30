@@ -41,7 +41,7 @@ public final class ColonieCommands {
     private ColonieCommands() {}
 
     public static void register(CommandDispatcher<CommandSourceStack> d) {
-        d.register(ColonyCommands.extend(Commands.literal("colonie"))
+        d.register(fr.colonie.world.WorldCommands.extend(ColonyCommands.extend(Commands.literal("colonie")))
                 .then(Commands.literal("date").executes(ctx -> showDate(ctx.getSource())))
                 .then(Commands.literal("temps").requires(s -> s.hasPermission(2))
                         .then(Commands.literal("avancer")

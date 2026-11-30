@@ -91,12 +91,34 @@ public class NpcRecord {
     /** Cause du décès (clé de traduction), s'il est mort. */
     private String causeOfDeath = "";
     private boolean buried;
+    /** Rôle particulier (seigneur, maître de guilde…). */
+    private NpcRole role = NpcRole.NONE;
 
     public NpcRecord(UUID id) {
         this.id = id;
     }
 
     /** Un nouvel adulte, d'un âge tiré au hasard entre l'âge adulte et l'âge ancien. */
+    public NpcRole role() {
+        return role;
+    }
+
+    public void setRole(NpcRole role) {
+        this.role = role == null ? NpcRole.NONE : role;
+    }
+
+    /** Force le sexe (et un prénom assorti) : utilisé pour peupler les lieux générés. */
+    public void setFemale(boolean female, RandomSource random) {
+        if (this.female != female) {
+            this.female = female;
+            this.firstName = NpcNames.firstName(random, female);
+        }
+    }
+
+    public void setFamilyName(String name) {
+        this.familyName = name;
+    }
+
     public static NpcRecord randomAdult(UUID id, RandomSource random, long now) {
         NpcRecord r = new NpcRecord(id);
         r.female = random.nextBoolean();
@@ -440,6 +462,7 @@ public class NpcRecord {
         CompoundTag tag = new CompoundTag();
         tag.putUUID("id", id);
         tag.putString("firstName", firstName);
+        tag.putString("role", role.id);
         tag.putString("familyName", familyName);
         tag.putBoolean("female", female);
         tag.putLong("birth", birthTick);
@@ -482,6 +505,7 @@ public class NpcRecord {
     public static NpcRecord load(CompoundTag tag, @Nullable HolderLookup.Provider registries) {
         NpcRecord r = new NpcRecord(tag.getUUID("id"));
         r.firstName = tag.getString("firstName");
+        r.role = NpcRole.byId(tag.getString("role"));
         r.familyName = tag.getString("familyName");
         r.female = tag.getBoolean("female");
         r.birthTick = tag.getLong("birth");

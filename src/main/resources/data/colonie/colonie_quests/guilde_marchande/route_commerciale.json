@@ -1,0 +1,16 @@
+{
+  "title": "Ouvrir une route commerciale",
+  "description": "Rendez-vous dans un port que vous ne connaissez pas encore et établissez le contact.",
+  "giver": "merchant_guild",
+  "objectives": [
+    {
+      "type": "visit",
+      "site": "port"
+    }
+  ],
+  "rewards": {
+    "treasury": 80,
+    "guild_points": 4,
+    "renown": 5
+  }
+}

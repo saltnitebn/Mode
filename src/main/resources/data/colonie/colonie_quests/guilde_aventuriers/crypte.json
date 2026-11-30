@@ -1,0 +1,19 @@
+{
+  "title": "Mission : la crypte",
+  "description": "La guilde a repéré une crypte habitée.",
+  "giver": "adventurer_guild",
+  "min_rank": 1,
+  "repeatable": true,
+  "cooldown_days": 7,
+  "objectives": [
+    {
+      "type": "dungeon",
+      "dungeon": "colonie:crypte_oubliee"
+    }
+  ],
+  "rewards": {
+    "treasury": 250,
+    "guild_points": 8,
+    "renown": 15
+  }
+}

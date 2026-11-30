@@ -19,7 +19,7 @@ public record NpcInfoPayload(int entityId, boolean canAssign, List<Component> li
             ByteBufCodecs.VAR_INT, NpcInfoPayload::entityId,
             ByteBufCodecs.BOOL, NpcInfoPayload::canAssign,
             ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list(256)), NpcInfoPayload::lines,
-            QuestOffer.STREAM_CODEC.apply(ByteBufCodecs.list(16)), NpcInfoPayload::quests,
+            QuestOffer.STREAM_CODEC.apply(ByteBufCodecs.list(24)), NpcInfoPayload::quests,
             NpcInfoPayload::new);
 
     @Override

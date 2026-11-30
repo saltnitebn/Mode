@@ -24,19 +24,25 @@ import java.util.List;
  */
 public record QuestDef(ResourceLocation id, String title, String description, Giver giver, @Nullable JobType job,
                        int minTrust, List<ResourceLocation> requires, boolean requiresFounded, boolean repeatable,
-                       int cooldownDays, List<Objective> objectives, Rewards rewards) {
+                       int cooldownDays, List<Objective> objectives, Rewards rewards, int minRank, boolean deliverElsewhere) {
 
     /** Qui donne la quête : un PNJ (à rendre auprès de lui) ou la colonie elle-même (objectifs du seigneur). */
-    public enum Giver { NPC, COLONY }
+    public enum Giver { NPC, COLONY, MERCHANT_GUILD, ADVENTURER_GUILD, LORD;
 
-    public enum ObjectiveType { DELIVER, KILL, COLONY, DUNGEON }
+        /** Guilde concernée (0 marchande, 1 aventuriers), ou -1. */
+        public int guild() {
+            return this == MERCHANT_GUILD ? 0 : this == ADVENTURER_GUILD ? 1 : -1;
+        }
+    }
+
+    public enum ObjectiveType { DELIVER, KILL, COLONY, DUNGEON, VISIT }
 
     /** Statistiques de colonie pour les objectifs « colony ». */
     public enum ColonyStat { POPULATION, HOMES, HUTS, CEMETERY, TREASURY, FOUNDED, RENOWN }
 
     public record Objective(ObjectiveType type, @Nullable Item item, @Nullable TagKey<Item> itemTag,
                             @Nullable EntityType<?> entity, @Nullable TagKey<EntityType<?>> entityTag,
-                            @Nullable ColonyStat stat, @Nullable ResourceLocation dungeon, int count) {
+                            @Nullable ColonyStat stat, @Nullable ResourceLocation dungeon, int count, @Nullable String site) {
 
         public boolean matchesItem(ItemStack s) {
             if (s.isEmpty()) return false;
@@ -59,19 +65,29 @@ public record QuestDef(ResourceLocation id, String title, String description, Gi
                 case COLONY -> Component.translatable("quest.colonie.obj.colony." + stat.name().toLowerCase(), count);
                 case DUNGEON -> Component.translatable("quest.colonie.obj.dungeon",
                         fr.colonie.dungeon.DungeonLoader.name(dungeon));
+                case VISIT -> {
+                    fr.colonie.world.SiteKind k = site == null ? null : fr.colonie.world.SiteKind.byId(site);
+                    yield Component.translatable("quest.colonie.obj.visit", k == null ? Component.translatable("quest.colonie.obj.visit_any") : k.displayName());
+                }
             };
         }
     }
 
     public record Rewards(int treasury, List<ItemStack> items, int renown, double trust, int reputation,
-                          @Nullable Skill skill, long xp) {}
+                          @Nullable Skill skill, long xp, int guildPoints) {}
 
     // ---------------- lecture JSON ----------------
 
     public static QuestDef parse(ResourceLocation id, JsonObject json) {
         String title = GsonHelper.getAsString(json, "title");
         String description = GsonHelper.getAsString(json, "description", "");
-        Giver giver = "colony".equals(GsonHelper.getAsString(json, "giver", "npc")) ? Giver.COLONY : Giver.NPC;
+        Giver giver = switch (GsonHelper.getAsString(json, "giver", "npc")) {
+            case "colony" -> Giver.COLONY;
+            case "merchant_guild" -> Giver.MERCHANT_GUILD;
+            case "adventurer_guild" -> Giver.ADVENTURER_GUILD;
+            case "lord" -> Giver.LORD;
+            default -> Giver.NPC;
+        };
         JobType job = json.has("job") ? JobType.byName(GsonHelper.getAsString(json, "job")) : null;
         int minTrust = GsonHelper.getAsInt(json, "min_trust", 0);
         List<ResourceLocation> requires = new ArrayList<>();
@@ -86,7 +102,7 @@ public record QuestDef(ResourceLocation id, String title, String description, Gi
         if (objectives.isEmpty()) throw new IllegalArgumentException("aucun objectif");
         Rewards rewards = rewards(GsonHelper.getAsJsonObject(json, "rewards", new JsonObject()));
         return new QuestDef(id, title, description, giver, job, minTrust, requires, founded, repeatable, cooldown,
-                objectives, rewards);
+                objectives, rewards, GsonHelper.getAsInt(json, "min_rank", 0), GsonHelper.getAsBoolean(json, "deliver_elsewhere", false));
     }
 
     private static Objective objective(JsonObject o) {
@@ -97,26 +113,27 @@ public record QuestDef(ResourceLocation id, String title, String description, Gi
                 String s = GsonHelper.getAsString(o, "item");
                 if (s.startsWith("#")) {
                     yield new Objective(type, null, TagKey.create(Registries.ITEM, ResourceLocation.parse(s.substring(1))),
-                            null, null, null, null, count);
+                            null, null, null, null, count, null);
                 }
                 Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(s))
                         .orElseThrow(() -> new IllegalArgumentException("objet inconnu : " + s));
-                yield new Objective(type, item, null, null, null, null, null, count);
+                yield new Objective(type, item, null, null, null, null, null, count, null);
             }
             case KILL -> {
                 String s = GsonHelper.getAsString(o, "entity");
                 if (s.startsWith("#")) {
                     yield new Objective(type, null, null, null,
-                            TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.parse(s.substring(1))), null, null, count);
+                            TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.parse(s.substring(1))), null, null, count, null);
                 }
                 EntityType<?> et = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(s))
                         .orElseThrow(() -> new IllegalArgumentException("créature inconnue : " + s));
-                yield new Objective(type, null, null, et, null, null, null, count);
+                yield new Objective(type, null, null, et, null, null, null, count, null);
             }
             case COLONY -> new Objective(type, null, null, null, null,
-                    ColonyStat.valueOf(GsonHelper.getAsString(o, "stat").toUpperCase()), null, count);
+                    ColonyStat.valueOf(GsonHelper.getAsString(o, "stat").toUpperCase()), null, count, null);
             case DUNGEON -> new Objective(type, null, null, null, null, null,
-                    ResourceLocation.parse(GsonHelper.getAsString(o, "dungeon")), 1);
+                    ResourceLocation.parse(GsonHelper.getAsString(o, "dungeon")), 1, null);
+            case VISIT -> new Objective(type, null, null, null, null, null, null, 1, GsonHelper.getAsString(o, "site", "any"));
         };
     }
 
@@ -137,6 +154,7 @@ public record QuestDef(ResourceLocation id, String title, String description, Gi
             xp = GsonHelper.getAsLong(xo, "amount", 0);
         }
         return new Rewards(GsonHelper.getAsInt(o, "treasury", 0), items, GsonHelper.getAsInt(o, "renown", 0),
-                GsonHelper.getAsFloat(o, "trust", 1f), GsonHelper.getAsInt(o, "reputation", 3), skill, xp);
+                GsonHelper.getAsFloat(o, "trust", 1f), GsonHelper.getAsInt(o, "reputation", 3), skill, xp,
+                GsonHelper.getAsInt(o, "guild_points", 0));
     }
 }

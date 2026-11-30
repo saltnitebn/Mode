@@ -1,0 +1,19 @@
+{
+  "title": "Mission : le repaire",
+  "description": "Un nid d'araignées géantes à détruire.",
+  "giver": "adventurer_guild",
+  "min_rank": 1,
+  "repeatable": true,
+  "cooldown_days": 7,
+  "objectives": [
+    {
+      "type": "dungeon",
+      "dungeon": "colonie:repaire_araignees"
+    }
+  ],
+  "rewards": {
+    "treasury": 250,
+    "guild_points": 8,
+    "renown": 15
+  }
+}

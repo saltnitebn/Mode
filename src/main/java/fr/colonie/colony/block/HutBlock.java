@@ -78,7 +78,7 @@ public class HutBlock extends HorizontalDirectionalBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (level instanceof ServerLevel sl && placer instanceof Player player) {
-            BlockPos hall = ColonyData.get(sl).nearestTownHall(pos, ColonyData.radius());
+            BlockPos hall = ColonyData.get(sl).nearestTownHall(pos, ColonyData.maxRadius());
             if (hall == null) {
                 player.displayClientMessage(Component.translatable("msg.colonie.no_town_hall", ColonyData.radius()), true);
             }

@@ -1,0 +1,19 @@
+{
+  "title": "Douceurs du Sud",
+  "description": "Le sucre se vend à prix d'or.",
+  "giver": "merchant_guild",
+  "min_rank": 1,
+  "repeatable": true,
+  "cooldown_days": 4,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:sugar",
+      "count": 48
+    }
+  ],
+  "rewards": {
+    "treasury": 90,
+    "guild_points": 3
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "title": "Le miel des moines",
+  "description": "Rapportez des fioles de miel.",
+  "giver": "merchant_guild",
+  "min_rank": 2,
+  "repeatable": true,
+  "cooldown_days": 5,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:honey_bottle",
+      "count": 12
+    }
+  ],
+  "rewards": {
+    "treasury": 160,
+    "guild_points": 5
+  }
+}

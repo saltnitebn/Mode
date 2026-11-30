@@ -109,7 +109,7 @@ public final class Recruitment {
     public static boolean canTryRecruit(ServerPlayer player, ColonistEntity npc) {
         if (!(player.level() instanceof ServerLevel level)) return false;
         ColonyData.Colony mine = colonyOf(level, player);
-        return mine != null && !mine.hall.equals(npc.getTownHall());
+        return mine != null && !mine.hall.equals(npc.getTownHall()) && npc.record().role() == fr.colonie.npc.NpcRole.NONE;
     }
 
     public static void recruitColonist(ServerPlayer player, ColonistEntity npc) {

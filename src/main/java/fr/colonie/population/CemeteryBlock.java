@@ -46,7 +46,7 @@ public class CemeteryBlock extends HorizontalDirectionalBlock {
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moved) {
         if (level instanceof ServerLevel sl && !state.is(oldState.getBlock())) {
             ColonyData data = ColonyData.get(sl);
-            ColonyData.Colony c = data.colony(data.nearestTownHall(pos, ColonyData.radius()));
+            ColonyData.Colony c = data.colony(data.nearestTownHall(pos, ColonyData.maxRadius()));
             if (c != null) {
                 c.cemetery = pos.immutable();
                 data.markDirty();
@@ -74,7 +74,7 @@ public class CemeteryBlock extends HorizontalDirectionalBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel sl) {
             ColonyData data = ColonyData.get(sl);
-            ColonyData.Colony c = data.colony(data.nearestTownHall(pos, ColonyData.radius()));
+            ColonyData.Colony c = data.colony(data.nearestTownHall(pos, ColonyData.maxRadius()));
             player.displayClientMessage(c == null
                     ? Component.translatable("msg.colonie.no_colony")
                     : Component.translatable("msg.colonie.cemetery_info"), true);

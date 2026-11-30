@@ -1,0 +1,18 @@
+{
+  "title": "Explorer des ruines",
+  "description": "Des ruines n'ont jamais été visitées. Allez-y et revenez raconter.",
+  "giver": "adventurer_guild",
+  "repeatable": true,
+  "cooldown_days": 3,
+  "objectives": [
+    {
+      "type": "visit",
+      "site": "ruin"
+    }
+  ],
+  "rewards": {
+    "treasury": 60,
+    "guild_points": 3,
+    "renown": 3
+  }
+}

@@ -111,7 +111,7 @@ public class TownHallBlockEntity extends BaseContainerBlockEntity {
     }
 
     private List<ColonistEntity> findColonists(Level level) {
-        AABB box = new AABB(worldPosition).inflate(ColonyData.radius() + 16, 128, ColonyData.radius() + 16);
+        AABB box = new AABB(worldPosition).inflate(ColonyData.radius(worldPosition) + 16, 128, ColonyData.radius(worldPosition) + 16);
         return level.getEntitiesOfClass(ColonistEntity.class, box, c -> worldPosition.equals(c.getTownHall()) && c.isAlive());
     }
 

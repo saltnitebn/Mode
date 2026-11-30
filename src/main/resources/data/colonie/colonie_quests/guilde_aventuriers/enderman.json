@@ -1,0 +1,19 @@
+{
+  "title": "Les grands hommes noirs",
+  "description": "Rapportez la preuve de cinq enderman vaincus.",
+  "giver": "adventurer_guild",
+  "min_rank": 2,
+  "repeatable": true,
+  "cooldown_days": 5,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:enderman",
+      "count": 5
+    }
+  ],
+  "rewards": {
+    "treasury": 200,
+    "guild_points": 6
+  }
+}
