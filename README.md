@@ -176,6 +176,10 @@ Un colon qui travaille progresse dans la compétence de son métier et travaille
 | `population` | `grossesseMinutes` | 20 (1 jour Minecraft) |
 | `population` | `ageAdulteMinutes` | 120 (2 h de jeu) |
 | `population` | `vieMinMinutes` / `vieMaxMinutes` | 1200 / 1800 (20 h à 30 h) |
+| `population` | `chanceNaissanceParJour` | 0,35 (couple éligible) |
+| `population` | `affiniteCouple` | 80 (sur 100) |
+| `population` | `chanceArriveeParJour` | 0,12 (× attrait de la colonie) |
+| `population` | `aTerreSecondes` | 60 |
 | `colonie` | `rayon` / `maxColons` / `membresFondation` | 48 / 100 / 5 |
 | `monde` | `tailleCarte` | 2048 blocs |
 
