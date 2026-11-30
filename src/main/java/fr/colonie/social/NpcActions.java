@@ -61,6 +61,12 @@ public final class NpcActions {
                 }
             }
         }
+        if (npc.record().job() == fr.colonie.colony.JobType.BUILDER) {
+            ColonyData.Colony c = npc.colony();
+            if (c != null && c.isLord(p.getUUID())) {
+                out.add(action("orders", Component.translatable("action.colonie.orders"), Component.translatable("action.colonie.orders.tip")));
+            }
+        }
         if (role == NpcRole.LORD) {
             ColonyData.Colony mine = Recruitment.colonyOf(p.serverLevel(), p);
             if (mine != null && mine.founded) {
@@ -128,6 +134,11 @@ public final class NpcActions {
         int guild = Guilds.guildOf(role);
         PlayerProfile prof = PlayerData.get(p);
         ServerLevel level = p.serverLevel();
+        if (a.equals("orders") && npc.record().job() == fr.colonie.colony.JobType.BUILDER) {
+            ColonyData.Colony c = npc.colony();
+            if (c != null && c.isLord(p.getUUID())) fr.colonie.construction.OrdersUi.open(p, npc);
+            return;
+        }
         if (a.equals("join") && guild >= 0 && !prof.guildMember(guild)) {
             if (!Guilds.pay(p, Guilds.JOIN_COST)) return;
             prof.setGuildMember(guild, true);

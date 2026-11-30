@@ -18,6 +18,7 @@ import net.minecraft.world.entity.Entity;
 
 import javax.annotation.Nullable;
 import java.util.Arrays;
+import java.util.List;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -78,6 +79,35 @@ public final class ColonyCommands {
                     }
                     return Founding.tryFound(ctx.getSource().getLevel(), c, ctx.getSource().getPlayerOrException()) ? 1 : 0;
                 }))
+                .then(Commands.literal("chantier").executes(ctx -> {
+                            ColonyData.Colony c = nearest(ctx.getSource());
+                            if (c == null) return 0;
+                            ServerLevel level = ctx.getSource().getLevel();
+                            for (Component l : fr.colonie.construction.OrdersUi.status(level, c)) ctx.getSource().sendSuccess(() -> l, false);
+                            for (Component l : fr.colonie.construction.OrdersUi.orders(level, c)) ctx.getSource().sendSuccess(() -> l, false);
+                            return c.orders.size();
+                        })
+                        .then(Commands.literal("defaut").executes(ctx -> {
+                            ColonyData.Colony c = nearest(ctx.getSource());
+                            if (c == null || !isLord(ctx.getSource(), c)) return 0;
+                            fr.colonie.construction.ConstructionService.defaultOrders(ctx.getSource().getLevel(), c);
+                            ctx.getSource().sendSuccess(() -> Component.translatable("msg.colonie.default_orders"), false);
+                            return 1;
+                        }))
+                        .then(Commands.literal("ajouter").then(Commands.argument("genre", StringArgumentType.word())
+                                .suggests((ctx, b) -> SharedSuggestionProvider.suggest(Arrays.stream(fr.colonie.construction.BuildingType.values()).map(t -> t.id), b))
+                                .then(Commands.argument("nombre", IntegerArgumentType.integer(-1, 20))
+                                        .executes(ctx -> addOrder(ctx.getSource(), StringArgumentType.getString(ctx, "genre"), "",
+                                                IntegerArgumentType.getInteger(ctx, "nombre"), "grid"))
+                                        .then(Commands.argument("placement", StringArgumentType.word())
+                                                .suggests((ctx, b) -> SharedSuggestionProvider.suggest(List.of("grid", "road", "random"), b))
+                                                .executes(ctx -> addOrder(ctx.getSource(), StringArgumentType.getString(ctx, "genre"), "",
+                                                        IntegerArgumentType.getInteger(ctx, "nombre"), StringArgumentType.getString(ctx, "placement")))))
+                                .then(Commands.argument("metier", StringArgumentType.word())
+                                        .suggests((ctx, b) -> SharedSuggestionProvider.suggest(Arrays.stream(JobType.values()).map(JobType::id), b))
+                                        .then(Commands.argument("nombre", IntegerArgumentType.integer(1, 20))
+                                                .executes(ctx -> addOrder(ctx.getSource(), StringArgumentType.getString(ctx, "genre"),
+                                                        StringArgumentType.getString(ctx, "metier"), IntegerArgumentType.getInteger(ctx, "nombre"), "grid")))))))
                 .then(Commands.literal("quetes").executes(ctx -> {
                     for (Component line : fr.colonie.quest.QuestService.journal(ctx.getSource().getPlayerOrException())) {
                         ctx.getSource().sendSuccess(() -> line, false);
@@ -178,6 +208,25 @@ public final class ColonyCommands {
     private static boolean isLord(CommandSourceStack src, ColonyData.Colony c) {
         if (src.hasPermission(2)) return true;
         return src.getEntity() instanceof ServerPlayer p && c.isLord(p.getUUID());
+    }
+
+    private static int addOrder(CommandSourceStack src, String type, String job, int count, String placement) {
+        ColonyData.Colony c = nearest(src);
+        if (c == null || !isLord(src, c)) {
+            src.sendFailure(Component.translatable("msg.colonie.not_lord"));
+            return 0;
+        }
+        var t = fr.colonie.construction.BuildingType.byId(type);
+        JobType j = job.isEmpty() ? null : JobType.byName(job);
+        if (t == null || (t.needsJob && j == null)) {
+            src.sendFailure(Component.translatable("msg.colonie.bad_order"));
+            return 0;
+        }
+        c.orders.add(new fr.colonie.construction.BuildOrder(t, j, t == fr.colonie.construction.BuildingType.HOUSE && count < 0 ? -1 : Math.max(1, count),
+                fr.colonie.construction.Placement.byId(placement)));
+        ColonyData.get(src.getLevel()).markDirty();
+        src.sendSuccess(() -> Component.translatable("msg.colonie.order_added", t.displayName(j)), false);
+        return 1;
     }
 
     private static int rename(CommandSourceStack src, String name) {

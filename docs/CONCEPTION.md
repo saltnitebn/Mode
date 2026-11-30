@@ -122,7 +122,7 @@ Les listes de préfixes et suffixes sont dans un fichier de données modifiable,
 | 2 | Classes et compétences du joueur | ✅ fait |
 | 3 | IA autonome, stock, taxes, ateliers | ✅ fait |
 | 4 | Population : logements, couples, naissances, vieillesse, mort, cimetière | ✅ fait |
-| 5 | Bâtisseur et plans | à faire |
+| 5 | Bâtisseur et plans | ✅ fait |
 | 6 | Monde : type de monde, bordure, structures peuplées, guildes, noms des villes, vassalité | ✅ fait |
 | 7 | Social, quêtes, donjons, fondation, vassalité, anoblissement | ✅ fait |
 | 8 | Équilibrage et finitions | à faire |

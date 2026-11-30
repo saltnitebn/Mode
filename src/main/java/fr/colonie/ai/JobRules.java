@@ -44,6 +44,8 @@ public final class JobRules {
             case FARMER -> s.is(Tags.Items.SEEDS) || s.is(Items.CARROT) || s.is(Items.POTATO);
             case COOK -> s.is(Items.WHEAT);
             case SMITH -> isSmeltableOre(s) || s.is(Items.COAL) || s.is(Items.CHARCOAL) || s.is(Items.COBBLESTONE);
+            // le bâtisseur garde ses matériaux de chantier (et les lingots des améliorations)
+            case BUILDER -> s.getItem() instanceof net.minecraft.world.item.BlockItem || s.is(Items.IRON_INGOT) || s.is(Items.GOLD_INGOT);
             default -> false;
         };
     }

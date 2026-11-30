@@ -54,9 +54,16 @@ public final class PopulationService {
         }
         BlockPos hall = npc.getTownHall();
         var taken = sl.getPoiManager().take(h -> h.is(PoiTypes.HOME),
-                (h, p) -> ColonyData.inColony(hall, p), npc.blockPosition(), ColonyData.radius(hall) + 16);
+                (h, p) -> ColonyData.inColony(hall, p) && !inManor(sl, hall, p), npc.blockPosition(), ColonyData.radius(hall) + 16);
         taken.ifPresent(p -> r.setHome(p.immutable()));
         return r.home();
+    }
+
+    private static boolean inManor(ServerLevel level, BlockPos hall, BlockPos p) {
+        ColonyData.Colony c = ColonyData.get(level).colony(hall);
+        if (c == null) return false;
+        for (var b : c.manors) if (b.isInside(p)) return true;
+        return false;
     }
 
     /** Libère le lit d'un colon qui meurt ou s'en va. */

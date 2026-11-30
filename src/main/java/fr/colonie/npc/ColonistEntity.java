@@ -229,6 +229,10 @@ public class ColonistEntity extends PathfinderMob {
         JobType job = r.job();
         double e = job == null ? 1.0 : r.skills().efficiency(job.skill());
         if (r.hut() == null) e *= 0.5;
+        else {
+            ColonyData.Hut h = ColonyData.get((ServerLevel) level()).hut(r.hut());
+            if (h != null) e *= 1.0 + 0.25 * (h.level - 1); // atelier amélioré
+        }
         if (r.food() <= 0) e *= 0.5;
         if (r.stage(ColonieCalendar.get(((ServerLevel) level()).getServer()).totalTicks()) == NpcRecord.LifeStage.ANCIEN) e *= 0.75;
         return e;

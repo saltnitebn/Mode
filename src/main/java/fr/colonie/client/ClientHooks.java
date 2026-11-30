@@ -26,6 +26,10 @@ public final class ClientHooks {
         if (Minecraft.getInstance().screen instanceof CharacterScreen cs) cs.refresh();
     }
 
+    public static void openBuildOrders(fr.colonie.core.network.BuildOrdersPayload payload) {
+        Minecraft.getInstance().setScreen(new BuildOrdersScreen(payload));
+    }
+
     public static void openJournal(java.util.List<net.minecraft.network.chat.Component> lines) {
         Minecraft.getInstance().setScreen(new JournalScreen(lines));
     }

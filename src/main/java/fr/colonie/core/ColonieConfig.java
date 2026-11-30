@@ -37,6 +37,7 @@ public final class ColonieConfig {
     public static final ModConfigSpec.IntValue BUILD_DISTANCE;
     public static final ModConfigSpec.IntValue BUILD_BUDGET_MS;
     public static final ModConfigSpec.DoubleValue TRIBUTE_RATE;
+    public static final ModConfigSpec.IntValue BUILD_TICKS_PER_BLOCK;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -70,6 +71,7 @@ public final class ColonieConfig {
         BUILD_DISTANCE = b.comment("Distance (au-delà du rayon du lieu) à laquelle un lieu prévu est construit quand un joueur approche").defineInRange("distanceConstruction", 128, 16, 1024);
         BUILD_BUDGET_MS = b.comment("Temps de calcul (ms) accordé par tick aux chantiers des lieux générés").defineInRange("budgetChantierMs", 12, 1, 45);
         TRIBUTE_RATE = b.comment("Part du trésor d'un vassal versée chaque jour à son suzerain").defineInRange("tribut", 0.05, 0.0, 0.5);
+        BUILD_TICKS_PER_BLOCK = b.comment("Ticks pour qu'un bâtisseur moyen pose un bloc (divisé par son efficacité)").defineInRange("ticksParBloc", 10, 1, 200);
         b.pop();
 
         SPEC = b.build();

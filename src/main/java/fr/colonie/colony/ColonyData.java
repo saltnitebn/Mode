@@ -35,6 +35,8 @@ public class ColonyData extends SavedData {
         public final JobType job;
         @Nullable
         public UUID worker;
+        /** Niveau de l'atelier (1 à 3) : chaque niveau rend son ouvrier plus efficace. */
+        public int level = 1;
 
         Hut(JobType job, @Nullable UUID worker) {
             this.job = job;
@@ -90,6 +92,13 @@ public class ColonyData extends SavedData {
         public UUID lordNpc;
         /** Dernier jour où le tribut a été versé. */
         public long lastTributeDay = -1;
+        /** Ordres donnés au bâtisseur, dans l'ordre. */
+        public final List<fr.colonie.construction.BuildOrder> orders = new ArrayList<>();
+        /** Chantier en cours, ou null. */
+        @Nullable
+        public fr.colonie.construction.Project project;
+        /** Emprise des maisons du seigneur (leurs lits ne sont pas pris par les colons). */
+        public final List<net.minecraft.world.level.levelgen.structure.BoundingBox> manors = new ArrayList<>();
 
         /** Personne ne peut y agir en seigneur sauf son propriétaire (joueur) ; une colonie de PNJ n'en a pas. */
         public boolean isLord(UUID player) {
@@ -146,6 +155,15 @@ public class ColonyData extends SavedData {
             t.putInt("lordTitle", lordTitle);
             if (lordNpc != null) t.putUUID("lordNpc", lordNpc);
             t.putLong("tributeDay", lastTributeDay);
+            ListTag ord = new ListTag();
+            for (fr.colonie.construction.BuildOrder o : orders) ord.add(o.save());
+            t.put("orders", ord);
+            if (project != null) t.put("project", project.save());
+            ListTag man = new ListTag();
+            for (var b : manors) {
+                man.add(new net.minecraft.nbt.IntArrayTag(new int[]{b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()}));
+            }
+            t.put("manors", man);
             return t;
         }
 
@@ -179,6 +197,15 @@ public class ColonyData extends SavedData {
             c.lordTitle = t.getInt("lordTitle");
             if (t.hasUUID("lordNpc")) c.lordNpc = t.getUUID("lordNpc");
             c.lastTributeDay = t.contains("tributeDay") ? t.getLong("tributeDay") : -1;
+            for (Tag raw : t.getList("orders", Tag.TAG_COMPOUND)) {
+                var o = fr.colonie.construction.BuildOrder.load((CompoundTag) raw);
+                if (o != null) c.orders.add(o);
+            }
+            if (t.contains("project")) c.project = fr.colonie.construction.Project.load(t.getCompound("project"));
+            for (Tag raw : t.getList("manors", Tag.TAG_INT_ARRAY)) {
+                int[] a = ((net.minecraft.nbt.IntArrayTag) raw).getAsIntArray();
+                if (a.length == 6) c.manors.add(new net.minecraft.world.level.levelgen.structure.BoundingBox(a[0], a[1], a[2], a[3], a[4], a[5]));
+            }
             return c;
         }
     }
@@ -410,6 +437,7 @@ public class ColonyData extends SavedData {
             t.putLong("pos", e.getKey().asLong());
             t.putString("job", e.getValue().job.getSerializedName());
             if (e.getValue().worker != null) t.putUUID("worker", e.getValue().worker);
+            t.putInt("level", e.getValue().level);
             hutList.add(t);
         }
         tag.put("huts", hutList);
@@ -430,7 +458,9 @@ public class ColonyData extends SavedData {
             JobType job = JobType.byName(t.getString("job"));
             if (job == null) continue;
             UUID worker = t.hasUUID("worker") ? t.getUUID("worker") : null;
-            data.huts.put(BlockPos.of(t.getLong("pos")), new Hut(job, worker));
+            Hut h = new Hut(job, worker);
+            h.level = Math.max(1, t.getInt("level"));
+            data.huts.put(BlockPos.of(t.getLong("pos")), h);
         }
         return data;
     }

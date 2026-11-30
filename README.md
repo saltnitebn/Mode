@@ -6,7 +6,7 @@ autonomes.
 
 La vision, les décisions et la feuille de route sont dans [`docs/CONCEPTION.md`](docs/CONCEPTION.md).
 
-## État actuel : phases 6 et 7 (monde habité, social, quêtes)
+## État actuel : phases 0 à 7 terminées (reste : équilibrage et finitions)
 
 | Fonction | État |
 |---|---|
@@ -40,6 +40,8 @@ La vision, les décisions et la feuille de route sont dans [`docs/CONCEPTION.md`
 | Donjons générés avec boss (barre de vie, renforts, rage), boussole | ✅ phase 7 |
 | Renommée, titres et anoblissement (Chevalier → Duc) | ✅ phase 7 |
 | Réputation par village, noms de lieux générés | ✅ phase 7 |
+| Bâtisseur : ordres (genre, nombre, placement), chantiers bloc par bloc avec les vrais matériaux | ✅ phase 5 |
+| Ateliers améliorables (niveaux 2 et 3 : ouvrier plus efficace) | ✅ phase 5 |
 | Type de monde « Colonie » (bordure 2 048 blocs), départ près d'un village | ✅ phase 6 |
 | 30 lieux générés : villes, châteaux, villages, abbayes, ports, mines, ruines, donjons | ✅ phase 6 |
 | Bâtiments par plans paramétrés (16 genres, variantes, matériaux selon le biome) | ✅ phase 6 |
@@ -89,6 +91,33 @@ l'hôtel de ville affiche ce qui manque. Les colonies des anciennes sauvegardes 
 - **colon d'une autre colonie** : il faut sa confiance au niveau **« Ami »**.
 
 La recrue part s'installer à votre hôtel de ville.
+
+### Le bâtisseur (phase 5)
+
+Après la fondation, le bâtisseur reçoit ses **ordres de départ** : sa cabane, puis des maisons jusqu'à ce que tout le
+monde soit logé, puis les ateliers des métiers des fondateurs. Le seigneur gère les ordres depuis la **fiche du
+bâtisseur** (bouton « Ordres de construction ») ou par `/colonie chantier` :
+
+- **Genre** : maison, maison du seigneur (ses lits ne sont pas pris par les colons), atelier d'un métier, champ,
+  puits, cimetière, église, taverne, étal, caserne, ou **amélioration** des ateliers d'un métier (niveau 2 ou 3).
+- **Nombre** : 1 à 20, ou « auto » pour les maisons (jusqu'à ce que tout le monde soit logé).
+- **Placement** : **quadrillage** autour de l'hôtel de ville, **le long d'une route** (à côté des chemins existants),
+  ou **au hasard**. Le bâtisseur choisit seul l'emplacement (terrain plat, rien de construit dessus) et la variante ;
+  s'il ne trouve pas de place, il réessaie le lendemain.
+- Les ordres se traitent dans l'ordre de la liste (boutons ▲ et ✕) ; « Abandonner le chantier » laisse le bâtiment
+  en l'état et passe au suivant.
+
+**Le chantier** progresse **bloc par bloc** : dégagement, fondations, murs, toit, puis portes, lits et décorations.
+Le bâtisseur consomme les **vrais matériaux**, qu'il prend dans son coffre ou dans l'**hôtel de ville**. N'importe
+quel bois convient (bûches, planches, escaliers, dalles, barrières, portes), et n'importe quelle couleur pour les
+lits et la laine. S'il manque quelque chose, il le **fabrique** avec les vraies recettes (planches, escaliers, établi,
+cabane d'atelier…), l'achète au marché de la colonie, ou le **commande** : le seigneur reçoit un message (au plus un
+toutes les 2 minutes par matériau), et en attendant il avance ce qu'il peut ailleurs sur le chantier. Les vitres,
+lanternes et objets décoratifs sont facultatifs : sans eux, la case reste vide. Après chaque bâtiment, il trace un
+**chemin de terre battue** de la porte vers l'hôtel de ville.
+
+**Améliorer un atelier** coûte 24 pierres et 6 lingots de fer (niveau 2), puis 48 pierres, 16 fers et 4 ors
+(niveau 3). Chaque niveau rend son ouvrier 25 % plus efficace.
 
 ### Le monde Colonie (phase 6)
 
@@ -289,6 +318,9 @@ Un colon qui travaille progresse dans la compétence de son métier et travaille
 | `/colonie quete liste` / `donner <id> <pnj>` / `terminer <id>` | quêtes chargées / donner / terminer (op, test) |
 | `/colonie donjon creer <modèle>` / `liste` | crée un donjon devant soi / liste les donjons (op) |
 | `/colonie renommee ajouter <points>` | ajoute de la renommée (op, test) |
+| `/colonie chantier` | état du chantier et ordres du bâtisseur |
+| `/colonie chantier ajouter <genre> [métier] <nombre> [placement]` | ajoute un ordre (`house`, `manor`, `workshop`, `farm`, `well`, `cemetery`, `church`, `tavern`, `stall`, `barracks`, `upgrade` ; `grid`, `road`, `random`) |
+| `/colonie chantier defaut` | redonne les ordres de départ |
 | `/colonie lieux` / `lieux tous` | lieux découverts / tous les lieux du plan (op) |
 | `/colonie lieu <id> construire` / `tp` | construit un lieu tout de suite / s'y rend (op) |
 | `/colonie monde planifier [taille]` | établit un plan de lieux autour de soi dans un monde ordinaire (op, test) |
@@ -317,7 +349,7 @@ Un colon qui travaille progresse dans la compétence de son métier et travaille
 | `population` | `chanceArriveeParJour` | 0,12 (× attrait de la colonie) |
 | `population` | `aTerreSecondes` | 60 |
 | `colonie` | `rayon` / `maxColons` / `membresFondation` / `provisionsFondation` / `reputationRecrutement` | 48 / 100 / 5 / 120 / 20 |
-| `monde` | `tailleCarte` / `distanceConstruction` / `budgetChantierMs` / `tribut` | 2048 / 128 / 12 / 0,05 |
+| `monde` | `tailleCarte` / `distanceConstruction` / `budgetChantierMs` / `tribut` / `ticksParBloc` | 2048 / 128 / 12 / 0,05 / 10 |
 
 Le calendrier utilise son propre compteur, qui ne recule jamais. Dormir le fait avancer ; un `/time set`
 n'a aucun effet dessus.
@@ -373,6 +405,7 @@ pointeur (`input move 640 360`) : sinon la caméra garde un décalage.
 | `client/` | rendu, `NpcInfoScreen`, `ClassChoiceScreen`, `CharacterScreen`, `JournalScreen`, `AbilityHud`, touches |
 | `world/` | `ColonieWorld` (bordure, chantiers, titres d'entrée), `WorldPlan`/`Site`/`SiteKind`, `SitePlanner`, `Terrain`, `SettlementJob` (disposition, rues, parcelles), `Populator`, `NpcColonyProtection`, `WorldCommands` |
 | `build/` | `Blueprint` (plan + rotation), `Buildings` (16 générateurs de bâtiments), `Palette` (matériaux selon le biome), `Placer` (pose étalée sur les ticks) |
+| `construction/` | `BuildingType`, `Placement`, `BuildOrder`, `Project`, `ConstructionService` (emplacement, étapes, matériaux), `BuildAction` (le bâtisseur au travail), `OrdersUi` |
 | `social/` | `Guilds`, `Vassalage`, `NpcActions` (actions dans la fiche d'un PNJ) |
 | `colony/` (phase 7) | `Founding` (camp → colonie), `Recruitment`, `Nobility` (renommée, titres), `TownNames` |
 | `quest/` | `QuestDef` (format JSON), `QuestLoader`, `QuestLog` (journal du joueur), `QuestService` |

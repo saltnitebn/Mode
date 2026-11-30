@@ -78,7 +78,19 @@ public final class Candidates {
             case COOK -> addCook(npc, list);
             case SMITH -> addSmith(npc, list);
             case BUILDER -> {
-                // le bâtisseur n'agit que sur ordre (phase 5)
+                list.add(new fr.colonie.construction.BuildAction(npc));
+                // un matériau manque : le fabriquer, l'acheter, ou le commander
+                ColonyData.Colony colony = npc.colony();
+                if (colony != null && colony.project != null && colony.project.missing != null) {
+                    Item m = colony.project.missing;
+                    if (npc.count(fr.colonie.construction.ConstructionService.accepts(m)) == 0) {
+                        int n = m.getDefaultMaxStackSize() == 1 ? 1 : Math.max(1, Math.min(64, colony.project.missingCount));
+                        list.add(new ObtainAction(npc, fr.colonie.construction.ConstructionService.alternatives(m), n, true, 0.6,
+                                "build_material", null));
+                    } else {
+                        colony.project.missing = null; // il l'a : retour au chantier
+                    }
+                }
             }
         }
         return list;

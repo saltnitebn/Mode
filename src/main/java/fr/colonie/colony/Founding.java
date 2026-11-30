@@ -88,6 +88,7 @@ public final class Founding {
         level.getServer().getPlayerList().broadcastSystemMessage(
                 Component.translatable("msg.colonie.founded", player.getName(), ColonyData.displayName(c), c.hall.toShortString()), false);
         Nobility.addRenown(level, c, 10, "renown.colonie.founding");
+        fr.colonie.construction.ConstructionService.defaultOrders(level, c);
         fr.colonie.quest.QuestService.offerColonyQuests(level, player);
         return true;
     }

@@ -93,7 +93,8 @@ public class HutBlock extends HorizontalDirectionalBlock {
             Component who = worker != null && worker.isAlive()
                     ? worker.getDisplayName()
                     : Component.translatable("msg.colonie.no_worker");
-            player.displayClientMessage(Component.translatable("msg.colonie.hut_info", job.displayName(), who), true);
+            ColonyData.Hut h = ColonyData.get(sl).hut(pos);
+            player.displayClientMessage(Component.translatable("msg.colonie.hut_info_level", job.displayName(), who, h == null ? 1 : h.level), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

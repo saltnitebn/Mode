@@ -1,0 +1,64 @@
+package fr.colonie.construction;
+
+import fr.colonie.build.Blueprint;
+import fr.colonie.build.Buildings;
+import fr.colonie.build.Palette;
+import fr.colonie.colony.JobType;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.RandomSource;
+
+import javax.annotation.Nullable;
+
+/** Ce qu'on peut commander au bâtisseur. */
+public enum BuildingType {
+    HOUSE("house", false),
+    MANOR("manor", false),
+    WORKSHOP("workshop", true),
+    FARM("farm", false),
+    WELL("well", false),
+    CEMETERY("cemetery", false),
+    CHURCH("church", false),
+    TAVERN("tavern", false),
+    STALL("stall", false),
+    BARRACKS("barracks", false),
+    /** Améliorer les ateliers d'un métier (count = niveau visé). */
+    UPGRADE("upgrade", true);
+
+    public final String id;
+    public final boolean needsJob;
+
+    BuildingType(String id, boolean needsJob) {
+        this.id = id;
+        this.needsJob = needsJob;
+    }
+
+    public Component displayName(@Nullable JobType job) {
+        Component base = Component.translatable("building.colonie." + id);
+        return needsJob && job != null ? Component.translatable("building.colonie.with_job", base, job.displayName()) : base;
+    }
+
+    @Nullable
+    public static BuildingType byId(String id) {
+        for (BuildingType t : values()) if (t.id.equals(id)) return t;
+        return null;
+    }
+
+    /** Le plan d'une variante (même graine = même plan). */
+    @Nullable
+    public Blueprint blueprint(Palette p, long seed, @Nullable JobType job) {
+        RandomSource r = RandomSource.create(seed);
+        return switch (this) {
+            case HOUSE -> Buildings.house(p, r);
+            case MANOR -> Buildings.manor(p, r);
+            case WORKSHOP -> job == null ? null : Buildings.workshop(p, r, job);
+            case FARM -> Buildings.farm(p, r);
+            case WELL -> Buildings.well(p);
+            case CEMETERY -> Buildings.cemetery(p, r);
+            case CHURCH -> Buildings.church(p, r, false);
+            case TAVERN -> Buildings.tavern(p, r);
+            case STALL -> Buildings.stall(p, r);
+            case BARRACKS -> Buildings.dormitory(p, r, 4, net.minecraft.world.level.block.Blocks.RED_BED, JobType.GUARD);
+            case UPGRADE -> null;
+        };
+    }
+}
