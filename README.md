@@ -318,7 +318,6 @@ Un colon qui travaille progresse dans la compétence de son métier et travaille
 | `population` | `aTerreSecondes` | 60 |
 | `colonie` | `rayon` / `maxColons` / `membresFondation` / `provisionsFondation` / `reputationRecrutement` | 48 / 100 / 5 / 120 / 20 |
 | `monde` | `tailleCarte` / `distanceConstruction` / `budgetChantierMs` / `tribut` | 2048 / 128 / 12 / 0,05 |
-| `monde` | `tailleCarte` | 2048 blocs |
 
 Le calendrier utilise son propre compteur, qui ne recule jamais. Dormir le fait avancer ; un `/time set`
 n'a aucun effet dessus.
