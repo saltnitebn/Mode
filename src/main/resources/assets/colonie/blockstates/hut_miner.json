@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "colonie:block/hut_miner"
+    },
+    "facing=east": {
+      "model": "colonie:block/hut_miner",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "colonie:block/hut_miner",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "colonie:block/hut_miner",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "itemGroup.colonie": "Colonie",
+  "block.colonie.town_hall": "Hôtel de ville",
+  "block.colonie.hut_lumberjack": "Hutte de bûcheron",
+  "block.colonie.hut_miner": "Hutte de mineur",
+  "block.colonie.hut_farmer": "Hutte de fermier",
+  "entity.colonie.colonist": "Colon",
+  "item.colonie.colonist_spawn_egg": "Œuf d'apparition de colon",
+  "container.colonie.town_hall": "Hôtel de ville",
+  "job.colonie.lumberjack": "Bûcheron",
+  "job.colonie.miner": "Mineur",
+  "job.colonie.farmer": "Fermier",
+  "job.colonie.none": "Sans emploi",
+  "msg.colonie.no_town_hall": "Aucun hôtel de ville à moins de %s blocs : cette hutte restera inactive.",
+  "msg.colonie.no_worker": "aucun colon assigné",
+  "msg.colonie.hut_info": "%s – %s",
+  "msg.colonie.town_hall_status": "Colons : %s/%s – Huttes : %s",
+  "msg.colonie.colonist_info": "%s (%s) – sac : %s/%s emplacements"
+}

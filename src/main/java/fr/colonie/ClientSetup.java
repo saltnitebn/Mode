@@ -1,0 +1,15 @@
+package fr.colonie;
+
+import fr.colonie.entity.ColonistRenderer;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+
+@EventBusSubscriber(modid = ColonieMod.MODID, value = Dist.CLIENT)
+public class ClientSetup {
+    @SubscribeEvent
+    public static void onRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(Reg.COLONIST.get(), ColonistRenderer::new);
+    }
+}

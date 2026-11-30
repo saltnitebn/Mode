@@ -1,0 +1,19 @@
+{
+  "itemGroup.colonie": "Colony",
+  "block.colonie.town_hall": "Town Hall",
+  "block.colonie.hut_lumberjack": "Lumberjack's Hut",
+  "block.colonie.hut_miner": "Miner's Hut",
+  "block.colonie.hut_farmer": "Farmer's Hut",
+  "entity.colonie.colonist": "Colonist",
+  "item.colonie.colonist_spawn_egg": "Colonist Spawn Egg",
+  "container.colonie.town_hall": "Town Hall",
+  "job.colonie.lumberjack": "Lumberjack",
+  "job.colonie.miner": "Miner",
+  "job.colonie.farmer": "Farmer",
+  "job.colonie.none": "Unemployed",
+  "msg.colonie.no_town_hall": "No Town Hall within %s blocks: this hut will stay inactive.",
+  "msg.colonie.no_worker": "no worker assigned",
+  "msg.colonie.hut_info": "%s – %s",
+  "msg.colonie.town_hall_status": "Colonists: %s/%s – Huts: %s",
+  "msg.colonie.colonist_info": "%s (%s) – bag: %s/%s slots"
+}
