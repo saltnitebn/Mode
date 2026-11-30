@@ -1,0 +1,146 @@
+package fr.colonie.ai.actions;
+
+import fr.colonie.ai.Action;
+import fr.colonie.ai.JobRules;
+import fr.colonie.ai.WorkSite;
+import fr.colonie.colony.ColonyData;
+import fr.colonie.colony.Economy;
+import fr.colonie.colony.JobType;
+import fr.colonie.npc.ColonistEntity;
+import fr.colonie.npc.NpcRecord;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.Iterator;
+
+/**
+ * Ranger sa production dans son coffre. La part des taxes part à l'hôtel de ville
+ * (le stock du seigneur) ; le reste appartient au colon, qui pourra le vendre aux autres.
+ */
+public class DepositAction extends Action {
+    public DepositAction(ColonistEntity npc) {
+        super(npc);
+    }
+
+    /** Nombre d'objets qui seraient rangés. */
+    public static int products(ColonistEntity npc) {
+        JobType job = npc.record().job();
+        int food = 0;
+        int n = 0;
+        for (int i = 0; i < npc.getInventory().getContainerSize(); i++) {
+            ItemStack s = npc.getInventory().getItem(i);
+            if (s.isEmpty() || JobRules.keeps(job, s)) continue;
+            if (JobRules.isFood(s) && food < JobRules.keepFood(job)) {
+                food += s.getCount();
+                continue;
+            }
+            n += s.getCount();
+        }
+        return n;
+    }
+
+    @Override
+    public double score() {
+        int products = products(npc);
+        if (WorkSite.utility(npc, WorkSite.Utility.CHEST) == null) {
+            // pas de coffre : il vend sa production à l'hôtel de ville
+            if (npc.colony() == null || products < 8) return 0;
+            return npc.emptySlots() <= 2 ? 0.8 : 0.4;
+        }
+        if (!npc.record().pending().isEmpty()) return 0.6;
+        if (products == 0) return 0;
+        if (npc.emptySlots() <= 2) return 0.85;
+        if (products >= 24) return 0.5;
+        return products >= 8 ? 0.3 : 0.1;
+    }
+
+    @Override
+    public String key() {
+        return "deposit";
+    }
+
+    @Override
+    protected Status tick() {
+        BlockPos chestPos = WorkSite.utility(npc, WorkSite.Utility.CHEST);
+        if (chestPos == null) return sellToHall();
+        if (!moveNear(chestPos, 2.5)) return ticks > 900 ? Status.FAILURE : Status.RUNNING;
+        Container chest = WorkSite.container(npc.level(), chestPos);
+        if (chest == null) return Status.FAILURE;
+        ColonyData.Colony colony = npc.colony();
+        double rate = colony == null ? 0 : colony.taxRate;
+        Container hall = colony == null ? null : WorkSite.container(npc.level(), colony.hall);
+        NpcRecord r = npc.record();
+
+        // production faite hors chargement
+        for (Iterator<ItemStack> it = r.pending().iterator(); it.hasNext(); ) {
+            ItemStack rest = depositTaxed(it.next(), chest, hall, rate);
+            if (rest.isEmpty()) it.remove();
+        }
+        // le sac
+        JobType job = r.job();
+        int food = 0;
+        for (int i = 0; i < npc.getInventory().getContainerSize(); i++) {
+            ItemStack s = npc.getInventory().getItem(i);
+            if (s.isEmpty() || JobRules.keeps(job, s)) continue;
+            if (JobRules.isFood(s) && food < JobRules.keepFood(job)) {
+                food += s.getCount();
+                continue;
+            }
+            npc.getInventory().setItem(i, depositTaxed(s, chest, hall, rate));
+        }
+        npc.playSound(SoundEvents.BARREL_CLOSE, 0.6f, 1.0f);
+        return Status.SUCCESS;
+    }
+
+    /**
+     * Sans coffre : il porte sa production à l'hôtel de ville. La part des taxes est due ;
+     * le reste est acheté par la colonie (payé sur le trésor, tant qu'il y a de quoi).
+     */
+    private Status sellToHall() {
+        ColonyData.Colony colony = npc.colony();
+        if (colony == null) return Status.FAILURE;
+        if (!moveNear(colony.hall, 2.5)) return ticks > 900 ? Status.FAILURE : Status.RUNNING;
+        Container hall = WorkSite.container(npc.level(), colony.hall);
+        if (hall == null) return Status.FAILURE;
+        NpcRecord r = npc.record();
+        JobType job = r.job();
+        int food = 0;
+        long earned = 0;
+        for (int i = 0; i < npc.getInventory().getContainerSize(); i++) {
+            ItemStack s = npc.getInventory().getItem(i);
+            if (s.isEmpty() || JobRules.keeps(job, s)) continue;
+            if (JobRules.isFood(s) && food < JobRules.keepFood(job)) {
+                food += s.getCount();
+                continue;
+            }
+            int tax = Economy.taxShare(s.getCount(), colony.taxRate, npc.getRandom());
+            int sold = s.getCount() - tax;
+            long price = (long) Economy.price(s) * sold;
+            if (price > colony.treasury) continue; // le trésor ne peut pas payer : il garde
+            ItemStack rest = Economy.insert(hall, s.copy());
+            if (!rest.isEmpty()) continue;
+            colony.treasury -= price;
+            r.addCoins(price);
+            earned += price;
+            npc.getInventory().setItem(i, ItemStack.EMPTY);
+        }
+        if (earned > 0 && npc.level() instanceof net.minecraft.server.level.ServerLevel sl) ColonyData.get(sl).markDirty();
+        npc.playSound(SoundEvents.VILLAGER_TRADE, 0.6f, 1.0f);
+        return Status.SUCCESS;
+    }
+
+    /** Range une pile : la part des taxes à l'hôtel de ville, le reste dans le coffre. Retourne ce qui reste. */
+    private ItemStack depositTaxed(ItemStack stack, Container chest, Container hall, double rate) {
+        ItemStack s = stack.copy();
+        if (hall != null && rate > 0) {
+            int tax = Economy.taxShare(s.getCount(), rate, npc.getRandom());
+            if (tax > 0) {
+                ItemStack notTaken = Economy.insert(hall, s.copyWithCount(tax));
+                s.shrink(tax - notTaken.getCount());
+            }
+        }
+        return Economy.insert(chest, s);
+    }
+}

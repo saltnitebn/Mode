@@ -3,29 +3,34 @@ package fr.colonie.colony;
 import fr.colonie.core.ColonieConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
- * Registre des hôtels de ville et des huttes d'une dimension.
+ * Registre des colonies (une par hôtel de ville) et des ateliers d'une dimension.
  * Évite de scanner le monde : les colons interrogent ce registre.
  */
 public class ColonyData extends SavedData {
     private static final String NAME = "colonie_data";
 
+    /** Un atelier : son métier et l'ouvrier qui l'occupe. */
     public static final class Hut {
         public final JobType job;
         @Nullable
@@ -37,7 +42,57 @@ public class ColonyData extends SavedData {
         }
     }
 
-    private final Set<BlockPos> townHalls = new HashSet<>();
+    /** Une commande passée par un colon qui n'arrive pas à obtenir un objet (ex. un outil). */
+    public record Request(Item item, UUID requester, long createdTick) {}
+
+    /** Une colonie : son seigneur, ses taxes, son trésor et ses commandes en cours. */
+    public static final class Colony {
+        public final BlockPos hall;
+        @Nullable
+        public UUID owner;
+        /** Part de la production prélevée pour l'hôtel de ville (0 à 0,5). */
+        public double taxRate = 0.10;
+        /** Pièces de la colonie (achats faits à l'hôtel de ville). */
+        public long treasury;
+        public final List<Request> requests = new ArrayList<>();
+
+        Colony(BlockPos hall) {
+            this.hall = hall;
+        }
+
+        CompoundTag save() {
+            CompoundTag t = new CompoundTag();
+            t.putLong("pos", hall.asLong());
+            if (owner != null) t.putUUID("owner", owner);
+            t.putDouble("tax", taxRate);
+            t.putLong("treasury", treasury);
+            ListTag reqs = new ListTag();
+            for (Request r : requests) {
+                CompoundTag rt = new CompoundTag();
+                rt.putString("item", BuiltInRegistries.ITEM.getKey(r.item()).toString());
+                rt.putUUID("by", r.requester());
+                rt.putLong("t", r.createdTick());
+                reqs.add(rt);
+            }
+            t.put("requests", reqs);
+            return t;
+        }
+
+        static Colony load(CompoundTag t) {
+            Colony c = new Colony(BlockPos.of(t.getLong("pos")));
+            if (t.hasUUID("owner")) c.owner = t.getUUID("owner");
+            if (t.contains("tax")) c.taxRate = t.getDouble("tax");
+            c.treasury = t.getLong("treasury");
+            for (Tag raw : t.getList("requests", Tag.TAG_COMPOUND)) {
+                CompoundTag rt = (CompoundTag) raw;
+                Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(rt.getString("item")));
+                c.requests.add(new Request(item, rt.getUUID("by"), rt.getLong("t")));
+            }
+            return c;
+        }
+    }
+
+    private final Map<BlockPos, Colony> colonies = new HashMap<>();
     private final Map<BlockPos, Hut> huts = new HashMap<>();
 
     public static ColonyData get(ServerLevel level) {
@@ -49,25 +104,33 @@ public class ColonyData extends SavedData {
         return ColonieConfig.COLONY_RADIUS.get();
     }
 
-    // ---- hôtels de ville ----
+    // ---- colonies ----
 
-    public Set<BlockPos> townHalls() {
-        return java.util.Collections.unmodifiableSet(townHalls);
+    public Collection<BlockPos> townHalls() {
+        return Collections.unmodifiableSet(colonies.keySet());
     }
 
-    public void addTownHall(BlockPos pos) {
-        if (townHalls.add(pos.immutable())) setDirty();
+    @Nullable
+    public Colony colony(@Nullable BlockPos hall) {
+        return hall == null ? null : colonies.get(hall);
+    }
+
+    public Colony addTownHall(BlockPos pos, @Nullable UUID owner) {
+        Colony c = colonies.computeIfAbsent(pos.immutable(), Colony::new);
+        if (owner != null && c.owner == null) c.owner = owner;
+        setDirty();
+        return c;
     }
 
     public void removeTownHall(BlockPos pos) {
-        if (townHalls.remove(pos)) setDirty();
+        if (colonies.remove(pos) != null) setDirty();
     }
 
     @Nullable
     public BlockPos nearestTownHall(BlockPos from, int maxDist) {
         BlockPos best = null;
         double bestD = (double) maxDist * maxDist;
-        for (BlockPos t : townHalls) {
+        for (BlockPos t : colonies.keySet()) {
             double d = t.distSqr(from);
             if (d <= bestD) {
                 bestD = d;
@@ -77,7 +140,34 @@ public class ColonyData extends SavedData {
         return best;
     }
 
-    // ---- huttes ----
+    /** Ajoute une commande (une seule par objet et par demandeur). */
+    public void request(BlockPos hall, Item item, UUID requester, long now) {
+        Colony c = colonies.get(hall);
+        if (c == null) return;
+        for (Request r : c.requests) {
+            if (r.item() == item && r.requester().equals(requester)) return;
+        }
+        c.requests.add(new Request(item, requester, now));
+        setDirty();
+    }
+
+    public void clearRequests(BlockPos hall, UUID requester, Item item) {
+        Colony c = colonies.get(hall);
+        if (c != null && c.requests.removeIf(r -> r.requester().equals(requester) && r.item() == item)) setDirty();
+    }
+
+    /** Retire les commandes trop anciennes (une journée et demie). */
+    public void expireRequests(long now) {
+        for (Colony c : colonies.values()) {
+            if (c.requests.removeIf(r -> now - r.createdTick() > 36_000)) setDirty();
+        }
+    }
+
+    public void markDirty() {
+        setDirty();
+    }
+
+    // ---- ateliers ----
 
     public void addHut(BlockPos pos, JobType job) {
         huts.put(pos.immutable(), new Hut(job, null));
@@ -86,6 +176,11 @@ public class ColonyData extends SavedData {
 
     public void removeHut(BlockPos pos) {
         if (huts.remove(pos) != null) setDirty();
+    }
+
+    @Nullable
+    public Hut hut(BlockPos pos) {
+        return huts.get(pos);
     }
 
     public static boolean inColony(BlockPos townHall, BlockPos other) {
@@ -109,18 +204,18 @@ public class ColonyData extends SavedData {
         return h == null ? null : h.worker;
     }
 
-    /** Cherche une hutte du colonie sans ouvrier (ou dont l'ouvrier a disparu). */
+    /** Un atelier libre de la colonie (sans ouvrier vivant), éventuellement pour un métier donné. */
     @Nullable
-    public BlockPos findFreeHut(ServerLevel level, BlockPos townHall, BlockPos nearTo) {
+    public BlockPos findFreeHut(ServerLevel level, BlockPos townHall, BlockPos nearTo, @Nullable JobType job) {
         BlockPos best = null;
         double bestD = Double.MAX_VALUE;
         for (Map.Entry<BlockPos, Hut> e : huts.entrySet()) {
             BlockPos p = e.getKey();
-            if (!inColony(townHall, p)) continue;
             Hut h = e.getValue();
+            if (!inColony(townHall, p) || (job != null && h.job != job) || !h.job.autoAssignable() && job == null) continue;
             if (h.worker != null) {
                 Entity w = level.getEntity(h.worker);
-                if (w != null && w.isAlive()) continue;
+                if (w == null || w.isAlive()) continue; // occupé (ou ouvrier simplement non chargé)
             }
             double d = p.distSqr(nearTo);
             if (d < bestD) {
@@ -147,6 +242,17 @@ public class ColonyData extends SavedData {
         }
     }
 
+    /** Libère les ateliers dont l'ouvrier n'existe plus dans le registre des PNJ vivants. */
+    public void releaseMissing(java.util.function.Predicate<UUID> alive) {
+        for (Iterator<Hut> it = huts.values().iterator(); it.hasNext(); ) {
+            Hut h = it.next();
+            if (h.worker != null && !alive.test(h.worker)) {
+                h.worker = null;
+                setDirty();
+            }
+        }
+    }
+
     @Nullable
     public JobType jobOf(BlockPos hut) {
         Hut h = huts.get(hut);
@@ -158,11 +264,7 @@ public class ColonyData extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag halls = new ListTag();
-        for (BlockPos p : townHalls) {
-            CompoundTag t = new CompoundTag();
-            t.putLong("pos", p.asLong());
-            halls.add(t);
-        }
+        for (Colony c : colonies.values()) halls.add(c.save());
         tag.put("halls", halls);
 
         ListTag hutList = new ListTag();
@@ -180,8 +282,8 @@ public class ColonyData extends SavedData {
     public static ColonyData load(CompoundTag tag, HolderLookup.Provider registries) {
         ColonyData data = new ColonyData();
         for (Tag raw : tag.getList("halls", Tag.TAG_COMPOUND)) {
-            CompoundTag t = (CompoundTag) raw;
-            data.townHalls.add(BlockPos.of(t.getLong("pos")));
+            Colony c = Colony.load((CompoundTag) raw);
+            data.colonies.put(c.hall, c);
         }
         for (Tag raw : tag.getList("huts", Tag.TAG_COMPOUND)) {
             CompoundTag t = (CompoundTag) raw;

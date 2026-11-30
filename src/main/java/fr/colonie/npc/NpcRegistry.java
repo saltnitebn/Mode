@@ -56,7 +56,7 @@ public class NpcRegistry extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
-        for (NpcRecord r : records.values()) list.add(r.save());
+        for (NpcRecord r : records.values()) list.add(r.save(registries));
         tag.put("npcs", list);
         return tag;
     }
@@ -64,7 +64,7 @@ public class NpcRegistry extends SavedData {
     public static NpcRegistry load(CompoundTag tag, HolderLookup.Provider registries) {
         NpcRegistry reg = new NpcRegistry();
         for (Tag raw : tag.getList("npcs", Tag.TAG_COMPOUND)) {
-            NpcRecord r = NpcRecord.load((CompoundTag) raw);
+            NpcRecord r = NpcRecord.load((CompoundTag) raw, registries);
             reg.records.put(r.id(), r);
         }
         return reg;

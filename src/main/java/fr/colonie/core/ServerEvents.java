@@ -1,6 +1,7 @@
 package fr.colonie.core;
 
 import fr.colonie.ColonieMod;
+import fr.colonie.colony.ColonySimulation;
 import fr.colonie.time.ColonieCalendar;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -17,6 +18,7 @@ public final class ServerEvents {
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         ColonieCalendar.get(server).tick(server.overworld());
+        if (server.overworld().getGameTime() % 1200 == 600) ColonySimulation.run(server);
     }
 
     @SubscribeEvent

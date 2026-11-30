@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "colonie:block/hut_smith_front",
+    "side": "colonie:block/hut_side",
+    "top": "colonie:block/hut_top"
+  }
+}

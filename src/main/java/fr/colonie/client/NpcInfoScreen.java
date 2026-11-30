@@ -1,31 +1,70 @@
 package fr.colonie.client;
 
+import fr.colonie.colony.JobType;
+import fr.colonie.core.network.AssignJobPayload;
+import fr.colonie.core.network.NpcInfoPayload;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 
-/** Fiche d'un PNJ : identité, personnalité, confiance, compétences, souvenirs. Défilement à la molette. */
+/**
+ * Fiche d'un PNJ : identité, travail, faim, personnalité, confiance, compétences, souvenirs
+ * (défilement à la molette). Le seigneur de la colonie peut y choisir son métier.
+ */
 public class NpcInfoScreen extends Screen {
-    private static final int PANEL_WIDTH = 260;
-    private static final int LINE_HEIGHT = 11;
+    private static final int PANEL_WIDTH = 270;
+    private static final int LINE_HEIGHT = 10;
     private static final int PADDING = 8;
+    private static final int JOB_ROW = 22;
 
+    private final NpcInfoPayload info;
     private final List<Component> lines;
     private int scroll;
 
-    public NpcInfoScreen(List<Component> lines) {
-        super(lines.isEmpty() ? Component.empty() : lines.get(0));
-        this.lines = lines;
+    public NpcInfoScreen(NpcInfoPayload info) {
+        super(info.lines().isEmpty() ? Component.empty() : info.lines().get(0));
+        this.info = info;
+        this.lines = info.lines();
+    }
+
+    private int jobRows() {
+        return info.canAssign() ? 2 : 0;
     }
 
     private int panelHeight() {
-        return Math.min(height - 40, lines.size() * LINE_HEIGHT + PADDING * 2);
+        return Math.min(height - 16 - jobRows() * JOB_ROW, lines.size() * LINE_HEIGHT + PADDING * 2);
     }
 
     private int visibleLines() {
         return (panelHeight() - PADDING * 2) / LINE_HEIGHT;
+    }
+
+    private int top() {
+        return (height - panelHeight() - jobRows() * JOB_ROW) / 2;
+    }
+
+    @Override
+    protected void init() {
+        if (!info.canAssign()) return;
+        JobType[] jobs = JobType.values();
+        int perRow = 4;
+        int bw = (PANEL_WIDTH - (perRow - 1) * 2) / perRow;
+        int x0 = (width - PANEL_WIDTH) / 2;
+        int y0 = top() + panelHeight() + 4;
+        for (int i = 0; i <= jobs.length; i++) {
+            String id = i < jobs.length ? jobs[i].id() : "";
+            Component label = i < jobs.length ? jobs[i].displayName() : Component.translatable("job.colonie.none");
+            int x = x0 + (i % perRow) * (bw + 2);
+            int y = y0 + (i / perRow) * JOB_ROW;
+            addRenderableWidget(Button.builder(label, b -> {
+                PacketDistributor.sendToServer(new AssignJobPayload(info.entityId(), id));
+                onClose();
+            }).bounds(x, y, bw, 18).build());
+        }
     }
 
     @Override
@@ -33,7 +72,7 @@ public class NpcInfoScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         int h = panelHeight();
         int x = (width - PANEL_WIDTH) / 2;
-        int y = (height - h) / 2;
+        int y = top();
         g.fill(x, y, x + PANEL_WIDTH, y + h, 0xD0201810);
         g.renderOutline(x, y, PANEL_WIDTH, h, 0xFFB08850);
         int visible = visibleLines();

@@ -99,19 +99,6 @@ public class TownHallBlockEntity extends BaseContainerBlockEntity {
         return rest;
     }
 
-    /** Retire jusqu'à {@code max} graines/plants du coffre pour le fermier. */
-    public ItemStack takeSeeds(int max) {
-        for (int i = 0; i < items.size(); i++) {
-            ItemStack slot = items.get(i);
-            if (ColonistEntity.isSeed(slot)) {
-                ItemStack out = slot.split(Math.min(max, slot.getCount()));
-                setChanged();
-                return out;
-            }
-        }
-        return ItemStack.EMPTY;
-    }
-
     // ---------- logique de la colonie ----------
 
     public Component statusMessage(ServerLevel level) {

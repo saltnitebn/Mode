@@ -11,9 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 
 public class ColonistRenderer extends HumanoidMobRenderer<ColonistEntity, HumanoidModel<ColonistEntity>> {
     private static final ResourceLocation DEFAULT = tex("colonist");
-    private static final ResourceLocation LUMBERJACK = tex("colonist_lumberjack");
-    private static final ResourceLocation MINER = tex("colonist_miner");
-    private static final ResourceLocation FARMER = tex("colonist_farmer");
+    private static final java.util.Map<JobType, ResourceLocation> TEXTURES = new java.util.EnumMap<>(JobType.class);
 
     public ColonistRenderer(EntityRendererProvider.Context context) {
         super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER)), 0.5f);
@@ -27,10 +25,6 @@ public class ColonistRenderer extends HumanoidMobRenderer<ColonistEntity, Humano
     public ResourceLocation getTextureLocation(ColonistEntity entity) {
         JobType job = entity.getJob();
         if (job == null) return DEFAULT;
-        return switch (job) {
-            case LUMBERJACK -> LUMBERJACK;
-            case MINER -> MINER;
-            case FARMER -> FARMER;
-        };
+        return TEXTURES.computeIfAbsent(job, j -> tex("colonist_" + j.id()));
     }
 }

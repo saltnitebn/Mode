@@ -1,11 +1,10 @@
 package fr.colonie.client;
 
+import fr.colonie.core.network.NpcInfoPayload;
 import fr.colonie.player.PlayerProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 
-import java.util.List;
 
 /** Points d'entrée côté client appelés par les messages réseau. Ne jamais appeler côté serveur. */
 public final class ClientHooks {
@@ -18,8 +17,8 @@ public final class ClientHooks {
         return profile;
     }
 
-    public static void openNpcInfo(List<Component> lines) {
-        Minecraft.getInstance().setScreen(new NpcInfoScreen(lines));
+    public static void openNpcInfo(NpcInfoPayload payload) {
+        Minecraft.getInstance().setScreen(new NpcInfoScreen(payload));
     }
 
     public static void syncProfile(CompoundTag tag) {

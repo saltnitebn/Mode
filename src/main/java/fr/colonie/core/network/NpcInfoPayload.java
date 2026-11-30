@@ -11,13 +11,15 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 
-/** Serveur → client : ouvre la fiche d'un PNJ (lignes déjà composées, traduites côté client). */
-public record NpcInfoPayload(List<Component> lines) implements CustomPacketPayload {
+/** Serveur → client : ouvre la fiche d'un PNJ (lignes déjà composées) ; le seigneur peut y choisir son métier. */
+public record NpcInfoPayload(int entityId, boolean canAssign, List<Component> lines) implements CustomPacketPayload {
     public static final Type<NpcInfoPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(ColonieMod.MODID, "npc_info"));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, NpcInfoPayload> STREAM_CODEC =
-            ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list(256))
-                    .map(NpcInfoPayload::new, NpcInfoPayload::lines);
+    public static final StreamCodec<RegistryFriendlyByteBuf, NpcInfoPayload> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, NpcInfoPayload::entityId,
+            ByteBufCodecs.BOOL, NpcInfoPayload::canAssign,
+            ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list(256)), NpcInfoPayload::lines,
+            NpcInfoPayload::new);
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

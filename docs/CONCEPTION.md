@@ -95,7 +95,7 @@ dans le même dossier. Le monde et le bâtisseur utilisent la même base.
 | 0 | Fondations : modules, config, calendrier, commandes, banc de test | ✅ fait |
 | 1 | PNJ « personnes » : identité, personnalité, compétences, confiance, âge | ✅ fait |
 | 2 | Classes et compétences du joueur | ✅ fait |
-| 3 | IA autonome, stock, taxes, ateliers | à faire |
+| 3 | IA autonome, stock, taxes, ateliers | ✅ fait |
 | 4 | Population : logements, couples, naissances, vieillesse, mort, cimetière | à faire |
 | 5 | Bâtisseur et plans | à faire |
 | 6 | Monde : type de monde, bordure, structures peuplées | à faire |

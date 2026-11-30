@@ -72,9 +72,19 @@ public class TownHallBlock extends BaseEntityBlock {
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         if (level instanceof ServerLevel sl && !state.is(oldState.getBlock())) {
-            ColonyData.get(sl).addTownHall(pos);
+            ColonyData.get(sl).addTownHall(pos, null);
         }
         super.onPlace(state, level, pos, oldState, movedByPiston);
+    }
+
+    /** Celui qui pose l'hôtel de ville devient le seigneur de la colonie. */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer,
+                            net.minecraft.world.item.ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (level instanceof ServerLevel sl && placer instanceof net.minecraft.world.entity.player.Player p) {
+            ColonyData.get(sl).addTownHall(pos, p.getUUID());
+        }
     }
 
     @Override

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "colonie:block/hut_cook"
+    },
+    "facing=east": {
+      "model": "colonie:block/hut_cook",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "colonie:block/hut_cook",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "colonie:block/hut_cook",
+      "y": 270
+    }
+  }
+}

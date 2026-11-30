@@ -42,6 +42,10 @@ public final class Reg {
     public static final DeferredBlock<HutBlock> HUT_LUMBERJACK = registerHut("hut_lumberjack", JobType.LUMBERJACK);
     public static final DeferredBlock<HutBlock> HUT_MINER = registerHut("hut_miner", JobType.MINER);
     public static final DeferredBlock<HutBlock> HUT_FARMER = registerHut("hut_farmer", JobType.FARMER);
+    public static final DeferredBlock<HutBlock> HUT_SMITH = registerHut("hut_smith", JobType.SMITH);
+    public static final DeferredBlock<HutBlock> HUT_COOK = registerHut("hut_cook", JobType.COOK);
+    public static final DeferredBlock<HutBlock> HUT_GUARD = registerHut("hut_guard", JobType.GUARD);
+    public static final DeferredBlock<HutBlock> HUT_BUILDER = registerHut("hut_builder", JobType.BUILDER);
 
     private static DeferredBlock<HutBlock> registerHut(String name, JobType job) {
         return BLOCKS.registerBlock(name, props -> new HutBlock(props, job),
@@ -53,6 +57,10 @@ public final class Reg {
     public static final DeferredItem<BlockItem> HUT_LUMBERJACK_ITEM = ITEMS.registerSimpleBlockItem("hut_lumberjack", HUT_LUMBERJACK);
     public static final DeferredItem<BlockItem> HUT_MINER_ITEM = ITEMS.registerSimpleBlockItem("hut_miner", HUT_MINER);
     public static final DeferredItem<BlockItem> HUT_FARMER_ITEM = ITEMS.registerSimpleBlockItem("hut_farmer", HUT_FARMER);
+    public static final DeferredItem<BlockItem> HUT_SMITH_ITEM = ITEMS.registerSimpleBlockItem("hut_smith", HUT_SMITH);
+    public static final DeferredItem<BlockItem> HUT_COOK_ITEM = ITEMS.registerSimpleBlockItem("hut_cook", HUT_COOK);
+    public static final DeferredItem<BlockItem> HUT_GUARD_ITEM = ITEMS.registerSimpleBlockItem("hut_guard", HUT_GUARD);
+    public static final DeferredItem<BlockItem> HUT_BUILDER_ITEM = ITEMS.registerSimpleBlockItem("hut_builder", HUT_BUILDER);
 
     // ---- entité ----
     public static final DeferredHolder<EntityType<?>, EntityType<ColonistEntity>> COLONIST = ENTITIES.register("colonist",
@@ -78,6 +86,10 @@ public final class Reg {
                         output.accept(HUT_LUMBERJACK_ITEM.get());
                         output.accept(HUT_MINER_ITEM.get());
                         output.accept(HUT_FARMER_ITEM.get());
+                        output.accept(HUT_SMITH_ITEM.get());
+                        output.accept(HUT_COOK_ITEM.get());
+                        output.accept(HUT_GUARD_ITEM.get());
+                        output.accept(HUT_BUILDER_ITEM.get());
                         output.accept(COLONIST_SPAWN_EGG.get());
                     })
                     .build());

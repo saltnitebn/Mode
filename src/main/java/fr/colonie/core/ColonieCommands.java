@@ -7,6 +7,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import fr.colonie.colony.ColonyCommands;
 import fr.colonie.colony.ColonyData;
 import fr.colonie.npc.ColonistEntity;
 import fr.colonie.npc.NpcDescriber;
@@ -40,7 +41,7 @@ public final class ColonieCommands {
     private ColonieCommands() {}
 
     public static void register(CommandDispatcher<CommandSourceStack> d) {
-        d.register(Commands.literal("colonie")
+        d.register(ColonyCommands.extend(Commands.literal("colonie"))
                 .then(Commands.literal("date").executes(ctx -> showDate(ctx.getSource())))
                 .then(Commands.literal("temps").requires(s -> s.hasPermission(2))
                         .then(Commands.literal("avancer")
@@ -192,7 +193,7 @@ public final class ColonieCommands {
 
     private static int npcInfo(CommandSourceStack src, ColonistEntity npc, @Nullable UUID viewer) {
         long now = ColonieCalendar.get(src.getServer()).totalTicks();
-        for (Component line : NpcDescriber.describe(npc.record(), now, npc.jobName(), viewer)) {
+        for (Component line : NpcDescriber.describe(npc.record(), now, npc.jobName(), viewer, npc)) {
             src.sendSuccess(() -> line, false);
         }
         return 1;

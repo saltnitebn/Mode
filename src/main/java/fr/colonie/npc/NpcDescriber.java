@@ -22,6 +22,11 @@ public final class NpcDescriber {
     private static final int SHOWN_MEMORIES = 5;
 
     public static List<Component> describe(NpcRecord r, long now, Component job, @Nullable UUID viewer) {
+        return describe(r, now, job, viewer, null);
+    }
+
+    public static List<Component> describe(NpcRecord r, long now, Component job, @Nullable UUID viewer,
+                                           @Nullable ColonistEntity entity) {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.literal(r.fullName()).withStyle(ChatFormatting.BOLD, ChatFormatting.GOLD));
 
@@ -29,6 +34,13 @@ public final class NpcDescriber {
         Component sex = Component.translatable(r.female() ? "npc.colonie.female" : "npc.colonie.male");
         lines.add(Component.translatable("npc.colonie.age", r.years(now), stage, sex));
         lines.add(Component.translatable("npc.colonie.job", job));
+        if (entity != null && r.job() != null) {
+            lines.add(Component.translatable("npc.colonie.work", entity.brain().describe(),
+                    Component.translatable(r.hut() != null ? "npc.colonie.workshop_yes" : "npc.colonie.workshop_no"),
+                    Math.round(entity.workEfficiency() * 100)));
+        }
+        lines.add(Component.translatable("npc.colonie.food", Math.round(r.food()), 20)
+                .withStyle(r.food() < 6 ? ChatFormatting.RED : ChatFormatting.WHITE));
         if (r.status() != NpcRecord.Status.VIVANT) {
             lines.add(Component.translatable("npc.colonie.status." + r.status().name().toLowerCase()).withStyle(ChatFormatting.DARK_GRAY));
         }

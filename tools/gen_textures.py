@@ -121,6 +121,37 @@ def symbol_wheat(img):
     set_pixels(img, [(7, 4), (6, 5), (8, 5), (6, 7), (8, 7), (5, 6), (9, 6)], grain)
 
 
+def symbol_anvil(img):
+    iron = (90, 92, 100)
+    light = (140, 142, 150)
+    set_pixels(img, [(x, 5) for x in range(4, 12)] + [(x, 6) for x in range(5, 11)], light)
+    set_pixels(img, [(7, 7), (8, 7), (7, 8), (8, 8)], iron)
+    set_pixels(img, [(x, 9) for x in range(5, 11)], iron)
+
+
+def symbol_bread(img):
+    crust = (176, 112, 40)
+    top = (214, 160, 70)
+    set_pixels(img, [(x, 7) for x in range(5, 11)] + [(x, 8) for x in range(4, 12)], crust)
+    set_pixels(img, [(x, 6) for x in range(6, 10)] + [(6, 7), (9, 7)], top)
+
+
+def symbol_shield(img):
+    blue = (50, 80, 170)
+    rim = (150, 150, 160)
+    for y in range(4, 10):
+        w = 3 if y < 8 else (2 if y == 8 else 1)
+        set_pixels(img, [(x, y) for x in range(8 - w, 8 + w)], blue)
+    set_pixels(img, [(4, 4), (11, 4), (7, 10), (8, 10)], rim)
+
+
+def symbol_hammer(img):
+    brown = (110, 72, 38)
+    steel = (150, 156, 165)
+    set_pixels(img, [(5, 10), (6, 9), (7, 8), (8, 7)], brown)
+    set_pixels(img, [(8, 4), (9, 4), (10, 4), (8, 5), (9, 5), (10, 5), (9, 6), (11, 5)], steel)
+
+
 def front_hut(symbol):
     img = planks()
     # porte
@@ -171,6 +202,10 @@ save(roof(), "hut_top.png")
 save(front_hut(symbol_axe), "hut_lumberjack_front.png")
 save(front_hut(symbol_pickaxe), "hut_miner_front.png")
 save(front_hut(symbol_wheat), "hut_farmer_front.png")
+save(front_hut(symbol_anvil), "hut_smith_front.png")
+save(front_hut(symbol_bread), "hut_cook_front.png")
+save(front_hut(symbol_shield), "hut_guard_front.png")
+save(front_hut(symbol_hammer), "hut_builder_front.png")
 save(bricks(), "town_hall_side.png")
 save(roof((72, 78, 96)), "town_hall_top.png")
 save(front_town_hall(), "town_hall_front.png")
@@ -203,6 +238,10 @@ SKINS = {
     "colonist_lumberjack": ((190, 40, 40), (70, 55, 40)),
     "colonist_miner": ((225, 140, 30), (70, 70, 80)),
     "colonist_farmer": ((110, 150, 50), (130, 100, 60)),
+    "colonist_smith": ((70, 70, 75), (95, 60, 35)),
+    "colonist_cook": ((235, 235, 225), (120, 120, 130)),
+    "colonist_guard": ((50, 80, 170), (150, 150, 160)),
+    "colonist_builder": ((220, 180, 40), (110, 80, 50)),
 }
 for name, (shirt, pants) in SKINS.items():
     tint(steve, shirt, pants).save(ASSETS / "entity" / f"{name}.png")

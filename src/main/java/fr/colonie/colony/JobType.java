@@ -4,28 +4,34 @@ import com.mojang.serialization.Codec;
 import fr.colonie.skills.Skill;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 import javax.annotation.Nullable;
 
-/** Les métiers disponibles. Chaque métier correspond à un type de hutte. */
+/**
+ * Les métiers. Chacun entraîne une compétence et a (ou non) un outil de travail.
+ * Le bâtisseur ne fait que ce qu'on lui ordonne (phase 5).
+ */
 public enum JobType implements StringRepresentable {
-    LUMBERJACK("lumberjack", Items.IRON_AXE, Skill.BUCHERONNAGE),
-    MINER("miner", Items.IRON_PICKAXE, Skill.MINAGE),
-    FARMER("farmer", Items.IRON_HOE, Skill.AGRICULTURE);
+    LUMBERJACK("lumberjack", Skill.BUCHERONNAGE, ToolKind.AXE, true),
+    MINER("miner", Skill.MINAGE, ToolKind.PICKAXE, true),
+    FARMER("farmer", Skill.AGRICULTURE, ToolKind.HOE, true),
+    SMITH("smith", Skill.FORGE, ToolKind.NONE, true),
+    COOK("cook", Skill.CUISINE, ToolKind.NONE, true),
+    GUARD("guard", Skill.COMBAT, ToolKind.SWORD, true),
+    BUILDER("builder", Skill.CONSTRUCTION, ToolKind.NONE, false);
 
     public static final Codec<JobType> CODEC = StringRepresentable.fromEnum(JobType::values);
 
     private final String id;
-    private final Item tool;
     private final Skill skill;
+    private final ToolKind tool;
+    private final boolean autoAssignable;
 
-    JobType(String id, Item tool, Skill skill) {
+    JobType(String id, Skill skill, ToolKind tool, boolean autoAssignable) {
         this.id = id;
-        this.tool = tool;
         this.skill = skill;
+        this.tool = tool;
+        this.autoAssignable = autoAssignable;
     }
 
     @Override
@@ -33,8 +39,8 @@ public enum JobType implements StringRepresentable {
         return id;
     }
 
-    public Component displayName() {
-        return Component.translatable("job.colonie." + id);
+    public String id() {
+        return id;
     }
 
     /** La compétence exercée (et entraînée) par ce métier. */
@@ -42,8 +48,17 @@ public enum JobType implements StringRepresentable {
         return skill;
     }
 
-    public ItemStack toolStack() {
-        return new ItemStack(tool);
+    public ToolKind tool() {
+        return tool;
+    }
+
+    /** Un colon sans emploi peut-il choisir ce métier tout seul ? */
+    public boolean autoAssignable() {
+        return autoAssignable;
+    }
+
+    public Component displayName() {
+        return Component.translatable("job.colonie." + id);
     }
 
     @Nullable

@@ -3,7 +3,17 @@ package fr.colonie.npc;
 import fr.colonie.core.ColonieConfig;
 import fr.colonie.skills.Skill;
 import fr.colonie.skills.SkillSet;
+import fr.colonie.colony.JobType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.ItemStack;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.util.RandomSource;
 
 import java.util.HashMap;
@@ -37,6 +47,30 @@ public class NpcRecord {
     private SkillSet skills = new SkillSet();
     private final Map<UUID, Relation> relations = new HashMap<>();
     private long coins;
+
+    // ---- travail (phase 3) ----
+    @Nullable
+    private JobType job;
+    /** Hôtel de ville de la colonie du colon, ou null. */
+    @Nullable
+    private BlockPos hall;
+    /** Atelier occupé (bloc de hutte), ou null. */
+    @Nullable
+    private BlockPos hut;
+    /** Lieu de travail : l'atelier, ou un coin choisi près de l'hôtel de ville. */
+    @Nullable
+    private BlockPos workplace;
+    /** Coffre, établi et fourneau du colon (posés par lui). */
+    @Nullable
+    private BlockPos chest;
+    @Nullable
+    private BlockPos table;
+    @Nullable
+    private BlockPos furnace;
+    /** Faim : 20 = rassasié, 0 = affamé. */
+    private float food = 20;
+    /** Production faite pendant que le colon n'était pas chargé, à ranger à son retour. */
+    private final List<ItemStack> pending = new ArrayList<>();
 
     public NpcRecord(UUID id) {
         this.id = id;
@@ -157,6 +191,83 @@ public class NpcRecord {
         coins = Math.max(0, coins + amount);
     }
 
+    // ---- travail ----
+
+    @Nullable
+    public JobType job() {
+        return job;
+    }
+
+    public void setJob(@Nullable JobType job) {
+        this.job = job;
+    }
+
+    @Nullable
+    public BlockPos hall() {
+        return hall;
+    }
+
+    public void setHall(@Nullable BlockPos hall) {
+        this.hall = hall;
+    }
+
+    @Nullable
+    public BlockPos hut() {
+        return hut;
+    }
+
+    public void setHut(@Nullable BlockPos hut) {
+        this.hut = hut;
+    }
+
+    @Nullable
+    public BlockPos workplace() {
+        return workplace;
+    }
+
+    public void setWorkplace(@Nullable BlockPos workplace) {
+        this.workplace = workplace;
+    }
+
+    @Nullable
+    public BlockPos chest() {
+        return chest;
+    }
+
+    public void setChest(@Nullable BlockPos chest) {
+        this.chest = chest;
+    }
+
+    @Nullable
+    public BlockPos table() {
+        return table;
+    }
+
+    public void setTable(@Nullable BlockPos table) {
+        this.table = table;
+    }
+
+    @Nullable
+    public BlockPos furnace() {
+        return furnace;
+    }
+
+    public void setFurnace(@Nullable BlockPos furnace) {
+        this.furnace = furnace;
+    }
+
+    public float food() {
+        return food;
+    }
+
+    public void setFood(float food) {
+        this.food = Math.max(0, Math.min(20, food));
+    }
+
+    public List<ItemStack> pending() {
+        return pending;
+    }
+
     // ---- relations ----
 
     public Relation relation(UUID player) {
@@ -182,7 +293,16 @@ public class NpcRecord {
 
     // ---- sauvegarde ----
 
-    public CompoundTag save() {
+    private static void putPos(CompoundTag tag, String key, @Nullable BlockPos pos) {
+        if (pos != null) tag.putLong(key, pos.asLong());
+    }
+
+    @Nullable
+    private static BlockPos getPos(CompoundTag tag, String key) {
+        return tag.contains(key) ? BlockPos.of(tag.getLong(key)) : null;
+    }
+
+    public CompoundTag save(@Nullable HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.putUUID("id", id);
         tag.putString("firstName", firstName);
@@ -198,10 +318,23 @@ public class NpcRecord {
         CompoundTag rel = new CompoundTag();
         relations.forEach((uuid, r) -> rel.put(uuid.toString(), r.save()));
         tag.put("relations", rel);
+        if (job != null) tag.putString("job", job.id());
+        putPos(tag, "hall", hall);
+        putPos(tag, "hut", hut);
+        putPos(tag, "workplace", workplace);
+        putPos(tag, "chest", chest);
+        putPos(tag, "table", table);
+        putPos(tag, "furnace", furnace);
+        tag.putFloat("food", food);
+        if (!pending.isEmpty() && registries != null) {
+            ListTag list = new ListTag();
+            for (ItemStack st : pending) if (!st.isEmpty()) list.add(st.save(registries));
+            tag.put("pending", list);
+        }
         return tag;
     }
 
-    public static NpcRecord load(CompoundTag tag) {
+    public static NpcRecord load(CompoundTag tag, @Nullable HolderLookup.Provider registries) {
         NpcRecord r = new NpcRecord(tag.getUUID("id"));
         r.firstName = tag.getString("firstName");
         r.familyName = tag.getString("familyName");
@@ -223,6 +356,19 @@ public class NpcRecord {
                 r.relations.put(UUID.fromString(key), Relation.load(rel.getCompound(key)));
             } catch (IllegalArgumentException ignored) {
                 // clé invalide : relation ignorée
+            }
+        }
+        r.job = JobType.byName(tag.getString("job"));
+        r.hall = getPos(tag, "hall");
+        r.hut = getPos(tag, "hut");
+        r.workplace = getPos(tag, "workplace");
+        r.chest = getPos(tag, "chest");
+        r.table = getPos(tag, "table");
+        r.furnace = getPos(tag, "furnace");
+        r.food = tag.contains("food") ? tag.getFloat("food") : 20;
+        if (registries != null) {
+            for (Tag raw : tag.getList("pending", Tag.TAG_COMPOUND)) {
+                ItemStack.parse(registries, raw).ifPresent(r.pending::add);
             }
         }
         return r;

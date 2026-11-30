@@ -1,0 +1,118 @@
+package fr.colonie.ai;
+
+import fr.colonie.ai.actions.ChopTreeAction;
+import fr.colonie.ai.actions.DepositAction;
+import fr.colonie.ai.actions.EatAction;
+import fr.colonie.ai.actions.FarmAction;
+import fr.colonie.ai.actions.GatherItemsAction;
+import fr.colonie.ai.actions.HuntAction;
+import fr.colonie.ai.actions.IdleAction;
+import fr.colonie.ai.actions.MineAction;
+import fr.colonie.ai.actions.ObtainAction;
+import fr.colonie.ai.actions.PatrolAction;
+import fr.colonie.ai.actions.PlantSaplingsAction;
+import fr.colonie.ai.actions.RestAction;
+import fr.colonie.ai.actions.SmeltAction;
+import fr.colonie.colony.ColonyData;
+import fr.colonie.colony.Economy;
+import fr.colonie.colony.JobType;
+import fr.colonie.colony.ToolKind;
+import fr.colonie.npc.ColonistEntity;
+import fr.colonie.npc.NpcRecord;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Les actions qu'un colon peut envisager maintenant : ses besoins (manger, dormir, ranger,
+ * avoir un outil, un coffre), son métier, et les commandes de la colonie.
+ */
+public final class Candidates {
+    private Candidates() {}
+
+    public static List<Action> of(ColonistEntity npc) {
+        List<Action> list = new ArrayList<>();
+        NpcRecord r = npc.record();
+        JobType job = r.job();
+
+        list.add(new IdleAction(npc));
+        if (job != JobType.GUARD) list.add(new RestAction(npc));
+        list.add(new EatAction(npc));
+        list.add(new DepositAction(npc));
+        list.add(new GatherItemsAction(npc));
+
+        // un coffre à soi pour ranger sa production
+        if (WorkSite.utility(npc, WorkSite.Utility.CHEST) == null && DepositAction.products(npc) > 0) {
+            list.add(new ObtainAction(npc, List.of(Items.CHEST), 1, true,
+                    npc.emptySlots() <= 4 ? 0.75 : 0.45, "chest", WorkSite.Utility.CHEST));
+        }
+        if (job == null) return list;
+
+        // son outil de travail
+        ToolKind tool = job.tool();
+        if (tool != ToolKind.NONE && npc.count(tool::matches) == 0) {
+            list.add(new ObtainAction(npc, tool.craftTargets(), 1, true, 0.7, "tool", null));
+        }
+
+        switch (job) {
+            case LUMBERJACK -> {
+                list.add(new ChopTreeAction(npc));
+                list.add(new PlantSaplingsAction(npc));
+            }
+            case MINER -> list.add(new MineAction(npc));
+            case FARMER -> {
+                list.add(new FarmAction(npc));
+                int seeds = npc.count(st -> st.is(Items.WHEAT_SEEDS));
+                if (seeds < 6) {
+                    list.add(new ObtainAction(npc, List.of(Items.WHEAT_SEEDS), seeds + 4, true, 0.55, "seeds", null));
+                }
+            }
+            case GUARD -> {
+                list.add(new PatrolAction(npc));
+                list.add(new HuntAction(npc));
+            }
+            case COOK -> addCook(npc, list);
+            case SMITH -> addSmith(npc, list);
+            case BUILDER -> {
+                // le bâtisseur n'agit que sur ordre (phase 5)
+            }
+        }
+        return list;
+    }
+
+    private static void addCook(ColonistEntity npc, List<Action> list) {
+        int bread = npc.count(s -> s.is(Items.BREAD));
+        Container chest = WorkSite.ownChest(npc);
+        int stock = bread + (chest == null ? 0 : Economy.count(chest, s -> s.is(Items.BREAD)));
+        if (stock >= 48) return; // assez de pain en réserve
+        int wheat = npc.count(s -> s.is(Items.WHEAT)) + (chest == null ? 0 : Economy.count(chest, s -> s.is(Items.WHEAT)));
+        boolean market = wheat < 3 && WorkSite.findSeller(npc, s -> s.is(Items.WHEAT)) != null;
+        if (wheat >= 3 || market) {
+            list.add(new ObtainAction(npc, List.of(Items.BREAD), bread + 1, false, 0.5, "cook", null));
+        }
+    }
+
+    private static void addSmith(ColonistEntity npc, List<Action> list) {
+        list.add(new SmeltAction(npc));
+        // un fourneau, s'il y a du minerai à fondre
+        if (WorkSite.utility(npc, WorkSite.Utility.FURNACE) == null
+                && (npc.count(JobRules::isSmeltableOre) > 0 || WorkSite.findSeller(npc, JobRules::isSmeltableOre) != null)) {
+            list.add(new ObtainAction(npc, List.of(Items.FURNACE), 1, true, 0.45, "furnace", WorkSite.Utility.FURNACE));
+        }
+        // les commandes de la colonie (outils demandés par les autres)
+        ColonyData.Colony colony = npc.colony();
+        if (colony == null) return;
+        Container chest = WorkSite.ownChest(npc);
+        for (ColonyData.Request req : colony.requests) {
+            Item item = req.item();
+            if (req.requester().equals(npc.getUUID())) continue;
+            boolean inStock = npc.count(s -> s.is(item)) > 0 || (chest != null && Economy.count(chest, s -> s.is(item)) > 0);
+            if (inStock) continue;
+            list.add(new ObtainAction(npc, List.of(item), 1, false, 0.6, "order", null));
+            break;
+        }
+    }
+}

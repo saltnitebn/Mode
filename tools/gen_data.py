@@ -20,6 +20,10 @@ BLOCKS = {
     "hut_lumberjack": ("hut_lumberjack_front", "hut_side", "hut_top"),
     "hut_miner": ("hut_miner_front", "hut_side", "hut_top"),
     "hut_farmer": ("hut_farmer_front", "hut_side", "hut_top"),
+    "hut_smith": ("hut_smith_front", "hut_side", "hut_top"),
+    "hut_cook": ("hut_cook_front", "hut_side", "hut_top"),
+    "hut_guard": ("hut_guard_front", "hut_side", "hut_top"),
+    "hut_builder": ("hut_builder_front", "hut_side", "hut_top"),
 }
 
 for name, (front, side, top) in BLOCKS.items():
@@ -77,7 +81,11 @@ shaped("town_hall", ["BBB", "BCB", "PPP"], {
 })
 for hut, tool in (("hut_lumberjack", "minecraft:stone_axe"),
                   ("hut_miner", "minecraft:stone_pickaxe"),
-                  ("hut_farmer", "minecraft:stone_hoe")):
+                  ("hut_farmer", "minecraft:stone_hoe"),
+                  ("hut_smith", "minecraft:furnace"),
+                  ("hut_cook", "minecraft:bread"),
+                  ("hut_guard", "minecraft:stone_sword"),
+                  ("hut_builder", "minecraft:stone_shovel")):
     shaped(hut, ["PPP", "PTP", "PPP"], {
         "P": {"tag": "minecraft:planks"},
         "T": {"item": tool},
