@@ -41,7 +41,9 @@ L'identifiant est tiré du chemin : `data/colonie/colonie_quests/pnj/moisson.jso
 | Champ | Rôle | Défaut |
 |---|---|---|
 | `title`, `description` | textes affichés | (obligatoire), vide |
-| `giver` | `npc` : proposée dans la fiche d'un colon, à lui rendre. `colony` : objectif donné tout seul au seigneur, validé tout seul | `npc` |
+| `giver` | `npc` : proposée dans la fiche d'un colon, à lui rendre. `colony` : objectif donné tout seul au seigneur, validé tout seul. `merchant_guild` / `adventurer_guild` : contrat d'une guilde (membres seulement, à rendre à n'importe quel maître de cette guilde). `lord` : quête d'un seigneur à ses vassaux | `npc` |
+| `min_rank` | rang de guilde minimal (0 à 3) | 0 |
+| `deliver_elsewhere` | le contrat doit être rendu dans une autre ville que celle où il a été pris | `false` |
 | `job` | métier du PNJ qui la propose (`lumberjack`, `miner`, `farmer`, `smith`, `cook`, `guard`, `builder`) ; absent = n'importe qui | – |
 | `min_trust` | confiance minimale du PNJ envers le joueur (Amical 10, Confiance 30, Ami 60, Allié 85) | 0 |
 | `requires` | quêtes à avoir terminées avant | aucune |
@@ -56,13 +58,15 @@ L'identifiant est tiré du chemin : `data/colonie/colonie_quests/pnj/moisson.jso
 | `kill` | `entity` (ou `#tag`), `count` | compté quand le joueur tue la créature |
 | `colony` | `stat`, `count` | `population`, `homes` (colons logés), `huts` (ateliers), `cemetery`, `treasury`, `founded`, `renown` |
 | `dungeon` | `dungeon` (identifiant d'un modèle) | accepter la quête crée le donjon et donne une boussole ; rempli à la mort du boss |
+| `visit` | `site` : `city`, `castle`, `village`, `abbey`, `port`, `mine`, `ruin`, `dungeon` ou `any` | le lieu non découvert le plus proche est choisi (boussole fournie) ; rempli en y entrant |
 
 ### Récompenses
 
 `treasury` (pièces au trésor de la colonie du joueur, ou pépites d'or s'il n'en a pas), `items`, `renown`
 (renommée de sa colonie), `reputation` (auprès du village du donneur, défaut 3), `trust` (> 0 : le donneur
 gagne de la confiance), `xp` (compétence du joueur : `combat`, `archery`, `magic`, `healing`, `stealth`,
-`trade`, `persuasion`, `smithing`, `cooking`, `farming`, `woodcutting`, `mining`, `building`).
+`trade`, `persuasion`, `smithing`, `cooking`, `farming`, `woodcutting`, `mining`, `building`), `guild_points`
+(points de la guilde qui donne le contrat ; les pièces sont majorées de 15 % par rang).
 
 Un même PNJ propose au plus **2 quêtes nouvelles** à la fois, tirées parmi celles qu'il peut donner ;
 le tirage change chaque semaine du calendrier.

@@ -123,6 +123,6 @@ Les listes de préfixes et suffixes sont dans un fichier de données modifiable,
 | 3 | IA autonome, stock, taxes, ateliers | ✅ fait |
 | 4 | Population : logements, couples, naissances, vieillesse, mort, cimetière | ✅ fait |
 | 5 | Bâtisseur et plans | à faire |
-| 6 | Monde : type de monde, bordure, structures peuplées, **guildes**, noms des villes (générateur prêt : `TownNames`), **vassalité** | à faire |
-| 7 | Social, quêtes, donjons, fondation, vassalité, anoblissement | ✅ fait (sauf la vassalité auprès d'un seigneur PNJ, qui attend les châteaux de la phase 6) |
+| 6 | Monde : type de monde, bordure, structures peuplées, guildes, noms des villes, vassalité | ✅ fait |
+| 7 | Social, quêtes, donjons, fondation, vassalité, anoblissement | ✅ fait |
 | 8 | Équilibrage et finitions | à faire |

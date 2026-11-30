@@ -6,7 +6,7 @@ autonomes.
 
 La vision, les décisions et la feuille de route sont dans [`docs/CONCEPTION.md`](docs/CONCEPTION.md).
 
-## État actuel : phase 7 (social, quêtes, fondation)
+## État actuel : phases 6 et 7 (monde habité, social, quêtes)
 
 | Fonction | État |
 |---|---|
@@ -40,7 +40,12 @@ La vision, les décisions et la feuille de route sont dans [`docs/CONCEPTION.md`
 | Donjons générés avec boss (barre de vie, renforts, rage), boussole | ✅ phase 7 |
 | Renommée, titres et anoblissement (Chevalier → Duc) | ✅ phase 7 |
 | Réputation par village, noms de lieux générés | ✅ phase 7 |
-| Vassalité auprès d'un seigneur PNJ | phase 6 (il faut les châteaux) |
+| Type de monde « Colonie » (bordure 2 048 blocs), départ près d'un village | ✅ phase 6 |
+| 30 lieux générés : villes, châteaux, villages, abbayes, ports, mines, ruines, donjons | ✅ phase 6 |
+| Bâtiments par plans paramétrés (16 genres, variantes, matériaux selon le biome) | ✅ phase 6 |
+| Lieux peuplés de PNJ (même IA), rôles : prévôt, seigneur, abbé, maîtres de guilde | ✅ phase 6 |
+| Guildes marchande et des aventuriers (rangs, contrats, missions, caravanes, recrutement) | ✅ phase 6 |
+| Vassalité : serment, tribut, quêtes du seigneur, adoubement, baronnie, villages protégés | ✅ phase 6 |
 
 ### La population (phase 4)
 
@@ -84,6 +89,56 @@ l'hôtel de ville affiche ce qui manque. Les colonies des anciennes sauvegardes 
 - **colon d'une autre colonie** : il faut sa confiance au niveau **« Ami »**.
 
 La recrue part s'installer à votre hôtel de ville.
+
+### Le monde Colonie (phase 6)
+
+Créer un monde avec le type **« Colonie »** (bouton « Type de monde »). La carte fait **2 048 blocs** de côté
+(bordure, réglable avec `tailleCarte`) et contient une trentaine de lieux prévus dès la création :
+
+| Lieu | Nombre (carte de 2 048) | Contenu |
+|---|---|---|
+| Ville | 2 | grande place avec puits et étals, hôtel de ville, église, taverne, **guilde marchande**, **guilde des aventuriers**, tous les ateliers, caserne, 14 à 20 maisons, cimetière, champs |
+| Château | 3 | courtines, tours, porte fortifiée, donjon (salle du trône, chambre du seigneur), caserne, forge, puits ; un hameau le long de la route |
+| Village | 8 | place et puits, hôtel de ville, ateliers, maisons, parfois chapelle ou taverne, cimetière, champs |
+| Abbaye | 2 | abbatiale avec clocher, cloître, dortoir des moines, cuisine, champs, cimetière |
+| Port | 2 | village côtier avec quai sur la mer |
+| Mine | 2 | entrée de mine qui descend sous terre, ateliers de mineurs et de forgeron |
+| Ruines | 7 | bâtiments effondrés, coffre, parfois un générateur de monstres |
+| Donjon | 4 | un des donjons à boss de la phase 7 |
+
+- Un lieu est **construit quand un joueur approche** (à 128 blocs de son bord), en quelques secondes, sans bloquer
+  le jeu. Les matériaux suivent le biome (chêne, sapin, bouleau, acacia, jungle, grès du désert…).
+- Le joueur **commence près d'un village**. En entrant dans un lieu, son nom s'affiche à l'écran
+  (« Château de Rougebois — Château – Comtesse ») ; `/colonie lieux` liste les lieux découverts.
+- Les lieux habités sont des **colonies de PNJ** : mêmes colons, même IA (métiers, couples, naissances).
+  Leurs blocs essentiels sont incassables ; abîmer un village fait baisser votre réputation.
+- **Rôles** : prévôt (village), bourgmestre (ville), seigneur (château, avec un titre : Baron, Vicomte, Comte),
+  abbé, maîtres de guilde. Un PNJ à rôle ne peut pas être recruté.
+- Les villages, ports et mines proches d'un château sont **son domaine** ; quelques-uns restent libres.
+
+### Guildes (phase 6)
+
+Une guilde est une seule organisation avec une maison dans chaque ville. Parler à son maître :
+
+- **Adhérer** : 5 émeraudes. Les contrats ou missions rapportent des **points de guilde** ; les points donnent un
+  **rang** (10, 30, 60 points). Plus de propositions et de meilleures récompenses avec le rang.
+- **Guilde marchande** (Colporteur → Marchand → Négociant → Maître négociant) : contrats de livraison (certains à
+  livrer dans **une autre ville**), ouverture de routes commerciales, et **caravanes** : voyage immédiat vers un lieu
+  déjà découvert, payé en émeraudes (moins cher avec le rang).
+- **Guilde des aventuriers** (Bronze → Argent → Or → Platine) : contrats de chasse, exploration de ruines ou de lieux
+  inconnus, missions de donjon, et **recrutement d'un aventurier** (rang Argent, confiance du maître « Ami »,
+  10 émeraudes) qui rejoint votre colonie comme garde aguerri.
+
+### Vassalité (phase 6)
+
+- **Prêter serment** à un seigneur de château (sa confiance doit être au moins « Confiance », votre colonie fondée) :
+  votre colonie devient vassale, verse chaque jour un **tribut** (5 % du trésor), et le seigneur vous confie
+  ses **quêtes** (ost, ravitaillement, inspection, donjon du domaine…).
+- **Adoubement** : confiance « Ami » et 3 quêtes du seigneur → vous êtes fait **Chevalier**. **Baronnie** : confiance
+  « Allié », 8 quêtes et 10 habitants → **Baron**. Ces titres s'ajoutent à ceux gagnés par la renommée.
+- **Rompre le serment** est possible, au prix de la confiance du seigneur et de la réputation dans son domaine.
+- Devenu **Baron**, vous pouvez prendre sous votre protection un **village libre** où votre réputation atteint 50
+  (en parlant à son prévôt) : il vous verse tribut et fait votre renommée.
 
 ### Quêtes (phase 7)
 
@@ -234,6 +289,9 @@ Un colon qui travaille progresse dans la compétence de son métier et travaille
 | `/colonie quete liste` / `donner <id> <pnj>` / `terminer <id>` | quêtes chargées / donner / terminer (op, test) |
 | `/colonie donjon creer <modèle>` / `liste` | crée un donjon devant soi / liste les donjons (op) |
 | `/colonie renommee ajouter <points>` | ajoute de la renommée (op, test) |
+| `/colonie lieux` / `lieux tous` | lieux découverts / tous les lieux du plan (op) |
+| `/colonie lieu <id> construire` / `tp` | construit un lieu tout de suite / s'y rend (op) |
+| `/colonie monde planifier [taille]` | établit un plan de lieux autour de soi dans un monde ordinaire (op, test) |
 | `/colonie joueur <joueur> info` | classe, mana, talents, compétences (op) |
 | `/colonie joueur <joueur> classe <classe>` | impose une classe (op ; événement exceptionnel ou test) |
 | `/colonie joueur <joueur> reinitialiser` | efface classe, compétences et talents (op) |
@@ -259,6 +317,7 @@ Un colon qui travaille progresse dans la compétence de son métier et travaille
 | `population` | `chanceArriveeParJour` | 0,12 (× attrait de la colonie) |
 | `population` | `aTerreSecondes` | 60 |
 | `colonie` | `rayon` / `maxColons` / `membresFondation` / `provisionsFondation` / `reputationRecrutement` | 48 / 100 / 5 / 120 / 20 |
+| `monde` | `tailleCarte` / `distanceConstruction` / `budgetChantierMs` / `tribut` | 2048 / 128 / 12 / 0,05 |
 | `monde` | `tailleCarte` | 2048 blocs |
 
 Le calendrier utilise son propre compteur, qui ne recule jamais. Dormir le fait avancer ; un `/time set`
@@ -313,6 +372,9 @@ pointeur (`input move 640 360`) : sinon la caméra garde un décalage.
 | `colony/` (suite) | `Economy` (prix, taxes), `ColonySimulation` (hors chargement), `ColonyCommands` |
 | `population/` | `PopulationService` (logements, couples, naissances, morts, arrivées), cimetière et tombes |
 | `client/` | rendu, `NpcInfoScreen`, `ClassChoiceScreen`, `CharacterScreen`, `JournalScreen`, `AbilityHud`, touches |
+| `world/` | `ColonieWorld` (bordure, chantiers, titres d'entrée), `WorldPlan`/`Site`/`SiteKind`, `SitePlanner`, `Terrain`, `SettlementJob` (disposition, rues, parcelles), `Populator`, `NpcColonyProtection`, `WorldCommands` |
+| `build/` | `Blueprint` (plan + rotation), `Buildings` (16 générateurs de bâtiments), `Palette` (matériaux selon le biome), `Placer` (pose étalée sur les ticks) |
+| `social/` | `Guilds`, `Vassalage`, `NpcActions` (actions dans la fiche d'un PNJ) |
 | `colony/` (phase 7) | `Founding` (camp → colonie), `Recruitment`, `Nobility` (renommée, titres), `TownNames` |
 | `quest/` | `QuestDef` (format JSON), `QuestLoader`, `QuestLog` (journal du joueur), `QuestService` |
 | `dungeon/` | `DungeonDef`, `DungeonLoader`, `DungeonData` (donjons du monde), `DungeonGenerator`, `DungeonService` (boss) |
