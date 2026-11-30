@@ -66,6 +66,17 @@ ni impôts ni naissances. Pour **fonder** la colonie (accroupi + clic sur l'hôt
 bâtisseur**, et **120 points de nourriture** dans l'hôtel de ville (un pain = 5). Un clic normal sur
 l'hôtel de ville affiche ce qui manque. Les colonies des anciennes sauvegardes sont déjà fondées.
 
+### Recrutement
+
+**Accroupi + clic main vide** sur un PNJ qui n'est pas de votre colonie pour lui proposer de vous rejoindre
+(il faut posséder un hôtel de ville, camp ou colonie) :
+- **villageois du jeu de base** : il faut une **réputation de 20** auprès de lui (`reputationRecrutement`),
+  qu'on gagne surtout en commerçant (une dizaine d'échanges) ou en guérissant un zombie. Son métier est repris :
+  maçon → **bâtisseur**, fermier → fermier, boucher → cuisinier, forgerons → forgeron ;
+- **colon d'une autre colonie** : il faut sa confiance au niveau **« Ami »**.
+
+La recrue part s'installer à votre hôtel de ville.
+
 ### La colonie (phase 3)
 
 Les colons **n'attendent pas d'ordres**. Environ une fois par seconde, chacun note ce qu'il pourrait
@@ -189,7 +200,7 @@ Un colon qui travaille progresse dans la compétence de son métier et travaille
 | `population` | `affiniteCouple` | 80 (sur 100) |
 | `population` | `chanceArriveeParJour` | 0,12 (× attrait de la colonie) |
 | `population` | `aTerreSecondes` | 60 |
-| `colonie` | `rayon` / `maxColons` / `membresFondation` / `provisionsFondation` | 48 / 100 / 5 / 120 |
+| `colonie` | `rayon` / `maxColons` / `membresFondation` / `provisionsFondation` / `reputationRecrutement` | 48 / 100 / 5 / 120 / 20 |
 | `monde` | `tailleCarte` | 2048 blocs |
 
 Le calendrier utilise son propre compteur, qui ne recule jamais. Dormir le fait avancer ; un `/time set`

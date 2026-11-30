@@ -369,5 +369,11 @@
   "msg.colonie.founding_progress": "Founding: %s people %s/%s (you included) – %s a builder – %s provisions %s/%s (in the town hall)",
   "msg.colonie.founding_missing": "Something is still missing to found the colony:",
   "msg.colonie.founded": "%s founded a colony at %s!",
-  "msg.colonie.already_founded": "This colony is already founded."
+  "msg.colonie.already_founded": "This colony is already founded.",
+  "msg.colonie.recruit_no_colony": "You first need a town hall (camp or colony) to welcome a recruit.",
+  "msg.colonie.recruit_child": "You can't recruit a child.",
+  "msg.colonie.recruit_full": "Your colony is full.",
+  "msg.colonie.recruit_villager_refuse": "This villager doesn't know you well enough to leave everything (reputation %s/%s). Trade with them, help their village.",
+  "msg.colonie.recruit_colonist_refuse": "%s refuses to follow you: their trust is \"%s\", \"%s\" is needed.",
+  "msg.colonie.recruited": "%s (%s) joins your colony and heads to the town hall."
 }

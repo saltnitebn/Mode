@@ -88,6 +88,31 @@ NBT (format structure vanilla) + JSON de métadonnées (type, niveau, places, m�
 Produits d'abord par un **générateur procédural** ; les plans faits à la main (bloc structure) s'ajoutent
 dans le même dossier. Le monde et le bâtisseur utilisent la même base.
 
+## Villes de PNJ (phase 6)
+
+### Guildes des grandes villes
+
+Chaque **grande ville** générée possède deux guildes, chacune dans son propre bâtiment, avec un maître de guilde (PNJ).
+
+| Guilde | Rôle |
+|---|---|
+| **Guilde marchande** | Achète et vend en gros (prix meilleurs qu'au marché pour les membres), propose des **contrats de livraison** (« 64 blés à Valbrune avant la fin du mois »), donne accès aux **caravanes** entre villes. Rang de membre qui monte avec les contrats remplis ; un haut rang fait baisser les prix et ouvre des routes commerciales pour sa colonie. |
+| **Guilde des aventuriers** | Tableau de **missions** (chasse, escorte, exploration de ruines, **donjons avec boss**), primes en pièces et en réputation. Rangs (bronze, argent, or…) qui ouvrent des missions plus dures. On peut y **recruter** des aventuriers (gardes, éclaireurs) si leur confiance est au niveau « Ami ». |
+
+Les missions et contrats seront décrits dans des **fichiers de données** (comme les quêtes de la phase 7), pour en ajouter sans toucher au code.
+
+### Noms des villes
+
+Chaque village, ville, château ou abbaye reçoit un **nom unique généré** à la création, affiché à l'entrée (titre à l'écran) et sur la carte.
+Construction du nom, façon toponymie médiévale française :
+
+- **préfixe + suffixe** : Val-, Mont-, Beau-, Roche-, Bois-, Fon-, Clair-, Haut-, Gué-… + -brune, -fort, -court, -ville, -bourg, -mont, -lieu, -val, -fontaine… → *Valbrune, Rochefort, Beaucourt, Montlieu, Clairfontaine* ;
+- **« Saint- » + prénom** pour les abbayes et les bourgs religieux → *Saint-Aubin, Saint-Gilles* ;
+- **complément** selon le relief ou le biome pour les grandes villes → *Rochefort-sur-Mer, Valbrune-les-Bois, Montlieu-le-Haut* ;
+- les châteaux prennent le nom de leur seigneur ou du lieu → *Château de Beaucourt*.
+
+Les listes de préfixes et suffixes sont dans un fichier de données modifiable, et deux lieux n'ont jamais le même nom. Les **colonies du joueur** sont nommées par le joueur à la fondation.
+
 ## Feuille de route
 
 | # | Phase | État |
@@ -98,6 +123,6 @@ dans le même dossier. Le monde et le bâtisseur utilisent la même base.
 | 3 | IA autonome, stock, taxes, ateliers | ✅ fait |
 | 4 | Population : logements, couples, naissances, vieillesse, mort, cimetière | ✅ fait |
 | 5 | Bâtisseur et plans | à faire |
-| 6 | Monde : type de monde, bordure, structures peuplées | à faire |
-| 7 | Social, quêtes, donjons, fondation, vassalité, anoblissement | à faire |
+| 6 | Monde : type de monde, bordure, structures peuplées, **guildes** et **noms des villes** | à faire |
+| 7 | Social, quêtes, donjons, fondation, vassalité, anoblissement | en cours : **fondation simple** et **recrutement** faits |
 | 8 | Équilibrage et finitions | à faire |

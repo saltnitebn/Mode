@@ -30,6 +30,7 @@ public final class ColonieConfig {
     public static final ModConfigSpec.IntValue MAX_COLONISTS;
     public static final ModConfigSpec.IntValue FOUNDING_MIN_MEMBERS;
     public static final ModConfigSpec.IntValue FOUNDING_PROVISIONS;
+    public static final ModConfigSpec.IntValue RECRUIT_VILLAGER_REPUTATION;
 
     // ---- monde ----
     public static final ModConfigSpec.IntValue MAP_SIZE;
@@ -58,6 +59,7 @@ public final class ColonieConfig {
         MAX_COLONISTS = b.comment("Nombre maximal de PNJ actifs par colonie").defineInRange("maxColons", 100, 1, 1000);
         FOUNDING_MIN_MEMBERS = b.comment("Personnes nécessaires pour fonder un village (dont au moins un bâtisseur)").defineInRange("membresFondation", 5, 1, 100);
         FOUNDING_PROVISIONS = b.comment("Provisions à réunir dans l'hôtel de ville pour fonder (points de nourriture : un pain = 5)").defineInRange("provisionsFondation", 120, 0, 100_000);
+        RECRUIT_VILLAGER_REPUTATION = b.comment("Réputation (celle du jeu de base : commerce, guérison…) nécessaire auprès d'un villageois pour le recruter").defineInRange("reputationRecrutement", 20, 0, 1000);
         b.pop();
 
         b.comment("Monde").push("monde");

@@ -275,6 +275,15 @@ public final class PopulationService {
     /** Fait arriver un voyageur adulte à l'hôtel de ville. */
     @Nullable
     public static ColonistEntity spawnArrival(ServerLevel level, ColonyData.Colony c) {
+        ColonistEntity npc = spawnNewcomer(level, c);
+        if (npc != null) tellLord(level.getServer(), c, Component.translatable("msg.colonie.arrival", npc.record().fullName())
+                .withStyle(ChatFormatting.GREEN));
+        return npc;
+    }
+
+    /** Fait apparaître un nouvel adulte près de l'hôtel de ville, sans annonce. */
+    @Nullable
+    public static ColonistEntity spawnNewcomer(ServerLevel level, ColonyData.Colony c) {
         ColonistEntity npc = Reg.COLONIST.get().create(level);
         if (npc == null) return null;
         BlockPos spawn = c.hall;
@@ -290,8 +299,6 @@ public final class PopulationService {
         npc.setTownHall(c.hall);
         level.addFreshEntity(npc);
         npc.initName();
-        tellLord(level.getServer(), c, Component.translatable("msg.colonie.arrival", npc.record().fullName())
-                .withStyle(ChatFormatting.GREEN));
         return npc;
     }
 

@@ -544,6 +544,8 @@ public class ColonistEntity extends PathfinderMob {
             }
             if (player.isShiftKeyDown() && !held.isEmpty()) {
                 NpcInteractions.giveGift(sp, this, r, held);
+            } else if (player.isShiftKeyDown() && fr.colonie.colony.Recruitment.canTryRecruit(sp, this)) {
+                fr.colonie.colony.Recruitment.recruitColonist(sp, this);
             } else {
                 NpcInteractions.chat(sp, r);
                 ColonyData.Colony c = colony();

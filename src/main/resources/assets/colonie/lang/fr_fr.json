@@ -369,5 +369,11 @@
   "msg.colonie.founding_progress": "Fondation : %s personnes %s/%s (vous compris) – %s un bâtisseur – %s provisions %s/%s (dans l'hôtel de ville)",
   "msg.colonie.founding_missing": "Il manque encore quelque chose pour fonder la colonie :",
   "msg.colonie.founded": "%s a fondé une colonie en %s !",
-  "msg.colonie.already_founded": "Cette colonie est déjà fondée."
+  "msg.colonie.already_founded": "Cette colonie est déjà fondée.",
+  "msg.colonie.recruit_no_colony": "Il vous faut d'abord un hôtel de ville (camp ou colonie) pour accueillir une recrue.",
+  "msg.colonie.recruit_child": "On ne recrute pas un enfant.",
+  "msg.colonie.recruit_full": "Votre colonie est pleine.",
+  "msg.colonie.recruit_villager_refuse": "Ce villageois ne vous connaît pas assez pour tout quitter (réputation %s/%s). Commercez avec lui, aidez son village.",
+  "msg.colonie.recruit_colonist_refuse": "%s refuse de vous suivre : sa confiance est « %s », il faut « %s ».",
+  "msg.colonie.recruited": "%s (%s) rejoint votre colonie et part s'installer à l'hôtel de ville."
 }
