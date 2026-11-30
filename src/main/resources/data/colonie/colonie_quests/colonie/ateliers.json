@@ -1,0 +1,20 @@
+{
+  "title": "Les premiers ateliers",
+  "description": "Un colon travaille deux fois mieux dans un atelier. Posez-en 3.",
+  "giver": "colony",
+  "requires_founded": true,
+  "requires": [
+    "colonie:colonie/toits"
+  ],
+  "objectives": [
+    {
+      "type": "colony",
+      "stat": "huts",
+      "count": 3
+    }
+  ],
+  "rewards": {
+    "renown": 15,
+    "treasury": 80
+  }
+}

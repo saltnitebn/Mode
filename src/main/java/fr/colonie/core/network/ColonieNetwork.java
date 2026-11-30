@@ -12,7 +12,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class ColonieNetwork {
     private ColonieNetwork() {}
 
-    public static final String VERSION = "3";
+    public static final String VERSION = "4";
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(VERSION);
@@ -24,6 +24,8 @@ public final class ColonieNetwork {
                 (payload, ctx) -> ClientHooks.syncProfile(payload.tag()));
         registrar.playToClient(OpenClassChoicePayload.TYPE, OpenClassChoicePayload.STREAM_CODEC,
                 (payload, ctx) -> ClientHooks.openClassChoice());
+        registrar.playToClient(JournalPayload.TYPE, JournalPayload.STREAM_CODEC,
+                (payload, ctx) -> ClientHooks.openJournal(payload.lines()));
 
         // client → serveur
         registrar.playToServer(ChooseClassPayload.TYPE, ChooseClassPayload.STREAM_CODEC, (payload, ctx) -> {
@@ -35,6 +37,20 @@ public final class ColonieNetwork {
         });
         registrar.playToServer(AssignJobPayload.TYPE, AssignJobPayload.STREAM_CODEC, (payload, ctx) -> {
             if (ctx.player() instanceof ServerPlayer sp) ColonyCommands.assignFromScreen(sp, payload.entityId(), payload.jobId());
+        });
+        registrar.playToServer(RequestJournalPayload.TYPE, RequestJournalPayload.STREAM_CODEC, (payload, ctx) -> {
+            if (ctx.player() instanceof ServerPlayer sp) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new JournalPayload(fr.colonie.quest.QuestService.journal(sp)));
+            }
+        });
+        registrar.playToServer(QuestActionPayload.TYPE, QuestActionPayload.STREAM_CODEC, (payload, ctx) -> {
+            if (!(ctx.player() instanceof ServerPlayer sp)) return;
+            if (!(sp.serverLevel().getEntity(payload.entityId()) instanceof fr.colonie.npc.ColonistEntity npc)
+                    || npc.distanceToSqr(sp) > 8 * 8) return;
+            net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(payload.questId());
+            if (id == null) return;
+            if (payload.turnIn()) fr.colonie.quest.QuestService.turnIn(sp, npc, id);
+            else fr.colonie.quest.QuestService.accept(sp, npc, id);
         });
         registrar.playToServer(SpendTalentPayload.TYPE, SpendTalentPayload.STREAM_CODEC, (payload, ctx) -> {
             if (ctx.player() instanceof ServerPlayer sp) ProfileService.spendTalent(sp, payload.branch());

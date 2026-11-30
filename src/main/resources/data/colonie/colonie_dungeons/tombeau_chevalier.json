@@ -1,0 +1,32 @@
+{
+  "name": "Le Tombeau du chevalier",
+  "rooms": 6,
+  "wall": "minecraft:polished_blackstone_bricks",
+  "wall_alt": "minecraft:cracked_polished_blackstone_bricks",
+  "floor": "minecraft:polished_blackstone",
+  "light": "minecraft:soul_lantern",
+  "mobs": [
+    "minecraft:zombie",
+    "minecraft:skeleton",
+    "minecraft:stray"
+  ],
+  "boss": {
+    "entity": "minecraft:zombie",
+    "name": "Le Chevalier sans repos",
+    "health": 320,
+    "damage": 14,
+    "armor": 14,
+    "speed": 0.3,
+    "weapon": "minecraft:iron_sword",
+    "minions": "minecraft:skeleton",
+    "minion_count": 5
+  },
+  "loot": "minecraft:chests/stronghold_corridor",
+  "boss_loot": "minecraft:chests/bastion_treasure",
+  "depth": 20,
+  "distance": [
+    400,
+    700
+  ],
+  "renown": 120
+}

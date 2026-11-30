@@ -1,0 +1,22 @@
+{
+  "title": "Viande pour le banquet",
+  "description": "Un banquet se prépare. Il me faut de la viande crue.",
+  "job": "cook",
+  "repeatable": true,
+  "cooldown_days": 4,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:beef",
+      "count": 12
+    }
+  ],
+  "rewards": {
+    "treasury": 35,
+    "renown": 4,
+    "xp": {
+      "skill": "cooking",
+      "amount": 120
+    }
+  }
+}

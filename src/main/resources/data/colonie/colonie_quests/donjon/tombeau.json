@@ -1,0 +1,28 @@
+{
+  "title": "Le tombeau du chevalier",
+  "description": "Un chevalier maudit garde son tombeau depuis cent ans. Seul un héros pourra lui rendre le repos.",
+  "min_trust": 60,
+  "requires": [
+    "colonie:donjon/mine"
+  ],
+  "objectives": [
+    {
+      "type": "dungeon",
+      "dungeon": "colonie:tombeau_chevalier"
+    }
+  ],
+  "rewards": {
+    "treasury": 500,
+    "renown": 60,
+    "items": [
+      {
+        "item": "minecraft:diamond",
+        "count": 5
+      },
+      {
+        "item": "minecraft:enchanted_golden_apple",
+        "count": 1
+      }
+    ]
+  }
+}

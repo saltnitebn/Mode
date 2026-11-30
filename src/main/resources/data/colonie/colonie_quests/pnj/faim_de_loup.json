@@ -1,0 +1,15 @@
+{
+  "title": "Une faim de loup",
+  "description": "Je n'ai rien mangé depuis deux jours…",
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:bread",
+      "count": 6
+    }
+  ],
+  "rewards": {
+    "renown": 2,
+    "trust": 1
+  }
+}

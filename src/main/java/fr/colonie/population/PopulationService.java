@@ -151,6 +151,7 @@ public final class PopulationService {
                 c.lastArrivalDay = day;
                 data.markDirty();
                 arrival(level, c, people.size());
+                fr.colonie.colony.Nobility.daily(level, c, people.size());
             }
         }
     }

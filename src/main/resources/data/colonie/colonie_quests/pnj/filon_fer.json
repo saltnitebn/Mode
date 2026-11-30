@@ -1,0 +1,23 @@
+{
+  "title": "Le filon de fer",
+  "description": "La forge réclame du fer brut.",
+  "job": "miner",
+  "min_trust": 10,
+  "repeatable": true,
+  "cooldown_days": 4,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:raw_iron",
+      "count": 16
+    }
+  ],
+  "rewards": {
+    "treasury": 45,
+    "renown": 4,
+    "xp": {
+      "skill": "mining",
+      "amount": 200
+    }
+  }
+}

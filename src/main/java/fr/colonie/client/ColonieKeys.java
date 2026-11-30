@@ -21,6 +21,7 @@ public final class ColonieKeys {
             key("key.colonie.ability4", GLFW.GLFW_KEY_B),
     };
     public static final KeyMapping CHARACTER = key("key.colonie.character", GLFW.GLFW_KEY_K);
+    public static final KeyMapping JOURNAL = key("key.colonie.journal", GLFW.GLFW_KEY_J);
 
     private static KeyMapping key(String name, int code) {
         return new KeyMapping(name, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, code, CATEGORY);
@@ -34,5 +35,6 @@ public final class ColonieKeys {
             while (ABILITIES[i].consumeClick()) PacketDistributor.sendToServer(new CastAbilityPayload(i));
         }
         while (CHARACTER.consumeClick()) ClientHooks.openCharacter();
+        while (JOURNAL.consumeClick()) PacketDistributor.sendToServer(fr.colonie.core.network.RequestJournalPayload.INSTANCE);
     }
 }

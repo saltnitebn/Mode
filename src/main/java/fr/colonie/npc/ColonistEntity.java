@@ -550,8 +550,18 @@ public class ColonistEntity extends PathfinderMob {
                 NpcInteractions.chat(sp, r);
                 ColonyData.Colony c = colony();
                 boolean lord = c != null && (c.owner == null || c.owner.equals(sp.getUUID()));
-                PacketDistributor.sendToPlayer(sp, new NpcInfoPayload(getId(), lord,
-                        NpcDescriber.describe(r, ColonieCalendar.get(sp.server).totalTicks(), jobName(), sp.getUUID(), this)));
+                java.util.List<Component> lines = new java.util.ArrayList<>(
+                        NpcDescriber.describe(r, ColonieCalendar.get(sp.server).totalTicks(), jobName(), sp.getUUID(), this));
+                if (c != null) {
+                    lines.add(1, Component.translatable("npc.colonie.colony_line", ColonyData.displayName(c))
+                            .withStyle(net.minecraft.ChatFormatting.GRAY));
+                    if (!sp.getUUID().equals(c.owner)) {
+                        lines.add(2, Component.translatable("npc.colonie.reputation_line", c.reputationOf(sp.getUUID()))
+                                .withStyle(net.minecraft.ChatFormatting.GRAY));
+                    }
+                }
+                PacketDistributor.sendToPlayer(sp, new NpcInfoPayload(getId(), lord, lines,
+                        fr.colonie.quest.QuestService.offers(sp, this)));
             }
         }
         return InteractionResult.sidedSuccess(level().isClientSide);

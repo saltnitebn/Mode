@@ -6,7 +6,7 @@ autonomes.
 
 La vision, les décisions et la feuille de route sont dans [`docs/CONCEPTION.md`](docs/CONCEPTION.md).
 
-## État actuel : phase 4 (population)
+## État actuel : phase 7 (social, quêtes, fondation)
 
 | Fonction | État |
 |---|---|
@@ -33,6 +33,14 @@ La vision, les décisions et la feuille de route sont dans [`docs/CONCEPTION.md`
 | Couples par affinité, grossesse, naissances, enfants qui grandissent | ✅ phase 4 |
 | Vieillesse, « à terre » avant la mort, cimetière et tombes | ✅ phase 4 |
 | Arrivées rares selon l'attrait de la colonie (plus d'apparition automatique) | ✅ phase 4 |
+| Camp puis fondation (5 personnes dont un bâtisseur, provisions) | ✅ phase 7 |
+| Recrutement (villageois du jeu de base, colons d'autres colonies) | ✅ phase 7 |
+| Quêtes en fichiers de données, offertes par les PNJ ; journal (touche J) | ✅ phase 7 |
+| Objectifs de colonie enchaînés après la fondation | ✅ phase 7 |
+| Donjons générés avec boss (barre de vie, renforts, rage), boussole | ✅ phase 7 |
+| Renommée, titres et anoblissement (Chevalier → Duc) | ✅ phase 7 |
+| Réputation par village, noms de lieux générés | ✅ phase 7 |
+| Vassalité auprès d'un seigneur PNJ | phase 6 (il faut les châteaux) |
 
 ### La population (phase 4)
 
@@ -76,6 +84,48 @@ l'hôtel de ville affiche ce qui manque. Les colonies des anciennes sauvegardes 
 - **colon d'une autre colonie** : il faut sa confiance au niveau **« Ami »**.
 
 La recrue part s'installer à votre hôtel de ville.
+
+### Quêtes (phase 7)
+
+- **Quêtes de PNJ** : la fiche d'un colon (clic droit) propose jusqu'à **2 quêtes**, selon son **métier** et
+  votre **confiance** (elles changent chaque semaine). Survolez le bouton pour voir objectifs et récompenses.
+  Une fois les objectifs remplis, revenez le voir : bouton **« Rendre »**.
+- **Objectifs** : livrer des objets, vaincre des créatures, purger un donjon, atteindre un état de la colonie.
+- **Récompenses** : pièces (au trésor de votre colonie), objets, renommée, XP de compétence, confiance du
+  donneur, réputation auprès de son village.
+- **Objectifs de colonie** : donnés tout seuls au seigneur (« Fonder la colonie », puis « Un toit pour
+  chacun », « Le dernier repos », « Les premiers ateliers », « Le grenier plein », « Un vrai bourg »…),
+  validés automatiquement.
+- **Journal** : touche **J** (ou `/colonie quetes`).
+- 26 quêtes fournies dans `data/colonie/colonie_quests/` ; le format est décrit dans
+  [`docs/QUETES.md`](docs/QUETES.md). On peut en ajouter avec un datapack, sans toucher au code.
+
+### Donjons (phase 7)
+
+Une quête de donjon crée le donjon à 150–700 blocs et donne une **boussole** qui y mène. Une entrée en ruine,
+un escalier, des salles (générateurs de monstres, coffres) reliées par des couloirs, puis la **salle du boss** :
+il apparaît quand on y entre, avec une barre de vie. À mi-vie il appelle des renforts, au quart il enrage ;
+s'il n'y a plus personne pendant une minute, il se soigne. Vaincu : coffre de trésor, renommée, objectif rempli.
+4 donjons : la Crypte oubliée, le Repaire des araignées, la Mine maudite, le Tombeau du chevalier.
+
+### Renommée et titres (phase 7)
+
+La **renommée** de la colonie monte avec les quêtes, les donjons, la fondation et chaque jour selon la taille.
+Personne ne naît noble : le seigneur est **anobli** quand sa colonie est assez renommée et peuplée.
+
+| Titre | Renommée | Habitants |
+|---|---|---|
+| Chef de camp / Seigneur | – (avant / après fondation) | – |
+| Chevalier | 100 | 8 |
+| Baron | 300 | 15 |
+| Vicomte | 600 | 22 |
+| Comte | 1 000 | 30 |
+| Marquis | 1 800 | 45 |
+| Duc | 3 000 | 60 |
+
+Le titre précède le nom du joueur dans le chat et la liste des joueurs. Chaque lieu reçoit un **nom généré**
+(Guébois, Rochefort, Saint-Aubin…), modifiable par le seigneur (`/colonie nommer`). Votre **réputation** auprès
+d'un autre village monte avec les quêtes de ses habitants (`/colonie reputation`).
 
 ### La colonie (phase 3)
 
@@ -176,6 +226,14 @@ Un colon qui travaille progresse dans la compétence de son métier et travaille
 | `/colonie temps avancerTicks <ticks>` | idem, au tick près (op) |
 | `/colonie colonies` | liste les colonies du monde (op) |
 | `/colonie fonder` | fonde la colonie la plus proche si les conditions sont réunies |
+| `/colonie nommer <nom>` | renomme sa colonie |
+| `/colonie renommee` | titre, renommée et titres suivants |
+| `/colonie reputation` | votre réputation auprès des autres villages |
+| `/colonie quetes` | journal de quêtes dans le chat |
+| `/colonie quete abandonner <id>` | abandonne une quête de PNJ |
+| `/colonie quete liste` / `donner <id> <pnj>` / `terminer <id>` | quêtes chargées / donner / terminer (op, test) |
+| `/colonie donjon creer <modèle>` / `liste` | crée un donjon devant soi / liste les donjons (op) |
+| `/colonie renommee ajouter <points>` | ajoute de la renommée (op, test) |
 | `/colonie joueur <joueur> info` | classe, mana, talents, compétences (op) |
 | `/colonie joueur <joueur> classe <classe>` | impose une classe (op ; événement exceptionnel ou test) |
 | `/colonie joueur <joueur> reinitialiser` | efface classe, compétences et talents (op) |
@@ -250,8 +308,11 @@ pointeur (`input move 640 360`) : sinon la caméra garde un décalage.
 | `skills/` | `Skill`, `SkillSet` : compétences communes joueur/PNJ |
 | `player/` | `PlayerClass`, `Ability` + `AbilityEffects` (36 compétences actives), `TalentEffect`, `PlayerProfile` (attaché au joueur), `ProfileService`, `PlayerEvents` (XP et effets des compétences) |
 | `npc/` | `ColonistEntity`, `NpcRecord` (fiche), `NpcRegistry` (tous les PNJ, même non chargés), `Personality`, `Relation`, `TrustEvent`, `NpcEvents` |
-| `core/network/` | messages réseau (fiche PNJ) |
+| `core/network/` | messages réseau (fiche PNJ et quêtes, journal, classes, compétences) |
 | `ai/` | `NpcBrain` (cerveau utilitaire), `Action`, `Candidates`, `CraftPlanner` (recettes), `WorkSite` (coffre/établi/fourneau, marché), `ColonistNavigation`, `actions/` (obtenir, ranger, manger, se reposer, couper, miner, cultiver, fondre, patrouiller, chasser, ramasser, replanter) |
 | `colony/` (suite) | `Economy` (prix, taxes), `ColonySimulation` (hors chargement), `ColonyCommands` |
 | `population/` | `PopulationService` (logements, couples, naissances, morts, arrivées), cimetière et tombes |
-| `client/` | rendu, `NpcInfoScreen`, `ClassChoiceScreen`, `CharacterScreen`, `AbilityHud`, touches |
+| `client/` | rendu, `NpcInfoScreen`, `ClassChoiceScreen`, `CharacterScreen`, `JournalScreen`, `AbilityHud`, touches |
+| `colony/` (phase 7) | `Founding` (camp → colonie), `Recruitment`, `Nobility` (renommée, titres), `TownNames` |
+| `quest/` | `QuestDef` (format JSON), `QuestLoader`, `QuestLog` (journal du joueur), `QuestService` |
+| `dungeon/` | `DungeonDef`, `DungeonLoader`, `DungeonData` (donjons du monde), `DungeonGenerator`, `DungeonService` (boss) |

@@ -1,0 +1,31 @@
+{
+  "name": "La Crypte oubliée",
+  "rooms": 4,
+  "wall": "minecraft:stone_bricks",
+  "wall_alt": "minecraft:cracked_stone_bricks",
+  "floor": "minecraft:polished_andesite",
+  "light": "minecraft:soul_lantern",
+  "mobs": [
+    "minecraft:zombie",
+    "minecraft:skeleton"
+  ],
+  "boss": {
+    "entity": "minecraft:wither_skeleton",
+    "name": "Le Roi-Squelette",
+    "health": 160,
+    "damage": 9,
+    "armor": 8,
+    "speed": 0.27,
+    "weapon": "minecraft:stone_sword",
+    "minions": "minecraft:skeleton",
+    "minion_count": 4
+  },
+  "loot": "minecraft:chests/simple_dungeon",
+  "boss_loot": "minecraft:chests/desert_pyramid",
+  "depth": 16,
+  "distance": [
+    150,
+    350
+  ],
+  "renown": 50
+}

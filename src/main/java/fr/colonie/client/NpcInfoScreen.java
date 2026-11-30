@@ -35,8 +35,16 @@ public class NpcInfoScreen extends Screen {
         return info.canAssign() ? 2 : 0;
     }
 
+    private int questRows() {
+        return info.quests().size();
+    }
+
+    private int belowPanel() {
+        return jobRows() * JOB_ROW + questRows() * JOB_ROW;
+    }
+
     private int panelHeight() {
-        return Math.min(height - 16 - jobRows() * JOB_ROW, lines.size() * LINE_HEIGHT + PADDING * 2);
+        return Math.min(height - 16 - belowPanel(), lines.size() * LINE_HEIGHT + PADDING * 2);
     }
 
     private int visibleLines() {
@@ -44,17 +52,34 @@ public class NpcInfoScreen extends Screen {
     }
 
     private int top() {
-        return (height - panelHeight() - jobRows() * JOB_ROW) / 2;
+        return (height - panelHeight() - belowPanel()) / 2;
     }
 
     @Override
     protected void init() {
+        int qx = (width - PANEL_WIDTH) / 2;
+        int qy = top() + panelHeight() + 4;
+        for (int i = 0; i < info.quests().size(); i++) {
+            fr.colonie.core.network.QuestOffer q = info.quests().get(i);
+            String key = switch (q.state()) {
+                case fr.colonie.core.network.QuestOffer.NEW -> "screen.colonie.quest_accept";
+                case fr.colonie.core.network.QuestOffer.READY -> "screen.colonie.quest_turn_in";
+                default -> "screen.colonie.quest_in_progress";
+            };
+            Button b = Button.builder(Component.translatable(key, q.title()), btn -> {
+                PacketDistributor.sendToServer(new fr.colonie.core.network.QuestActionPayload(info.entityId(), q.id(),
+                        q.state() != fr.colonie.core.network.QuestOffer.NEW));
+                onClose();
+            }).bounds(qx, qy + i * JOB_ROW, PANEL_WIDTH, 18)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(q.tooltip())).build();
+            addRenderableWidget(b);
+        }
         if (!info.canAssign()) return;
         JobType[] jobs = JobType.values();
         int perRow = 4;
         int bw = (PANEL_WIDTH - (perRow - 1) * 2) / perRow;
         int x0 = (width - PANEL_WIDTH) / 2;
-        int y0 = top() + panelHeight() + 4;
+        int y0 = top() + panelHeight() + 4 + questRows() * JOB_ROW;
         for (int i = 0; i <= jobs.length; i++) {
             String id = i < jobs.length ? jobs[i].id() : "";
             Component label = i < jobs.length ? jobs[i].displayName() : Component.translatable("job.colonie.none");

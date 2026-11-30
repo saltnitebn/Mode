@@ -1,0 +1,32 @@
+{
+  "title": "Commande d'armurerie",
+  "description": "Le seigneur veut des gardes équipés. Il me faut du fer et un peu de diamant.",
+  "job": "smith",
+  "min_trust": 30,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:iron_ingot",
+      "count": 12
+    },
+    {
+      "type": "deliver",
+      "item": "minecraft:diamond",
+      "count": 1
+    }
+  ],
+  "rewards": {
+    "treasury": 80,
+    "renown": 8,
+    "items": [
+      {
+        "item": "minecraft:shield",
+        "count": 1
+      },
+      {
+        "item": "minecraft:iron_chestplate",
+        "count": 1
+      }
+    ]
+  }
+}

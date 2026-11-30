@@ -24,6 +24,8 @@ public class PlayerProfile {
     private int earnedLevels;
     /** Temps de recharge restant, en ticks, par emplacement. */
     private final int[] cooldowns = new int[4];
+    /** Journal de quêtes (serveur uniquement : pas envoyé dans la copie client). */
+    private fr.colonie.quest.QuestLog quests = new fr.colonie.quest.QuestLog();
 
     // État temporaire (non sauvegardé)
     private long backstabUntil;
@@ -153,6 +155,10 @@ public class PlayerProfile {
         this.eloquenceUntil = tick;
     }
 
+    public fr.colonie.quest.QuestLog quests() {
+        return quests;
+    }
+
     // ---- synchronisation ----
 
     public void markDirty() {
@@ -193,6 +199,7 @@ public class PlayerProfile {
         tag.putIntArray("talents", talents.clone());
         tag.putInt("earned", earnedLevels);
         tag.putIntArray("cooldowns", cooldowns.clone());
+        tag.put("quests", quests.save());
         return tag;
     }
 
@@ -206,6 +213,7 @@ public class PlayerProfile {
         p.earnedLevels = tag.getInt("earned");
         int[] cd = tag.getIntArray("cooldowns");
         System.arraycopy(cd, 0, p.cooldowns, 0, Math.min(4, cd.length));
+        p.quests = fr.colonie.quest.QuestLog.load(tag.getCompound("quests"));
         return p;
     }
 }

@@ -1,0 +1,30 @@
+{
+  "name": "Le Repaire des araignées",
+  "rooms": 4,
+  "wall": "minecraft:mossy_cobblestone",
+  "wall_alt": "minecraft:cobblestone",
+  "floor": "minecraft:coarse_dirt",
+  "light": "minecraft:lantern",
+  "mobs": [
+    "minecraft:spider",
+    "minecraft:cave_spider"
+  ],
+  "boss": {
+    "entity": "minecraft:spider",
+    "name": "La Reine-Araignée",
+    "health": 180,
+    "damage": 8,
+    "armor": 4,
+    "speed": 0.34,
+    "minions": "minecraft:cave_spider",
+    "minion_count": 6
+  },
+  "loot": "minecraft:chests/jungle_temple",
+  "boss_loot": "minecraft:chests/woodland_mansion",
+  "depth": 12,
+  "distance": [
+    150,
+    350
+  ],
+  "renown": 60
+}

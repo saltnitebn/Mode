@@ -86,7 +86,9 @@ public final class Founding {
         ColonyData.get(level).markDirty();
         level.playSound(null, c.hall, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 1.5f, 1f);
         level.getServer().getPlayerList().broadcastSystemMessage(
-                Component.translatable("msg.colonie.founded", player.getName(), c.hall.toShortString()), false);
+                Component.translatable("msg.colonie.founded", player.getName(), ColonyData.displayName(c), c.hall.toShortString()), false);
+        Nobility.addRenown(level, c, 10, "renown.colonie.founding");
+        fr.colonie.quest.QuestService.offerColonyQuests(level, player);
         return true;
     }
 }

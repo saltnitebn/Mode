@@ -17,6 +17,7 @@ import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 @Mod(ColonieMod.MODID)
 public class ColonieMod {
     public static final String MODID = "colonie";
+    public static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
     public ColonieMod(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, ColonieConfig.SPEC);

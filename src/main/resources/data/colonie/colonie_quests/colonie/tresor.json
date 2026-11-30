@@ -1,0 +1,19 @@
+{
+  "title": "Un trésor bien garni",
+  "description": "Réunissez 500 pièces au trésor (impôts et ventes).",
+  "giver": "colony",
+  "requires_founded": true,
+  "requires": [
+    "colonie:colonie/bourg"
+  ],
+  "objectives": [
+    {
+      "type": "colony",
+      "stat": "treasury",
+      "count": 500
+    }
+  ],
+  "rewards": {
+    "renown": 20
+  }
+}

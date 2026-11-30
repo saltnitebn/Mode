@@ -78,6 +78,76 @@ public final class ColonyCommands {
                     }
                     return Founding.tryFound(ctx.getSource().getLevel(), c, ctx.getSource().getPlayerOrException()) ? 1 : 0;
                 }))
+                .then(Commands.literal("quetes").executes(ctx -> {
+                    for (Component line : fr.colonie.quest.QuestService.journal(ctx.getSource().getPlayerOrException())) {
+                        ctx.getSource().sendSuccess(() -> line, false);
+                    }
+                    return 1;
+                }))
+                .then(Commands.literal("quete")
+                        .then(Commands.literal("abandonner").then(Commands.argument("id", net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                .suggests((ctx, b) -> SharedSuggestionProvider.suggestResource(
+                                        fr.colonie.player.PlayerData.get(ctx.getSource().getPlayerOrException()).quests().active().keySet(), b))
+                                .executes(ctx -> {
+                                    var id = net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "id");
+                                    boolean ok = fr.colonie.quest.QuestService.abandon(ctx.getSource().getPlayerOrException(), id);
+                                    if (ok) ctx.getSource().sendSuccess(() -> Component.translatable("msg.colonie.quest_abandoned", id.toString()), false);
+                                    else ctx.getSource().sendFailure(Component.translatable("msg.colonie.quest_cannot_abandon"));
+                                    return ok ? 1 : 0;
+                                })))
+                        .then(Commands.literal("liste").requires(s -> s.hasPermission(2)).executes(ctx -> {
+                            for (var q : fr.colonie.quest.QuestLoader.all()) {
+                                ctx.getSource().sendSuccess(() -> Component.literal(q.id() + " – " + q.title() + " [" + q.giver()
+                                        + (q.job() != null ? ", " + q.job().id() : "") + ", confiance " + q.minTrust() + "]"), false);
+                            }
+                            return fr.colonie.quest.QuestLoader.all().size();
+                        }))
+                        .then(Commands.literal("donner").requires(s -> s.hasPermission(2))
+                                .then(Commands.argument("id", net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                        .suggests((ctx, b) -> SharedSuggestionProvider.suggestResource(
+                                                fr.colonie.quest.QuestLoader.all().stream().map(fr.colonie.quest.QuestDef::id), b))
+                                        .then(Commands.argument("pnj", EntityArgument.entity())
+                                                .executes(ctx -> EntityArgument.getEntity(ctx, "pnj") instanceof ColonistEntity npc
+                                                        && fr.colonie.quest.QuestService.forceStart(ctx.getSource().getPlayerOrException(), npc,
+                                                        net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "id")) ? 1 : 0))))
+                        .then(Commands.literal("terminer").requires(s -> s.hasPermission(2))
+                                .then(Commands.argument("id", net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                        .executes(ctx -> fr.colonie.quest.QuestService.forceComplete(ctx.getSource().getPlayerOrException(),
+                                                net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "id")) ? 1 : 0))))
+                .then(Commands.literal("donjon").requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("creer").then(Commands.argument("modele", net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                .suggests((ctx, b) -> SharedSuggestionProvider.suggestResource(
+                                        fr.colonie.dungeon.DungeonLoader.all().stream().map(fr.colonie.dungeon.DungeonDef::id), b))
+                                .executes(ctx -> {
+                                    var def = fr.colonie.dungeon.DungeonLoader.get(net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "modele"));
+                                    if (def == null) return 0;
+                                    ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                    BlockPos at = p.blockPosition().relative(p.getDirection(), 4);
+                                    var inst = fr.colonie.dungeon.DungeonService.createAt(ctx.getSource().getLevel(), def, at, p.getUUID());
+                                    ctx.getSource().sendSuccess(() -> Component.literal("Donjon " + inst.id + " « " + inst.name + " » : entrée "
+                                            + inst.entrance.toShortString() + ", boss " + inst.bossCenter.toShortString()), true);
+                                    return inst.id;
+                                })))
+                        .then(Commands.literal("liste").executes(ctx -> {
+                            var all = fr.colonie.dungeon.DungeonData.get(ctx.getSource().getLevel()).all();
+                            for (var i : all) {
+                                ctx.getSource().sendSuccess(() -> Component.literal(i.id + " " + i.name + " – entrée " + i.entrance.toShortString()
+                                        + " – boss " + i.bossCenter.toShortString() + (i.cleared ? " – vaincu" : i.bossSpawned ? " – boss présent" : "")), false);
+                            }
+                            return all.size();
+                        })))
+                .then(Commands.literal("nommer").then(Commands.argument("nom", StringArgumentType.greedyString())
+                        .executes(ctx -> rename(ctx.getSource(), StringArgumentType.getString(ctx, "nom")))))
+                .then(Commands.literal("renommee").executes(ctx -> renown(ctx.getSource()))
+                        .then(Commands.literal("ajouter").requires(s -> s.hasPermission(2))
+                                .then(Commands.argument("points", IntegerArgumentType.integer())
+                                        .executes(ctx -> {
+                                            ColonyData.Colony c = nearest(ctx.getSource());
+                                            if (c == null) return 0;
+                                            Nobility.addRenown(ctx.getSource().getLevel(), c, IntegerArgumentType.getInteger(ctx, "points"), "renown.colonie.command");
+                                            return 1;
+                                        }))))
+                .then(Commands.literal("reputation").executes(ctx -> reputation(ctx.getSource())))
                 .then(Commands.literal("impots")
                         .then(Commands.argument("pourcent", IntegerArgumentType.integer(0, 50))
                                 .executes(ctx -> setTax(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "pourcent")))))
@@ -110,6 +180,67 @@ public final class ColonyCommands {
         return src.getEntity() instanceof ServerPlayer p && (c.owner == null || c.owner.equals(p.getUUID()));
     }
 
+    private static int rename(CommandSourceStack src, String name) {
+        ColonyData.Colony c = nearest(src);
+        if (c == null) {
+            src.sendFailure(Component.translatable("msg.colonie.no_colony"));
+            return 0;
+        }
+        if (!isLord(src, c)) {
+            src.sendFailure(Component.translatable("msg.colonie.not_lord"));
+            return 0;
+        }
+        String clean = name.trim();
+        if (clean.isEmpty() || clean.length() > 32) {
+            src.sendFailure(Component.translatable("msg.colonie.bad_name"));
+            return 0;
+        }
+        ColonyData data = ColonyData.get(src.getLevel());
+        if (!clean.equals(c.name) && data.names().contains(clean)) {
+            src.sendFailure(Component.translatable("msg.colonie.name_taken", clean));
+            return 0;
+        }
+        c.name = clean;
+        data.markDirty();
+        src.sendSuccess(() -> Component.translatable("msg.colonie.renamed", clean), true);
+        return 1;
+    }
+
+    private static int renown(CommandSourceStack src) {
+        ColonyData.Colony c = nearest(src);
+        if (c == null) {
+            src.sendFailure(Component.translatable("msg.colonie.no_colony"));
+            return 0;
+        }
+        ServerLevel level = src.getLevel();
+        int pop = WorkSite.members(level, c.hall).size();
+        Nobility.Title t = Nobility.titleOf(c, pop);
+        src.sendSuccess(() -> Component.translatable("quest.colonie.title_line", t.displayName(), ColonyData.displayName(c), c.renown), false);
+        for (Nobility.Title n : Nobility.Title.values()) {
+            if (!n.noble) continue;
+            boolean got = n.ordinal() <= t.ordinal();
+            src.sendSuccess(() -> Component.literal(got ? "✔ " : "  ").append(n.displayName())
+                    .append(Component.translatable("msg.colonie.title_req", n.renown, n.population)), false);
+        }
+        return (int) c.renown;
+    }
+
+    private static int reputation(CommandSourceStack src) {
+        ServerPlayer p = src.getPlayer();
+        if (p == null) return 0;
+        ColonyData data = ColonyData.get(src.getLevel());
+        int n = 0;
+        for (BlockPos hall : data.townHalls()) {
+            ColonyData.Colony c = data.colony(hall);
+            if (c == null || p.getUUID().equals(c.owner)) continue;
+            int rep = c.reputationOf(p.getUUID());
+            src.sendSuccess(() -> Component.translatable("msg.colonie.reputation_entry", ColonyData.displayName(c), rep), false);
+            n++;
+        }
+        if (n == 0) src.sendSuccess(() -> Component.translatable("msg.colonie.reputation_none"), false);
+        return n;
+    }
+
     private static int info(CommandSourceStack src) {
         ColonyData.Colony c = nearest(src);
         if (c == null) {
@@ -135,7 +266,7 @@ public final class ColonyCommands {
         Component finalOwner = owner;
         int finalMembers = members;
         long finalWealth = wealth;
-        src.sendSuccess(() -> Component.translatable("msg.colonie.colony_info", c.hall.toShortString(), finalOwner,
+        src.sendSuccess(() -> Component.translatable("msg.colonie.colony_info", ColonyData.displayName(c) + " (" + c.hall.toShortString() + ")", finalOwner,
                 Math.round(c.taxRate * 100), c.treasury, finalMembers, finalWealth), false);
         if (!c.founded) {
             src.sendSuccess(() -> Component.translatable("msg.colonie.camp_hint"), false);

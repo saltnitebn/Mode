@@ -1,0 +1,17 @@
+{
+  "title": "Le dernier repos",
+  "description": "Une colonie digne enterre ses morts. Posez un cimetière.",
+  "giver": "colony",
+  "requires_founded": true,
+  "objectives": [
+    {
+      "type": "colony",
+      "stat": "cemetery",
+      "count": 1
+    }
+  ],
+  "rewards": {
+    "renown": 5,
+    "treasury": 20
+  }
+}

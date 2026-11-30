@@ -64,6 +64,25 @@ public class ColonyData extends SavedData {
         public long lastArrivalDay = -1;
         /** Faux tant que la colonie n'est qu'un camp : ni taxes ni naissances (voir {@link Founding}). */
         public boolean founded;
+        /** Nom de la colonie (généré, puis choisi par le seigneur). */
+        public String name = "";
+        /** Renommée : quêtes, donjons, taille. Elle fait monter le titre du seigneur (voir {@link Nobility}). */
+        public long renown;
+        /** Dernier titre annoncé au seigneur (rang de {@link Nobility.Title}). */
+        public int titleRank;
+        /** Réputation de chaque joueur auprès de cette colonie / ce village (-100 à 100). */
+        public final Map<UUID, Integer> reputation = new HashMap<>();
+        /** Colonie suzeraine (vassalité), ou null. Les seigneurs PNJ des châteaux arrivent avec la phase 6. */
+        @Nullable
+        public BlockPos suzerain;
+
+        public int reputationOf(UUID player) {
+            return reputation.getOrDefault(player, 0);
+        }
+
+        public void addReputation(UUID player, int delta) {
+            reputation.put(player, Math.max(-100, Math.min(100, reputationOf(player) + delta)));
+        }
 
         Colony(BlockPos hall) {
             this.hall = hall;
@@ -88,6 +107,18 @@ public class ColonyData extends SavedData {
             t.putInt("unburied", unburied);
             t.putLong("lastArrivalDay", lastArrivalDay);
             t.putBoolean("founded", founded);
+            t.putString("name", name);
+            t.putLong("renown", renown);
+            t.putInt("titleRank", titleRank);
+            ListTag reps = new ListTag();
+            reputation.forEach((id, v) -> {
+                CompoundTag rt = new CompoundTag();
+                rt.putUUID("p", id);
+                rt.putInt("v", v);
+                reps.add(rt);
+            });
+            t.put("reputation", reps);
+            if (suzerain != null) t.putLong("suzerain", suzerain.asLong());
             return t;
         }
 
@@ -106,6 +137,14 @@ public class ColonyData extends SavedData {
             c.lastArrivalDay = t.contains("lastArrivalDay") ? t.getLong("lastArrivalDay") : -1;
             // anciennes sauvegardes : les colonies existantes sont considérées comme fondées
             c.founded = !t.contains("founded") || t.getBoolean("founded");
+            c.name = t.getString("name");
+            c.renown = t.getLong("renown");
+            c.titleRank = t.getInt("titleRank");
+            for (Tag raw : t.getList("reputation", Tag.TAG_COMPOUND)) {
+                CompoundTag rt = (CompoundTag) raw;
+                c.reputation.put(rt.getUUID("p"), rt.getInt("v"));
+            }
+            if (t.contains("suzerain")) c.suzerain = BlockPos.of(t.getLong("suzerain"));
             return c;
         }
     }
@@ -135,9 +174,22 @@ public class ColonyData extends SavedData {
 
     public Colony addTownHall(BlockPos pos, @Nullable UUID owner) {
         Colony c = colonies.computeIfAbsent(pos.immutable(), Colony::new);
+        if (c.name.isEmpty()) c.name = TownNames.generate(new java.util.Random(pos.asLong()), names());
         if (owner != null && c.owner == null) c.owner = owner;
         setDirty();
         return c;
+    }
+
+    /** Noms déjà pris (deux lieux n'ont jamais le même nom). */
+    public java.util.Set<String> names() {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (Colony c : colonies.values()) out.add(c.name);
+        return out;
+    }
+
+    /** Nom affichable d'une colonie (repli sur la position). */
+    public static String displayName(Colony c) {
+        return c.name.isEmpty() ? c.hall.toShortString() : c.name;
     }
 
     public void removeTownHall(BlockPos pos) {
@@ -301,6 +353,7 @@ public class ColonyData extends SavedData {
         ColonyData data = new ColonyData();
         for (Tag raw : tag.getList("halls", Tag.TAG_COMPOUND)) {
             Colony c = Colony.load((CompoundTag) raw);
+            if (c.name.isEmpty()) c.name = TownNames.generate(new java.util.Random(c.hall.asLong()), data.names());
             data.colonies.put(c.hall, c);
         }
         for (Tag raw : tag.getList("huts", Tag.TAG_COMPOUND)) {

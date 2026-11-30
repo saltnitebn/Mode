@@ -25,6 +25,7 @@ public class ClientSetup {
     public static void onKeys(RegisterKeyMappingsEvent event) {
         for (KeyMapping k : ColonieKeys.ABILITIES) event.register(k);
         event.register(ColonieKeys.CHARACTER);
+        event.register(ColonieKeys.JOURNAL);
     }
 
     @SubscribeEvent

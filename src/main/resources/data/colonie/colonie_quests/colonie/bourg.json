@@ -1,0 +1,20 @@
+{
+  "title": "Un vrai bourg",
+  "description": "Faites grandir la colonie jusqu'à 10 habitants : naissances, arrivées, recrutement.",
+  "giver": "colony",
+  "requires_founded": true,
+  "requires": [
+    "colonie:colonie/ateliers"
+  ],
+  "objectives": [
+    {
+      "type": "colony",
+      "stat": "population",
+      "count": 10
+    }
+  ],
+  "rewards": {
+    "renown": 30,
+    "treasury": 150
+  }
+}

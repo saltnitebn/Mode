@@ -1,0 +1,20 @@
+{
+  "title": "Fonder la colonie",
+  "description": "Réunissez 5 personnes (vous compris), dont un bâtisseur, et 120 points de nourriture dans l'hôtel de ville. Puis accroupi + clic sur l'hôtel de ville.",
+  "giver": "colony",
+  "objectives": [
+    {
+      "type": "colony",
+      "stat": "founded",
+      "count": 1
+    }
+  ],
+  "rewards": {
+    "items": [
+      {
+        "item": "minecraft:bread",
+        "count": 16
+      }
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Le fléau des pillards",
+  "description": "Des pillards ont été vus sur la route. Chassez-les.",
+  "job": "guard",
+  "min_trust": 30,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:pillager",
+      "count": 5
+    }
+  ],
+  "rewards": {
+    "treasury": 100,
+    "renown": 15,
+    "items": [
+      {
+        "item": "minecraft:crossbow",
+        "count": 1
+      }
+    ]
+  }
+}
