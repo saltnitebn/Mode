@@ -22,7 +22,14 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+import fr.colonie.core.network.NpcInfoPayload;
+import fr.colonie.time.ColonieCalendar;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -41,14 +48,10 @@ import javax.annotation.Nullable;
 public class ColonistEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> DATA_JOB = SynchedEntityData.defineId(ColonistEntity.class, EntityDataSerializers.INT);
 
-    private static final String[] NAMES = {
-            "Anselme", "Berthe", "Colette", "Désiré", "Éloïse", "Firmin", "Gaspard", "Héloïse",
-            "Isidore", "Jeanne", "Léandre", "Margaux", "Norbert", "Odile", "Prosper", "Rose",
-            "Siméon", "Thérèse", "Urbain", "Valentine", "Xavier", "Yvonne", "Zacharie", "Albane"
-    };
 
     private final SimpleContainer inventory = new SimpleContainer(9);
-    private String colonistName = "";
+    /** Dernière agression subie (ticks), pour ne pas compter chaque coup. */
+    private long lastAggressionTick = -1000;
     @Nullable
     private BlockPos townHall;
     @Nullable
@@ -76,6 +79,7 @@ public class ColonistEntity extends PathfinderMob {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Monster.class, 10.0f, 1.0, 1.25));
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         goalSelector.addGoal(2, new WorkGoal(this));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
@@ -140,19 +144,50 @@ public class ColonistEntity extends PathfinderMob {
         this.mineDone = done;
     }
 
+    /** Fiche du PNJ (créée au premier appel). Serveur uniquement. */
+    public NpcRecord record() {
+        MinecraftServer server = ((ServerLevel) level()).getServer();
+        return NpcRegistry.get(server).getOrCreate(server, getUUID(), random);
+    }
+
+    /** Crée la fiche si besoin et met à jour le nom affiché. */
     public void initName() {
-        if (colonistName.isEmpty()) {
-            colonistName = NAMES[random.nextInt(NAMES.length)];
-        }
-        refreshName();
+        if (level() instanceof ServerLevel) refreshName();
     }
 
     private void refreshName() {
+        if (!(level() instanceof ServerLevel)) return;
         JobType job = getJob();
-        Component name = Component.literal(colonistName);
+        Component name = Component.literal(record().fullName());
         if (job != null) name = name.copy().append(Component.literal(" – ")).append(job.displayName());
         setCustomName(name);
         setCustomNameVisible(false);
+    }
+
+    public Component jobName() {
+        JobType job = getJob();
+        return job != null ? job.displayName() : Component.translatable("job.colonie.none");
+    }
+
+    /** Fait progresser la compétence du métier actuel. */
+    public void practice(long xp) {
+        JobType job = getJob();
+        if (job != null && level() instanceof ServerLevel) record().skills().addXp(job.skill(), xp);
+    }
+
+    /** Multiplicateur de vitesse de travail selon la compétence du métier (1,0 à 3,0). */
+    public double workEfficiency() {
+        JobType job = getJob();
+        if (job == null || !(level() instanceof ServerLevel)) return 1.0;
+        return record().skills().efficiency(job.skill());
+    }
+
+    public long lastAggressionTick() {
+        return lastAggressionTick;
+    }
+
+    public void setLastAggressionTick(long tick) {
+        this.lastAggressionTick = tick;
     }
 
     private void assignJob(JobType job, BlockPos hutPos) {
@@ -184,8 +219,14 @@ public class ColonistEntity extends PathfinderMob {
 
     @Override
     public void remove(RemovalReason reason) {
-        if (!level().isClientSide && reason.shouldDestroy()) {
+        if (level() instanceof ServerLevel sl && reason.shouldDestroy()) {
             releaseHut();
+            NpcRecord r = NpcRegistry.get(sl.getServer()).find(getUUID());
+            if (r != null && r.status() == NpcRecord.Status.VIVANT) {
+                // tué → mort ; retiré autrement (colonie dissoute…) → parti
+                r.setStatus(reason == RemovalReason.KILLED ? NpcRecord.Status.MORT : NpcRecord.Status.PARTI,
+                        ColonieCalendar.get(sl.getServer()).totalTicks());
+            }
         }
         super.remove(reason);
     }
@@ -239,7 +280,8 @@ public class ColonistEntity extends PathfinderMob {
         if (!(level() instanceof ServerLevel sl)) return;
         ColonyData data = ColonyData.get(sl);
 
-        if (colonistName.isEmpty()) initName();
+        Component shown = getCustomName();
+        if (shown == null || !shown.getString().startsWith(record().fullName())) refreshName();
 
         if (townHall == null) {
             setTownHall(data.nearestTownHall(blockPosition(), 64));
@@ -271,11 +313,17 @@ public class ColonistEntity extends PathfinderMob {
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (!level().isClientSide) {
-            int used = inventory.getContainerSize() - emptySlots();
-            JobType job = getJob();
-            Component jobName = job != null ? job.displayName() : Component.translatable("job.colonie.none");
-            player.displayClientMessage(Component.translatable("msg.colonie.colonist_info", colonistName, jobName, used, inventory.getContainerSize()), true);
+        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer sp) {
+            ItemStack held = player.getItemInHand(hand);
+            NpcRecord r = record();
+            if (player.isShiftKeyDown() && !held.isEmpty()) {
+                NpcInteractions.giveGift(sp, this, r, held);
+            } else {
+                NpcInteractions.chat(sp, r);
+                PacketDistributor.sendToPlayer(sp, new NpcInfoPayload(
+                        NpcDescriber.describe(r, ColonieCalendar.get(sp.server).totalTicks(), jobName(), sp.getUUID())));
+            }
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
@@ -285,7 +333,6 @@ public class ColonistEntity extends PathfinderMob {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putString("ColonistName", colonistName);
         if (townHall != null) tag.putLong("TownHall", townHall.asLong());
         if (hut != null) tag.putLong("Hut", hut.asLong());
         tag.putInt("MineStep", mineStep);
@@ -298,7 +345,6 @@ public class ColonistEntity extends PathfinderMob {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        colonistName = tag.getString("ColonistName");
         if (tag.contains("TownHall")) setTownHall(BlockPos.of(tag.getLong("TownHall")));
         mineStep = tag.getInt("MineStep");
         mineDone = tag.getBoolean("MineDone");

@@ -20,6 +20,12 @@ neoForge {
             client()
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
         }
+        // Client de test : rejoint directement le serveur de test (tools/test_client.sh)
+        clientTest {
+            client()
+            gameDirectory = project.file('run/client')
+            programArguments.addAll '--quickPlayMultiplayer', 'localhost:25565'
+        }
         server {
             server()
             programArgument '--nogui'

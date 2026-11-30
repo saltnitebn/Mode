@@ -3,7 +3,27 @@ package fr.colonie.core;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import fr.colonie.colony.ColonyData;
+import fr.colonie.npc.ColonistEntity;
+import fr.colonie.npc.NpcDescriber;
+import fr.colonie.npc.NpcInteractions;
+import fr.colonie.npc.NpcRecord;
+import fr.colonie.npc.NpcRegistry;
+import fr.colonie.npc.TrustEvent;
+import fr.colonie.skills.Skill;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+
+import javax.annotation.Nullable;
+import java.util.Arrays;
+import java.util.UUID;
 import fr.colonie.time.ColonieCalendar;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -27,7 +47,96 @@ public final class ColonieCommands {
                                 .then(Commands.argument("ticks", LongArgumentType.longArg(1, 1_000_000_000L))
                                         .executes(ctx -> advance(ctx.getSource(), LongArgumentType.getLong(ctx, "ticks"))))))
                 .then(Commands.literal("colonies").requires(s -> s.hasPermission(2))
-                        .executes(ctx -> listColonies(ctx.getSource()))));
+                        .executes(ctx -> listColonies(ctx.getSource())))
+                .then(Commands.literal("pnjs").requires(s -> s.hasPermission(2))
+                        .executes(ctx -> npcCensus(ctx.getSource())))
+                .then(Commands.literal("pnj").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("cible", EntityArgument.entity())
+                                .then(Commands.literal("info")
+                                        .executes(ctx -> npcInfo(ctx.getSource(), npc(ctx), viewer(ctx.getSource(), null)))
+                                        .then(Commands.argument("joueur", StringArgumentType.word())
+                                                .executes(ctx -> npcInfo(ctx.getSource(), npc(ctx),
+                                                        viewer(ctx.getSource(), StringArgumentType.getString(ctx, "joueur"))))))
+                                .then(Commands.literal("confiance")
+                                        .then(Commands.argument("joueur", StringArgumentType.word())
+                                                .then(Commands.argument("evenement", StringArgumentType.word())
+                                                        .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
+                                                                Arrays.stream(TrustEvent.values()).map(TrustEvent::id), b))
+                                                        .executes(ctx -> npcTrust(ctx.getSource(), npc(ctx),
+                                                                StringArgumentType.getString(ctx, "joueur"),
+                                                                StringArgumentType.getString(ctx, "evenement"))))))
+                                .then(Commands.literal("competence")
+                                        .then(Commands.argument("competence", StringArgumentType.word())
+                                                .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
+                                                        Arrays.stream(Skill.values()).map(Skill::id), b))
+                                                .then(Commands.argument("xp", IntegerArgumentType.integer(1))
+                                                        .executes(ctx -> npcXp(ctx.getSource(), npc(ctx),
+                                                                StringArgumentType.getString(ctx, "competence"),
+                                                                IntegerArgumentType.getInteger(ctx, "xp")))))))));
+    }
+
+    // ---- PNJ ----
+
+    private static ColonistEntity npc(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        Entity e = EntityArgument.getEntity(ctx, "cible");
+        if (e instanceof ColonistEntity c) return c;
+        throw NOT_NPC.create();
+    }
+
+    private static final SimpleCommandExceptionType NOT_NPC =
+            new SimpleCommandExceptionType(Component.translatable("msg.colonie.not_npc"));
+
+    /** UUID du joueur : connecté, sinon UUID « hors ligne » dérivé du nom ; sans nom, le joueur qui tape la commande. */
+    @Nullable
+    private static UUID viewer(CommandSourceStack src, @Nullable String name) {
+        if (name == null) return src.getEntity() instanceof ServerPlayer p ? p.getUUID() : null;
+        ServerPlayer online = src.getServer().getPlayerList().getPlayerByName(name);
+        return online != null ? online.getUUID() : UUIDUtil.createOfflinePlayerUUID(name);
+    }
+
+    private static int npcCensus(CommandSourceStack src) {
+        java.util.EnumMap<NpcRecord.Status, Integer> counts = new java.util.EnumMap<>(NpcRecord.Status.class);
+        for (NpcRecord r : NpcRegistry.get(src.getServer()).all()) counts.merge(r.status(), 1, Integer::sum);
+        for (NpcRecord.Status st : NpcRecord.Status.values()) {
+            int n = counts.getOrDefault(st, 0);
+            src.sendSuccess(() -> Component.translatable("msg.colonie.census_line",
+                    Component.translatable("npc.colonie.status." + st.name().toLowerCase()), n), false);
+        }
+        return counts.getOrDefault(NpcRecord.Status.VIVANT, 0);
+    }
+
+    private static int npcInfo(CommandSourceStack src, ColonistEntity npc, @Nullable UUID viewer) {
+        long now = ColonieCalendar.get(src.getServer()).totalTicks();
+        for (Component line : NpcDescriber.describe(npc.record(), now, npc.jobName(), viewer)) {
+            src.sendSuccess(() -> line, false);
+        }
+        return 1;
+    }
+
+    private static int npcTrust(CommandSourceStack src, ColonistEntity npc, String player, String eventId) {
+        TrustEvent event = TrustEvent.byId(eventId);
+        if (event == null) {
+            src.sendFailure(Component.translatable("msg.colonie.unknown_event", eventId));
+            return 0;
+        }
+        NpcRecord r = npc.record();
+        UUID id = viewer(src, player);
+        int delta = r.applyTrust(id, event, 1.0, NpcInteractions.today(src.getServer().overworld()));
+        src.sendSuccess(() -> Component.translatable("msg.colonie.trust_change", r.firstName(), event.displayName(),
+                (delta >= 0 ? "+" : "") + delta, r.relation(id).level().displayName()), true);
+        return r.trust(id);
+    }
+
+    private static int npcXp(CommandSourceStack src, ColonistEntity npc, String skillId, int xp) {
+        Skill skill = Skill.byId(skillId);
+        if (skill == null) {
+            src.sendFailure(Component.translatable("msg.colonie.unknown_skill", skillId));
+            return 0;
+        }
+        NpcRecord r = npc.record();
+        r.skills().addXp(skill, xp);
+        src.sendSuccess(() -> Component.translatable("msg.colonie.skill_set", r.firstName(), skill.displayName(), r.level(skill)), true);
+        return r.level(skill);
     }
 
     private static int showDate(CommandSourceStack src) {

@@ -1,0 +1,79 @@
+package fr.colonie.npc;
+
+import fr.colonie.skills.Skill;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Construit la fiche lisible d'un PNJ (composants traduisibles). Utilisée par l'écran
+ * d'information côté client et par la commande {@code /colonie pnj … info}.
+ */
+public final class NpcDescriber {
+    private NpcDescriber() {}
+
+    private static final int SHOWN_MEMORIES = 5;
+
+    public static List<Component> describe(NpcRecord r, long now, Component job, @Nullable UUID viewer) {
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.literal(r.fullName()).withStyle(ChatFormatting.BOLD, ChatFormatting.GOLD));
+
+        Component stage = Component.translatable("npc.colonie.stage." + r.stage(now).name().toLowerCase());
+        Component sex = Component.translatable(r.female() ? "npc.colonie.female" : "npc.colonie.male");
+        lines.add(Component.translatable("npc.colonie.age", r.years(now), stage, sex));
+        lines.add(Component.translatable("npc.colonie.job", job));
+        if (r.status() != NpcRecord.Status.VIVANT) {
+            lines.add(Component.translatable("npc.colonie.status." + r.status().name().toLowerCase()).withStyle(ChatFormatting.DARK_GRAY));
+        }
+
+        Personality p = r.personality();
+        lines.add(Component.translatable("npc.colonie.motivation", p.main().displayName()));
+        lines.add(Component.translatable("npc.colonie.tastes", join(p.likes().stream().map(ItemCategory::displayName).toList()),
+                join(p.dislikes().stream().map(ItemCategory::displayName).toList())));
+        lines.add(Component.translatable("npc.colonie.coins", r.coins()));
+
+        if (viewer != null) {
+            Relation rel = r.relation(viewer);
+            lines.add(Component.translatable("npc.colonie.trust", rel.trust(), rel.level().displayName()));
+        }
+
+        lines.add(Component.translatable("npc.colonie.skills").withStyle(ChatFormatting.UNDERLINE));
+        List<Skill> skills = new ArrayList<>(Arrays.asList(Skill.values()));
+        skills.sort(Comparator.comparingLong((Skill s) -> r.skills().xp(s)).reversed());
+        for (Skill s : skills) {
+            int level = r.skills().level(s);
+            long xp = r.skills().xp(s);
+            long next = Skill.xpForLevel(level + 1);
+            lines.add(Component.translatable("npc.colonie.skill_line", s.displayName(), level, xp, next)
+                    .withStyle(level >= 10 ? ChatFormatting.WHITE : ChatFormatting.GRAY));
+        }
+
+        if (viewer != null) {
+            int shown = 0;
+            for (Relation.Memory m : r.relation(viewer).memories()) {
+                if (shown == 0) lines.add(Component.translatable("npc.colonie.memories").withStyle(ChatFormatting.UNDERLINE));
+                if (shown++ >= SHOWN_MEMORIES) break;
+                String sign = m.delta() >= 0 ? "+" : "";
+                lines.add(Component.translatable("npc.colonie.memory_line", m.day() + 1, m.event().displayName(), sign + m.delta())
+                        .withStyle(m.delta() >= 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
+            }
+        }
+        return lines;
+    }
+
+    private static Component join(List<Component> parts) {
+        MutableComponent out = Component.empty();
+        for (int i = 0; i < parts.size(); i++) {
+            if (i > 0) out.append(", ");
+            out.append(parts.get(i));
+        }
+        return parts.isEmpty() ? Component.literal("–") : out;
+    }
+}

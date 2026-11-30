@@ -93,7 +93,7 @@ dans le même dossier. Le monde et le bâtisseur utilisent la même base.
 | # | Phase | État |
 |---|---|---|
 | 0 | Fondations : modules, config, calendrier, commandes, banc de test | ✅ fait |
-| 1 | PNJ « personnes » : identité, personnalité, compétences, confiance, âge | à faire |
+| 1 | PNJ « personnes » : identité, personnalité, compétences, confiance, âge | ✅ fait |
 | 2 | Classes et compétences du joueur | à faire |
 | 3 | IA autonome, stock, taxes, ateliers | à faire |
 | 4 | Population : logements, couples, naissances, vieillesse, mort, cimetière | à faire |

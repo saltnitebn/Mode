@@ -2,6 +2,7 @@ package fr.colonie;
 
 import fr.colonie.core.ColonieConfig;
 import fr.colonie.core.Reg;
+import fr.colonie.core.network.ColonieNetwork;
 import fr.colonie.npc.ColonistEntity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -24,6 +25,7 @@ public class ColonieMod {
         Reg.ENTITIES.register(modBus);
         Reg.TABS.register(modBus);
         modBus.addListener(ColonieMod::onAttributes);
+        modBus.addListener(ColonieNetwork::register);
     }
 
     private static void onAttributes(EntityAttributeCreationEvent event) {

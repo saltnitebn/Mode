@@ -1,0 +1,72 @@
+package fr.colonie.npc;
+
+import fr.colonie.ColonieMod;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.AbstractIllager;
+import net.minecraft.world.entity.monster.AbstractSkeleton;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Zombie;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+
+import java.util.List;
+
+/**
+ * Ce que les PNJ remarquent : le joueur qui les défend contre un monstre, ou qui les agresse.
+ * Les monstres (zombies, squelettes, illageois) s'en prennent aussi aux PNJ.
+ */
+@EventBusSubscriber(modid = ColonieMod.MODID)
+public final class NpcEvents {
+    private NpcEvents() {}
+
+    /** Distance à laquelle un PNJ remarque ce qui se passe. */
+    public static final double WITNESS_RANGE = 16.0;
+    private static final int AGGRESSION_COOLDOWN = 100;
+
+    @SubscribeEvent
+    public static void onJoin(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide()) return;
+        Entity e = event.getEntity();
+        if (e instanceof Zombie || e instanceof AbstractSkeleton || e instanceof AbstractIllager) {
+            Mob mob = (Mob) e;
+            mob.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(mob, ColonistEntity.class, true));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onDeath(LivingDeathEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (!(victim instanceof Enemy) || !(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+        LivingEntity target = victim instanceof Mob mob ? mob.getTarget() : null;
+        for (ColonistEntity npc : witnesses(player.serverLevel(), victim)) {
+            TrustEvent e = npc == target ? TrustEvent.DEFENSE : TrustEvent.DEFENSE_TEMOIN;
+            NpcInteractions.witness(player, npc, npc.record(), e);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onDamage(LivingIncomingDamageEvent event) {
+        if (!(event.getEntity() instanceof ColonistEntity victim)) return;
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+        long now = victim.level().getGameTime();
+        if (now - victim.lastAggressionTick() < AGGRESSION_COOLDOWN) return;
+        victim.setLastAggressionTick(now);
+        NpcInteractions.witness(player, victim, victim.record(), TrustEvent.AGRESSION);
+        for (ColonistEntity npc : witnesses(player.serverLevel(), victim)) {
+            if (npc != victim) NpcInteractions.witness(player, npc, npc.record(), TrustEvent.AGRESSION_TEMOIN);
+        }
+    }
+
+    private static List<ColonistEntity> witnesses(ServerLevel level, LivingEntity around) {
+        return level.getEntitiesOfClass(ColonistEntity.class, around.getBoundingBox().inflate(WITNESS_RANGE),
+                npc -> npc.isAlive() && npc.hasLineOfSight(around));
+    }
+}

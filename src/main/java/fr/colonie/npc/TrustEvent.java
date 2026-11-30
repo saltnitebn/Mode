@@ -1,0 +1,70 @@
+package fr.colonie.npc;
+
+import net.minecraft.network.chat.Component;
+
+import javax.annotation.Nullable;
+
+/**
+ * Ce qui fait gagner ou perdre la confiance d'un PNJ. La valeur de base est modulée
+ * par la motivation associée (voir {@link Personality#multiplier}).
+ */
+public enum TrustEvent {
+    CADEAU_AIME("gift_liked", 10, null),
+    CADEAU("gift", 3, null),
+    CADEAU_DETESTE("gift_disliked", -6, null),
+    ARGENT("money", 3, Motivation.ARGENT),
+    DISCUSSION("chat", 2, Motivation.COMMUNAUTE),
+    DEFENSE("defended", 12, Motivation.SECURITE),
+    DEFENSE_TEMOIN("defense_witness", 3, Motivation.SECURITE),
+    AIDE_VILLAGE("helped_village", 8, Motivation.COMMUNAUTE),
+    QUETE("quest", 15, Motivation.HONNEUR),
+    COMMERCE_HONNETE("fair_trade", 2, Motivation.ARGENT),
+    SOIN("healed", 10, Motivation.FOI),
+    LECON("taught", 6, Motivation.SAVOIR),
+    AGRESSION("attacked", -25, Motivation.SECURITE),
+    AGRESSION_TEMOIN("attack_witness", -8, Motivation.SECURITE),
+    VOL("theft", -30, Motivation.HONNEUR),
+    MENSONGE("lie", -15, Motivation.HONNEUR),
+    ABANDON("abandoned", -20, Motivation.COMMUNAUTE);
+
+    private final String id;
+    private final int base;
+    @Nullable
+    private final Motivation motivation;
+
+    TrustEvent(String id, int base, @Nullable Motivation motivation) {
+        this.id = id;
+        this.base = base;
+        this.motivation = motivation;
+    }
+
+    public String id() {
+        return id;
+    }
+
+    public int base() {
+        return base;
+    }
+
+    @Nullable
+    public Motivation motivation() {
+        return motivation;
+    }
+
+    /** Les cadeaux et dons répétés le même jour rapportent de moins en moins (la discussion est limitée à une par jour). */
+    public boolean diminishing() {
+        return this == CADEAU_AIME || this == CADEAU || this == ARGENT;
+    }
+
+    public Component displayName() {
+        return Component.translatable("trust_event.colonie." + id);
+    }
+
+    @Nullable
+    public static TrustEvent byId(String id) {
+        for (TrustEvent e : values()) {
+            if (e.id.equals(id)) return e;
+        }
+        return null;
+    }
+}

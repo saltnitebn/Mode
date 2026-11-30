@@ -1,6 +1,7 @@
 package fr.colonie.colony;
 
 import com.mojang.serialization.Codec;
+import fr.colonie.skills.Skill;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
@@ -11,18 +12,20 @@ import javax.annotation.Nullable;
 
 /** Les métiers disponibles. Chaque métier correspond à un type de hutte. */
 public enum JobType implements StringRepresentable {
-    LUMBERJACK("lumberjack", Items.IRON_AXE),
-    MINER("miner", Items.IRON_PICKAXE),
-    FARMER("farmer", Items.IRON_HOE);
+    LUMBERJACK("lumberjack", Items.IRON_AXE, Skill.BUCHERONNAGE),
+    MINER("miner", Items.IRON_PICKAXE, Skill.MINAGE),
+    FARMER("farmer", Items.IRON_HOE, Skill.AGRICULTURE);
 
     public static final Codec<JobType> CODEC = StringRepresentable.fromEnum(JobType::values);
 
     private final String id;
     private final Item tool;
+    private final Skill skill;
 
-    JobType(String id, Item tool) {
+    JobType(String id, Item tool, Skill skill) {
         this.id = id;
         this.tool = tool;
+        this.skill = skill;
     }
 
     @Override
@@ -32,6 +35,11 @@ public enum JobType implements StringRepresentable {
 
     public Component displayName() {
         return Component.translatable("job.colonie." + id);
+    }
+
+    /** La compétence exercée (et entraînée) par ce métier. */
+    public Skill skill() {
+        return skill;
     }
 
     public ItemStack toolStack() {

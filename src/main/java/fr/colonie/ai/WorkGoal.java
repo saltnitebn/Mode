@@ -202,7 +202,8 @@ public class WorkGoal extends Goal {
             c.getNavigation().stop();
             state = State.WORK;
             progress = 0;
-            workTime = workTicksFor(target);
+            // plus le colon est compétent, plus il travaille vite
+            workTime = Math.max(4, (int) Math.round(workTicksFor(target) / c.workEfficiency()));
             return;
         }
         stateTicks++;
@@ -380,6 +381,7 @@ public class WorkGoal extends Goal {
         for (BlockPos p : logs) {
             breakAndCollect(p, p.equals(base));
         }
+        c.practice(logs.size());
         // le bûcheron replante une pousse
         ResourceLocation key = BuiltInRegistries.BLOCK.getKey(baseState.getBlock());
         String name = key.getPath().replace("stripped_", "").replace("_log", "").replace("_wood", "");
@@ -496,7 +498,9 @@ public class WorkGoal extends Goal {
         Level level = c.level();
         BlockState st = level.getBlockState(p);
         if (!canBreak(level, p, st)) return;
+        boolean ore = st.is(Tags.Blocks.ORES);
         breakAndCollect(p, true);
+        c.practice(ore ? 5 : 1);
         minerFails = 0;
     }
 
@@ -543,6 +547,7 @@ public class WorkGoal extends Goal {
         BlockState st = level.getBlockState(p);
         if (isMatureCrop(st)) {
             breakAndCollect(p, true);
+            c.practice(2);
             return;
         }
         int slot = c.findSeedSlot();
