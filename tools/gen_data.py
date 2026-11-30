@@ -24,6 +24,7 @@ BLOCKS = {
     "hut_cook": ("hut_cook_front", "hut_side", "hut_top"),
     "hut_guard": ("hut_guard_front", "hut_side", "hut_top"),
     "hut_builder": ("hut_builder_front", "hut_side", "hut_top"),
+    "cemetery": ("cemetery_front", "cemetery_side", "cemetery_side"),
 }
 
 for name, (front, side, top) in BLOCKS.items():
@@ -54,6 +55,27 @@ for name, (front, side, top) in BLOCKS.items():
         }],
     })
 
+# pierre tombale : modèle en volume (stèle arrondie sur un socle)
+dump(ASSETS / "blockstates/grave.json", {
+    "variants": {
+        "facing=north": {"model": f"{MOD}:block/grave"},
+        "facing=east": {"model": f"{MOD}:block/grave", "y": 90},
+        "facing=south": {"model": f"{MOD}:block/grave", "y": 180},
+        "facing=west": {"model": f"{MOD}:block/grave", "y": 270},
+    }
+})
+dump(ASSETS / "models/block/grave.json", {
+    "parent": "minecraft:block/block",
+    "textures": {"particle": f"{MOD}:block/grave", "stone": f"{MOD}:block/grave"},
+    "elements": [
+        {"from": [2, 0, 5], "to": [14, 2, 11], "faces": {f: {"texture": "#stone"} for f in ("north", "south", "east", "west", "up", "down")}},
+        {"from": [4, 2, 6], "to": [12, 12, 10], "faces": {f: {"texture": "#stone"} for f in ("north", "south", "east", "west", "up", "down")}},
+        {"from": [5, 12, 6], "to": [11, 14, 10], "faces": {f: {"texture": "#stone"} for f in ("north", "south", "east", "west", "up", "down")}},
+    ],
+})
+dump(ASSETS / "models/item/grave.json", {"parent": f"{MOD}:block/grave"})
+dump(DATA / "loot_table/blocks/grave.json", {"type": "minecraft:block", "pools": []})
+
 # oeuf de spawn
 dump(ASSETS / "models/item/colonist_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
 
@@ -74,6 +96,7 @@ def shaped(name, pattern, key):
     })
 
 
+shaped("cemetery", [" S ", "SSS", " S "], {"S": {"item": "minecraft:stone_bricks"}})
 shaped("town_hall", ["BBB", "BCB", "PPP"], {
     "B": {"item": "minecraft:bricks"},
     "C": {"item": "minecraft:chest"},

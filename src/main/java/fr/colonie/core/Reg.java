@@ -1,6 +1,9 @@
 package fr.colonie.core;
 
 import fr.colonie.colony.JobType;
+import fr.colonie.population.CemeteryBlock;
+import fr.colonie.population.GraveBlock;
+import fr.colonie.population.GraveBlockEntity;
 import fr.colonie.ColonieMod;
 import fr.colonie.colony.block.HutBlock;
 import fr.colonie.colony.block.TownHallBlock;
@@ -52,6 +55,11 @@ public final class Reg {
                 BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.0f).sound(SoundType.WOOD));
     }
 
+    public static final DeferredBlock<CemeteryBlock> CEMETERY = BLOCKS.registerBlock("cemetery", CemeteryBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.0f).sound(SoundType.STONE).noOcclusion());
+    public static final DeferredBlock<GraveBlock> GRAVE = BLOCKS.registerBlock("grave", GraveBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.0f).sound(SoundType.STONE).noOcclusion());
+
     // ---- objets ----
     public static final DeferredItem<BlockItem> TOWN_HALL_ITEM = ITEMS.registerSimpleBlockItem("town_hall", TOWN_HALL);
     public static final DeferredItem<BlockItem> HUT_LUMBERJACK_ITEM = ITEMS.registerSimpleBlockItem("hut_lumberjack", HUT_LUMBERJACK);
@@ -61,6 +69,9 @@ public final class Reg {
     public static final DeferredItem<BlockItem> HUT_COOK_ITEM = ITEMS.registerSimpleBlockItem("hut_cook", HUT_COOK);
     public static final DeferredItem<BlockItem> HUT_GUARD_ITEM = ITEMS.registerSimpleBlockItem("hut_guard", HUT_GUARD);
     public static final DeferredItem<BlockItem> HUT_BUILDER_ITEM = ITEMS.registerSimpleBlockItem("hut_builder", HUT_BUILDER);
+
+    public static final DeferredItem<BlockItem> CEMETERY_ITEM = ITEMS.registerSimpleBlockItem("cemetery", CEMETERY);
+    public static final DeferredItem<BlockItem> GRAVE_ITEM = ITEMS.registerSimpleBlockItem("grave", GRAVE);
 
     // ---- entité ----
     public static final DeferredHolder<EntityType<?>, EntityType<ColonistEntity>> COLONIST = ENTITIES.register("colonist",
@@ -76,6 +87,9 @@ public final class Reg {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TownHallBlockEntity>> TOWN_HALL_BE = BLOCK_ENTITIES.register("town_hall",
             () -> BlockEntityType.Builder.of(TownHallBlockEntity::new, TOWN_HALL.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GraveBlockEntity>> GRAVE_BE = BLOCK_ENTITIES.register("grave",
+            () -> BlockEntityType.Builder.of(GraveBlockEntity::new, GRAVE.get()).build(null));
+
     // ---- onglet créatif ----
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("colonie",
             () -> CreativeModeTab.builder()
@@ -90,6 +104,7 @@ public final class Reg {
                         output.accept(HUT_COOK_ITEM.get());
                         output.accept(HUT_GUARD_ITEM.get());
                         output.accept(HUT_BUILDER_ITEM.get());
+                        output.accept(CEMETERY_ITEM.get());
                         output.accept(COLONIST_SPAWN_EGG.get());
                     })
                     .build());

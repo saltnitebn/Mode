@@ -41,6 +41,7 @@ public final class Candidates {
         list.add(new IdleAction(npc));
         if (job != JobType.GUARD) list.add(new RestAction(npc));
         list.add(new EatAction(npc));
+        if (npc.isChild()) return list; // les enfants jouent, mangent et dorment
         list.add(new DepositAction(npc));
         list.add(new GatherItemsAction(npc));
 

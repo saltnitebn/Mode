@@ -96,7 +96,7 @@ dans le même dossier. Le monde et le bâtisseur utilisent la même base.
 | 1 | PNJ « personnes » : identité, personnalité, compétences, confiance, âge | ✅ fait |
 | 2 | Classes et compétences du joueur | ✅ fait |
 | 3 | IA autonome, stock, taxes, ateliers | ✅ fait |
-| 4 | Population : logements, couples, naissances, vieillesse, mort, cimetière | à faire |
+| 4 | Population : logements, couples, naissances, vieillesse, mort, cimetière | ✅ fait |
 | 5 | Bâtisseur et plans | à faire |
 | 6 | Monde : type de monde, bordure, structures peuplées | à faire |
 | 7 | Social, quêtes, donjons, fondation, vassalité, anoblissement | à faire |

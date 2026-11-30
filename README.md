@@ -6,7 +6,7 @@ autonomes.
 
 La vision, les décisions et la feuille de route sont dans [`docs/CONCEPTION.md`](docs/CONCEPTION.md).
 
-## État actuel : phase 3 (IA autonome, économie)
+## État actuel : phase 4 (population)
 
 | Fonction | État |
 |---|---|
@@ -15,7 +15,7 @@ La vision, les décisions et la feuille de route sont dans [`docs/CONCEPTION.md`
 | Calendrier du mod (1 mois = 5 jours, 1 an = 12 mois) | ✅ |
 | Commandes `/colonie` | ✅ |
 | Banc de test serveur + RCON | ✅ |
-| Hôtel de ville, 7 ateliers (bûcheron, mineur, fermier, forge, cuisine, caserne, bâtisseur) | ✅ (apparition automatique des colons : provisoire, remplacée en phase 4) |
+| Hôtel de ville, 7 ateliers (bûcheron, mineur, fermier, forge, cuisine, caserne, bâtisseur), cimetière | ✅ |
 | PNJ avec identité, âge, personnalité, compétences, bourse | ✅ phase 1 |
 | Confiance et souvenirs envers chaque joueur | ✅ phase 1 |
 | Fiche du PNJ (écran) | ✅ phase 1 |
@@ -29,6 +29,34 @@ La vision, les décisions et la feuille de route sont dans [`docs/CONCEPTION.md`
 | Économie : production privée, taxes, trésor, marché entre colons, grenier | ✅ phase 3 |
 | Métiers : bûcheron, mineur, fermier, forgeron, cuisinier, garde | ✅ phase 3 (bâtisseur : phase 5) |
 | Faim, repos la nuit, simulation des colonies non chargées | ✅ phase 3 |
+| Logements (lits), sans-abri, classes sociales | ✅ phase 4 |
+| Couples par affinité, grossesse, naissances, enfants qui grandissent | ✅ phase 4 |
+| Vieillesse, « à terre » avant la mort, cimetière et tombes | ✅ phase 4 |
+| Arrivées rares selon l'attrait de la colonie (plus d'apparition automatique) | ✅ phase 4 |
+
+### La population (phase 4)
+
+- **Logement** : chaque lit dans la colonie loge un colon (il le réclame et y dort la nuit). Sans lit,
+  il est **sans-abri** et dort près de l'hôtel de ville. Avoir des lits ne fait pas venir les gens.
+- **Classes sociales** selon la bourse : pauvre, modeste, aisé, riche.
+- **Couples** : les adultes qui passent du temps ensemble gagnent de l'affinité, selon la
+  compatibilité de leurs personnalités ; au-delà d'un seuil (config), ils forment un couple — sans
+  l'accord du joueur.
+- **Naissances** : une femme en couple, logée et nourrie peut attendre un enfant (chance par jour,
+  config). Grossesse : **20 minutes**. L'enfant porte le nom de son père, hérite un peu de la
+  personnalité et des talents de ses parents, naît petit et grandit (taille réelle) ; il ne travaille
+  pas. **Adulte en 2 heures** de jeu, il choisit alors un métier.
+- **Vieillesse** : mort naturelle entre 20 h et 30 h de jeu (config) ; les anciens travaillent moins vite.
+- **À terre** : un coup mortel fait tomber le colon ; pendant 60 s (config), un soin du prêtre ou une
+  pomme dorée (clic droit) le relève — sinon il meurt de ses blessures.
+- **Cimetière** (`colonie:cemetery`, croix de pierre) : les morts y sont enterrés en rangées, avec une
+  **pierre tombale** (clic droit : nom, âge, métier, cause, jour). Sans cimetière, les morts non
+  enterrés rendent la colonie moins attirante.
+- **Arrivées** : une fois par jour, un voyageur peut s'installer, avec une chance faible multipliée
+  par l'**attrait** de la colonie (nourriture en réserve, gardes, lits libres ; moins avec des
+  sans-abri, des morts non enterrés, des impôts lourds). Le recrutement viendra en phase 7.
+
+Commandes de test (op) : `/colonie population arrivee | attrait | couple <a> <b> | vieillir <colon> <minutes> | blesser <colon>`.
 
 ### La colonie (phase 3)
 
@@ -201,4 +229,5 @@ pointeur (`input move 640 360`) : sinon la caméra garde un décalage.
 | `core/network/` | messages réseau (fiche PNJ) |
 | `ai/` | `NpcBrain` (cerveau utilitaire), `Action`, `Candidates`, `CraftPlanner` (recettes), `WorkSite` (coffre/établi/fourneau, marché), `ColonistNavigation`, `actions/` (obtenir, ranger, manger, se reposer, couper, miner, cultiver, fondre, patrouiller, chasser, ramasser, replanter) |
 | `colony/` (suite) | `Economy` (prix, taxes), `ColonySimulation` (hors chargement), `ColonyCommands` |
+| `population/` | `PopulationService` (logements, couples, naissances, morts, arrivées), cimetière et tombes |
 | `client/` | rendu, `NpcInfoScreen`, `ClassChoiceScreen`, `CharacterScreen`, `AbilityHud`, touches |

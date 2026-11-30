@@ -18,7 +18,9 @@ public final class ServerEvents {
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         ColonieCalendar.get(server).tick(server.overworld());
-        if (server.overworld().getGameTime() % 1200 == 600) ColonySimulation.run(server);
+        long t = server.overworld().getGameTime();
+        if (t % 1200 == 600) ColonySimulation.run(server);
+        if (t % 1200 == 0) fr.colonie.population.PopulationService.tick(server);
     }
 
     @SubscribeEvent

@@ -119,24 +119,8 @@ public class TownHallBlockEntity extends BaseContainerBlockEntity {
         return Math.min(fr.colonie.core.ColonieConfig.MAX_COLONISTS.get(), 2 + huts);
     }
 
+    /** Plus d'apparition automatique : la population vient des naissances, des arrivées et du recrutement. */
     public static void serverTick(Level level, BlockPos pos, BlockState state, TownHallBlockEntity be) {
-        if (!(level instanceof ServerLevel sl)) return;
-        if (++be.checkTimer < CHECK_INTERVAL) return;
-        be.checkTimer = 0;
-        be.spawnTimer -= CHECK_INTERVAL;
-        if (be.spawnTimer > 0) return;
-
-        int huts = ColonyData.get(sl).hutsOf(pos).size();
-        if (be.countColonists(sl) >= maxColonists(huts)) return;
-
-        be.spawnTimer = 400;
-        ColonistEntity colonist = Reg.COLONIST.get().create(sl);
-        if (colonist == null) return;
-        BlockPos spawn = be.findSpawnPos(sl);
-        colonist.moveTo(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, sl.random.nextFloat() * 360f, 0f);
-        colonist.setTownHall(pos);
-        colonist.initName();
-        sl.addFreshEntity(colonist);
     }
 
     private BlockPos findSpawnPos(ServerLevel level) {

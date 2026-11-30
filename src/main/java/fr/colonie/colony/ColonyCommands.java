@@ -30,6 +30,46 @@ public final class ColonyCommands {
         return root
                 .then(Commands.literal("colonie").executes(ctx -> info(ctx.getSource())))
                 .then(Commands.literal("habitants").executes(ctx -> residents(ctx.getSource())))
+                .then(Commands.literal("population").requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("arrivee").executes(ctx -> {
+                            ColonyData.Colony c = nearest(ctx.getSource());
+                            if (c == null) return 0;
+                            fr.colonie.population.PopulationService.spawnArrival(ctx.getSource().getLevel(), c);
+                            return 1;
+                        }))
+                        .then(Commands.literal("attrait").executes(ctx -> {
+                            ColonyData.Colony c = nearest(ctx.getSource());
+                            if (c == null) return 0;
+                            double a = fr.colonie.population.PopulationService.attractiveness(ctx.getSource().getLevel(), c, 0);
+                            ctx.getSource().sendSuccess(() -> Component.translatable("msg.colonie.attractiveness",
+                                    String.format("%.2f", a), c.unburied), false);
+                            return (int) (a * 100);
+                        }))
+                        .then(Commands.literal("couple")
+                                .then(Commands.argument("a", EntityArgument.entity()).then(Commands.argument("b", EntityArgument.entity())
+                                        .executes(ctx -> {
+                                            if (!(EntityArgument.getEntity(ctx, "a") instanceof ColonistEntity a)
+                                                    || !(EntityArgument.getEntity(ctx, "b") instanceof ColonistEntity b)) return 0;
+                                            a.record().addAffinity(b.getUUID(), 100);
+                                            b.record().addAffinity(a.getUUID(), 100);
+                                            ctx.getSource().sendSuccess(() -> Component.literal(a.record().firstName() + " ♥ " + b.record().firstName()), true);
+                                            return 1;
+                                        }))))
+                        .then(Commands.literal("vieillir")
+                                .then(Commands.argument("cible", EntityArgument.entity())
+                                        .then(Commands.argument("minutes", IntegerArgumentType.integer(1))
+                                                .executes(ctx -> {
+                                                    if (!(EntityArgument.getEntity(ctx, "cible") instanceof ColonistEntity n)) return 0;
+                                                    n.record().ageBy(fr.colonie.core.ColonieConfig.minutesToTicks(IntegerArgumentType.getInteger(ctx, "minutes")));
+                                                    return 1;
+                                                }))))
+                        .then(Commands.literal("blesser")
+                                .then(Commands.argument("cible", EntityArgument.entity())
+                                        .executes(ctx -> {
+                                            if (!(EntityArgument.getEntity(ctx, "cible") instanceof ColonistEntity n)) return 0;
+                                            n.hurt(n.damageSources().magic(), 1000f);
+                                            return 1;
+                                        }))))
                 .then(Commands.literal("impots")
                         .then(Commands.argument("pourcent", IntegerArgumentType.integer(0, 50))
                                 .executes(ctx -> setTax(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "pourcent")))))
@@ -121,7 +161,11 @@ public final class ColonyCommands {
             String chest = rec.chest() == null ? "-" : "C";
             String table = rec.table() == null ? "-" : "T";
             String furnace = rec.furnace() == null ? "-" : "F";
-            Component line = Component.literal(rec.firstName() + " [").append(n.jobName()).append("] ")
+            String fam = (rec.home() != null ? " lit" : " SDF") + (rec.female() ? " F" : " H")
+                    + " " + rec.years(fr.colonie.time.ColonieCalendar.get(level.getServer()).totalTicks()) + "a"
+                    + (rec.partner() != null ? " ♥" + java.util.Optional.ofNullable(fr.colonie.npc.NpcRegistry.get(level.getServer()).find(rec.partner())).map(NpcRecord::firstName).orElse("?") : "")
+                    + (rec.pregnant() ? " enceinte" : "") + (n.isDowned() ? " À-TERRE" : "");
+            Component line = Component.literal(rec.firstName() + fam + " [").append(n.jobName()).append("] ")
                     .append(n.brain().describe())
                     .append(" @" + n.blockPosition().toShortString()).append(String.format(" | faim %.0f | %d pièces | eff %d%% | %s%s%s | %s",
                             rec.food(), rec.coins(), Math.round(n.workEfficiency() * 100), chest, table, furnace, inv.toString().trim()))
@@ -153,6 +197,10 @@ public final class ColonyCommands {
         ColonyData.Colony c = npc.colony();
         if (c == null || (c.owner != null && !c.owner.equals(player.getUUID()))) {
             player.displayClientMessage(Component.translatable("msg.colonie.not_lord"), true);
+            return;
+        }
+        if (npc.isChild()) {
+            player.displayClientMessage(Component.translatable("msg.colonie.child_no_job", npc.record().firstName()), true);
             return;
         }
         npc.assignJob(JobType.byName(jobId));

@@ -268,9 +268,13 @@ public final class AbilityEffects {
     // ================= Prêtre =================
 
     static boolean heal(ServerPlayer p, PlayerProfile prof, double power) {
-        Entity t = lookTarget(p, 10, e -> e instanceof LivingEntity && !isEnemy(p, e));
+        Entity t = lookTarget(p, 10, e -> e instanceof LivingEntity && (!isEnemy(p, e) || e instanceof ColonistEntity));
         LivingEntity target = t instanceof LivingEntity le ? le : p;
         boolean wasHurt = target.getHealth() < target.getMaxHealth();
+        if (target instanceof ColonistEntity downed && downed.isDowned()) {
+            downed.revive();
+            wasHurt = true;
+        }
         target.heal((float) (6 * power));
         p.serverLevel().sendParticles(ParticleTypes.HEART, target.getX(), target.getY() + 1.5, target.getZ(), 5, 0.4, 0.4, 0.4, 0);
         p.serverLevel().playSound(null, target.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.4f);

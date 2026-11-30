@@ -65,6 +65,10 @@ public class ColonistEntity extends PathfinderMob {
     private long lastAggressionTick = -1000;
     /** Depuis combien de temps le garde poursuit sa cible (abandon au bout de 30 s). */
     private int chaseTicks;
+    /** Ticks restants « à terre » avant de mourir (0 = debout). */
+    private int downedTicks;
+    /** Cause de la mort à graver (clé de traduction). */
+    private String deathCause = "death.colonie.accident";
     private final NpcBrain brain = new NpcBrain(this);
 
     public ColonistEntity(EntityType<? extends PathfinderMob> type, Level level) {
@@ -225,6 +229,7 @@ public class ColonistEntity extends PathfinderMob {
         double e = job == null ? 1.0 : r.skills().efficiency(job.skill());
         if (r.hut() == null) e *= 0.5;
         if (r.food() <= 0) e *= 0.5;
+        if (r.stage(ColonieCalendar.get(((ServerLevel) level()).getServer()).totalTicks()) == NpcRecord.LifeStage.ANCIEN) e *= 0.75;
         return e;
     }
 
@@ -266,12 +271,94 @@ public class ColonistEntity extends PathfinderMob {
             releaseHut();
             NpcRecord r = NpcRegistry.get(sl.getServer()).find(getUUID());
             if (r != null && r.status() == NpcRecord.Status.VIVANT) {
-                // tué → mort ; retiré autrement (colonie dissoute…) → parti
-                r.setStatus(reason == RemovalReason.KILLED ? NpcRecord.Status.MORT : NpcRecord.Status.PARTI,
-                        ColonieCalendar.get(sl.getServer()).totalTicks());
+                if (reason == RemovalReason.KILLED) {
+                    fr.colonie.population.PopulationService.onDeath(sl, r, deathCause);
+                } else {
+                    // retiré autrement (colonie dissoute…) : il quitte la région
+                    r.setStatus(NpcRecord.Status.PARTI, ColonieCalendar.get(sl.getServer()).totalTicks());
+                    fr.colonie.population.PopulationService.releaseHome(sl, r);
+                }
             }
         }
         super.remove(reason);
+    }
+
+    // ---------- blessure, mort ----------
+
+    public boolean isDowned() {
+        return downedTicks > 0;
+    }
+
+    /**
+     * Un coup mortel ne tue pas tout de suite : le colon tombe à terre. Un soin (prêtre) ou une pomme
+     * dorée le relève ; sinon il meurt de ses blessures au bout du délai (config).
+     */
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (level().isClientSide || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return super.hurt(source, amount);
+        }
+        if (isDowned()) return false;
+        if (amount >= getHealth()) {
+            if (isInvulnerableTo(source)) return false;
+            downedTicks = fr.colonie.core.ColonieConfig.DOWNED_SECONDS.get() * 20;
+            deathCause = source.getEntity() != null ? "death.colonie.killed" : "death.colonie.accident";
+            setHealth(1.0f);
+            setTarget(null);
+            brain.interrupt();
+            getNavigation().stop();
+            setPose(net.minecraft.world.entity.Pose.SLEEPING);
+            refreshDimensions();
+            playSound(net.minecraft.sounds.SoundEvents.PLAYER_HURT, 1f, 0.8f);
+            if (level() instanceof ServerLevel sl) {
+                ColonyData.Colony c = colony();
+                if (c != null) fr.colonie.population.PopulationService.tellLord(sl.getServer(), c,
+                        Component.translatable("msg.colonie.downed", record().fullName()).withStyle(net.minecraft.ChatFormatting.RED));
+            }
+            return true;
+        }
+        return super.hurt(source, amount);
+    }
+
+    /** À terre, le colon reste facile à viser (la pose couchée vanilla fait 0,2 bloc). */
+    @Override
+    protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
+        if (pose == net.minecraft.world.entity.Pose.SLEEPING && downedTicks > 0) {
+            return net.minecraft.world.entity.EntityDimensions.scalable(1.0f, 0.6f);
+        }
+        return super.getDefaultDimensions(pose);
+    }
+
+    /** Relevé par un soin. */
+    public void revive() {
+        if (!isDowned()) return;
+        downedTicks = 0;
+        setPose(net.minecraft.world.entity.Pose.STANDING);
+        refreshDimensions();
+        setHealth(Math.max(getHealth(), 6.0f));
+        playSound(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 0.6f, 1.2f);
+    }
+
+    /** Mort naturelle ou des suites de ses blessures. */
+    public void dieOf(String causeKey) {
+        deathCause = causeKey;
+        downedTicks = 0;
+        kill();
+    }
+
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, net.minecraft.world.damagesource.DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(level, source, recentlyHit);
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack s = inventory.removeItemNoUpdate(i);
+            if (!s.isEmpty()) spawnAtLocation(s);
+        }
+    }
+
+    /** Enfant (pas encore adulte) ? Serveur uniquement. */
+    public boolean isChild() {
+        return level() instanceof ServerLevel sl
+                && record().stage(ColonieCalendar.get(sl.getServer()).totalTicks()) == NpcRecord.LifeStage.ENFANT;
     }
 
     // ---------- inventaire ----------
@@ -351,6 +438,12 @@ public class ColonistEntity extends PathfinderMob {
 
     @Override
     protected void customServerAiStep() {
+        if (isDowned()) {
+            getNavigation().stop();
+            if (getPose() != net.minecraft.world.entity.Pose.SLEEPING) setPose(net.minecraft.world.entity.Pose.SLEEPING);
+            if (--downedTicks <= 0) dieOf("death.colonie.wounds");
+            return; // à terre : plus d'IA
+        }
         super.customServerAiStep();
         if (++maintainTimer % 20 == 0) maintain();
     }
@@ -380,6 +473,22 @@ public class ColonistEntity extends PathfinderMob {
         // faim
         if (maintainTimer % 1200 == 0) r.setFood(r.food() - FOOD_PER_MINUTE);
 
+        // âge : taille des enfants, mort de vieillesse
+        long now = ColonieCalendar.get(sl.getServer()).totalTicks();
+        if (maintainTimer % 100 == 0) {
+            long age = r.ageTicks(now);
+            long adult = NpcRecord.adulthoodTicks();
+            double scale = age >= adult ? 1.0 : 0.45 + 0.55 * age / (double) adult;
+            var attr = getAttribute(Attributes.SCALE);
+            if (attr != null && Math.abs(attr.getBaseValue() - scale) > 0.01) attr.setBaseValue(scale);
+            if (age >= r.lifespanTicks()) {
+                dieOf("death.colonie.old_age");
+                return;
+            }
+        }
+        boolean child = r.stage(now) == NpcRecord.LifeStage.ENFANT;
+        if (child && r.job() != null) assignJob(null);
+
         if (townHall == null) {
             setTownHall(data.nearestTownHall(blockPosition(), 64));
             if (townHall == null) return;
@@ -399,8 +508,10 @@ public class ColonistEntity extends PathfinderMob {
                 r.setWorkplace(null);
             }
         }
+        // logement
+        if (maintainTimer % 200 == 0) fr.colonie.population.PopulationService.ensureHome(this);
         // sans métier : un atelier libre, sinon le métier qui correspond le mieux à ses compétences
-        if (r.job() == null && maintainTimer % 100 == 0) {
+        if (r.job() == null && !child && maintainTimer % 100 == 0) {
             JobType chosen = WorkSite.chooseJob(this, sl, data);
             if (chosen != null) assignJob(chosen);
         }
@@ -421,6 +532,16 @@ public class ColonistEntity extends PathfinderMob {
         if (player instanceof ServerPlayer sp) {
             ItemStack held = player.getItemInHand(hand);
             NpcRecord r = record();
+            if (isDowned()) {
+                if (held.is(net.minecraft.world.item.Items.GOLDEN_APPLE) || held.is(net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE)) {
+                    if (!player.getAbilities().instabuild) held.shrink(1);
+                    revive();
+                    NpcInteractions.witness(sp, this, r, TrustEvent.SOIN);
+                } else {
+                    player.displayClientMessage(Component.translatable("msg.colonie.downed_hint", r.firstName(), downedTicks / 20), true);
+                }
+                return InteractionResult.sidedSuccess(level().isClientSide);
+            }
             if (player.isShiftKeyDown() && !held.isEmpty()) {
                 NpcInteractions.giveGift(sp, this, r, held);
             } else {
@@ -441,6 +562,8 @@ public class ColonistEntity extends PathfinderMob {
         super.addAdditionalSaveData(tag);
         if (townHall != null) tag.putLong("TownHall", townHall.asLong());
         tag.putInt("MineStep", mineStep);
+        tag.putInt("Downed", downedTicks);
+        tag.putString("DeathCause", deathCause);
         tag.putBoolean("MineDone", mineDone);
         tag.put("Inventory", inventory.createTag(registryAccess()));
     }
@@ -450,6 +573,8 @@ public class ColonistEntity extends PathfinderMob {
         super.readAdditionalSaveData(tag);
         if (tag.contains("TownHall")) setTownHall(BlockPos.of(tag.getLong("TownHall")));
         mineStep = tag.getInt("MineStep");
+        downedTicks = tag.getInt("Downed");
+        if (tag.contains("DeathCause")) deathCause = tag.getString("DeathCause");
         mineDone = tag.getBoolean("MineDone");
         if (tag.contains("Inventory", Tag.TAG_LIST)) {
             inventory.fromTag(tag.getList("Inventory", Tag.TAG_COMPOUND), registryAccess());

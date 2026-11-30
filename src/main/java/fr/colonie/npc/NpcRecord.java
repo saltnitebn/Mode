@@ -72,6 +72,26 @@ public class NpcRecord {
     /** Production faite pendant que le colon n'était pas chargé, à ranger à son retour. */
     private final List<ItemStack> pending = new ArrayList<>();
 
+    // ---- famille et vie (phase 4) ----
+    @Nullable
+    private UUID partner;
+    @Nullable
+    private UUID mother;
+    @Nullable
+    private UUID father;
+    /** Début de la grossesse (ticks du calendrier), -1 si pas enceinte. */
+    private long pregnantSince = -1;
+    @Nullable
+    private UUID babyFather;
+    /** Lit (logement) du colon, ou null : sans-abri. */
+    @Nullable
+    private BlockPos home;
+    /** Affinité avec les autres PNJ (0 à 100). */
+    private final Map<UUID, Integer> affinity = new HashMap<>();
+    /** Cause du décès (clé de traduction), s'il est mort. */
+    private String causeOfDeath = "";
+    private boolean buried;
+
     public NpcRecord(UUID id) {
         this.id = id;
     }
@@ -90,6 +110,23 @@ public class NpcRecord {
         r.personality = Personality.random(random);
         r.skills = SkillSet.randomAdult(random);
         r.coins = 5 + random.nextInt(40);
+        return r;
+    }
+
+    /** Un nouveau-né : nom de famille du père, personnalité mêlée de celles des parents, compétences de départ modestes. */
+    public static NpcRecord child(UUID id, RandomSource random, long now, NpcRecord mother, @Nullable NpcRecord father) {
+        NpcRecord r = new NpcRecord(id);
+        r.female = random.nextBoolean();
+        r.firstName = NpcNames.firstName(random, r.female);
+        r.familyName = father != null ? father.familyName : mother.familyName;
+        r.lifespanTicks = randomLifespan(random);
+        r.birthTick = now;
+        r.personality = Personality.inherit(random, mother.personality, father != null ? father.personality : mother.personality);
+        r.skills = SkillSet.inherit(random, mother.skills, father != null ? father.skills : mother.skills);
+        r.mother = mother.id;
+        r.father = father != null ? father.id : null;
+        r.coins = 0;
+        r.hall = mother.hall;
         return r;
     }
 
@@ -158,7 +195,7 @@ public class NpcRecord {
         long adult = adulthoodTicks();
         if (age < adult) return (int) (ADULT_YEARS * age / adult);
         long rest = Math.max(1, lifespanTicks - adult);
-        return (int) (ADULT_YEARS + (END_YEARS - ADULT_YEARS) * (age - adult) / rest);
+        return (int) Math.min(99, ADULT_YEARS + (END_YEARS - ADULT_YEARS) * (age - adult) / rest);
     }
 
     private long ticksForYears(double years) {
@@ -268,6 +305,103 @@ public class NpcRecord {
         return pending;
     }
 
+    // ---- famille ----
+
+    @Nullable
+    public UUID partner() {
+        return partner;
+    }
+
+    public void setPartner(@Nullable UUID partner) {
+        this.partner = partner;
+    }
+
+    @Nullable
+    public UUID mother() {
+        return mother;
+    }
+
+    @Nullable
+    public UUID father() {
+        return father;
+    }
+
+    public boolean pregnant() {
+        return pregnantSince >= 0;
+    }
+
+    public long pregnantSince() {
+        return pregnantSince;
+    }
+
+    @Nullable
+    public UUID babyFather() {
+        return babyFather;
+    }
+
+    public void setPregnant(long since, @Nullable UUID father) {
+        this.pregnantSince = since;
+        this.babyFather = father;
+    }
+
+    public void clearPregnancy() {
+        this.pregnantSince = -1;
+        this.babyFather = null;
+    }
+
+    @Nullable
+    public BlockPos home() {
+        return home;
+    }
+
+    public void setHome(@Nullable BlockPos home) {
+        this.home = home;
+    }
+
+    public int affinity(UUID other) {
+        return affinity.getOrDefault(other, 0);
+    }
+
+    public void addAffinity(UUID other, int delta) {
+        affinity.put(other, Math.max(0, Math.min(100, affinity(other) + delta)));
+    }
+
+    /** Parents et enfants ne forment pas de couple. */
+    public boolean isFamilyOf(NpcRecord o) {
+        return id.equals(o.mother) || id.equals(o.father) || o.id.equals(mother) || o.id.equals(father)
+                || (mother != null && mother.equals(o.mother)) || (father != null && father.equals(o.father));
+    }
+
+    public String causeOfDeath() {
+        return causeOfDeath;
+    }
+
+    public void setCauseOfDeath(String key) {
+        this.causeOfDeath = key;
+    }
+
+    public boolean buried() {
+        return buried;
+    }
+
+    public void setBuried(boolean buried) {
+        this.buried = buried;
+    }
+
+    /** Vieillit artificiellement (tests). */
+    public void ageBy(long ticks) {
+        birthTick -= ticks;
+        if (pregnant()) pregnantSince -= ticks;
+    }
+
+    /** Classe sociale selon la bourse. */
+    public String wealthClass() {
+        if (coins < 20) return "poor";
+        if (coins < 100) return "modest";
+        if (coins < 300) return "comfortable";
+        return "rich";
+    }
+
     // ---- relations ----
 
     public Relation relation(UUID player) {
@@ -326,6 +460,17 @@ public class NpcRecord {
         putPos(tag, "table", table);
         putPos(tag, "furnace", furnace);
         tag.putFloat("food", food);
+        if (partner != null) tag.putUUID("partner", partner);
+        if (mother != null) tag.putUUID("mother", mother);
+        if (father != null) tag.putUUID("father", father);
+        tag.putLong("pregnantSince", pregnantSince);
+        if (babyFather != null) tag.putUUID("babyFather", babyFather);
+        putPos(tag, "home", home);
+        CompoundTag aff = new CompoundTag();
+        affinity.forEach((k, v) -> aff.putInt(k.toString(), v));
+        tag.put("affinity", aff);
+        tag.putString("cause", causeOfDeath);
+        tag.putBoolean("buried", buried);
         if (!pending.isEmpty() && registries != null) {
             ListTag list = new ListTag();
             for (ItemStack st : pending) if (!st.isEmpty()) list.add(st.save(registries));
@@ -366,6 +511,22 @@ public class NpcRecord {
         r.table = getPos(tag, "table");
         r.furnace = getPos(tag, "furnace");
         r.food = tag.contains("food") ? tag.getFloat("food") : 20;
+        if (tag.hasUUID("partner")) r.partner = tag.getUUID("partner");
+        if (tag.hasUUID("mother")) r.mother = tag.getUUID("mother");
+        if (tag.hasUUID("father")) r.father = tag.getUUID("father");
+        r.pregnantSince = tag.contains("pregnantSince") ? tag.getLong("pregnantSince") : -1;
+        if (tag.hasUUID("babyFather")) r.babyFather = tag.getUUID("babyFather");
+        r.home = getPos(tag, "home");
+        CompoundTag aff = tag.getCompound("affinity");
+        for (String k : aff.getAllKeys()) {
+            try {
+                r.affinity.put(UUID.fromString(k), aff.getInt(k));
+            } catch (IllegalArgumentException ignored) {
+                // clé invalide
+            }
+        }
+        r.causeOfDeath = tag.getString("cause");
+        r.buried = tag.getBoolean("buried");
         if (registries != null) {
             for (Tag raw : tag.getList("pending", Tag.TAG_COMPOUND)) {
                 ItemStack.parse(registries, raw).ifPresent(r.pending::add);

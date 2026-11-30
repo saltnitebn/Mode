@@ -2,9 +2,13 @@ package fr.colonie.ai.actions;
 
 import fr.colonie.ai.Action;
 import fr.colonie.npc.ColonistEntity;
+import fr.colonie.population.PopulationService;
 import net.minecraft.core.BlockPos;
 
-/** La nuit, on rentre près de l'hôtel de ville et on se repose (les gardes, eux, veillent). */
+/**
+ * La nuit : ceux qui ont un lit rentrent s'y coucher ; les sans-abri se reposent près de l'hôtel de ville.
+ * Les gardes, eux, veillent.
+ */
 public class RestAction extends Action {
     public RestAction(ColonistEntity npc) {
         super(npc);
@@ -23,9 +27,22 @@ public class RestAction extends Action {
     @Override
     protected Status tick() {
         if (!npc.level().isNight()) return Status.SUCCESS;
+        BlockPos bed = PopulationService.ensureHome(npc);
+        if (bed != null && npc.level().isLoaded(bed)) {
+            if (npc.isSleeping()) return Status.RUNNING;
+            if (!moveNear(bed, 2.0)) return Status.RUNNING;
+            npc.startSleeping(bed);
+            return Status.RUNNING;
+        }
         BlockPos hall = npc.getTownHall();
         if (hall != null && !moveNear(hall, 5.0)) return Status.RUNNING;
         npc.getNavigation().stop();
         return Status.RUNNING;
+    }
+
+    @Override
+    public void stop() {
+        if (npc.isSleeping()) npc.stopSleeping();
+        super.stop();
     }
 }

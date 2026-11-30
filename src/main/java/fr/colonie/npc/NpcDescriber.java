@@ -41,6 +41,31 @@ public final class NpcDescriber {
         }
         lines.add(Component.translatable("npc.colonie.food", Math.round(r.food()), 20)
                 .withStyle(r.food() < 6 ? ChatFormatting.RED : ChatFormatting.WHITE));
+        if (r.status() == NpcRecord.Status.VIVANT) {
+            lines.add(Component.translatable("npc.colonie.home_line",
+                    Component.translatable(r.home() != null ? "npc.colonie.housed" : "npc.colonie.homeless"),
+                    Component.translatable("wealth.colonie." + r.wealthClass())));
+        }
+        if (entity != null && entity.isDowned()) {
+            lines.add(Component.translatable("npc.colonie.downed").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
+        }
+        NpcRegistry reg = entity != null && entity.level() instanceof net.minecraft.server.level.ServerLevel sl
+                ? NpcRegistry.get(sl.getServer()) : null;
+        if (reg != null) {
+            if (r.partner() != null && reg.find(r.partner()) != null) {
+                lines.add(Component.translatable("npc.colonie.partner", reg.find(r.partner()).fullName()));
+            }
+            NpcRecord mo = r.mother() == null ? null : reg.find(r.mother());
+            NpcRecord fa = r.father() == null ? null : reg.find(r.father());
+            if (mo != null || fa != null) {
+                lines.add(Component.translatable("npc.colonie.parents", mo == null ? "?" : mo.fullName(), fa == null ? "?" : fa.fullName()));
+            }
+            if (r.pregnant()) {
+                long term = fr.colonie.core.ColonieConfig.minutesToTicks(fr.colonie.core.ColonieConfig.PREGNANCY_MINUTES.get());
+                lines.add(Component.translatable("npc.colonie.pregnant", Math.min(100, (now - r.pregnantSince()) * 100 / Math.max(1, term)))
+                        .withStyle(ChatFormatting.LIGHT_PURPLE));
+            }
+        }
         if (r.status() != NpcRecord.Status.VIVANT) {
             lines.add(Component.translatable("npc.colonie.status." + r.status().name().toLowerCase()).withStyle(ChatFormatting.DARK_GRAY));
         }

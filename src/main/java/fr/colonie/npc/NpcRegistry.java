@@ -43,6 +43,11 @@ public class NpcRegistry extends SavedData {
         return r;
     }
 
+    /** Ajoute une fiche déjà construite (ex. un nouveau-né). */
+    public void register(NpcRecord r) {
+        records.put(r.id(), r);
+    }
+
     public Collection<NpcRecord> all() {
         return Collections.unmodifiableCollection(records.values());
     }

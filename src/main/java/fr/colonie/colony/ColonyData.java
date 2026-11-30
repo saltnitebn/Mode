@@ -55,6 +55,13 @@ public class ColonyData extends SavedData {
         /** Pièces de la colonie (achats faits à l'hôtel de ville). */
         public long treasury;
         public final List<Request> requests = new ArrayList<>();
+        /** Bloc du cimetière, ou null. */
+        @Nullable
+        public BlockPos cemetery;
+        /** Morts qui n'ont pas pu être enterrés (pas de cimetière) : la colonie en est moins attirante. */
+        public int unburied;
+        /** Dernier jour du calendrier où une arrivée a été tirée au sort. */
+        public long lastArrivalDay = -1;
 
         Colony(BlockPos hall) {
             this.hall = hall;
@@ -75,6 +82,9 @@ public class ColonyData extends SavedData {
                 reqs.add(rt);
             }
             t.put("requests", reqs);
+            if (cemetery != null) t.putLong("cemetery", cemetery.asLong());
+            t.putInt("unburied", unburied);
+            t.putLong("lastArrivalDay", lastArrivalDay);
             return t;
         }
 
@@ -88,6 +98,9 @@ public class ColonyData extends SavedData {
                 Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(rt.getString("item")));
                 c.requests.add(new Request(item, rt.getUUID("by"), rt.getLong("t")));
             }
+            if (t.contains("cemetery")) c.cemetery = BlockPos.of(t.getLong("cemetery"));
+            c.unburied = t.getInt("unburied");
+            c.lastArrivalDay = t.contains("lastArrivalDay") ? t.getLong("lastArrivalDay") : -1;
             return c;
         }
     }

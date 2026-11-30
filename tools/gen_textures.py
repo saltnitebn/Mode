@@ -196,8 +196,28 @@ def save(img, name):
     print("block", name)
 
 
+def stone(base=(125, 125, 125)):
+    img = Image.new("RGB", (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            px[x, y] = noisy(base, 0.08)
+    return img
+
+
+def cemetery_front():
+    img = stone()
+    d = ImageDraw.Draw(img)
+    d.rectangle([7, 2, 8, 13], fill=(60, 60, 64))
+    d.rectangle([4, 5, 11, 6], fill=(60, 60, 64))
+    return img
+
+
 random.seed(1)
 save(planks(), "hut_side.png")
+save(stone(), "cemetery_side.png")
+save(cemetery_front(), "cemetery_front.png")
+save(stone((110, 110, 115)), "grave.png")
 save(roof(), "hut_top.png")
 save(front_hut(symbol_axe), "hut_lumberjack_front.png")
 save(front_hut(symbol_pickaxe), "hut_miner_front.png")

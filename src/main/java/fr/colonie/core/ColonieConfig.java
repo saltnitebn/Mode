@@ -20,6 +20,10 @@ public final class ColonieConfig {
     public static final ModConfigSpec.IntValue ADULTHOOD_MINUTES;
     public static final ModConfigSpec.IntValue LIFESPAN_MIN_MINUTES;
     public static final ModConfigSpec.IntValue LIFESPAN_MAX_MINUTES;
+    public static final ModConfigSpec.DoubleValue BIRTH_CHANCE_PER_DAY;
+    public static final ModConfigSpec.IntValue COUPLE_AFFINITY;
+    public static final ModConfigSpec.DoubleValue ARRIVAL_CHANCE_PER_DAY;
+    public static final ModConfigSpec.IntValue DOWNED_SECONDS;
 
     // ---- colonie ----
     public static final ModConfigSpec.IntValue COLONY_RADIUS;
@@ -42,6 +46,10 @@ public final class ColonieConfig {
         ADULTHOOD_MINUTES = b.comment("Âge auquel un enfant devient adulte").defineInRange("ageAdulteMinutes", 120, 1, 1_000_000);
         LIFESPAN_MIN_MINUTES = b.comment("Espérance de vie minimale (mort de vieillesse)").defineInRange("vieMinMinutes", 1200, 10, 10_000_000);
         LIFESPAN_MAX_MINUTES = b.comment("Espérance de vie maximale (mort de vieillesse)").defineInRange("vieMaxMinutes", 1800, 10, 10_000_000);
+        BIRTH_CHANCE_PER_DAY = b.comment("Chance par jour qu'un couple éligible attende un enfant").defineInRange("chanceNaissanceParJour", 0.35, 0.0, 1.0);
+        COUPLE_AFFINITY = b.comment("Affinité (0-100) à partir de laquelle deux colons forment un couple").defineInRange("affiniteCouple", 80, 1, 100);
+        ARRIVAL_CHANCE_PER_DAY = b.comment("Chance de base par jour qu'un voyageur s'installe (multipliée par l'attrait de la colonie)").defineInRange("chanceArriveeParJour", 0.12, 0.0, 1.0);
+        DOWNED_SECONDS = b.comment("Secondes passées « à terre » avant de mourir (un soin ou une pomme dorée le sauve)").defineInRange("aTerreSecondes", 60, 1, 3600);
         b.pop();
 
         b.comment("Colonie").push("colonie");

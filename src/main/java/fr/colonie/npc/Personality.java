@@ -63,6 +63,34 @@ public class Personality {
         return p;
     }
 
+    /** Personnalité d'un enfant : un peu de chaque parent, un peu de hasard. */
+    public static Personality inherit(RandomSource random, Personality a, Personality b) {
+        Personality p = new Personality();
+        for (Motivation m : Motivation.values()) {
+            float base = random.nextBoolean() ? a.weight(m) : b.weight(m);
+            p.motivations.put(m, Math.max(0.05f, Math.min(1f, base + (random.nextFloat() - 0.5f) * 0.3f)));
+        }
+        List<ItemCategory> pool = new ArrayList<>(a.likes);
+        pool.addAll(b.likes);
+        if (!pool.isEmpty()) p.likes.add(pool.get(random.nextInt(pool.size())));
+        List<ItemCategory> cats = new ArrayList<>(List.of(ItemCategory.values()));
+        cats.removeAll(p.likes);
+        p.likes.add(cats.remove(random.nextInt(cats.size())));
+        cats.removeAll(p.likes);
+        p.dislikes.add(cats.get(random.nextInt(cats.size())));
+        return p;
+    }
+
+    /** Compatibilité de deux personnalités (0 à 1) : motivations proches, goûts communs. */
+    public double compatibility(Personality o) {
+        double diff = 0;
+        for (Motivation m : Motivation.values()) diff += Math.abs(weight(m) - o.weight(m));
+        double motiv = 1 - diff / Motivation.values().length;
+        long shared = likes.stream().filter(o.likes::contains).count();
+        long clash = likes.stream().filter(o.dislikes::contains).count() + o.likes.stream().filter(dislikes::contains).count();
+        return Math.max(0, Math.min(1, motiv * 0.7 + shared * 0.15 - clash * 0.1 + 0.1));
+    }
+
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         CompoundTag mot = new CompoundTag();

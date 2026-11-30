@@ -59,6 +59,18 @@ public class SkillSet {
         return set;
     }
 
+    /** Compétences d'un enfant devenu grand : un tiers de la moyenne des parents, plus un don au hasard. */
+    public static SkillSet inherit(RandomSource random, SkillSet a, SkillSet b) {
+        SkillSet set = new SkillSet();
+        for (Skill s : Skill.values()) {
+            int avg = (a.level(s) + b.level(s)) / 2;
+            set.setLevel(s, Math.max(1, avg / 3 + random.nextInt(3)));
+        }
+        Skill[] all = Skill.values();
+        set.setLevel(all[random.nextInt(all.length)], 6 + random.nextInt(8));
+        return set;
+    }
+
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         for (Map.Entry<Skill, Long> e : xp.entrySet()) {
