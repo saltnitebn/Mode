@@ -6,7 +6,7 @@ autonomes.
 
 La vision, les décisions et la feuille de route sont dans [`docs/CONCEPTION.md`](docs/CONCEPTION.md).
 
-## État actuel : phases 0 à 7 terminées (reste : équilibrage et finitions)
+## État actuel : phases 0 à 8 terminées (Forge 1.21.1, interfaces médiévales, skins variés)
 
 | Fonction | État |
 |---|---|
@@ -48,6 +48,9 @@ La vision, les décisions et la feuille de route sont dans [`docs/CONCEPTION.md`
 | Lieux peuplés de PNJ (même IA), rôles : prévôt, seigneur, abbé, maîtres de guilde | ✅ phase 6 |
 | Guildes marchande et des aventuriers (rangs, contrats, missions, caravanes, recrutement) | ✅ phase 6 |
 | Vassalité : serment, tribut, quêtes du seigneur, adoubement, baronnie, villages protégés | ✅ phase 6 |
+| Version Forge 1.21.1 (TLauncher), sans mixin | ✅ phase 8 |
+| Interfaces médiévales (parchemin, bois, rubans, onglets, portrait) | ✅ phase 8 |
+| Skins des PNJ dessinés selon métier, rôle, climat d'origine, âge et sexe | ✅ phase 8 |
 
 ### La population (phase 4)
 
@@ -362,7 +365,10 @@ n'a aucun effet dessus.
 ```
 
 Le mod vise Java 21 ; ForgeGradle 7 demande en plus un JDK 25 et un JDK 8 sur la machine de build
-(sous Debian/Ubuntu : `apt-get install openjdk-25-jdk-headless openjdk-8-jdk-headless`). Les blockstates, modèles, recettes et textures sont générés par `tools/gen_data.py` et
+(sous Debian/Ubuntu : `apt-get install openjdk-25-jdk-headless openjdk-8-jdk-headless`).
+
+Les sprites d'interface sont générés par `tools/gen_gui.py` ; les skins des PNJ sont dessinés en jeu par
+`client/SkinPainter` (aperçu hors jeu : `tools/SkinPreview.java`). Les blockstates, modèles, recettes et textures sont générés par `tools/gen_data.py` et
 `tools/gen_textures.py`. Les fichiers de langue (`assets/colonie/lang/fr_fr.json`, `en_us.json`) sont
 édités à la main.
 

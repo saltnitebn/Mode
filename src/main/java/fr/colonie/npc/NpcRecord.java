@@ -93,6 +93,10 @@ public class NpcRecord {
     private boolean buried;
     /** Rôle particulier (seigneur, maître de guilde…). */
     private NpcRole role = NpcRole.NONE;
+    /** Apparence ({@link Appearance}), -1 tant qu'elle n'est pas tirée. */
+    private int look = -1;
+    /** Tenue imposée par le lieu ({@link Appearance#ATTIRE_MONK}…). */
+    private int attire;
 
     public NpcRecord(UUID id) {
         this.id = id;
@@ -101,6 +105,22 @@ public class NpcRecord {
     /** Un nouvel adulte, d'un âge tiré au hasard entre l'âge adulte et l'âge ancien. */
     public NpcRole role() {
         return role;
+    }
+
+    public int look() {
+        return look;
+    }
+
+    public void setLook(int look) {
+        this.look = look;
+    }
+
+    public int attire() {
+        return attire;
+    }
+
+    public void setAttire(int attire) {
+        this.attire = attire;
     }
 
     public void setRole(NpcRole role) {
@@ -112,6 +132,7 @@ public class NpcRecord {
         if (this.female != female) {
             this.female = female;
             this.firstName = NpcNames.firstName(random, female);
+            if (female && look >= 0) look &= ~(3 << 8); // pas de barbe
         }
     }
 
@@ -147,6 +168,7 @@ public class NpcRecord {
         r.skills = SkillSet.inherit(random, mother.skills, father != null ? father.skills : mother.skills);
         r.mother = mother.id;
         r.father = father != null ? father.id : null;
+        r.look = Appearance.inherit(random, mother.look, father != null ? father.look : -1, r.female);
         r.coins = 0;
         r.hall = mother.hall;
         return r;
@@ -463,6 +485,8 @@ public class NpcRecord {
         tag.putUUID("id", id);
         tag.putString("firstName", firstName);
         tag.putString("role", role.id);
+        tag.putInt("look", look);
+        tag.putInt("attire", attire);
         tag.putString("familyName", familyName);
         tag.putBoolean("female", female);
         tag.putLong("birth", birthTick);
@@ -506,6 +530,8 @@ public class NpcRecord {
         NpcRecord r = new NpcRecord(tag.getUUID("id"));
         r.firstName = tag.getString("firstName");
         r.role = NpcRole.byId(tag.getString("role"));
+        r.look = tag.contains("look") ? tag.getInt("look") : -1;
+        r.attire = tag.getInt("attire");
         r.familyName = tag.getString("familyName");
         r.female = tag.getBoolean("female");
         r.birthTick = tag.getLong("birth");

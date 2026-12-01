@@ -24,3 +24,14 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 - **Clic droit** sur un habitant : sa fiche, ses quêtes, et ce qu'on peut faire avec lui.
 - **K** : fiche de personnage et talents. **J** : journal de quêtes.
 - **R, G, V, B** : les 4 compétences de la classe (elles coûtent du mana, la barre bleue).
+
+## Nouveautés de cette version
+
+- Marche sur **Forge 1.21.1** (TLauncher).
+- **Nouvelles interfaces** façon parchemin et bois : choix de classe, fiche de personnage (K), fiche des
+  habitants avec leur portrait et des onglets, journal de quêtes (J) en forme de livre, ordres du bâtisseur.
+- **Chaque habitant a son apparence** : tenue de son métier ou de son rang (seigneur, dame, prévôt, abbé,
+  moines…), teint selon sa région (plus pâle au nord, plus mat au sud), cheveux, barbe et yeux variés,
+  femmes, enfants et anciens différents.
+
+Aperçus : dossier [apercu](apercu/).

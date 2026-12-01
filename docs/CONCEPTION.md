@@ -113,6 +113,22 @@ Construction du nom, façon toponymie médiévale française :
 
 Les listes de préfixes et suffixes sont dans un fichier de données modifiable, et deux lieux n'ont jamais le même nom. Les **colonies du joueur** sont nommées par le joueur à la fondation.
 
+## Finitions (phase 8)
+
+- **Forge 1.21.1** : le mod tourne sur Forge (52.1.x), la version proposée par TLauncher. Aucun mixin, aucun
+  changement du rendu des joueurs : compatible OptiFine et TLSkinCape.
+- **Interfaces médiévales** : cadre de parchemin et bois sombre aux équerres dorées, ruban rouge pour les titres,
+  boutons en planches, onglets, jauges, icônes. Fiche PNJ avec portrait 3D, jauges (faim, confiance, santé) et
+  onglets (Quêtes, Fiche, Compétences, Souvenirs, Métier) ; journal en livre ouvert ; fiche de personnage ;
+  choix de classe ; ordres du bâtisseur ; barre de compétences.
+- **Skins des PNJ** : dessinés par le jeu, sans fichier d'image. Chaque métier a sa tenue (chemise à carreaux
+  du bûcheron, gilet et casquette à lampe du mineur, chapeau de paille et salopette du fermier, tablier de cuir
+  du forgeron, blanc du cuisinier, cotte de mailles et tabard aux couleurs de la colonie pour les gardes…),
+  chaque rôle aussi (seigneur à col d'hermine et couronne, dame en robe et voile, prévôt à chaîne d'or, abbé,
+  moines et religieuses en habit, maîtres de guilde). Teint selon le climat du lieu de naissance (pâle au
+  nord, mat dans les pays chauds), cheveux, barbe et yeux variés, femmes aux bras fins et en jupe, enfants plus
+  petits, anciens aux cheveux gris. Les enfants tiennent de leurs parents.
+
 ## Feuille de route
 
 | # | Phase | État |
@@ -125,4 +141,4 @@ Les listes de préfixes et suffixes sont dans un fichier de données modifiable,
 | 5 | Bâtisseur et plans | ✅ fait |
 | 6 | Monde : type de monde, bordure, structures peuplées, guildes, noms des villes, vassalité | ✅ fait |
 | 7 | Social, quêtes, donjons, fondation, vassalité, anoblissement | ✅ fait |
-| 8 | Équilibrage et finitions | à faire |
+| 8 | Finitions : portage Forge, interfaces médiévales, skins variés des PNJ | ✅ fait (équilibrage fin : à suivre en jouant) |

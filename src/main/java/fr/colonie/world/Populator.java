@@ -76,7 +76,11 @@ final class Populator implements BuildTask {
                     case WORKER -> {
                         workers++;
                         JobType j = JobType.byName(m.data());
-                        if (spawn(level, hall, at, null, null, NpcRole.NONE, j) != null) people++;
+                        ColonistEntity w = spawn(level, hall, at, null, null, NpcRole.NONE, j);
+                        if (w != null) {
+                            people++;
+                            if (site.kind == SiteKind.ABBAYE) w.record().setAttire(fr.colonie.npc.Appearance.ATTIRE_MONK);
+                        }
                     }
                     case RESIDENT -> beds.add(m);
                 }
@@ -100,7 +104,11 @@ final class Populator implements BuildTask {
                     JobType j = bp.use == Blueprint.Use.BARRACKS ? JobType.GUARD : (random.nextBoolean() ? JobType.FARMER : null);
                     for (int i = workers; i < beds.size(); i++) {
                         BlockPos at = p.world(beds.get(i).pos());
-                        if (spawn(level, hall, at, bp.use == Blueprint.Use.DORMITORY ? Boolean.FALSE : null, null, NpcRole.NONE, j) != null) people++;
+                        ColonistEntity w = spawn(level, hall, at, bp.use == Blueprint.Use.DORMITORY ? Boolean.FALSE : null, null, NpcRole.NONE, j);
+                        if (w != null) {
+                            people++;
+                            if (bp.use == Blueprint.Use.DORMITORY) w.record().setAttire(fr.colonie.npc.Appearance.ATTIRE_MONK);
+                        }
                     }
                 }
                 case CASTLE -> {
@@ -108,7 +116,10 @@ final class Populator implements BuildTask {
                     if (!beds.isEmpty()) {
                         BlockPos at = p.world(beds.get(0).pos());
                         ColonistEntity spouse = spawn(level, hall, at, null, lordFamily(), NpcRole.NONE, null);
-                        if (spouse != null) people++;
+                        if (spouse != null) {
+                            people++;
+                            spouse.record().setAttire(fr.colonie.npc.Appearance.ATTIRE_NOBLE);
+                        }
                     }
                     if (beds.size() > 3) {
                         BlockPos at = p.world(beds.get(3).pos());

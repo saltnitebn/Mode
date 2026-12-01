@@ -51,6 +51,8 @@ import java.util.function.Predicate;
  */
 public class ColonistEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> DATA_JOB = SynchedEntityData.defineId(ColonistEntity.class, EntityDataSerializers.INT);
+    /** Apparence pour le rendu ({@link Appearance#sync}) : teint, cheveux, sexe, âge, rôle, tenue. */
+    private static final EntityDataAccessor<Integer> DATA_LOOK = SynchedEntityData.defineId(ColonistEntity.class, EntityDataSerializers.INT);
     public static final int INVENTORY_SIZE = 18;
     /** Faim perdue par minute de jeu (20 → 0 en une journée de 20 minutes). */
     private static final float FOOD_PER_MINUTE = 1.0f;
@@ -126,6 +128,7 @@ public class ColonistEntity extends PathfinderMob {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_JOB, -1);
+        builder.define(DATA_LOOK, 0);
     }
 
     @Override
@@ -139,6 +142,11 @@ public class ColonistEntity extends PathfinderMob {
     @Nullable
     public JobType getJob() {
         return JobType.byId(entityData.get(DATA_JOB));
+    }
+
+    /** Apparence synchronisée (0 tant que le serveur ne l'a pas envoyée). */
+    public int getLook() {
+        return entityData.get(DATA_LOOK);
     }
 
     public boolean isGuard() {
@@ -440,6 +448,27 @@ public class ColonistEntity extends PathfinderMob {
 
     // ---------- logique serveur ----------
 
+    /** Envoie l'apparence au client (tirée au premier passage, selon le climat du lieu). */
+    private void syncLook(ServerLevel sl, NpcRecord r, NpcRecord.LifeStage lifeStage) {
+        if (r.look() < 0) r.setLook(Appearance.random(random, Appearance.climateAt(sl, blockPosition()), r.female()));
+        int stageCode = lifeStage == NpcRecord.LifeStage.ENFANT ? Appearance.STAGE_CHILD
+                : lifeStage == NpcRecord.LifeStage.ANCIEN ? Appearance.STAGE_ELDER : Appearance.STAGE_ADULT;
+        int look = Appearance.sync(r.look(), r.female(), stageCode, r.role().ordinal(), r.attire(), Appearance.colonyColors(townHall));
+        if (entityData.get(DATA_LOOK) != look) entityData.set(DATA_LOOK, look);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        // dès le chargement, même sans IA (endormi, figé…) : le client doit connaître l'apparence
+        if (level() instanceof ServerLevel sl && ((entityData.get(DATA_LOOK) & Appearance.VALID) == 0 || tickCount % 40 == 0)) {
+            NpcRecord r = record();
+            syncLook(sl, r, r.stage(ColonieCalendar.get(sl.getServer()).totalTicks()));
+            int jobOrdinal = r.job() == null ? -1 : r.job().ordinal();
+            if (entityData.get(DATA_JOB) != jobOrdinal) entityData.set(DATA_JOB, jobOrdinal);
+        }
+    }
+
     @Override
     protected void customServerAiStep() {
         if (isDowned()) {
@@ -490,7 +519,9 @@ public class ColonistEntity extends PathfinderMob {
                 return;
             }
         }
-        boolean child = r.stage(now) == NpcRecord.LifeStage.ENFANT;
+        NpcRecord.LifeStage lifeStage = r.stage(now);
+        syncLook(sl, r, lifeStage);
+        boolean child = lifeStage == NpcRecord.LifeStage.ENFANT;
         if (child && r.job() != null) assignJob(null);
 
         if (townHall == null) {
