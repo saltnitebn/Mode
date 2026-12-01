@@ -554,19 +554,24 @@ public class ColonistEntity extends PathfinderMob {
                 NpcInteractions.chat(sp, r);
                 ColonyData.Colony c = colony();
                 boolean lord = c != null && c.isLord(sp.getUUID());
-                java.util.List<Component> lines = new java.util.ArrayList<>(
-                        NpcDescriber.describe(r, ColonieCalendar.get(sp.server).totalTicks(), jobName(), sp.getUUID(), this));
+                NpcDescriber.Sheet sheet = NpcDescriber.sheet(r, ColonieCalendar.get(sp.server).totalTicks(), jobName(), sp.getUUID(), this);
+                java.util.List<Component> about = new java.util.ArrayList<>(fr.colonie.social.NpcActions.infoLines(sp, this));
                 if (c != null) {
-                    lines.add(1, Component.translatable("npc.colonie.colony_line", ColonyData.displayName(c))
+                    about.add(Component.translatable("npc.colonie.colony_line", ColonyData.displayName(c))
                             .withStyle(net.minecraft.ChatFormatting.GRAY));
                     if (!sp.getUUID().equals(c.owner)) {
-                        lines.add(2, Component.translatable("npc.colonie.reputation_line", c.reputationOf(sp.getUUID()))
+                        about.add(Component.translatable("npc.colonie.reputation_line", c.reputationOf(sp.getUUID()))
                                 .withStyle(net.minecraft.ChatFormatting.GRAY));
                     }
                 }
-                lines.addAll(1, fr.colonie.social.NpcActions.infoLines(sp, this));
-                fr.colonie.core.network.ColonieNetwork.toPlayer(sp, new NpcInfoPayload(getId(), lord, lines,
-                        fr.colonie.quest.QuestService.offers(sp, this)));
+                about.addAll(sheet.about());
+                Relation rel = r.relation(sp.getUUID());
+                Component what = r.role() != NpcRole.NONE ? r.role().displayName() : jobName();
+                Component subtitle = c == null ? what
+                        : Component.empty().append(what).append(" · ").append(ColonyData.displayName(c));
+                fr.colonie.core.network.ColonieNetwork.toPlayer(sp, new NpcInfoPayload(getId(), lord, Component.literal(r.fullName()),
+                        subtitle, Math.round(r.food()), rel.trust(), rel.level().displayName(), about, sheet.skillXp(),
+                        sheet.memories(), fr.colonie.quest.QuestService.offers(sp, this)));
             }
         }
         return InteractionResult.sidedSuccess(level().isClientSide);

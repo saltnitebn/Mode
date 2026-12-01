@@ -31,11 +31,9 @@ public final class ClientHooks {
     }
 
     public static void openJournal(fr.colonie.core.network.JournalPayload payload) {
-        openJournal(payload.lines());
-    }
-
-    public static void openJournal(java.util.List<net.minecraft.network.chat.Component> lines) {
-        Minecraft.getInstance().setScreen(new JournalScreen(lines));
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof JournalScreen js) js.update(payload);
+        else mc.setScreen(new JournalScreen(payload));
     }
 
     public static void openClassChoice() {

@@ -27,7 +27,7 @@ def read(sock):
     return req_id, ptype, body[8:-2].decode(errors="replace")
 
 
-with socket.create_connection((HOST, PORT), timeout=10) as s:
+with socket.create_connection((HOST, PORT), timeout=40) as s:
     s.sendall(packet(1, 3, PASSWORD))
     read(s)
     for cmd in sys.argv[1:]:

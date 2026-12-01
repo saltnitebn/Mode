@@ -32,7 +32,9 @@ x11.XSetInputFocus.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ct
 x11.XSetInputFocus(d, 1, 1, 0)  # PointerRoot, RevertToPointerRoot, CurrentTime
 x11.XFlush(d)
 
-CHARS = {" ": "space", "/": "slash", "_": "underscore", ".": "period", "-": "minus", ":": "colon", "@": "at"}
+CHARS = {" ": "space", "/": "slash", "_": "underscore", ".": "period", "-": "minus", ":": "colon", "@": "at",
+         "[": "bracketleft", "]": "bracketright", "=": "equal", ",": "comma"}
+SHIFTED = {"@": "2", "!": "1"}  # clavier US : ces signes demandent Maj
 
 
 def keycode(name):
@@ -75,9 +77,9 @@ def run(args):
         x11.XFlush(d)
     elif action == "type":
         for ch in " ".join(rest):
-            if ch.isupper():
+            if ch.isupper() or ch in SHIFTED:
                 key("Shift_L", True)
-                press(ch.lower(), 30)
+                press(SHIFTED.get(ch, ch.lower()), 30)
                 key("Shift_L", False)
             else:
                 press(CHARS.get(ch, ch), 30)

@@ -25,11 +25,43 @@ public final class NpcDescriber {
         return describe(r, now, job, viewer, null);
     }
 
+    /** Fiche pour l'écran : lignes « à propos », XP de chaque compétence (ordre de {@link Skill#values()}), souvenirs. */
+    public record Sheet(List<Component> about, List<Long> skillXp, List<Component> memories) {}
+
+    public static Sheet sheet(NpcRecord r, long now, Component job, @Nullable UUID viewer, @Nullable ColonistEntity entity) {
+        List<Long> xp = new ArrayList<>();
+        for (Skill s : Skill.values()) xp.add(r.skills().xp(s));
+        return new Sheet(about(r, now, job, viewer, entity, false), xp, memories(r, viewer));
+    }
+
     public static List<Component> describe(NpcRecord r, long now, Component job, @Nullable UUID viewer,
                                            @Nullable ColonistEntity entity) {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.literal(r.fullName()).withStyle(ChatFormatting.BOLD, ChatFormatting.GOLD));
+        lines.addAll(about(r, now, job, viewer, entity, true));
 
+        lines.add(Component.translatable("npc.colonie.skills").withStyle(ChatFormatting.UNDERLINE));
+        List<Skill> skills = new ArrayList<>(Arrays.asList(Skill.values()));
+        skills.sort(Comparator.comparingLong((Skill s) -> r.skills().xp(s)).reversed());
+        for (Skill s : skills) {
+            int level = r.skills().level(s);
+            long xp = r.skills().xp(s);
+            long next = Skill.xpForLevel(level + 1);
+            lines.add(Component.translatable("npc.colonie.skill_line", s.displayName(), level, xp, next)
+                    .withStyle(level >= 10 ? ChatFormatting.WHITE : ChatFormatting.GRAY));
+        }
+        List<Component> mem = memories(r, viewer);
+        if (!mem.isEmpty()) {
+            lines.add(Component.translatable("npc.colonie.memories").withStyle(ChatFormatting.UNDERLINE));
+            lines.addAll(mem);
+        }
+        return lines;
+    }
+
+    /** Identité, travail, logement, famille, personnalité ; {@code full} ajoute la faim et la confiance (texte). */
+    private static List<Component> about(NpcRecord r, long now, Component job, @Nullable UUID viewer,
+                                         @Nullable ColonistEntity entity, boolean full) {
+        List<Component> lines = new ArrayList<>();
         Component stage = Component.translatable("npc.colonie.stage." + r.stage(now).name().toLowerCase());
         Component sex = Component.translatable(r.female() ? "npc.colonie.female" : "npc.colonie.male");
         lines.add(Component.translatable("npc.colonie.age", r.years(now), stage, sex));
@@ -39,8 +71,10 @@ public final class NpcDescriber {
                     Component.translatable(r.hut() != null ? "npc.colonie.workshop_yes" : "npc.colonie.workshop_no"),
                     Math.round(entity.workEfficiency() * 100)));
         }
-        lines.add(Component.translatable("npc.colonie.food", Math.round(r.food()), 20)
-                .withStyle(r.food() < 6 ? ChatFormatting.RED : ChatFormatting.WHITE));
+        if (full) {
+            lines.add(Component.translatable("npc.colonie.food", Math.round(r.food()), 20)
+                    .withStyle(r.food() < 6 ? ChatFormatting.RED : ChatFormatting.WHITE));
+        }
         if (r.status() == NpcRecord.Status.VIVANT) {
             lines.add(Component.translatable("npc.colonie.home_line",
                     Component.translatable(r.home() != null ? "npc.colonie.housed" : "npc.colonie.homeless"),
@@ -76,31 +110,21 @@ public final class NpcDescriber {
                 join(p.dislikes().stream().map(ItemCategory::displayName).toList())));
         lines.add(Component.translatable("npc.colonie.coins", r.coins()));
 
-        if (viewer != null) {
+        if (full && viewer != null) {
             Relation rel = r.relation(viewer);
             lines.add(Component.translatable("npc.colonie.trust", rel.trust(), rel.level().displayName()));
         }
+        return lines;
+    }
 
-        lines.add(Component.translatable("npc.colonie.skills").withStyle(ChatFormatting.UNDERLINE));
-        List<Skill> skills = new ArrayList<>(Arrays.asList(Skill.values()));
-        skills.sort(Comparator.comparingLong((Skill s) -> r.skills().xp(s)).reversed());
-        for (Skill s : skills) {
-            int level = r.skills().level(s);
-            long xp = r.skills().xp(s);
-            long next = Skill.xpForLevel(level + 1);
-            lines.add(Component.translatable("npc.colonie.skill_line", s.displayName(), level, xp, next)
-                    .withStyle(level >= 10 ? ChatFormatting.WHITE : ChatFormatting.GRAY));
-        }
-
-        if (viewer != null) {
-            int shown = 0;
-            for (Relation.Memory m : r.relation(viewer).memories()) {
-                if (shown == 0) lines.add(Component.translatable("npc.colonie.memories").withStyle(ChatFormatting.UNDERLINE));
-                if (shown++ >= SHOWN_MEMORIES) break;
-                String sign = m.delta() >= 0 ? "+" : "";
-                lines.add(Component.translatable("npc.colonie.memory_line", m.day() + 1, m.event().displayName(), sign + m.delta())
-                        .withStyle(m.delta() >= 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
-            }
+    private static List<Component> memories(NpcRecord r, @Nullable UUID viewer) {
+        List<Component> lines = new ArrayList<>();
+        if (viewer == null) return lines;
+        for (Relation.Memory m : r.relation(viewer).memories()) {
+            if (lines.size() >= SHOWN_MEMORIES) break;
+            String sign = m.delta() >= 0 ? "+" : "";
+            lines.add(Component.translatable("npc.colonie.memory_line", m.day() + 1, m.event().displayName(), sign + m.delta())
+                    .withStyle(m.delta() >= 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
         }
         return lines;
     }

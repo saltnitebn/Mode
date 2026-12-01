@@ -485,25 +485,19 @@ public final class QuestService {
 
     // ---------------- journal ----------------
 
+    /** Journal structuré pour l'écran (touche J). */
     public static fr.colonie.core.network.JournalPayload journalPayload(ServerPlayer player) {
-        return new fr.colonie.core.network.JournalPayload(journal(player));
-    }
-
-    public static List<Component> journal(ServerPlayer player) {
-        List<Component> lines = new ArrayList<>();
+        List<fr.colonie.core.network.JournalPayload.Entry> entries = new ArrayList<>();
         QuestLog log = log(player);
-        lines.add(Component.translatable("quest.colonie.journal").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-        if (log.active().isEmpty()) lines.add(Component.translatable("quest.colonie.journal_empty").withStyle(ChatFormatting.GRAY));
         NpcRegistry reg = NpcRegistry.get(player.server);
         for (Map.Entry<ResourceLocation, QuestLog.Active> e : log.active().entrySet()) {
             QuestDef def = QuestLoader.get(e.getKey());
             if (def == null) continue;
             QuestLog.Active a = e.getValue();
             boolean ready = complete(player, a, def);
-            lines.add(Component.empty());
-            lines.add(Component.literal((ready ? "✔ " : "• ") + def.title()).withStyle(ready ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
+            List<Component> lines = new ArrayList<>();
             if (!def.description().isEmpty()) lines.add(Component.literal(def.description()).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
-            for (int i = 0; i < def.objectives().size(); i++) lines.add(Component.literal("  ").append(objectiveLine(player, def, a, i)));
+            for (int i = 0; i < def.objectives().size(); i++) lines.add(objectiveLine(player, def, a, i));
             if (a.giver != null) {
                 NpcRecord g = reg.find(a.giver);
                 lines.add(Component.translatable(ready ? "quest.colonie.return_to_ready" : "quest.colonie.return_to",
@@ -528,34 +522,53 @@ public final class QuestService {
             if (def.deliverElsewhere()) lines.add(Component.translatable("quest.colonie.deliver_elsewhere").withStyle(ChatFormatting.DARK_AQUA));
             Component rl = rewardsLine(def.rewards());
             if (rl != null) lines.add(rl);
+            entries.add(new fr.colonie.core.network.JournalPayload.Entry(def.id().toString(), Component.literal(def.title()), ready,
+                    def.giver() != QuestDef.Giver.COLONY, lines));
         }
-        lines.add(Component.empty());
-        lines.add(Component.translatable("quest.colonie.completed_count", log.completedCount()).withStyle(ChatFormatting.GRAY));
+
+        List<Component> footer = new ArrayList<>();
+        footer.add(Component.translatable("quest.colonie.completed_count", log.completedCount()).withStyle(ChatFormatting.GRAY));
         ServerLevel level = player.serverLevel();
         ColonyData.Colony c = Recruitment.colonyOf(level, player);
         if (c != null) {
             int pop = WorkSite.members(level, c.hall).size();
             Nobility.Title t = Nobility.titleOf(c, pop);
-            lines.add(Component.translatable("quest.colonie.title_line", t.displayName(), ColonyData.displayName(c), c.renown)
+            footer.add(Component.translatable("quest.colonie.title_line", t.displayName(), ColonyData.displayName(c), c.renown)
                     .withStyle(ChatFormatting.GOLD));
             Nobility.Title next = null;
             for (Nobility.Title n : Nobility.Title.values()) if (n.noble && n.ordinal() > t.ordinal()) { next = n; break; }
-            if (next != null) lines.add(Component.translatable("quest.colonie.next_title", next.displayName(), next.renown, next.population)
+            if (next != null) footer.add(Component.translatable("quest.colonie.next_title", next.displayName(), next.renown, next.population)
                     .withStyle(ChatFormatting.GRAY));
-            if (!c.founded) lines.add(Founding.progress(level, c).describe());
+            if (!c.founded) footer.add(Founding.progress(level, c).describe());
         }
         fr.colonie.player.PlayerProfile prof = PlayerData.get(player);
         for (int g = 0; g < 2; g++) {
             if (!prof.guildMember(g)) continue;
-            lines.add(Component.translatable("quest.colonie.guild_line", fr.colonie.social.Guilds.name(g),
+            footer.add(Component.translatable("quest.colonie.guild_line", fr.colonie.social.Guilds.name(g),
                     fr.colonie.social.Guilds.rankName(g, fr.colonie.social.Guilds.rank(prof, g)), prof.guildPoints(g))
                     .withStyle(ChatFormatting.AQUA));
         }
         if (c != null && c.suzerain != null) {
             ColonyData.Colony lord = ColonyData.get(level).colony(c.suzerain);
-            if (lord != null) lines.add(Component.translatable("quest.colonie.vassal_line", ColonyData.displayName(lord))
+            if (lord != null) footer.add(Component.translatable("quest.colonie.vassal_line", ColonyData.displayName(lord))
                     .withStyle(ChatFormatting.GOLD));
         }
+        return new fr.colonie.core.network.JournalPayload(entries, footer);
+    }
+
+    /** Journal en lignes de texte (commande {@code /colonie quete journal}). */
+    public static List<Component> journal(ServerPlayer player) {
+        fr.colonie.core.network.JournalPayload p = journalPayload(player);
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable("quest.colonie.journal").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        if (p.quests().isEmpty()) lines.add(Component.translatable("quest.colonie.journal_empty").withStyle(ChatFormatting.GRAY));
+        for (fr.colonie.core.network.JournalPayload.Entry e : p.quests()) {
+            lines.add(Component.empty());
+            lines.add(Component.literal(e.ready() ? "✔ " : "• ").append(e.title()).withStyle(e.ready() ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
+            for (Component l : e.lines()) lines.add(Component.literal("  ").append(l));
+        }
+        lines.add(Component.empty());
+        lines.addAll(p.footer());
         lines.add(Component.translatable("quest.colonie.journal_help").withStyle(ChatFormatting.DARK_GRAY));
         return lines;
     }

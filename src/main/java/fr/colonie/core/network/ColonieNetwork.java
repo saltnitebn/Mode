@@ -21,7 +21,10 @@ import net.minecraftforge.network.PacketDistributor;
 public final class ColonieNetwork {
     private ColonieNetwork() {}
 
-    public static final int VERSION = 6;
+    public static final int VERSION = 7;
+
+    /** {@link QuestActionPayload#entityId()} spécial : abandonner la quête depuis le journal. */
+    public static final int ABANDON = -1;
 
     private static Channel<CustomPacketPayload> channel;
 
@@ -66,6 +69,17 @@ public final class ColonieNetwork {
                 .addMain(QuestActionPayload.TYPE, play(QuestActionPayload.STREAM_CODEC), (payload, ctx) -> {
                     ServerPlayer sp = ctx.getSender();
                     if (sp == null) return;
+                    if (payload.entityId() == ABANDON) {
+                        // depuis le journal : abandonner une quête, puis renvoyer le journal à jour
+                        ResourceLocation qid = ResourceLocation.tryParse(payload.questId());
+                        if (qid != null && fr.colonie.quest.QuestService.abandon(sp, qid)) {
+                            fr.colonie.quest.QuestDef def = fr.colonie.quest.QuestLoader.get(qid);
+                            sp.sendSystemMessage(net.minecraft.network.chat.Component.translatable("msg.colonie.quest_abandoned",
+                                    def == null ? qid.toString() : def.title()));
+                        }
+                        toPlayer(sp, fr.colonie.quest.QuestService.journalPayload(sp));
+                        return;
+                    }
                     if (!(sp.serverLevel().getEntity(payload.entityId()) instanceof fr.colonie.npc.ColonistEntity npc)
                             || npc.distanceToSqr(sp) > 8 * 8) return;
                     if (payload.questId().startsWith(fr.colonie.social.NpcActions.PREFIX)) {

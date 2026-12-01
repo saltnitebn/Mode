@@ -60,4 +60,33 @@ public final class AbilityIcons {
     public static ItemStack of(Ability a) {
         return ICONS.getOrDefault(a, new ItemStack(Items.BARRIER));
     }
+
+    /** Icône d'une classe de joueur. */
+    public static ItemStack ofClass(fr.colonie.player.PlayerClass c) {
+        return new ItemStack(switch (c) {
+            case SWORDSMAN -> Items.IRON_SWORD;
+            case ARCHER -> Items.BOW;
+            case MAGE -> Items.BLAZE_ROD;
+            case PRIEST -> Items.TOTEM_OF_UNDYING;
+            case THIEF -> Items.TRIPWIRE_HOOK;
+            case MERCHANT -> Items.EMERALD;
+            case SMITH -> Items.ANVIL;
+            case FARMER -> Items.WHEAT;
+            case BARD -> Items.NOTE_BLOCK;
+        });
+    }
+
+    /** Icône d'un métier de colon (null : sans métier). */
+    public static ItemStack ofJob(@javax.annotation.Nullable fr.colonie.colony.JobType j) {
+        if (j == null) return new ItemStack(Items.STICK);
+        return new ItemStack(switch (j) {
+            case LUMBERJACK -> Items.IRON_AXE;
+            case MINER -> Items.IRON_PICKAXE;
+            case FARMER -> Items.IRON_HOE;
+            case SMITH -> Items.ANVIL;
+            case COOK -> Items.BREAD;
+            case GUARD -> Items.IRON_SWORD;
+            case BUILDER -> Items.BRICKS;
+        });
+    }
 }

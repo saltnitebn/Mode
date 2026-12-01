@@ -21,6 +21,14 @@ public class ColonistRenderer extends HumanoidMobRenderer<ColonistEntity, Humano
         return ResourceLocation.fromNamespaceAndPath(ColonieMod.MODID, "textures/entity/" + name + ".png");
     }
 
+    /** Vrai pendant le dessin du portrait d'une fiche : pas d'étiquette de nom. */
+    public static boolean portrait;
+
+    @Override
+    protected boolean shouldShowName(ColonistEntity entity) {
+        return !portrait && super.shouldShowName(entity);
+    }
+
     @Override
     public ResourceLocation getTextureLocation(ColonistEntity entity) {
         JobType job = entity.getJob();

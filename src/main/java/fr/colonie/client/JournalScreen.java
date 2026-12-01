@@ -1,69 +1,175 @@
 package fr.colonie.client;
 
+import fr.colonie.core.network.ColonieNetwork;
+import fr.colonie.core.network.JournalPayload;
+import fr.colonie.core.network.QuestActionPayload;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
-import java.util.ArrayList;
-import java.util.List;
-
-/** Journal de quêtes (touche J) : quêtes en cours, avancement, titre et renommée. Défilement à la molette. */
+/**
+ * Journal de quêtes (touche J), présenté comme un livre ouvert : page de gauche, la liste des quêtes en
+ * cours puis la renommée, le titre et les guildes ; page de droite, la quête choisie (objectifs, où la
+ * rendre, récompenses) avec un bouton pour l'abandonner.
+ */
 public class JournalScreen extends Screen {
-    private static final int PANEL_WIDTH = 320;
-    private static final int LINE_HEIGHT = 10;
-    private static final int PADDING = 10;
+    private static final int ENTRY_H = 17;
+    private static int selected;
 
-    private final List<Component> source;
-    private final List<FormattedCharSequence> lines = new ArrayList<>();
-    private int scroll;
+    private JournalPayload data;
+    private boolean confirmAbandon;
+    private int listScroll;
+    private int rightScroll;
+    private int rightHeight;
+    private int footerScroll;
+    private int footerHeight;
 
-    public JournalScreen(List<Component> source) {
+    private int w, h, x0, y0, lx, lw, rx, rw, top, bottom, listRows, footerTop;
+
+    public JournalScreen(JournalPayload data) {
         super(Component.translatable("quest.colonie.journal"));
-        this.source = source;
+        this.data = data;
+    }
+
+    /** Nouveau contenu envoyé par le serveur (après un abandon, par exemple). */
+    public void update(JournalPayload data) {
+        this.data = data;
+        confirmAbandon = false;
+        rightScroll = 0;
+        rebuildWidgets();
     }
 
     @Override
     protected void init() {
-        lines.clear();
-        for (Component c : source) {
-            List<FormattedCharSequence> split = font.split(c, PANEL_WIDTH - PADDING * 2);
-            if (split.isEmpty()) lines.add(FormattedCharSequence.EMPTY);
-            else lines.addAll(split);
+        w = Math.min(width - 12, 440);
+        h = Math.min(height - 10, 234);
+        x0 = (width - w) / 2;
+        y0 = (height - h) / 2 + 3;
+        top = y0 + 22;
+        bottom = y0 + h - 12;
+        lx = x0 + 14;
+        lw = w / 2 - 26;
+        rx = x0 + w / 2 + 12;
+        rw = x0 + w - 14 - rx;
+        int n = data.quests().size();
+        if (n > 0) selected = Math.max(0, Math.min(selected, n - 1));
+        listRows = Math.max(1, Math.min(n, 6));
+        footerTop = top + 13 + Math.max(1, listRows) * ENTRY_H + 6;
+        listScroll = Math.max(0, Math.min(listScroll, n - listRows));
+
+        for (int i = 0; i < listRows && i + listScroll < n; i++) {
+            int idx = i + listScroll;
+            JournalPayload.Entry e = data.quests().get(idx);
+            addRenderableWidget(ColonieButton.tab(lx, top + 13 + i * ENTRY_H, lw, ENTRY_H - 2, e.title(), idx == selected, b -> {
+                selected = idx;
+                confirmAbandon = false;
+                rightScroll = 0;
+                rebuildWidgets();
+            }).icon(e.ready() ? ColonieGui.ICON_QUEST_READY : ColonieGui.ICON_QUEST_ACTIVE).left());
         }
-        scroll = Math.min(scroll, maxScroll());
+        if (n > 0 && data.quests().get(selected).canAbandon()) {
+            Component label = Component.translatable(confirmAbandon ? "screen.colonie.journal.abandon_confirm" : "screen.colonie.journal.abandon");
+            if (confirmAbandon) label = label.copy().withStyle(ChatFormatting.GOLD);
+            int bw = Math.min(rw, font.width(label) + 24);
+            addRenderableWidget(ColonieButton.wood(rx + rw - bw, bottom - 17, bw, 16, label, b -> {
+                if (!confirmAbandon) {
+                    confirmAbandon = true;
+                    rebuildWidgets();
+                    return;
+                }
+                ColonieNetwork.toServer(new QuestActionPayload(ColonieNetwork.ABANDON, data.quests().get(selected).id(), false));
+            }).icon(ColonieGui.ICON_CROSS));
+        }
     }
 
-    private int panelHeight() {
-        return Math.min(height - 20, lines.size() * LINE_HEIGHT + PADDING * 2);
-    }
-
-    private int visible() {
-        return (panelHeight() - PADDING * 2) / LINE_HEIGHT;
-    }
-
-    private int maxScroll() {
-        return Math.max(0, lines.size() - visible());
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(g, mouseX, mouseY, partialTick);
+        ColonieGui.panel(g, x0, y0, w, h);
+        g.blitSprite(ColonieGui.SPINE, x0 + w / 2 - 10, y0 + 7, 20, h - 14);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
-        int h = panelHeight();
-        int x = (width - PANEL_WIDTH) / 2;
-        int y = (height - h) / 2;
-        g.fill(x, y, x + PANEL_WIDTH, y + h, 0xE0281E14);
-        g.renderOutline(x, y, PANEL_WIDTH, h, 0xFFC8A060);
-        int n = visible();
-        for (int i = 0; i < n && i + scroll < lines.size(); i++) {
-            g.drawString(font, lines.get(i + scroll), x + PADDING, y + PADDING + i * LINE_HEIGHT, 0xFFFFFF);
+        ColonieGui.ribbon(g, font, title, width / 2, y0 - 6, 170);
+
+        // ---- page de gauche
+        g.drawString(font, Component.translatable("screen.colonie.journal.active"), lx, top, ColonieGui.INK_TITLE, false);
+        int n = data.quests().size();
+        if (n == 0) {
+            int y = top + 14;
+            for (FormattedCharSequence l : ColonieGui.wrap(font, Component.translatable("screen.colonie.journal.none"), lw)) {
+                ColonieGui.ink(g, font, l, lx, y, ColonieGui.INK_SOFT);
+                y += 9;
+            }
+        } else if (n > listRows) {
+            String more = (listScroll + 1) + "–" + Math.min(n, listScroll + listRows) + " / " + n;
+            g.drawString(font, more, lx + lw - font.width(more), top, ColonieGui.INK_FAINT, false);
         }
-        if (maxScroll() > 0) g.drawString(font, "↕", x + PANEL_WIDTH - 12, y + h - 12, 0xAAAAAA);
+        ColonieGui.divider(g, lx, footerTop - 6, lw);
+        g.enableScissor(lx - 2, footerTop, lx + lw + 2, bottom);
+        int y = footerTop + 2 - footerScroll;
+        g.drawString(font, Component.translatable("screen.colonie.journal.status"), lx, y, ColonieGui.INK_TITLE, false);
+        y += 11;
+        for (Component c : data.footer()) {
+            for (FormattedCharSequence l : ColonieGui.wrap(font, c, lw)) {
+                ColonieGui.ink(g, font, l, lx, y, ColonieGui.INK);
+                y += 9;
+            }
+            y += 2;
+        }
+        for (FormattedCharSequence l : ColonieGui.wrap(font, Component.translatable("screen.colonie.journal.help"), lw)) {
+            ColonieGui.ink(g, font, l, lx, y, ColonieGui.INK_FAINT);
+            y += 9;
+        }
+        footerHeight = y + footerScroll - footerTop;
+        g.disableScissor();
+
+        // ---- page de droite
+        if (n == 0) return;
+        JournalPayload.Entry e = data.quests().get(selected);
+        int rBottom = e.canAbandon() ? bottom - 20 : bottom;
+        g.enableScissor(rx - 2, top - 2, rx + rw + 2, rBottom);
+        y = top - rightScroll;
+        for (FormattedCharSequence l : ColonieGui.wrap(font, e.title().copy().withStyle(ChatFormatting.BOLD), rw)) {
+            g.drawString(font, l, rx, y, ColonieGui.INK_TITLE, false);
+            y += 10;
+        }
+        if (e.ready()) {
+            ColonieGui.icon(g, ColonieGui.ICON_CHECK, rx, y);
+            g.drawString(font, Component.translatable("screen.colonie.journal.ready"), rx + 12, y + 1, 0xFF2E6A1C, false);
+            y += 12;
+        }
+        y += 2;
+        ColonieGui.divider(g, rx, y, rw);
+        y += 9;
+        for (Component c : e.lines()) {
+            for (FormattedCharSequence l : ColonieGui.wrap(font, c, rw)) {
+                ColonieGui.ink(g, font, l, rx, y, ColonieGui.INK);
+                y += 9;
+            }
+            y += 3;
+        }
+        rightHeight = y + rightScroll - top;
+        g.disableScissor();
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
-        scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(dy) * 2));
+        int step = -(int) Math.signum(dy);
+        if (mouseX >= rx) {
+            int visible = (data.quests().isEmpty() || !data.quests().get(selected).canAbandon() ? bottom : bottom - 20) - top;
+            rightScroll = Math.max(0, Math.min(Math.max(0, rightHeight - visible), rightScroll + step * 12));
+        } else if (mouseY < footerTop - 6) {
+            int before = listScroll;
+            listScroll = Math.max(0, Math.min(Math.max(0, data.quests().size() - listRows), listScroll + step));
+            if (before != listScroll) rebuildWidgets();
+        } else {
+            footerScroll = Math.max(0, Math.min(Math.max(0, footerHeight - (bottom - footerTop)), footerScroll + step * 12));
+        }
         return true;
     }
 

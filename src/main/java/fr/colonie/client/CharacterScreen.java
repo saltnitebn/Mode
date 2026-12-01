@@ -8,41 +8,47 @@ import fr.colonie.player.TalentEffect;
 import fr.colonie.skills.Skill;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
-/** Fiche de personnage : classe, mana, talents (dépense des points), compétences actives, compétences. */
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Fiche de personnage (touche K) : à gauche la classe, le mana, les talents (dépense des points) et les
+ * compétences actives ; à droite, sur un parchemin en creux, les 13 compétences avec leur barre d'XP.
+ */
 public class CharacterScreen extends Screen {
-    private static final int H = 230;
-    private static final int SKILLS_W = 140;
-    private final Button[] plus = new Button[3];
+    private final ColonieButton[] plus = new ColonieButton[3];
+
+    private int w, h, x0, y0, lx, lw, rx, rw, top;
 
     public CharacterScreen() {
         super(Component.translatable("screen.colonie.character"));
     }
 
-    private int panelW() {
-        return Math.min(width - 10, 440);
-    }
-
-    private int x0() {
-        return (width - panelW()) / 2;
-    }
-
-    private int y0() {
-        return (height - H) / 2;
-    }
-
     @Override
     protected void init() {
+        w = Math.min(width - 12, 440);
+        h = Math.min(height - 10, 232);
+        x0 = (width - w) / 2;
+        y0 = (height - h) / 2 + 3;
+        top = y0 + 22;
+        lx = x0 + 14;
+        lw = (int) ((w - 28) * 0.58);
+        rx = lx + lw + 10;
+        rw = x0 + w - 12 - rx;
         for (int i = 0; i < 3; i++) {
             int branch = i;
-            plus[i] = addRenderableWidget(Button.builder(Component.literal("+"),
-                    b -> fr.colonie.core.network.ColonieNetwork.toServer(new SpendTalentPayload(branch)))
-                    .bounds(x0() + 8, y0() + 52 + i * 22, 16, 16).build());
+            plus[i] = addRenderableWidget(ColonieButton.wood(lx, talentY(i), 14, 14, Component.literal("+"),
+                    b -> fr.colonie.core.network.ColonieNetwork.toServer(new SpendTalentPayload(branch))));
         }
         refresh();
+    }
+
+    private int talentY(int i) {
+        return top + 36 + i * 22;
     }
 
     /** Appelé quand le serveur envoie un nouveau profil. */
@@ -54,63 +60,91 @@ public class CharacterScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(g, mouseX, mouseY, partialTick);
+        ColonieGui.panel(g, x0, y0, w, h);
+        ColonieGui.inset(g, rx, top, rw, y0 + h - 12 - top);
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         PlayerProfile p = ClientHooks.profile();
         PlayerClass c = p.playerClass();
-        int x = x0();
-        int y = y0();
-        int W = panelW();
-        g.fill(x, y, x + W, y + H, 0xD0201810);
-        g.renderOutline(x, y, W, H, 0xFFB08850);
-        g.fill(x + W - SKILLS_W - 12, y + 6, x + W - SKILLS_W - 11, y + H - 6, 0x60B08850);
         if (c == null) return;
+        ColonieGui.ribbon(g, font, c.displayName(), width / 2, y0 - 6, 150);
 
-        g.drawString(font, c.displayName().copy().withStyle(ChatFormatting.BOLD), x + 8, y + 8, 0xFFD27F);
+        // mana
+        int y = top;
+        ColonieGui.icon(g, ColonieGui.ICON_MANA, lx, y);
         g.drawString(font, Component.translatable("screen.colonie.mana", (int) p.mana(), (int) p.maxMana(),
-                String.format("%.1f", p.manaRegen())), x + 8, y + 20, 0x9FC3FF);
-        g.drawString(font, Component.translatable("screen.colonie.talent_points", p.talentPoints(),
-                PlayerProfile.LEVELS_PER_POINT - p.earnedLevels() % PlayerProfile.LEVELS_PER_POINT), x + 8, y + 36, 0xE0A0FF);
+                String.format("%.1f", p.manaRegen())), lx + 13, y + 1, 0xFF23468C, false);
+        ColonieGui.bar(g, lx, y + 11, lw, 7, p.maxMana() <= 0 ? 0 : p.mana() / p.maxMana(), 0xFF6FA2FF, 0xFF2348A8);
 
         // talents
+        y = top + 23;
+        ColonieGui.icon(g, ColonieGui.ICON_STAR, lx, y - 1);
+        g.drawString(font, Component.translatable("screen.colonie.talent_points", p.talentPoints(),
+                PlayerProfile.LEVELS_PER_POINT - p.earnedLevels() % PlayerProfile.LEVELS_PER_POINT), lx + 13, y, 0xFF6A2A7A, false);
         for (int i = 0; i < 3; i++) {
             TalentEffect t = c.branches().get(i);
-            int ty = y + 52 + i * 22;
-            g.drawString(font, Component.literal("").append(t.displayName()).append(" " + p.talentRank(i) + "/" + TalentEffect.MAX_RANK),
-                    x + 28, ty, 0xFFFFFF);
-            g.drawString(font, t.describe(), x + 28, ty + 9, 0xA0A0A0);
+            int ty = talentY(i);
+            g.drawString(font, t.displayName(), lx + 19, ty, ColonieGui.INK, false);
+            int pipX = lx + 19 + font.width(t.displayName()) + 5;
+            for (int r = 0; r < TalentEffect.MAX_RANK; r++) {
+                g.blitSprite(r < p.talentRank(i) ? ColonieGui.GEM : ColonieGui.GEM_EMPTY, pipX + r * 8, ty, 7, 7);
+            }
+            g.drawString(font, ColonieGui.ellipsize(font, ColonieGui.ink(t.describe()), lw - 19), lx + 19, ty + 10, ColonieGui.INK_SOFT, false);
         }
 
-        // compétences actives
-        int ay = y + 124;
-        g.drawString(font, Component.translatable("screen.colonie.abilities").withStyle(ChatFormatting.UNDERLINE), x + 8, ay, 0xFFFFFF);
+        // compétences actives (2 × 2)
+        int ay = talentY(2) + 24;
+        ColonieGui.divider(g, lx, ay, lw);
+        ay += 8;
+        g.drawString(font, Component.translatable("screen.colonie.abilities"), lx, ay, ColonieGui.INK_TITLE, false);
+        ay += 11;
+        int cellW = lw / 2;
+        List<FormattedCharSequence> tip = null;
         for (int i = 0; i < 4; i++) {
             Ability a = c.abilities().get(i);
-            int ly = ay + 12 + i * 22;
-            g.renderItem(AbilityIcons.of(a), x + 8, ly);
+            int ax = lx + (i % 2) * cellW;
+            int cy = ay + (i / 2) * 23;
+            ColonieGui.slot(g, ax, cy, false);
+            g.renderItem(AbilityIcons.of(a), ax + 2, cy + 2);
             String key = ColonieKeys.ABILITIES[i].getTranslatedKeyMessage().getString();
-            g.drawString(font, Component.literal("[" + key + "] ").append(a.displayName()), x + 28, ly, 0xFFE070);
-            g.drawString(font, Component.translatable("screen.colonie.ability_cost", a.manaCost(), a.cooldownSeconds()),
-                    x + 28, ly + 9, 0xA0A0A0);
+            Component name = Component.literal("[" + key + "] ").append(a.displayName());
+            g.drawString(font, ColonieGui.ellipsize(font, name, cellW - 26), ax + 23, cy + 2, ColonieGui.INK_GOLD, false);
+            g.drawString(font, Component.translatable("screen.colonie.ability_cost_short", a.manaCost(), a.cooldownSeconds()),
+                    ax + 23, cy + 11, ColonieGui.INK_SOFT, false);
+            if (mouseX >= ax && mouseX < ax + cellW - 2 && mouseY >= cy && mouseY < cy + 20) {
+                tip = new ArrayList<>(font.split(a.displayName().copy().withStyle(ChatFormatting.GOLD), 200));
+                tip.addAll(font.split(a.description(), 200));
+                tip.addAll(font.split(Component.translatable("screen.colonie.ability_cost", a.manaCost(), a.cooldownSeconds())
+                        .withStyle(ChatFormatting.GRAY), 200));
+            }
         }
 
         // compétences
-        int sx = x + W - SKILLS_W - 4;
-        g.drawString(font, Component.translatable("npc.colonie.skills").withStyle(ChatFormatting.UNDERLINE), sx, y + 8, 0xFFFFFF);
+        int insetH = y0 + h - 12 - top;
+        g.drawString(font, Component.translatable("npc.colonie.skills"), rx + (rw - font.width(Component.translatable("npc.colonie.skills"))) / 2,
+                top + 5, ColonieGui.INK_TITLE, false);
         Skill[] skills = Skill.values();
+        int rowH = Math.max(11, Math.min(14, (insetH - 18) / skills.length));
+        int sx = rx + 6;
+        int sw = rw - 12;
         for (int i = 0; i < skills.length; i++) {
             Skill s = skills[i];
-            int ly = y + 22 + i * 15;
+            int ly = top + 17 + i * rowH;
             int lvl = p.level(s);
-            g.drawString(font, s.displayName(), sx, ly, lvl >= 10 ? 0xFFFFFF : 0xB0B0B0);
+            g.drawString(font, s.displayName(), sx, ly, lvl >= 10 ? ColonieGui.INK : ColonieGui.INK_SOFT, false);
             String lv = String.valueOf(lvl);
-            g.drawString(font, lv, x + W - 8 - font.width(lv), ly, 0xFFD27F);
+            g.drawString(font, lv, sx + sw - font.width(lv), ly, ColonieGui.INK_GOLD, false);
             long cur = Skill.xpForLevel(lvl);
             long next = Skill.xpForLevel(lvl + 1);
             double ratio = next <= cur ? 1 : (double) (p.skills().xp(s) - cur) / (next - cur);
-            g.fill(sx, ly + 10, x + W - 8, ly + 11, 0xFF303030);
-            g.fill(sx, ly + 10, sx + (int) ((x + W - 8 - sx) * ratio), ly + 11, 0xFF5FBF5F);
+            ColonieGui.thinBar(g, sx, ly + 9, sw, 2, ratio, 0xFF8CC060, 0xFF4E8A2C);
         }
+        if (tip != null) setTooltipForNextRenderPass(tip);
     }
 
     @Override

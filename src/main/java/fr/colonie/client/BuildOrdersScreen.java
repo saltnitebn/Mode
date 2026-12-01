@@ -6,20 +6,21 @@ import fr.colonie.construction.Placement;
 import fr.colonie.core.network.BuildOrderEditPayload;
 import fr.colonie.core.network.BuildOrdersPayload;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Ordres du bâtisseur : ce qu'il construit, la liste des ordres (monter, retirer), et une ligne pour en
- * ajouter un : genre de bâtiment, nombre, mode de placement.
+ * Ordres du bâtisseur : ce qu'il construit (en haut), la liste des ordres (monter, retirer), et une ligne
+ * pour en ajouter un : genre de bâtiment, nombre, mode de placement.
  */
 public class BuildOrdersScreen extends Screen {
-    private static final int W = 360;
-    private static final int ROW = 20;
+    private static final int ROW = 18;
 
     private record Choice(BuildingType type, JobType job) {}
 
@@ -37,22 +38,29 @@ public class BuildOrdersScreen extends Screen {
     private static int placement = 0;
 
     private final BuildOrdersPayload data;
+    private int scroll;
+
+    private int w, h, x0, y0, ix, iw, statusTop, statusH, listTop, listH, addTop, visibleRows;
 
     public BuildOrdersScreen(BuildOrdersPayload data) {
         super(Component.translatable("screen.colonie.build_orders"));
         this.data = data;
     }
 
-    private int left() {
-        return (width - W) / 2;
-    }
-
-    private int top() {
-        return Math.max(8, (height - (40 + data.status().size() * 10 + data.orders().size() * ROW + 60)) / 2);
-    }
-
-    private int ordersTop() {
-        return top() + 22 + data.status().size() * 10 + 6;
+    static ItemStack icon(BuildingType t, JobType job) {
+        return switch (t) {
+            case HOUSE -> new ItemStack(Items.OAK_DOOR);
+            case MANOR -> new ItemStack(Items.RED_BANNER);
+            case WORKSHOP -> AbilityIcons.ofJob(job);
+            case FARM -> new ItemStack(Items.WHEAT);
+            case WELL -> new ItemStack(Items.WATER_BUCKET);
+            case CEMETERY -> new ItemStack(Items.SKELETON_SKULL);
+            case CHURCH -> new ItemStack(Items.BELL);
+            case TAVERN -> new ItemStack(Items.BARREL);
+            case STALL -> new ItemStack(Items.EMERALD);
+            case BARRACKS -> new ItemStack(Items.SHIELD);
+            case UPGRADE -> new ItemStack(Items.EXPERIENCE_BOTTLE);
+        };
     }
 
     private Choice current() {
@@ -82,78 +90,126 @@ public class BuildOrdersScreen extends Screen {
     @Override
     protected void init() {
         normalizeCount();
-        int x = left(), y = ordersTop();
-        for (int i = 0; i < data.orders().size(); i++) {
-            final int idx = i;
-            int ry = y + i * ROW;
-            if (i > 0) addRenderableWidget(Button.builder(Component.literal("▲"), b -> send(2, idx)).bounds(x + W - 42, ry, 20, 18).build());
-            addRenderableWidget(Button.builder(Component.literal("✕"), b -> send(1, idx)).bounds(x + W - 20, ry, 20, 18).build());
+        w = Math.min(width - 12, 410);
+        h = Math.min(height - 10, 234);
+        x0 = (width - w) / 2;
+        y0 = (height - h) / 2 + 3;
+        ix = x0 + 12;
+        iw = w - 24;
+        statusTop = y0 + 33;
+        statusH = Math.max(1, data.status().size()) * 10 + 8;
+        listTop = statusTop + statusH + 15;
+        addTop = y0 + h - 12 - 43;
+        listH = Math.max(ROW + 6, addTop - 14 - listTop);
+        visibleRows = Math.max(1, (listH - 6) / ROW);
+        scroll = Math.max(0, Math.min(scroll, data.orders().size() - visibleRows));
+
+        for (int i = 0; i < visibleRows && i + scroll < data.orders().size(); i++) {
+            final int idx = i + scroll;
+            int ry = listTop + 3 + i * ROW;
+            if (idx > 0) addRenderableWidget(ColonieButton.wood(ix + iw - 36, ry, 16, 15, Component.empty(), b -> send(2, idx))
+                    .icon(ColonieGui.ICON_ARROW_UP));
+            addRenderableWidget(ColonieButton.wood(ix + iw - 19, ry, 16, 15, Component.empty(), b -> send(1, idx))
+                    .icon(ColonieGui.ICON_CROSS));
         }
-        int ay = y + data.orders().size() * ROW + 8;
-        addRenderableWidget(Button.builder(Component.literal("◀"), b -> {
+
+        // ligne « nouvel ordre »
+        int ay = addTop + 1;
+        int x = ix;
+        addRenderableWidget(ColonieButton.wood(x, ay, 16, 18, Component.literal("◀"), b -> {
             choice--;
             rebuild();
-        }).bounds(x, ay, 16, 18).build());
-        addRenderableWidget(Button.builder(current().type().displayName(current().job()), b -> {
+        }));
+        x += 17;
+        int typeW = Math.max(110, iw - 17 - 17 - 16 - 46 - 16 - 104 - 6);
+        Choice cur = current();
+        addRenderableWidget(ColonieButton.wood(x, ay, typeW, 18, cur.type().displayName(cur.job()), b -> {
             choice++;
             rebuild();
-        }).bounds(x + 18, ay, 136, 18).build());
-        addRenderableWidget(Button.builder(Component.literal("▶"), b -> {
+        }).item(icon(cur.type(), cur.job())).left());
+        x += typeW + 1;
+        addRenderableWidget(ColonieButton.wood(x, ay, 16, 18, Component.literal("▶"), b -> {
             choice++;
             rebuild();
-        }).bounds(x + 156, ay, 16, 18).build());
-        addRenderableWidget(Button.builder(Component.literal("−"), b -> {
+        }));
+        x += 19;
+        addRenderableWidget(ColonieButton.wood(x, ay, 16, 18, Component.literal("−"), b -> {
             count = current().type() == BuildingType.HOUSE && count == 1 ? -1 : count - 1;
             rebuild();
-        }).bounds(x + 176, ay, 16, 18).build());
-        addRenderableWidget(Button.builder(countLabel(), b -> {
-        }).bounds(x + 194, ay, 44, 18).build()).active = false;
-        addRenderableWidget(Button.builder(Component.literal("+"), b -> {
+        }));
+        x += 17;
+        ColonieButton countBtn = addRenderableWidget(ColonieButton.wood(x, ay, 44, 18, countLabel(), b -> {})
+                .kind(ColonieButton.Kind.TAB_SELECTED));
+        countBtn.active = false;
+        x += 45;
+        addRenderableWidget(ColonieButton.wood(x, ay, 16, 18, Component.literal("+"), b -> {
             count = count < 0 ? 1 : count + 1;
             rebuild();
-        }).bounds(x + 240, ay, 16, 18).build());
-        Button place = Button.builder(Placement.values()[placement].displayName(), b -> {
+        }));
+        x += 19;
+        ColonieButton place = addRenderableWidget(ColonieButton.wood(x, ay, ix + iw - x, 18, Placement.values()[placement].displayName(), b -> {
             placement = (placement + 1) % Placement.values().length;
             rebuild();
-        }).bounds(x + 260, ay, 100, 18).build();
+        }));
         place.active = current().type() != BuildingType.UPGRADE;
-        addRenderableWidget(place);
-        addRenderableWidget(Button.builder(Component.translatable("screen.colonie.add_order"), b -> send(0, -1))
-                .bounds(x + W / 2 - 150, ay + 22, 148, 18).build());
-        addRenderableWidget(Button.builder(Component.translatable("screen.colonie.cancel_project"), b -> send(3, -1))
-                .bounds(x + W / 2 + 2, ay + 22, 148, 18).build());
+
+        int half = (iw - 4) / 2;
+        addRenderableWidget(ColonieButton.wood(ix, ay + 22, half, 18, Component.translatable("screen.colonie.add_order"), b -> send(0, -1))
+                .icon(ColonieGui.ICON_CHECK));
+        addRenderableWidget(ColonieButton.wood(ix + half + 4, ay + 22, iw - half - 4, 18,
+                Component.translatable("screen.colonie.cancel_project"), b -> send(3, -1)).icon(ColonieGui.ICON_CROSS));
     }
 
     private void rebuild() {
         normalizeCount();
-        clearWidgets();
-        init();
+        rebuildWidgets();
     }
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(g, mouseX, mouseY, partialTick);
-        int x = left(), y = top();
-        int h = ordersTop() - y + data.orders().size() * ROW + 56;
-        g.fill(x - 8, y - 6, x + W + 8, y + h, 0xD0201810);
-        g.renderOutline(x - 8, y - 6, W + 16, h + 6, 0xFFB08850);
+        ColonieGui.panel(g, x0, y0, w, h);
+        ColonieGui.inset(g, ix, statusTop, iw, statusH);
+        ColonieGui.inset(g, ix, listTop, iw, listH);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
-        int x = left(), y = top();
-        g.drawString(font, title, x, y, 0xFFC040);
-        int ly = y + 14;
+        ColonieGui.ribbon(g, font, title, width / 2, y0 - 6, 190);
+
+        g.drawString(font, Component.translatable("screen.colonie.orders.current"), ix, statusTop - 11, ColonieGui.INK_TITLE, false);
+        int ly = statusTop + 5;
         for (Component c : data.status()) {
-            g.drawString(font, c, x, ly, 0xFFFFFF);
+            ColonieGui.ink(g, font, ColonieGui.ellipsize(font, ColonieGui.ink(c), iw - 12), ix + 6, ly, ColonieGui.INK);
             ly += 10;
         }
-        int oy = ordersTop();
-        if (data.orders().isEmpty()) g.drawString(font, Component.translatable("build.colonie.no_orders"), x, oy + 5, 0xAAAAAA);
-        for (int i = 0; i < data.orders().size(); i++) {
-            g.drawString(font, font.substrByWidth(data.orders().get(i), W - 50).getString(), x, oy + i * ROW + 5, 0xFFFFFF);
+
+        g.drawString(font, Component.translatable("screen.colonie.orders.list"), ix, listTop - 11, ColonieGui.INK_TITLE, false);
+        if (data.orders().size() > visibleRows) {
+            String more = (scroll + 1) + "–" + Math.min(data.orders().size(), scroll + visibleRows) + " / " + data.orders().size();
+            g.drawString(font, more, ix + iw - font.width(more), listTop - 11, ColonieGui.INK_FAINT, false);
         }
+        if (data.orders().isEmpty()) {
+            ColonieGui.ink(g, font, Component.translatable("build.colonie.no_orders"), ix + 6, listTop + 7, ColonieGui.INK_SOFT);
+        }
+        for (int i = 0; i < visibleRows && i + scroll < data.orders().size(); i++) {
+            int ry = listTop + 3 + i * ROW;
+            if (i % 2 == 1) g.fill(ix + 2, ry - 1, ix + iw - 2, ry + ROW - 2, 0x14000000);
+            Component line = ColonieGui.ink(data.orders().get(i + scroll));
+            List<FormattedCharSequence> one = font.split(line, iw - 50);
+            if (!one.isEmpty()) ColonieGui.ink(g, font, one.get(0), ix + 6, ry + 4, ColonieGui.INK);
+        }
+
+        g.drawString(font, Component.translatable("screen.colonie.orders.new"), ix, addTop - 11, ColonieGui.INK_TITLE, false);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
+        int before = scroll;
+        scroll = Math.max(0, Math.min(Math.max(0, data.orders().size() - visibleRows), scroll - (int) Math.signum(dy)));
+        if (before != scroll) rebuildWidgets();
+        return true;
     }
 
     @Override
