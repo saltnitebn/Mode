@@ -3,7 +3,6 @@ package fr.colonie.client;
 import fr.colonie.player.Ability;
 import fr.colonie.player.PlayerClass;
 import fr.colonie.player.PlayerProfile;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,7 +14,7 @@ public final class AbilityHud {
     private static final int SLOT = 20;
     private static final int GAP = 2;
 
-    public static void render(GuiGraphics g, DeltaTracker delta) {
+    public static void render(GuiGraphics g, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.player.isSpectator()) return;
         PlayerProfile p = ClientHooks.profile();

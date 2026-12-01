@@ -1,6 +1,6 @@
 package fr.colonie.core;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 /**
  * Configuration d'équilibrage (fichier {@code config/colonie-server.toml}).
@@ -9,38 +9,38 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class ColonieConfig {
     private ColonieConfig() {}
 
-    public static final ModConfigSpec SPEC;
+    public static final ForgeConfigSpec SPEC;
 
     // ---- temps ----
-    public static final ModConfigSpec.IntValue DAYS_PER_MONTH;
-    public static final ModConfigSpec.IntValue MONTHS_PER_YEAR;
+    public static final ForgeConfigSpec.IntValue DAYS_PER_MONTH;
+    public static final ForgeConfigSpec.IntValue MONTHS_PER_YEAR;
 
     // ---- population ----
-    public static final ModConfigSpec.IntValue PREGNANCY_MINUTES;
-    public static final ModConfigSpec.IntValue ADULTHOOD_MINUTES;
-    public static final ModConfigSpec.IntValue LIFESPAN_MIN_MINUTES;
-    public static final ModConfigSpec.IntValue LIFESPAN_MAX_MINUTES;
-    public static final ModConfigSpec.DoubleValue BIRTH_CHANCE_PER_DAY;
-    public static final ModConfigSpec.IntValue COUPLE_AFFINITY;
-    public static final ModConfigSpec.DoubleValue ARRIVAL_CHANCE_PER_DAY;
-    public static final ModConfigSpec.IntValue DOWNED_SECONDS;
+    public static final ForgeConfigSpec.IntValue PREGNANCY_MINUTES;
+    public static final ForgeConfigSpec.IntValue ADULTHOOD_MINUTES;
+    public static final ForgeConfigSpec.IntValue LIFESPAN_MIN_MINUTES;
+    public static final ForgeConfigSpec.IntValue LIFESPAN_MAX_MINUTES;
+    public static final ForgeConfigSpec.DoubleValue BIRTH_CHANCE_PER_DAY;
+    public static final ForgeConfigSpec.IntValue COUPLE_AFFINITY;
+    public static final ForgeConfigSpec.DoubleValue ARRIVAL_CHANCE_PER_DAY;
+    public static final ForgeConfigSpec.IntValue DOWNED_SECONDS;
 
     // ---- colonie ----
-    public static final ModConfigSpec.IntValue COLONY_RADIUS;
-    public static final ModConfigSpec.IntValue MAX_COLONISTS;
-    public static final ModConfigSpec.IntValue FOUNDING_MIN_MEMBERS;
-    public static final ModConfigSpec.IntValue FOUNDING_PROVISIONS;
-    public static final ModConfigSpec.IntValue RECRUIT_VILLAGER_REPUTATION;
+    public static final ForgeConfigSpec.IntValue COLONY_RADIUS;
+    public static final ForgeConfigSpec.IntValue MAX_COLONISTS;
+    public static final ForgeConfigSpec.IntValue FOUNDING_MIN_MEMBERS;
+    public static final ForgeConfigSpec.IntValue FOUNDING_PROVISIONS;
+    public static final ForgeConfigSpec.IntValue RECRUIT_VILLAGER_REPUTATION;
 
     // ---- monde ----
-    public static final ModConfigSpec.IntValue MAP_SIZE;
-    public static final ModConfigSpec.IntValue BUILD_DISTANCE;
-    public static final ModConfigSpec.IntValue BUILD_BUDGET_MS;
-    public static final ModConfigSpec.DoubleValue TRIBUTE_RATE;
-    public static final ModConfigSpec.IntValue BUILD_TICKS_PER_BLOCK;
+    public static final ForgeConfigSpec.IntValue MAP_SIZE;
+    public static final ForgeConfigSpec.IntValue BUILD_DISTANCE;
+    public static final ForgeConfigSpec.IntValue BUILD_BUDGET_MS;
+    public static final ForgeConfigSpec.DoubleValue TRIBUTE_RATE;
+    public static final ForgeConfigSpec.IntValue BUILD_TICKS_PER_BLOCK;
 
     static {
-        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
 
         b.comment("Calendrier").push("temps");
         DAYS_PER_MONTH = b.comment("Jours Minecraft par mois").defineInRange("joursParMois", 5, 1, 120);

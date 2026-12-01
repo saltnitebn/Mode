@@ -1,10 +1,26 @@
 # Télécharger le mod Colonie
 
-**[Télécharger Colonie-0.1.0-neoforge-1.21.1.jar](https://github.com/saltnitebn/Mode/raw/claude/colonie-medieval-rpg-mod-jujqrv/telechargement/Colonie-0.1.0-neoforge-1.21.1.jar)**
+**[Télécharger Colonie-0.2.0-forge-1.21.1.jar](https://github.com/saltnitebn/Mode/raw/claude/colonie-medieval-rpg-mod-jujqrv/telechargement/Colonie-0.2.0-forge-1.21.1.jar)**
 
-## Installer
+Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
-1. Dans le launcher, installer et lancer une fois **NeoForge 1.21.1** (pas Forge, pas Fabric), puis fermer le jeu.
-2. Ouvrir le dossier `%appdata%\.minecraft\mods` (touche Windows + R, coller ce chemin, Entrée). Le créer s'il n'existe pas.
-3. Y mettre le fichier `.jar` tel quel.
-4. Relancer **NeoForge 1.21.1**. Pour les villages et châteaux : nouveau monde, type de monde « Colonie ».
+## Installer sur TLauncher
+
+1. **Enlever l'ancien fichier** `Colonie-0.1.0-neoforge-1.21.1.jar` du dossier `mods` s'il y est
+   (c'est lui qui faisait planter le jeu : il était fait pour NeoForge).
+2. Ouvrir le dossier des mods : touche **Windows + R**, coller `%appdata%\.minecraft\mods`, **Entrée**
+   (le créer s'il n'existe pas).
+3. Y mettre le fichier `Colonie-0.2.0-forge-1.21.1.jar` tel quel (ne pas le décompresser).
+4. Dans TLauncher, choisir la version **Forge 1.21.1**. Si la liste propose une version Forge **sans
+   OptiFine**, la préférer ; « ForgeOptiFine 1.21.1 » devrait marcher aussi.
+5. Lancer le jeu. Dans le menu **Mods**, « Colonie » doit apparaître.
+
+## Jouer
+
+- Créer un **nouveau monde**, bouton « Plus d'options du monde » → **Type de monde : Colonie**.
+  Les villages, villes, châteaux, abbayes, mines et ruines se construisent quand on s'en approche.
+  (Dans un monde normal, le mod marche aussi, mais sans ces lieux.)
+- Au début, on choisit sa **classe**.
+- **Clic droit** sur un habitant : sa fiche, ses quêtes, et ce qu'on peut faire avec lui.
+- **K** : fiche de personnage et talents. **J** : journal de quêtes.
+- **R, G, V, B** : les 4 compétences de la classe (elles coûtent du mana, la barre bleue).

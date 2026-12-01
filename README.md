@@ -1,4 +1,4 @@
-# Colonie – RPG médiéval et colonie (NeoForge 1.21.1)
+# Colonie – RPG médiéval et colonie (Forge 1.21.1)
 
 Mod Minecraft Java qui transforme le jeu en RPG médiéval : on commence avec une classe dans un monde
 habité, et on peut vivre en aventurier, devenir vassal ou **fonder son propre village** peuplé de PNJ
@@ -336,7 +336,7 @@ Un colon qui travaille progresse dans la compétence de son métier et travaille
 
 ### Configuration
 
-`config/colonie-server.toml` (créé au premier lancement) :
+`<monde>/serverconfig/colonie-server.toml` (créé au premier lancement du monde) :
 
 | Section | Clé | Défaut |
 |---|---|---|
@@ -357,11 +357,12 @@ n'a aucun effet dessus.
 ## Construire
 
 ```
-gradle build          # jar dans build/libs/ → à copier dans le dossier mods/ (NeoForge 21.1.x)
-gradle runClient      # lancer le jeu de développement
+./gradlew --no-configuration-cache build       # jar dans build/libs/ → dossier mods/ (Forge 1.21.1, 52.1.x)
+./gradlew --no-configuration-cache runClient   # lancer le jeu de développement
 ```
 
-Java 21 requis. Les blockstates, modèles, recettes et textures sont générés par `tools/gen_data.py` et
+Le mod vise Java 21 ; ForgeGradle 7 demande en plus un JDK 25 et un JDK 8 sur la machine de build
+(sous Debian/Ubuntu : `apt-get install openjdk-25-jdk-headless openjdk-8-jdk-headless`). Les blockstates, modèles, recettes et textures sont générés par `tools/gen_data.py` et
 `tools/gen_textures.py`. Les fichiers de langue (`assets/colonie/lang/fr_fr.json`, `en_us.json`) sont
 édités à la main.
 

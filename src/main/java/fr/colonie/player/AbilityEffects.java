@@ -442,7 +442,7 @@ public final class AbilityEffects {
             return false;
         }
         Holder<Enchantment> sharp = p.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS);
-        int current = s.getEnchantmentLevel(sharp);
+        int current = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(sharp, s);
         int max = power >= 1.5 ? 4 : 3;
         if (current >= max) {
             say(p, "msg.colonie.already_sharp");

@@ -40,7 +40,6 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 import java.util.function.Predicate;
@@ -566,7 +565,7 @@ public class ColonistEntity extends PathfinderMob {
                     }
                 }
                 lines.addAll(1, fr.colonie.social.NpcActions.infoLines(sp, this));
-                PacketDistributor.sendToPlayer(sp, new NpcInfoPayload(getId(), lord, lines,
+                fr.colonie.core.network.ColonieNetwork.toPlayer(sp, new NpcInfoPayload(getId(), lord, lines,
                         fr.colonie.quest.QuestService.offers(sp, this)));
             }
         }

@@ -21,10 +21,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.dimension.DimensionType;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.TickEvent.ServerTickEvent;
 
 import javax.annotation.Nullable;
 import java.util.ArrayDeque;
@@ -73,7 +73,7 @@ public final class ColonieWorld {
 
     /** À l'arrêt du serveur, le chantier commencé est terminé d'un coup (pas de lieu à moitié construit). */
     @SubscribeEvent
-    public static void onStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
+    public static void onStopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
         SettlementJob job = JOBS.peekFirst();
         ServerLevel level = event.getServer().overworld();
         if (job != null && job.started()) {

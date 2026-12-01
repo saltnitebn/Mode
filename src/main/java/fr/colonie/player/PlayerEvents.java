@@ -16,17 +16,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
-import net.neoforged.neoforge.event.entity.living.LivingEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.TradeWithVillagerEvent;
-import net.neoforged.neoforge.event.level.BlockDropsEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.common.Tags;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.TradeWithVillagerEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.TickEvent.PlayerTickEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,7 +55,7 @@ public final class PlayerEvents {
 
     @SubscribeEvent
     public static void onTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
+        if (!(event.player instanceof ServerPlayer sp)) return;
         PlayerProfile p = PlayerData.get(sp);
         p.tickCooldowns();
         long t = sp.level().getGameTime();
@@ -70,7 +69,7 @@ public final class PlayerEvents {
     // ---------- combat et tir ----------
 
     @SubscribeEvent
-    public static void onDamage(LivingIncomingDamageEvent event) {
+    public static void onDamage(LivingHurtEvent event) {
         Entity src = event.getSource().getEntity();
         if (!(src instanceof ServerPlayer sp) || event.getEntity() instanceof ColonistEntity) return;
         PlayerProfile p = PlayerData.get(sp);
@@ -189,8 +188,9 @@ public final class PlayerEvents {
 
     /** Récoltes et minerais : chance de doubler le butin selon la compétence. */
     @SubscribeEvent
-    public static void onDrops(BlockDropsEvent event) {
-        if (!(event.getBreaker() instanceof ServerPlayer sp)) return;
+    public static void onBreakBonus(BlockEvent.BreakEvent event) {
+        if (!(event.getPlayer() instanceof ServerPlayer sp) || !(event.getLevel() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        if (sp.isCreative()) return;
         BlockState st = event.getState();
         PlayerProfile p = PlayerData.get(sp);
         double chance;
@@ -203,11 +203,11 @@ public final class PlayerEvents {
         }
         chance += p.talentValue(TalentEffect.GATHER_YIELD);
         if (sp.getRandom().nextDouble() >= chance) return;
-        List<ItemEntity> extra = new ArrayList<>();
-        for (ItemEntity ie : event.getDrops()) {
-            extra.add(new ItemEntity(event.getLevel(), ie.getX(), ie.getY(), ie.getZ(), ie.getItem().copy()));
+        // un deuxième butin, comme si le bloc était cassé deux fois
+        var pos = event.getPos();
+        for (ItemStack drop : net.minecraft.world.level.block.Block.getDrops(st, level, pos, level.getBlockEntity(pos), sp, sp.getMainHandItem())) {
+            net.minecraft.world.level.block.Block.popResource(level, pos, drop);
         }
-        event.getDrops().addAll(extra);
     }
 
     // ---------- construction ----------

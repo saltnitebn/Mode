@@ -4,10 +4,10 @@ import fr.colonie.ColonieMod;
 import fr.colonie.colony.ColonySimulation;
 import fr.colonie.time.ColonieCalendar;
 import net.minecraft.server.MinecraftServer;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent.ServerTickEvent;
 
 /** Événements côté serveur (bus du jeu). */
 @EventBusSubscriber(modid = ColonieMod.MODID)

@@ -33,7 +33,7 @@ case "${1:-}" in
 start)
     prepare
     : > "$LOG"
-    nohup gradle runServer --console=plain > "$LOG" 2>&1 &
+    nohup ./gradlew --no-configuration-cache runServer --console=plain > "$LOG" 2>&1 &
     echo $! > "$PIDFILE"
     for _ in $(seq 1 600); do
         if grep -q 'Done (' "$LOG"; then echo "serveur prêt"; exit 0; fi
@@ -49,11 +49,11 @@ cmd)
 stop)
     python3 tools/rcon.py "save-all flush" "stop" >/dev/null || true
     for _ in $(seq 1 90); do
-        pgrep -f "devlaunch.Main @.*/build/moddev/server" >/dev/null || { echo "serveur arrêté"; exit 0; }
+        kill -0 "$(cat "$PIDFILE")" 2>/dev/null || { echo "serveur arrêté"; exit 0; }
         sleep 1
     done
     echo "arrêt forcé"
-    pkill -f "devlaunch.Main @.*/build/moddev/server" || true
+    pkill -f "forge.*--nogui" || true
     kill "$(cat "$PIDFILE")" 2>/dev/null || true
     ;;
 errors)

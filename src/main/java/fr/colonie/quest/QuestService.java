@@ -33,10 +33,10 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.TickEvent.ServerTickEvent;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -484,6 +484,10 @@ public final class QuestService {
     }
 
     // ---------------- journal ----------------
+
+    public static fr.colonie.core.network.JournalPayload journalPayload(ServerPlayer player) {
+        return new fr.colonie.core.network.JournalPayload(journal(player));
+    }
 
     public static List<Component> journal(ServerPlayer player) {
         List<Component> lines = new ArrayList<>();

@@ -1,6 +1,6 @@
 # Colonie – document de conception
 
-Mod **NeoForge 1.21.1 / Java 21** : un RPG médiéval avec gestion de colonie, joué directement dans
+Mod **Forge 1.21.1 (52.1.x) / Java 21** (porté depuis NeoForge en phase 8) : un RPG médiéval avec gestion de colonie, joué directement dans
 Minecraft Java (jar dans `mods/`). Ce document fixe les décisions prises avec le porteur du projet ;
 il est mis à jour à chaque phase.
 

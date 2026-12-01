@@ -27,7 +27,7 @@ simulationDistance:5
 guiScale:2
 OPT
     : > "$LOG"
-    LIBGL_ALWAYS_SOFTWARE=1 nohup gradle runClientTest --console=plain > "$LOG" 2>&1 &
+    LIBGL_ALWAYS_SOFTWARE=1 nohup ./gradlew --no-configuration-cache runClient -PtestClient --console=plain > "$LOG" 2>&1 &
     echo $! > run/client.pid
     for _ in $(seq 1 600); do
         if grep -q "joined the game" run/logs/latest.log 2>/dev/null && grep -q "Connecting to" "$LOG"; then
@@ -45,8 +45,8 @@ input)
     shift; python3 tools/xinput.py "$@"
     ;;
 stop)
-    pkill -f "devlaunch.Main @.*/build/moddev/clientTest" || true
-    pkill -f "runClientTest" || true
+    pkill -f "quickPlayMultiplayer" || true
+    pkill -f "runClient -PtestClient" || true
     echo "client arrêté"
     ;;
 *)

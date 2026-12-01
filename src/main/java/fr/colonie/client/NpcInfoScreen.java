@@ -7,7 +7,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 
@@ -68,7 +67,7 @@ public class NpcInfoScreen extends Screen {
                 default -> "screen.colonie.quest_in_progress";
             };
             Button b = Button.builder(Component.translatable(key, q.title()), btn -> {
-                PacketDistributor.sendToServer(new fr.colonie.core.network.QuestActionPayload(info.entityId(), q.id(),
+                fr.colonie.core.network.ColonieNetwork.toServer(new fr.colonie.core.network.QuestActionPayload(info.entityId(), q.id(),
                         q.state() != fr.colonie.core.network.QuestOffer.NEW));
                 onClose();
             }).bounds(qx, qy + i * JOB_ROW, PANEL_WIDTH, 18)
@@ -87,7 +86,7 @@ public class NpcInfoScreen extends Screen {
             int x = x0 + (i % perRow) * (bw + 2);
             int y = y0 + (i / perRow) * JOB_ROW;
             addRenderableWidget(Button.builder(label, b -> {
-                PacketDistributor.sendToServer(new AssignJobPayload(info.entityId(), id));
+                fr.colonie.core.network.ColonieNetwork.toServer(new AssignJobPayload(info.entityId(), id));
                 onClose();
             }).bounds(x, y, bw, 18).build());
         }

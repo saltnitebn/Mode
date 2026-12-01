@@ -5,7 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.common.Tags;
+import net.minecraftforge.common.Tags;
 
 import javax.annotation.Nullable;
 import java.util.function.Predicate;
@@ -18,7 +18,7 @@ public enum ItemCategory {
     LIVRES("books", s -> s.is(ItemTags.BOOKSHELF_BOOKS)),
     OUTILS("tools", s -> s.is(Tags.Items.TOOLS) && !s.is(ItemTags.SWORDS)),
     ARMES("weapons", s -> s.is(ItemTags.SWORDS) || s.is(Items.BOW) || s.is(Items.CROSSBOW)),
-    BOISSONS("drinks", s -> s.is(Tags.Items.DRINKS)),
+    BOISSONS("drinks", s -> s.is(Items.POTION) || s.is(Items.HONEY_BOTTLE) || s.is(Items.MILK_BUCKET)),
     MUSIQUE("music", s -> s.is(Tags.Items.MUSIC_DISCS) || s.is(Items.NOTE_BLOCK) || s.is(Items.JUKEBOX));
 
     private final String id;

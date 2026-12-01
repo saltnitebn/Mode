@@ -10,7 +10,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -75,7 +74,7 @@ public final class OrdersUi {
         ColonyData.Colony c = builder.colony();
         if (c == null) return;
         ServerLevel level = p.serverLevel();
-        PacketDistributor.sendToPlayer(p, new BuildOrdersPayload(builder.getId(), status(level, c), orders(level, c)));
+        fr.colonie.core.network.ColonieNetwork.toPlayer(p, new BuildOrdersPayload(builder.getId(), status(level, c), orders(level, c)));
     }
 
     public static void edit(ServerPlayer p, BuildOrderEditPayload e) {

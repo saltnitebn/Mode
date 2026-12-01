@@ -9,7 +9,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -76,7 +75,7 @@ public class BuildOrdersScreen extends Screen {
 
     private void send(int op, int index) {
         Choice c = current();
-        PacketDistributor.sendToServer(new BuildOrderEditPayload(data.entityId(), op, index,
+        fr.colonie.core.network.ColonieNetwork.toServer(new BuildOrderEditPayload(data.entityId(), op, index,
                 BuildOrderEditPayload.spec(c.type().id, c.job() == null ? "" : c.job().id(), Placement.values()[placement].id), count));
     }
 

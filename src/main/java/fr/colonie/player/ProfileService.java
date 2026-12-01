@@ -18,7 +18,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -157,7 +156,8 @@ public final class ProfileService {
     public static void sync(ServerPlayer player) {
         PlayerProfile p = PlayerData.get(player);
         p.consumeDirty();
-        PacketDistributor.sendToPlayer(player, new ProfileSyncPayload(p.save()));
+        PlayerData.store(player);
+        fr.colonie.core.network.ColonieNetwork.toPlayer(player, new ProfileSyncPayload(p.save()));
     }
 
     /** À la connexion : synchronise, et propose le choix de classe si le joueur n'en a pas. */
@@ -165,7 +165,7 @@ public final class ProfileService {
         refreshAttributes(player);
         sync(player);
         if (PlayerData.get(player).playerClass() == null) {
-            PacketDistributor.sendToPlayer(player, new OpenClassChoicePayload());
+            fr.colonie.core.network.ColonieNetwork.toPlayer(player, new OpenClassChoicePayload());
         }
     }
 }

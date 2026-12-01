@@ -30,6 +30,10 @@ public final class ClientHooks {
         Minecraft.getInstance().setScreen(new BuildOrdersScreen(payload));
     }
 
+    public static void openJournal(fr.colonie.core.network.JournalPayload payload) {
+        openJournal(payload.lines());
+    }
+
     public static void openJournal(java.util.List<net.minecraft.network.chat.Component> lines) {
         Minecraft.getInstance().setScreen(new JournalScreen(lines));
     }

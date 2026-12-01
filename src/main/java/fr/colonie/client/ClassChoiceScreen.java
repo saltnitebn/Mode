@@ -11,7 +11,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +62,7 @@ public class ClassChoiceScreen extends Screen {
             updateChooseLabel();
             return;
         }
-        PacketDistributor.sendToServer(new ChooseClassPayload(selected.id()));
+        fr.colonie.core.network.ColonieNetwork.toServer(new ChooseClassPayload(selected.id()));
         onClose();
     }
 

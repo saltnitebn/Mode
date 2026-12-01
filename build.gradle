@@ -1,6 +1,7 @@
 plugins {
-    id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.149'
+    id 'java'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '[7.0.3,8)'
 }
 
 version = mod_version
@@ -10,48 +11,54 @@ base {
     archivesName = mod_id
 }
 
+// Minecraft 1.21.1 tourne sous Java 21
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-neoForge {
-    version = neo_version
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
 
     runs {
-        client {
-            client()
-            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+        configureEach {
+            workingDir = layout.projectDirectory.dir('run')
         }
-        // Client de test : rejoint directement le serveur de test (tools/test_client.sh)
-        clientTest {
-            client()
-            gameDirectory = project.file('run/client')
-            programArguments.addAll '--quickPlayMultiplayer', 'localhost:25565'
-        }
-        server {
-            server()
-            programArgument '--nogui'
-            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
-        }
-    }
 
-    mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
+        register('client') {
+            // Client de test (tools/test_client.sh, -PtestClient) : rejoint directement le serveur de test
+            if (project.hasProperty('testClient')) {
+                workingDir = layout.projectDirectory.dir('run/client')
+                args '--quickPlayMultiplayer', 'localhost:25565'
+            }
+        }
+
+        register('server') {
+            args '--nogui'
         }
     }
 }
 
-sourceSets.main.resources { srcDir 'src/generated/resources' }
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
+}
 
 tasks.withType(ProcessResources).configureEach {
     var replaceProperties = [
             minecraft_version: minecraft_version,
-            neo_version      : neo_version,
+            forge_version    : forge_version,
             mod_id           : mod_id,
             mod_name         : mod_name,
             mod_version      : mod_version,
     ]
     inputs.properties replaceProperties
-    filesMatching(['META-INF/neoforge.mods.toml']) {
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
         expand replaceProperties
     }
 }

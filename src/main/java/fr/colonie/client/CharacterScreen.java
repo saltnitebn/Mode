@@ -11,7 +11,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Fiche de personnage : classe, mana, talents (dépense des points), compétences actives, compétences. */
 public class CharacterScreen extends Screen {
@@ -40,7 +39,7 @@ public class CharacterScreen extends Screen {
         for (int i = 0; i < 3; i++) {
             int branch = i;
             plus[i] = addRenderableWidget(Button.builder(Component.literal("+"),
-                    b -> PacketDistributor.sendToServer(new SpendTalentPayload(branch)))
+                    b -> fr.colonie.core.network.ColonieNetwork.toServer(new SpendTalentPayload(branch)))
                     .bounds(x0() + 8, y0() + 52 + i * 22, 16, 16).build());
         }
         refresh();
