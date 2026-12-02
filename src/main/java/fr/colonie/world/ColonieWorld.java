@@ -59,27 +59,22 @@ public final class ColonieWorld {
         LAST_SITE.clear();
         ServerLevel level = event.getServer().overworld();
         boolean colonie = isColonieWorld(level);
-        // les lieux existent aussi dans les mondes normaux (option), la bordure seulement dans le type Colonie
+        // les lieux (et la carte limitée) existent aussi dans les mondes normaux (option)
         if (!colonie && !ColonieConfig.SITES_IN_NORMAL_WORLDS.get()) return;
         WorldPlan plan = WorldPlan.get(level);
         int size = ColonieConfig.MAP_SIZE.get();
-        if (colonie) {
-            WorldBorder border = level.getWorldBorder();
-            if (border.getSize() > 1_000_000) {
-                border.setCenter(0, 0);
-                border.setSize(size);
-                border.setWarningBlocks(16);
-            }
-        }
+        // les schématiques des villes sont lues en arrière-plan (sinon une seconde de gel quand on approche)
+        var blocks = level.holderLookup(Registries.BLOCK);
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            for (Templates.Piece p : Templates.CITIES) fr.colonie.build.Schematic.get(p.file(), blocks);
+        });
         if (!plan.planned()) {
-            BlockPos origin = colonie ? BlockPos.ZERO : level.getSharedSpawnPos();
-            if (!colonie) {
-                // carte limitée aussi dans un monde normal, autour du point de départ
-                WorldBorder border = level.getWorldBorder();
-                border.setCenter(origin.getX(), origin.getZ());
-                border.setSize(size);
-                border.setWarningBlocks(16);
-            }
+            // la carte (limitée) est centrée sur une grande terre proche du point de départ, pas sur l'océan
+            BlockPos origin = SitePlanner.landCenter(level, colonie ? BlockPos.ZERO : level.getSharedSpawnPos(), size);
+            WorldBorder border = level.getWorldBorder();
+            border.setCenter(origin.getX(), origin.getZ());
+            border.setSize(size);
+            border.setWarningBlocks(16);
             List<Site> sites = plan(level, origin, size, true);
             for (Site s : sites) if (s.kind == SiteKind.BOURG) buildStartTown(level, s);
         }
@@ -105,27 +100,57 @@ public final class ColonieWorld {
 
     private static final Deque<RoadJob> ROADS = new ArrayDeque<>();
 
-    /** Routes du bourg de départ vers la ville la plus proche, puis de ville en ville. */
-    private static void queueRoads(ServerLevel level) {
-        ROADS.clear();
-        WorldPlan plan = WorldPlan.get(level);
+    /**
+     * Les routes à tracer : chaque ville est reliée au lieu déjà relié le plus proche (le bourg de départ au
+     * début). On obtient un réseau en arbre, sans deux routes qui se suivent côte à côte.
+     */
+    static List<Site[]> roadLinks(WorldPlan plan) {
         Site bourg = null;
         List<Site> cities = new java.util.ArrayList<>();
         for (Site s : plan.sites()) {
             if (s.kind == SiteKind.BOURG) bourg = s;
             else if (s.kind == SiteKind.VILLE) cities.add(s);
         }
-        if (bourg == null || cities.isEmpty()) return;
-        Site from = bourg;
+        List<Site[]> links = new java.util.ArrayList<>();
+        if (bourg == null) return links;
+        List<Site> linked = new java.util.ArrayList<>(List.of(bourg));
         while (!cities.isEmpty()) {
-            Site f = from;
-            Site to = cities.stream().min(java.util.Comparator.comparingDouble(c -> c.center.distSqr(f.center))).get();
-            cities.remove(to);
-            String id = from.id + "-" + to.id;
-            if (!plan.roadBuilt(id)) {
-                ROADS.add(new RoadJob(id, roadEnd(plan, from, to), roadEnd(plan, to, from), from.seed ^ to.seed));
+            Site bestFrom = null, bestTo = null;
+            double best = Double.MAX_VALUE;
+            for (Site c : cities) {
+                for (Site l : linked) {
+                    double d = c.center.distSqr(l.center);
+                    if (d < best) {
+                        best = d;
+                        bestFrom = l;
+                        bestTo = c;
+                    }
+                }
             }
-            from = to;
+            cities.remove(bestTo);
+            linked.add(bestTo);
+            links.add(new Site[]{bestFrom, bestTo});
+        }
+        return links;
+    }
+
+    private static void queueRoads(ServerLevel level) {
+        ROADS.clear();
+        WorldPlan plan = WorldPlan.get(level);
+        WorldBorder wb = level.getWorldBorder();
+        List<int[]> towns = new java.util.ArrayList<>();
+        for (Site s : plan.sites()) {
+            if (s.kind != SiteKind.BOURG && s.kind != SiteKind.VILLE) continue;
+            Templates.Piece piece = s.kind == SiteKind.VILLE ? Templates.city(s.template) : null;
+            int hx = piece == null ? s.radius() + 6 : piece.width() / 2 + 4, hz = piece == null ? s.radius() + 6 : piece.length() / 2 + 4;
+            towns.add(new int[]{s.center.getX() - hx, s.center.getZ() - hz, s.center.getX() + hx, s.center.getZ() + hz});
+        }
+        for (Site[] link : roadLinks(plan)) {
+            Site from = link[0], to = link[1];
+            String id = from.id + "-" + to.id;
+            if (plan.roadBuilt(id)) continue;
+            ROADS.add(new RoadJob(id, level, roadEnd(plan, from, to), roadEnd(plan, to, from), from.seed ^ to.seed,
+                    (int) wb.getMinX() + 16, (int) wb.getMinZ() + 16, (int) wb.getMaxX() - 16, (int) wb.getMaxZ() - 16, towns));
         }
     }
 
@@ -135,21 +160,21 @@ public final class ColonieWorld {
         return Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? Direction.EAST : Direction.WEST) : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
     }
 
-    /** Porte du bourg : du côté de la ville la plus proche. */
-    static Direction bourgGate(WorldPlan plan, Site bourg) {
-        Site best = null;
-        for (Site s : plan.sites()) {
-            if (s.kind != SiteKind.VILLE) continue;
-            if (best == null || s.center.distSqr(bourg.center) < best.center.distSqr(bourg.center)) best = s;
+    /** Portes du bourg : une du côté de chaque ville (les routes en partent). */
+    static java.util.Set<Direction> bourgGates(WorldPlan plan, Site bourg) {
+        java.util.Set<Direction> gates = java.util.EnumSet.noneOf(Direction.class);
+        for (Site[] link : roadLinks(plan)) {
+            if (link[0] == bourg) gates.add(axisToward(bourg.center, link[1].center));
+            if (link[1] == bourg) gates.add(axisToward(bourg.center, link[0].center));
         }
-        return best == null ? Direction.SOUTH : axisToward(bourg.center, best.center);
+        if (gates.isEmpty()) gates.add(Direction.SOUTH);
+        return gates;
     }
 
     /** Où la route touche un lieu : la porte du bourg, le bord (ou la porte) d'une ville. */
     private static BlockPos roadEnd(WorldPlan plan, Site site, Site other) {
         if (site.kind == SiteKind.BOURG) {
-            Direction gate = bourgGate(plan, site);
-            return site.center.relative(gate, site.radius() + 4 + 14);
+            return site.center.relative(axisToward(site.center, other.center), site.radius() + 4 + 14);
         }
         Direction d = axisToward(site.center, other.center);
         Templates.Piece piece = Templates.city(site.template);

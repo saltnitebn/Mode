@@ -266,12 +266,57 @@ public final class Schematic {
     @Nullable
     private static CompoundTag fixBlockEntity(CompoundTag tag, int dataVersion) {
         int now = currentVersion();
-        if (dataVersion <= 0 || dataVersion >= now) return tag;
+        if (dataVersion >= now) return newerSignText(tag);
+        if (dataVersion <= 0) return tag;
         try {
             return (CompoundTag) DataFixers.getDataFixer().update(References.BLOCK_ENTITY, new Dynamic<>(NbtOps.INSTANCE, tag), dataVersion, now).getValue();
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /**
+     * Panneaux d'une version plus récente : leurs lignes sont du texte simple (ou un composant NBT), alors que
+     * la 1.21.1 attend du JSON. On les convertit, sinon le panneau reste vide (et le journal se remplit d'erreurs).
+     */
+    private static CompoundTag newerSignText(CompoundTag tag) {
+        // noms (têtes décoratives…) : texte simple dans les versions récentes, JSON en 1.21.1
+        if (tag.contains("components", Tag.TAG_COMPOUND)) {
+            CompoundTag comps = tag.getCompound("components");
+            for (String key : new String[]{"minecraft:item_name", "minecraft:custom_name"}) {
+                Tag v = comps.get(key);
+                if (v != null) comps.putString(key, jsonText(v));
+            }
+            comps.remove("minecraft:lore");
+        }
+        if (tag.get("CustomName") instanceof net.minecraft.nbt.StringTag || tag.get("CustomName") instanceof CompoundTag) {
+            tag.putString("CustomName", jsonText(tag.get("CustomName")));
+        }
+        for (String side : new String[]{"front_text", "back_text"}) {
+            if (!tag.contains(side, Tag.TAG_COMPOUND)) continue;
+            CompoundTag t = tag.getCompound(side);
+            for (String key : new String[]{"messages", "filtered_messages"}) {
+                if (!t.contains(key, Tag.TAG_LIST)) continue;
+                net.minecraft.nbt.ListTag in = (net.minecraft.nbt.ListTag) t.get(key);
+                net.minecraft.nbt.ListTag out = new net.minecraft.nbt.ListTag();
+                for (Tag line : in) out.add(net.minecraft.nbt.StringTag.valueOf(jsonText(line)));
+                t.put(key, out);
+            }
+        }
+        return tag;
+    }
+
+    /** Un texte (simple, composant NBT ou déjà JSON) en JSON pour la 1.21.1. */
+    private static String jsonText(Tag v) {
+        String text = "";
+        if (v instanceof net.minecraft.nbt.StringTag st) {
+            text = st.getAsString();
+            String trimmed = text.trim();
+            if (trimmed.startsWith("{") || trimmed.startsWith("[") || trimmed.startsWith("\"")) return text;
+        } else if (v instanceof CompoundTag c && c.contains("text")) {
+            text = c.getString("text");
+        }
+        return new com.google.gson.JsonPrimitive(text).toString();
     }
 
     // ---------------------------------------------------------------- accès

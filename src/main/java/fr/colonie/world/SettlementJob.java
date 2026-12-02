@@ -75,6 +75,7 @@ public final class SettlementJob {
 
     /** Avance le chantier jusqu'à l'échéance. Vrai quand tout est fini. */
     public boolean run(ServerLevel level, long deadline) {
+        sync = deadline == Long.MAX_VALUE;
         while (!tasks.isEmpty() && System.nanoTime() < deadline) {
             BuildTask t = tasks.peekFirst();
             boolean done;
@@ -85,9 +86,18 @@ public final class SettlementJob {
                 done = true;
             }
             if (done) tasks.pollFirst();
+            if (waiting) {
+                waiting = false;
+                break;
+            }
         }
         return tasks.isEmpty();
     }
+
+    /** Chantier fait d'un coup (création du monde, arrêt du serveur) : on ne peut pas attendre le tick suivant. */
+    private boolean sync;
+    /** Une étape attend quelque chose (chunks en cours de génération) : on rend la main jusqu'au tick suivant. */
+    private boolean waiting;
 
     // ================= zone =================
 
@@ -103,21 +113,31 @@ public final class SettlementJob {
     }
 
     private BuildTask loadArea() {
-        int r = site.radius() + (site.kind == SiteKind.CHATEAU ? 50 : site.kind == SiteKind.BOURG ? 32 : 20);
+        // tout le terrassement (pente de raccord comprise) doit tomber dans des chunks déjà chargés
+        int r = site.radius() + (site.kind == SiteKind.CHATEAU ? 50 : site.kind == SiteKind.BOURG || site.template != null ? 48 : 20);
         int cx0 = (site.center.getX() - r) >> 4, cx1 = (site.center.getX() + r) >> 4;
         int cz0 = (site.center.getZ() - r) >> 4, cz1 = (site.center.getZ() + r) >> 4;
-        List<long[]> chunks = new ArrayList<>();
-        for (int x = cx0; x <= cx1; x++) for (int z = cz0; z <= cz1; z++) chunks.add(new long[]{x, z});
-        int[] i = {0};
+        List<net.minecraft.world.level.ChunkPos> chunks = new ArrayList<>();
+        for (int x = cx0; x <= cx1; x++) for (int z = cz0; z <= cz1; z++) chunks.add(new net.minecraft.world.level.ChunkPos(x, z));
+        int[] ticks = {0};
         return level -> {
-            for (int n = 0; n < 2 && i[0] < chunks.size(); n++, i[0]++) {
-                long[] c = chunks.get(i[0]);
-                var cp = new net.minecraft.world.level.ChunkPos((int) c[0], (int) c[1]);
-                level.getChunkSource().addRegionTicket(TICKET, cp, 1, cp);
-                held.add(cp);
-                level.getChunk((int) c[0], (int) c[1]);
+            var source = level.getChunkSource();
+            if (held.isEmpty()) {
+                // on demande les chunks : le jeu les génère en arrière-plan, sans geler la partie
+                for (var cp : chunks) {
+                    source.addRegionTicket(TICKET, cp, 1, cp);
+                    held.add(cp);
+                }
             }
-            return i[0] >= chunks.size();
+            int missing = 0;
+            for (var cp : chunks) if (!source.hasChunk(cp.x, cp.z)) missing++;
+            if (missing == 0) return true;
+            if (sync || ++ticks[0] > 1200) {
+                for (var cp : chunks) level.getChunk(cp.x, cp.z); // pas le temps d'attendre : on force
+                return true;
+            }
+            waiting = true;
+            return false;
         };
     }
 
@@ -127,7 +147,8 @@ public final class SettlementJob {
 
     /** Hauteur du vrai sol (les troncs, feuilles et plantes ne comptent pas). */
     int ground(ServerLevel level, int x, int z) {
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+        // WORLD_SURFACE : la neige poudreuse compte (MOTION_BLOCKING passe au travers et la laisserait en place)
+        int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, y, z);
         int min = level.getMinBuildHeight();
         while (p.getY() > min) {
@@ -196,7 +217,8 @@ public final class SettlementJob {
         return site.radius() + 4;
     }
 
-    private Direction gateDir;
+    /** Portes du bourg : une du côté de chaque ville reliée par la route. */
+    private java.util.Set<Direction> gates = java.util.EnumSet.of(Direction.SOUTH);
 
     /**
      * Le bourg : petite ville pauvre derrière de hautes murailles (tours d'angle, porte à herse), rues de terre,
@@ -204,7 +226,24 @@ public final class SettlementJob {
      */
     private void startTown(ServerLevel level) {
         int S = wallHalf();
-        gateDir = ColonieWorld.bourgGate(WorldPlan.get(level), site);
+        // l'intérieur des remparts est mis à niveau, puis raccordé au terrain par une pente douce
+        List<Integer> hs = new ArrayList<>();
+        for (int x = -S; x <= S; x += 4) for (int z = -S; z <= S; z += 4) hs.add(ground(level, center.getX() + x, center.getZ() + z));
+        hs.sort(Integer::compareTo);
+        int target = hs.get(hs.size() / 2);
+        levelRect(level, center.getX() - S - 3, center.getZ() - S - 3, center.getX() + S + 3, center.getZ() + S + 3, target);
+        blendAround(level, center.getX() - S - 3, center.getZ() - S - 3, center.getX() + S + 3, center.getZ() + S + 3, target, 14);
+        center = new BlockPos(center.getX(), target, center.getZ());
+        // sol de bourg pauvre : herbe pelée, terre battue, boue
+        for (int x = -S + 2; x <= S - 2; x++) {
+            for (int z = -S + 2; z <= S - 2; z++) {
+                int r = random.nextInt(100);
+                if (r >= 45) continue;
+                BlockState ground = (r < 18 ? Blocks.COARSE_DIRT : r < 28 ? Blocks.PODZOL : r < 38 ? Blocks.DIRT : Blocks.MUD).defaultBlockState();
+                level.setBlock(new BlockPos(center.getX() + x, target, center.getZ() + z), ground, 2);
+            }
+        }
+        gates = ColonieWorld.bourgGates(WorldPlan.get(level), site);
         // l'enceinte et ses tours occupent le terrain avant le placement des maisons
         for (int a = -S - 4; a <= S + 4; a++) {
             for (int t = -2; t <= 2; t++) {
@@ -217,13 +256,15 @@ public final class SettlementJob {
         }
         for (int cx : new int[]{-S, S}) for (int cz : new int[]{-S, S})
             for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) occupied.add(key(center.getX() + cx + x, center.getZ() + cz + z));
-        // route de la porte, jusque dehors
-        BlockPos from = center.relative(gateDir, 5);
-        for (int t = 0; t <= S - 5 + 14; t++) {
-            BlockPos c = from.relative(gateDir, t);
-            for (int w = -1; w <= 1; w++) {
-                BlockPos q = c.relative(gateDir.getClockWise(), w);
-                markRoad(q.getX(), q.getZ());
+        // rue de chaque porte, de la place jusque dehors
+        for (Direction gateDir : gates) {
+            BlockPos from = center.relative(gateDir, 5);
+            for (int t = 0; t <= S - 5 + 14; t++) {
+                BlockPos c = from.relative(gateDir, t);
+                for (int w = -1; w <= 1; w++) {
+                    BlockPos q = c.relative(gateDir.getClockWise(), w);
+                    markRoad(q.getX(), q.getZ());
+                }
             }
         }
         tasks.add(clearInside(S - 2));
@@ -240,13 +281,12 @@ public final class SettlementJob {
                 int wx = center.getX() + cx, wz = center.getZ() + cz;
                 for (int x = -1; x <= piece.width(); x++) for (int z = -1; z <= piece.length(); z++) occupied.add(key(wx + x, wz + z));
                 int gy = houses.groundLevel(piece.x0(), piece.z0(), piece.x1(), piece.z1());
-                int g = ground(level, wx + piece.width() / 2, wz + piece.length() / 2);
-                BlockPos origin = new BlockPos(wx, g - gy, wz);
+                BlockPos origin = new BlockPos(wx, center.getY() - gy, wz);
                 tasks.add(new SchematicPlacer(houses, origin, Rotation.NONE, piece.x0(), piece.z0(), piece.x1(), piece.z1(),
                         pl -> schematicHomes.add(pl)));
             }
         }
-        town(level, 4, 1, 4, false, startQueue());
+        town(level, 4, 1, 4, true, startQueue());
         tasks.add(wallTask());
     }
 
@@ -283,7 +323,9 @@ public final class SettlementJob {
         q.add(Buildings.workshop(p, random, JobType.FARMER));
         q.add(Buildings.workshop(p, random, JobType.LUMBERJACK));
         q.add(Buildings.church(p, random, false));
-        for (int i = 0; i < 3 + random.nextInt(2); i++) q.add(Buildings.house(p, random));
+        for (int i = 0; i < 9 + random.nextInt(4); i++) q.add(Buildings.house(p, random));
+        q.add(Buildings.workshop(p, random, JobType.SMITH));
+        q.add(Buildings.workshop(p, random, JobType.COOK));
         q.add(Buildings.cemetery(p, random));
         q.add(Buildings.farm(p, random));
         return q;
@@ -325,7 +367,7 @@ public final class SettlementJob {
                         default -> Direction.SOUTH;
                     };
                     int along = (out.getAxis() == Direction.Axis.X) ? r[1] : r[0];
-                    boolean gate = out == gateDir && Math.abs(along) <= 1;
+                    boolean gate = gates.contains(out) && Math.abs(along) <= 1;
                     // trois épaisseurs : extérieure (créneaux), milieu, intérieure
                     for (int t = -1; t <= 1; t++) {
                         int x = center.getX() + r[0] + out.getStepX() * t, z = center.getZ() + r[1] + out.getStepZ() * t;
@@ -337,12 +379,14 @@ public final class SettlementJob {
                 return false;
             }
             for (int cx : new int[]{-S, S}) for (int cz : new int[]{-S, S}) tower(level, center.getX() + cx, center.getZ() + cz, 3, H + 5);
-            BlockPos gateMid = center.relative(gateDir, S);
-            for (int s : new int[]{-4, 4}) {
-                BlockPos g = gateMid.relative(gateDir.getClockWise(), s);
-                tower(level, g.getX(), g.getZ(), 2, H + 4);
+            for (Direction gateDir : gates) {
+                BlockPos gateMid = center.relative(gateDir, S);
+                for (int s : new int[]{-4, 4}) {
+                    BlockPos g = gateMid.relative(gateDir.getClockWise(), s);
+                    tower(level, g.getX(), g.getZ(), 2, H + 4);
+                }
+                gate(level, gateMid, H, gateDir);
             }
-            gate(level, gateMid, H);
             return true;
         };
     }
@@ -409,7 +453,7 @@ public final class SettlementJob {
     }
 
     /** Porte : ouverture sous la herse, échelles vers le chemin de ronde côté ville. */
-    private void gate(ServerLevel level, BlockPos mid, int H) {
+    private void gate(ServerLevel level, BlockPos mid, int H, Direction gateDir) {
         Direction in = gateDir.getOpposite();
         for (int s : new int[]{-2, 2}) {
             BlockPos base = mid.relative(gateDir.getClockWise(), s).relative(in, 2);
@@ -456,7 +500,11 @@ public final class SettlementJob {
         hs.sort(Integer::compareTo);
         int g = hs.isEmpty() ? center.getY() : hs.get(hs.size() / 2);
         BlockPos origin = new BlockPos(center.getX() - piece.width() / 2, g - gy, center.getZ() - piece.length() / 2);
+        int rx0 = origin.getX(), rz0 = origin.getZ(), rx1 = origin.getX() + piece.width() - 1, rz1 = origin.getZ() + piece.length() - 1;
         tasks.add(new SchematicPlacer(s, origin, Rotation.NONE, piece.x0(), piece.z0(), piece.x1(), piece.z1(), pl -> {
+            long t0 = System.currentTimeMillis();
+            blendAround(level, rx0, rz0, rx1, rz1, g, 18);
+            ColonieMod.LOGGER.debug("Raccord du terrain de {} : {} ms", site.name, System.currentTimeMillis() - t0);
             schematicHomes.add(pl);
             hall = findHallSpot(level, pl);
             if (hall != null) {
@@ -470,6 +518,90 @@ public final class SettlementJob {
                 data.setRadius(c, site.radius() + 8);
             }
         }));
+    }
+
+    // ================= terrassement =================
+
+    /** Met chaque colonne du rectangle à la hauteur {@code y} (remblai de terre ou déblai), herbe en surface. */
+    void levelRect(ServerLevel level, int x0, int z0, int x1, int z1, int y) {
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) setColumn(level, x, z, y);
+    }
+
+    /**
+     * Raccorde un rectangle mis à la hauteur {@code y} au terrain naturel : sur {@code margin} blocs autour, la
+     * hauteur passe doucement de {@code y} à celle du terrain (plus de falaises ni de socles qui flottent).
+     */
+    void blendAround(ServerLevel level, int x0, int z0, int x1, int z1, int y, int margin) {
+        int reach = margin * 2;
+        for (int x = x0 - reach; x <= x1 + reach; x++) {
+            for (int z = z0 - reach; z <= z1 + reach; z++) {
+                int dx = x < x0 ? x0 - x : x > x1 ? x - x1 : 0;
+                int dz = z < z0 ? z0 - z : z > z1 ? z - z1 : 0;
+                if (dx == 0 && dz == 0) continue;
+                // distance arrondie (coins en courbe) et un peu irrégulière (pas de lignes droites)
+                double d = Math.hypot(dx, dz) + wobble(x, z) * 2.5;
+                int natural = ground(level, x, z);
+                // plus la différence de hauteur est grande, plus la pente est longue (au plus deux fois la marge)
+                double m = Math.min(reach, Math.max(margin * 0.6, Math.abs(natural - y) * 2.2));
+                if (d >= m + 1) continue;
+                if (!level.getFluidState(new BlockPos(x, natural, z)).isEmpty() && natural < y) {
+                    // l'eau voisine : on ne la remblaie qu'au bord immédiat
+                    if (d > 3) continue;
+                }
+                double t = Math.max(0, d) / (m + 1);
+                double s = t * t * (3 - 2 * t);
+                int target = (int) Math.round(y + (natural - y) * s);
+                if (target != natural) setColumn(level, x, z, target);
+            }
+        }
+        clearMushrooms(level, x0 - reach - 6, z0 - reach - 6, x1 + reach + 6, z1 + reach + 6);
+    }
+
+    /** Champignons géants dont le pied a été coupé par le terrassement : on les enlève (sinon ils flottent). */
+    private void clearMushrooms(ServerLevel level, int x0, int z0, int x1, int z1) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+                for (int y = top; y > top - 36; y--) {
+                    BlockState st = level.getBlockState(p.set(x, y, z));
+                    if (st.is(Blocks.MUSHROOM_STEM) || st.is(Blocks.BROWN_MUSHROOM_BLOCK) || st.is(Blocks.RED_MUSHROOM_BLOCK)) {
+                        level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Bruit doux entre -1 et 1 (deux ondes croisées), pour casser les lignes droites du terrassement. */
+    private static double wobble(int x, int z) {
+        return 0.6 * Math.sin(x * 0.21 + z * 0.07) * Math.cos(z * 0.17 - x * 0.05) + 0.4 * Math.sin((x + z) * 0.11 + 1.3);
+    }
+
+    /** Une colonne à la hauteur {@code y} : terre dessous, même surface qu'avant (herbe, sable, neige…). */
+    private void setColumn(ServerLevel level, int x, int z, int y) {
+        int g = ground(level, x, z);
+        BlockPos top = new BlockPos(x, g, z);
+        BlockState surface = level.getBlockState(top);
+        BlockState skin = surface.is(Blocks.SAND) || surface.is(Blocks.RED_SAND) || surface.is(Blocks.PODZOL) || surface.is(Blocks.MYCELIUM)
+                || surface.is(Blocks.SNOW_BLOCK) || surface.is(Blocks.MOSS_BLOCK) || surface.is(Blocks.COARSE_DIRT)
+                ? surface : Blocks.GRASS_BLOCK.defaultBlockState();
+        BlockState fill = surface.is(Blocks.SAND) ? Blocks.SANDSTONE.defaultBlockState() : Blocks.DIRT.defaultBlockState();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, 0, z);
+        if (g < y) {
+            for (int k = g; k < y; k++) level.setBlock(p.setY(k), fill, 2);
+        } else if (g > y) {
+            for (int k = g; k > y; k--) level.setBlock(p.setY(k), Blocks.AIR.defaultBlockState(), 2);
+        }
+        // arbres et plantes au-dessus : dégagés
+        for (int k = y + 1; k <= Math.max(g, y) + 14; k++) {
+            BlockState st = level.getBlockState(p.setY(k));
+            if (st.isAir()) continue;
+            if (st.is(BlockTags.LOGS) || st.is(BlockTags.LEAVES) || (st.canBeReplaced() && st.getFluidState().isEmpty())) {
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        level.setBlock(p.setY(y), skin, 2);
     }
 
     /** Une rue à ciel ouvert près du centre, pour l'hôtel de ville. */

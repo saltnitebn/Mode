@@ -18,7 +18,7 @@ import java.util.function.Consumer;
  * pierre en dessous).
  */
 public final class SchematicPlacer implements BuildTask {
-    private static final int PER_STEP = 12_000;
+    private static final int PER_STEP = 4_000;
 
     private final Schematic s;
     private final BlockPos origin;

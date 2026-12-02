@@ -26,9 +26,17 @@ public final class Terrain {
         return gen.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, rs);
     }
 
+    public int seaLevel() {
+        return gen.getSeaLevel();
+    }
+
     /** Vrai s'il y a de l'eau en surface. */
     public boolean water(int x, int z) {
-        int s = surface(x, z);
+        return water(x, z, surface(x, z));
+    }
+
+    /** Pareil, quand la hauteur de surface est déjà connue. */
+    public boolean water(int x, int z, int s) {
         int floor = gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, rs);
         return s > floor || isWetBiome(biome(x, s, z));
     }

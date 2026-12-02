@@ -17,9 +17,14 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 ## Jouer
 
-- Créer un **nouveau monde** (type normal ou « Colonie », les deux marchent). On apparaît dans le
-  **bourg de départ**, une petite ville fortifiée. Des routes mènent aux villes ; les villages, châteaux,
-  abbayes, mines et ruines se construisent quand on s'en approche. La carte est limitée (2 048 blocs).
+- Créer un **nouveau monde** (type normal ou « Colonie », les deux marchent). La création prend
+  **environ 30 secondes** de plus que d'habitude (le mod prépare la carte et construit le bourg) : c'est normal.
+- On apparaît dans le **bourg de départ**, une petite ville fortifiée posée sur une terre plate. Une porte
+  s'ouvre du côté de chaque ville, et une route de terre y mène en contournant la mer et les murailles
+  (ponts de bois sur les rivières). Les routes apparaissent dans la première ou les deux premières minutes de jeu.
+- Les villages, châteaux, abbayes, mines et ruines se construisent quand on s'en approche. La carte est
+  limitée (2 048 blocs), centrée sur une grande terre.
+- Les mondes créés avec une version plus ancienne du mod gardent leurs défauts : en créer un nouveau.
 - Au début, on choisit sa **classe**.
 - **Clic droit** sur un habitant : sa fiche, ses quêtes, et ce qu'on peut faire avec lui.
 - **K** : fiche de personnage et talents. **J** : journal de quêtes.

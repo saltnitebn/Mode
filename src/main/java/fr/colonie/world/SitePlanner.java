@@ -31,6 +31,52 @@ public final class SitePlanner {
         return plan(level, origin, size, seed, false);
     }
 
+    /**
+     * Centre de la carte : le point (à moins de 1 024 blocs de {@code origin}) autour duquel il y a le plus de
+     * terre, surtout près du centre (là où sera le bourg). Évite une carte noyée dans l'océan.
+     */
+    public static BlockPos landCenter(ServerLevel level, BlockPos origin, int size) {
+        long t0 = System.currentTimeMillis();
+        Terrain t = new Terrain(level);
+        int sea = t.seaLevel();
+        int step = 128, reach = 1024, half = size / 2;
+        int n = (reach + half) / step;
+        boolean[][] land = new boolean[2 * n + 1][2 * n + 1];
+        for (int i = -n; i <= n; i++) {
+            for (int j = -n; j <= n; j++) {
+                int x = origin.getX() + i * step, z = origin.getZ() + j * step;
+                land[i + n][j + n] = t.surface(x, z) > sea + 1;
+            }
+        }
+        BlockPos best = origin;
+        double bestScore = -1;
+        int hc = half / step, inner = 3;
+        for (int ci = -reach / step; ci <= reach / step; ci += 2) {
+            for (int cj = -reach / step; cj <= reach / step; cj += 2) {
+                int all = 0, allN = 0, in = 0, inN = 0;
+                for (int i = ci - hc; i <= ci + hc; i++) {
+                    for (int j = cj - hc; j <= cj + hc; j++) {
+                        boolean l = land[i + n][j + n];
+                        allN++;
+                        if (l) all++;
+                        if (Math.abs(i - ci) <= inner && Math.abs(j - cj) <= inner) {
+                            inN++;
+                            if (l) in++;
+                        }
+                    }
+                }
+                double score = (double) all / allN + 1.5 * in / inN - Math.hypot(ci, cj) * step / 20000.0;
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = origin.offset(ci * step, 0, cj * step);
+                }
+            }
+        }
+        ColonieMod.LOGGER.info("Centre de la carte : {} {} (score {}) en {} ms", best.getX(), best.getZ(),
+                String.format("%.2f", bestScore), System.currentTimeMillis() - t0);
+        return best;
+    }
+
     /** {@code startTown} : place d'abord le bourg de départ, près de l'origine (là où l'on apparaît). */
     public static List<Site> plan(ServerLevel level, BlockPos origin, int size, long seed, boolean startTown) {
         long start = System.currentTimeMillis();
@@ -44,22 +90,22 @@ public final class SitePlanner {
         boolean firstVillage = !startTown;
         if (startTown) {
             Candidate best = null;
-            for (int pass = 0; pass < 3 && best == null; pass++) {
-                double relax = 1.0 + pass * 0.8;
-                int range = 60 + pass * 80;
-                for (int attempt = 0; attempt < 50; attempt++) {
-                    int x = origin.getX() + (attempt == 0 ? 0 : random.nextInt(2 * range + 1) - range);
-                    int z = origin.getZ() + (attempt == 0 ? 0 : random.nextInt(2 * range + 1) - range);
-                    Candidate c = probe(terrain, SiteKind.BOURG, x, z, relax);
-                    if (c == null) continue;
-                    double score = c.score + Math.sqrt((double) (x - origin.getX()) * (x - origin.getX()) + (double) (z - origin.getZ()) * (z - origin.getZ())) / 20;
-                    if (best == null || score < best.score) best = new Candidate(c.x, c.y, c.z, score, null);
-                }
+            int bh = SiteKind.BOURG.radius + 4;
+            for (int attempt = 0; attempt < 36; attempt++) {
+                int range = 60 + attempt * 9;
+                int x = origin.getX() + (attempt == 0 ? 0 : random.nextInt(2 * range + 1) - range);
+                int z = origin.getZ() + (attempt == 0 ? 0 : random.nextInt(2 * range + 1) - range);
+                double dist = Math.hypot(x - origin.getX(), z - origin.getZ()) / 40;
+                Candidate c = probeArea(terrain, x, z, bh, bh, 40, best == null ? 1e9 : best.score - dist);
+                if (c == null) continue;
+                double score = c.score + dist;
+                if (best == null || score < best.score) best = new Candidate(c.x, c.y, c.z, score, null);
             }
             if (best == null) best = new Candidate(origin.getX(), terrain.surface(origin.getX(), origin.getZ()), origin.getZ(), 0, null);
             String name = name(SiteKind.BOURG, random, names, seed + id);
             names.add(name);
             sites.add(new Site(id++, SiteKind.BOURG, name, new BlockPos(best.x, best.y, best.z), random.nextLong(), null));
+            ColonieMod.LOGGER.info("Bourg placé en {} ms", System.currentTimeMillis() - start);
         }
         for (SiteKind kind : ORDER) {
             int count = Math.max(kind == SiteKind.VILLE || kind == SiteKind.VILLAGE ? 1 : 0,
@@ -75,7 +121,7 @@ public final class SitePlanner {
                 int range = nearSpawn ? Math.min(half, 300) : half - radius;
                 for (int pass = 0; pass < 2 && best == null; pass++) {
                     double relax = pass == 0 ? 1.0 : 1.8;
-                    int attempts = pass == 0 ? (kind == SiteKind.PORT ? 60 : 45) : 45;
+                    int attempts = piece != null ? 60 : pass == 0 ? (kind == SiteKind.PORT ? 60 : 45) : 45;
                     if (pass == 1 && nearSpawn) range = half - radius;
                     for (int attempt = 0; attempt < attempts; attempt++) {
                         int x = origin.getX() + random.nextInt(2 * range + 1) - range;
@@ -85,13 +131,16 @@ public final class SitePlanner {
                             if (dx * dx + dz * dz < (double) minDist * minDist * (pass == 0 ? 1 : 0.6)) continue;
                         }
                         if (!farEnough(sites, radius, kind.populated, x, z)) continue;
-                        Candidate c = probe(terrain, kind, radius, x, z, relax);
+                        Candidate c = piece != null
+                                ? probeArea(terrain, x, z, piece.width() / 2, piece.length() / 2, 20, best == null ? 1e9 : best.score)
+                                : probe(terrain, kind, radius, x, z, relax);
                         if (c == null) continue;
                         if (best == null || c.score < best.score) best = c;
-                        if (c.score < 7) break;
+                        if (c.score < (piece != null ? 5 : 7)) break;
                     }
                 }
                 if (kind == SiteKind.VILLAGE) firstVillage = false;
+                ColonieMod.LOGGER.debug("{} n°{} : {} ms", kind, n, System.currentTimeMillis() - start);
                 if (best == null) continue;
                 String name = name(kind, random, names, seed + id);
                 names.add(name);
@@ -118,6 +167,41 @@ public final class SitePlanner {
         }
         ColonieMod.LOGGER.info("Plan du monde : {} lieux en {} ms", sites.size(), System.currentTimeMillis() - start);
         return sites;
+    }
+
+    /**
+     * Emprise rectangulaire (demi-côtés hx, hz, plus une marge) : score = dénivelé + eau + biome (plus petit =
+     * meilleur). Refusée si plus d'un cinquième de l'emprise est dans l'eau, ou dès qu'elle devient pire que
+     * {@code bound} (le meilleur emplacement déjà trouvé). Une seule sonde du relief par point : c'est le coût.
+     */
+    @Nullable
+    private static Candidate probeArea(Terrain t, int x, int z, int hx, int hz, int margin, double bound) {
+        int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE, wet = 0, n = 0;
+        int step = Math.max(16, (hx + hz + 2 * margin) / 8);
+        int sea = t.seaLevel();
+        var center = t.biome(x, 64, z);
+        double penalty = 0;
+        // un bourg ou une ville médiévale : climat tempéré de préférence (ni désert, ni neige, ni jungle)
+        if (center.value().getBaseTemperature() >= 1.5f || center.value().getBaseTemperature() < 0.15f
+                || center.is(net.minecraft.tags.BiomeTags.IS_BADLANDS) || center.is(net.minecraft.tags.BiomeTags.IS_JUNGLE)) penalty = 30;
+        else if (center.is(net.minecraft.tags.BiomeTags.IS_BEACH) || center.is(net.minecraft.tags.BiomeTags.IS_MOUNTAIN)) penalty = 10;
+        for (int dx = -hx - margin; dx <= hx + margin; dx += step) {
+            for (int dz = -hz - margin; dz <= hz + margin; dz += step) {
+                n++;
+                int h = t.surface(x + dx, z + dz);
+                if (h <= sea && Terrain.isWetBiome(t.biome(x + dx, 64, z + dz)) || h < sea) {
+                    wet++;
+                    if (wet * 5 > n + 6) return null;
+                    continue;
+                }
+                min = Math.min(min, h);
+                max = Math.max(max, h);
+                if (max - min + penalty > bound) return null;
+            }
+        }
+        if (min == Integer.MAX_VALUE || wet * 5 > n) return null;
+        double score = (max - min) + 60.0 * wet / n + penalty;
+        return new Candidate(x, t.surface(x, z), z, score, null);
     }
 
     private static boolean farEnough(List<Site> sites, int radius, boolean populated, int x, int z) {
