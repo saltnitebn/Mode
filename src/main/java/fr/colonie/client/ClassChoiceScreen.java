@@ -1,175 +1,382 @@
 package fr.colonie.client;
 
+import fr.colonie.core.Reg;
 import fr.colonie.core.network.ChooseClassPayload;
+import fr.colonie.npc.Appearance;
+import fr.colonie.npc.ColonistEntity;
 import fr.colonie.player.Ability;
 import fr.colonie.player.PlayerClass;
-import fr.colonie.player.TalentEffect;
+import fr.colonie.player.PlayerProfile;
+import fr.colonie.skills.Skill;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Choix de la classe (premier lancement) : à gauche la liste des classes, à droite une page de parchemin
- * qui présente la classe choisie (équipement, compétences actives, talents, rôle dans la colonie).
- * Le choix est définitif : il faut cliquer deux fois.
+ * Choix de la classe, à l'arrivée dans un nouveau monde : décor de château au crépuscule, une carte par
+ * classe (personnage en tenue, accroche, mana et compétences de départ, style de jeu) et un bouton
+ * « Choisir » à sa couleur. Le choix est définitif : « Choisir » puis « Confirmer ».
+ * <p>
+ * L'écran est dessiné sur une toile virtuelle de 960 × 540, mise à l'échelle de la fenêtre (nette en 1080p
+ * quelle que soit l'échelle d'interface).
  */
 public class ClassChoiceScreen extends ColonieScreen {
-    private static final int LIST_W = 112;
+    private static final int VW = 960, VH = 540;
+    private static final int CW = 96, CH = 292, GAP = 6, CARD_Y = 118;
+    private static final ResourceLocation BACKGROUND =
+            ResourceLocation.fromNamespaceAndPath(fr.colonie.ColonieMod.MODID, "textures/gui/class_choice_bg.png");
+    private static final ResourceLocation FRAME_OPEN = sprite("frame_open");
+    private static final ResourceLocation CARD = sprite("card");
+    private static final ResourceLocation CLASS_RIBBON = sprite("class_ribbon");
+    private static final ResourceLocation CLASS_BUTTON = sprite("class_button");
+    private static final ResourceLocation PLAQUE = sprite("plaque");
+    private static final ResourceLocation BANNER = sprite("hanging_banner");
+    private static final ResourceLocation INFO_BOX = sprite("info_box");
 
-    private static PlayerClass selected = PlayerClass.SWORDSMAN;
-    private boolean confirming;
-    private ColonieButton chooseButton;
-    private int scroll;
-    private int contentHeight;
+    /** Apparence des personnages d'aperçu : teint, cheveux, coupe, barbe, yeux. */
+    private static final int[][] LOOKS = {
+            {2, 1, 0, 2, 1}, {1, 2, 1, 0, 2}, {1, 6, 2, 2, 3}, {2, 2, 1, 0, 1}, {3, 0, 1, 0, 0},
+            {4, 0, 0, 3, 0}, {1, 3, 1, 2, 4}, {3, 1, 0, 1, 1}, {2, 4, 2, 0, 2},
+    };
 
-    private int w, h, x0, y0, px, pw, pageTop, pageBottom;
+    private final PlayerClass[] classes = PlayerClass.values();
+    private final ColonistEntity[] figures = new ColonistEntity[classes.length];
+    private final float[] cardGlow = new float[classes.length];
+    private final float[] buttonGlow = new float[classes.length];
+    private float backGlow;
+    private long lastFrame;
+    /** Classe en attente de confirmation, ou -1. */
+    private int confirming = -1;
+
+    private double scale, ox, oy;
 
     public ClassChoiceScreen() {
         super(Component.translatable("screen.colonie.class_choice"));
     }
 
+    private static ResourceLocation sprite(String name) {
+        return ResourceLocation.fromNamespaceAndPath(fr.colonie.ColonieMod.MODID, name);
+    }
+
     @Override
     protected void init() {
-        w = Math.min(width - 12, 440);
-        h = Math.min(height - 10, 240);
-        x0 = (width - w) / 2;
-        y0 = (height - h) / 2 + 3;
-        px = x0 + 12 + LIST_W + 8;
-        pw = x0 + w - 12 - px;
-        pageTop = y0 + 22;
-        pageBottom = y0 + h - 36;
-
-        PlayerClass[] all = PlayerClass.values();
-        int rowH = Math.max(14, Math.min(20, (h - 22 - 14) / all.length));
-        for (int i = 0; i < all.length; i++) {
-            PlayerClass c = all[i];
-            addRenderableWidget(ColonieButton.tab(x0 + 12, pageTop + i * rowH, LIST_W, rowH - 1, c.displayName(), c == selected, b -> {
-                selected = c;
-                confirming = false;
-                scroll = 0;
-                rebuildWidgets();
-            }).item(AbilityIcons.ofClass(c)).left());
+        // échelle : la toile tient dans l'écran ; en pixels réels, un multiple entier (ou demi) quand c'est possible
+        double gui = Minecraft.getInstance().getWindow().getGuiScale();
+        double f = Math.min(width / (double) VW, height / (double) VH);
+        double real = f * gui;
+        if (real >= 2) real = Math.floor(real);
+        else if (real >= 1) real = Math.floor(real * 2) / 2;
+        scale = real / gui;
+        ox = (width - VW * scale) / 2;
+        oy = (height - VH * scale) / 2;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && figures[0] == null) {
+            for (int i = 0; i < classes.length; i++) figures[i] = makeFigure(i);
         }
-        chooseButton = addRenderableWidget(ColonieButton.wood(px, y0 + h - 32, pw, 20, Component.empty(), b -> choose()));
-        updateChooseLabel();
     }
 
-    private void updateChooseLabel() {
-        chooseButton.setMessage(confirming
-                ? Component.translatable("screen.colonie.confirm_class", selected.displayName()).withStyle(ChatFormatting.GOLD)
-                : Component.translatable("screen.colonie.choose_class", selected.displayName()));
+    /** Personnage d'aperçu (non ajouté au monde) : tenue et objet de sa classe. */
+    private ColonistEntity makeFigure(int i) {
+        ColonistEntity e = Reg.COLONIST.get().create(Minecraft.getInstance().level);
+        if (e == null) return null;
+        int[] l = LOOKS[i];
+        e.previewClass = i;
+        e.setPreviewLook(Appearance.sync(Appearance.pack(l[0], l[1], l[2], l[3], l[4], 0), false, Appearance.STAGE_ADULT, 0, 0, 0));
+        ItemStack hand = new ItemStack(switch (classes[i]) {
+            case SWORDSMAN -> Items.IRON_SWORD;
+            case ARCHER -> Items.BOW;
+            case MAGE -> Items.BLAZE_ROD;
+            case PRIEST -> Items.BOOK;
+            case THIEF -> Items.IRON_SWORD;
+            case MERCHANT -> Items.EMERALD;
+            case SMITH -> Items.MACE;
+            case FARMER -> Items.IRON_HOE;
+            case BARD -> Items.GOAT_HORN;
+        });
+        e.setItemSlot(EquipmentSlot.MAINHAND, hand);
+        if (classes[i] == PlayerClass.SWORDSMAN) e.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        return e;
     }
 
-    private void choose() {
-        if (!confirming) {
-            confirming = true;
-            updateChooseLabel();
-            return;
-        }
-        fr.colonie.core.network.ColonieNetwork.toServer(new ChooseClassPayload(selected.id()));
-        onClose();
+    // ---------------------------------------------------------------- géométrie (toile virtuelle)
+
+    private static int cardX(int i) {
+        int total = 9 * CW + 8 * GAP;
+        return (VW - total) / 2 + i * (CW + GAP);
     }
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(g, mouseX, mouseY, partialTick);
-        ColonieGui.panel(g, x0, y0, w, h);
-        ColonieGui.inset(g, px, pageTop, pw, pageBottom - pageTop);
+    private static boolean in(double x, double y, int x0, int y0, int w, int h) {
+        return x >= x0 && x < x0 + w && y >= y0 && y < y0 + h;
     }
+
+    private double vx(double mouseX) {
+        return (mouseX - ox) / scale;
+    }
+
+    private double vy(double mouseY) {
+        return (mouseY - oy) / scale;
+    }
+
+    private static final int BACK_X = 34, BACK_Y = 430, BACK_W = 150, BACK_H = 34;
+
+    // ---------------------------------------------------------------- dessin
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
-        ColonieGui.ribbon(g, font, title, width / 2, y0 - 6, 170);
+        renderBackground(g, mouseX, mouseY, partialTick);
+        long now = Util.getMillis();
+        float dt = lastFrame == 0 ? 0 : Math.min(0.1f, (now - lastFrame) / 1000f);
+        lastFrame = now;
+        double mx = vx(mouseX), my = vy(mouseY);
 
-        int cx = px + 8;
-        int cw = pw - 20;
-        g.enableScissor(px + 2, pageTop + 2, px + pw - 2, pageBottom - 2);
-        int y = pageTop + 7 - scroll;
-        String base = "class.colonie." + selected.id();
-
-        // grande icône de la classe, en haut à droite de la page
         g.pose().pushPose();
-        g.pose().translate(px + pw - 34, y - 2, 0);
+        g.pose().translate(ox, oy, 0);
+        g.pose().scale((float) scale, (float) scale, 1f);
+
+        // décor et cadre
+        g.blit(BACKGROUND, 14, 14, VW - 28, VH - 28, 0, 0, 480, 270, 480, 270);
+        g.fillGradient(14, VH - 220, VW - 14, VH - 14, ColonieTheme.alpha(ColonieTheme.DEEP, 0), ColonieTheme.alpha(ColonieTheme.DEEP, 0xA0));
+        g.blitSprite(FRAME_OPEN, 4, 4, VW - 8, VH - 8);
+        g.blitSprite(BANNER, 46, 12, 48, 120);
+        g.blitSprite(BANNER, VW - 94, 12, 48, 120);
+
+        // titre
+        int plaqueW = 420;
+        g.pose().pushPose();
+        g.pose().translate(VW / 2f - plaqueW / 2f, 18, 0);
         g.pose().scale(1.6f, 1.6f, 1f);
-        g.renderItem(AbilityIcons.ofClass(selected), 0, 0);
+        g.blitSprite(PLAQUE, 0, 0, (int) (plaqueW / 1.6f), 40);
         g.pose().popPose();
+        Component title = Component.translatable("screen.colonie.class_title").withStyle(ChatFormatting.BOLD);
+        text(g, title, VW / 2f, 37, 3f, ColonieTheme.DARK_WOOD, false);
+        text(g, Component.translatable("screen.colonie.class_subtitle"), VW / 2f, 92, 1.5f, ColonieTheme.ON_WOOD, true);
 
-        g.drawString(font, selected.displayName().copy().withStyle(ChatFormatting.BOLD), cx, y, ColonieGui.INK_TITLE, false);
-        y += 12;
-        for (FormattedCharSequence l : ColonieGui.wrap(font, Component.translatable(base + ".desc").withStyle(ChatFormatting.ITALIC), cw - 30)) {
-            ColonieGui.ink(g, font, l, cx, y, ColonieGui.INK_SOFT);
-            y += 9;
+        // cartes
+        List<FormattedCharSequence> tip = null;
+        for (int i = 0; i < classes.length; i++) {
+            int x = cardX(i);
+            boolean hot = in(mx, my, x, CARD_Y, CW, CH);
+            cardGlow[i] += ((hot || confirming == i ? 1f : 0f) - cardGlow[i]) * Math.min(1f, dt * 10f);
+            int btnX = x + 9, btnY = CARD_Y + CH - 34, btnW = CW - 18, btnH = 24;
+            boolean btnHot = in(mx, my, btnX, btnY - Math.round(cardGlow[i] * 4), btnW, btnH);
+            buttonGlow[i] += ((btnHot ? 1f : 0f) - buttonGlow[i]) * Math.min(1f, dt * 14f);
+            drawCard(g, i, x, CARD_Y - Math.round(cardGlow[i] * 4), now);
+            if (hot && !btnHot && my < CARD_Y + CH - 40) tip = abilitiesTip(classes[i]);
         }
-        y += 4;
-        ColonieGui.divider(g, cx, y, cw);
-        y += 9;
-        y = paragraph(g, Component.translatable("screen.colonie.kit", Component.translatable(base + ".kit")), cx, y, cw);
-        y += 4;
-        ColonieGui.divider(g, cx, y, cw);
-        y += 9;
 
-        g.drawString(font, Component.translatable("screen.colonie.abilities"), cx, y, ColonieGui.INK_TITLE, false);
-        y += 12;
-        for (Ability a : selected.abilities()) {
-            ColonieGui.slot(g, cx, y, false);
-            g.renderItem(AbilityIcons.of(a), cx + 2, y + 2);
-            g.drawString(font, a.displayName(), cx + 25, y + 1, ColonieGui.INK_GOLD, false);
-            int ly = y + 11;
-            List<FormattedCharSequence> desc = ColonieGui.wrap(font, a.description(), cw - 25);
-            for (FormattedCharSequence l : desc) {
-                ColonieGui.ink(g, font, l, cx + 25, ly, ColonieGui.INK_SOFT);
-                ly += 9;
+        // encart d'information
+        int bx = 290, by = 428, bw = 520, bh = 48;
+        g.blitSprite(INFO_BOX, bx, by, bw, bh);
+        g.pose().pushPose();
+        g.pose().translate(bx + 12, by + 10, 0);
+        g.pose().scale(3f, 3f, 1f);
+        g.blitSprite(ColonieGui.ICON_COIN, 0, 0, 9, 9);
+        g.pose().popPose();
+        text(g, Component.literal("i").withStyle(ChatFormatting.BOLD), bx + 25.5f, by + 18, 1.5f, ColonieTheme.DARK_WOOD, false);
+        Component l1 = confirming >= 0 ? Component.translatable("screen.colonie.class_confirm1", classes[confirming].displayName())
+                : Component.translatable("screen.colonie.class_info1");
+        Component l2 = Component.translatable(confirming >= 0 ? "screen.colonie.class_confirm2" : "screen.colonie.class_info2");
+        int infoColor = confirming >= 0 ? ColonieTheme.TITLE_ON_DARK : ColonieTheme.ON_WOOD;
+        text(g, l1, bx + bw / 2f + 18, by + 10, 1.2f, infoColor, true);
+        text(g, l2, bx + bw / 2f + 18, by + 27, 1.2f, ColonieTheme.ON_WOOD, true);
+
+        // retour
+        boolean backHot = in(mx, my, BACK_X, BACK_Y, BACK_W, BACK_H);
+        backGlow += ((backHot ? 1f : 0f) - backGlow) * Math.min(1f, dt * 14f);
+        g.blitSprite(ColonieGui.BUTTON, BACK_X, BACK_Y, BACK_W, BACK_H);
+        glow(g, BACK_X, BACK_Y, BACK_W, BACK_H, backGlow, now);
+        text(g, Component.literal("◀ ").append(Component.translatable("screen.colonie.class_back")), BACK_X + BACK_W / 2f, BACK_Y + 11, 1.6f,
+                ColonieTheme.mix(ColonieTheme.TITLE_ON_DARK, 0xFFFFFFFF, backGlow * 0.4), true);
+
+        g.pose().popPose();
+        if (tip != null) setTooltipForNextRenderPass(tip);
+    }
+
+    private void drawCard(GuiGraphics g, int i, int x, int y, long now) {
+        PlayerClass c = classes[i];
+        int color = ColonieTheme.CLASS_COLORS[i % ColonieTheme.CLASS_COLORS.length];
+        float glow = cardGlow[i];
+        g.blitSprite(CARD, x, y, CW, CH);
+        if (glow > 0.02f) {
+            float pulse = confirming == i ? 0.75f + 0.25f * (float) Math.sin(now / 180.0) : 1f;
+            outline(g, x - 1, y - 1, CW + 2, CH + 2, ColonieTheme.alpha(ColonieTheme.OLD_GOLD, (int) (glow * pulse * 255)));
+            outline(g, x - 2, y - 2, CW + 4, CH + 4, ColonieTheme.alpha(ColonieTheme.OLD_GOLD, (int) (glow * pulse * 90)));
+        }
+        g.blitSprite(ColonieGui.GEM, x + CW / 2 - 3, y - 3, 7, 7);
+
+        // ruban du nom
+        tint(g, color);
+        g.blitSprite(CLASS_RIBBON, x + 4, y + 9, CW - 8, 18);
+        g.setColor(1f, 1f, 1f, 1f);
+        int nameColor = ColonieTheme.textOn(color);
+        text(g, c.displayName(), x + CW / 2f, y + 14, 1.1f, nameColor, nameColor != ColonieTheme.DARK_WOOD);
+
+        // personnage
+        ColonistEntity e = figures[i];
+        if (e != null) {
+            float yaw = 200f + (float) Math.sin(now / 1400.0 + i) * 12f + glow * 25f * (float) Math.sin(now / 500.0);
+            e.yBodyRot = yaw;
+            e.yBodyRotO = yaw;
+            e.setYRot(yaw);
+            e.yHeadRot = yaw;
+            e.yHeadRotO = yaw;
+            e.setXRot(0);
+            ColonistRenderer.portrait = true;
+            try {
+                InventoryScreen.renderEntityInInventory(g, x + CW / 2f, y + 96, 40f,
+                        new Vector3f(0, e.getBbHeight() / 2f + 0.0625f, 0), new Quaternionf().rotateZ((float) Math.PI), null, e);
+            } finally {
+                ColonistRenderer.portrait = false;
             }
-            y = Math.max(y + 23, ly + 3);
+            if (glow > 0.05f) sparkles(g, x, y, glow, now, color);
         }
-        y += 1;
-        ColonieGui.divider(g, cx, y, cw);
-        y += 9;
-        MutableComponent talents = Component.empty();
-        for (int i = 0; i < 3; i++) {
-            TalentEffect t = selected.branches().get(i);
-            if (i > 0) talents.append(", ");
-            talents.append(t.displayName());
-        }
-        y = paragraph(g, Component.translatable("screen.colonie.talents", talents), cx, y, cw);
-        y += 3;
-        y = paragraph(g, Component.translatable("screen.colonie.colony_role", Component.translatable(base + ".colony")), cx, y, cw);
-        contentHeight = y + scroll - pageTop + 6;
-        g.disableScissor();
 
-        int visible = pageBottom - pageTop;
-        if (contentHeight > visible) {
-            int track = visible - 8;
-            int thumb = Math.max(12, track * visible / contentHeight);
-            int ty = pageTop + 4 + (track - thumb) * scroll / Math.max(1, contentHeight - visible);
-            g.fill(px + pw - 6, pageTop + 4, px + pw - 4, pageBottom - 4, ColonieTheme.SCROLL_TRACK);
-            g.fill(px + pw - 6, ty, px + pw - 4, ty + thumb, ColonieTheme.SCROLL_THUMB);
+        // accroche
+        String base = "class.colonie." + c.id();
+        int ty = y + 140;
+        for (FormattedCharSequence l : font.split(Component.translatable(base + ".tagline"), CW - 12)) {
+            g.drawString(font, l, x + CW / 2 - font.width(l) / 2, ty, ColonieTheme.INK, false);
+            ty += 10;
+        }
+
+        // chiffres : mana, compétences de départ
+        int sy = y + 168;
+        g.blitSprite(ColonieGui.ICON_MANA, x + 10, sy, 9, 9);
+        g.drawString(font, Component.translatable("screen.colonie.class_mana", PlayerProfile.BASE_MANA + c.manaBonus()), x + 22, sy + 1, ColonieTheme.INK_XP, false);
+        List<Map.Entry<Skill, Integer>> skills = new ArrayList<>(c.startSkills().entrySet());
+        skills.sort(Map.Entry.<Skill, Integer>comparingByValue(Comparator.reverseOrder()));
+        for (int k = 0; k < Math.min(2, skills.size()); k++) {
+            Map.Entry<Skill, Integer> s = skills.get(k);
+            int ly = sy + 13 + k * 13;
+            g.blitSprite(k == 0 ? ColonieGui.ICON_STAR : ColonieGui.ICON_SCROLL, x + 10, ly, 9, 9);
+            Component line = Component.empty().append(s.getKey().displayName()).append(" " + s.getValue());
+            g.drawString(font, ColonieGui.ellipsize(font, line, CW - 26), x + 22, ly + 1, ColonieTheme.INK, false);
+        }
+
+        // style de jeu
+        int styY = y + 212;
+        for (FormattedCharSequence l : font.split(Component.translatable("screen.colonie.class_style",
+                Component.translatable(base + ".style")), CW - 10)) {
+            g.drawString(font, l, x + CW / 2 - font.width(l) / 2, styY, ColonieTheme.INK_TITLE, false);
+            styY += 10;
+        }
+
+        // bouton
+        int btnX = x + 9, btnY = y + CH - 34, btnW = CW - 18, btnH = 24;
+        boolean conf = confirming == i;
+        int btnColor = conf ? ColonieTheme.OLD_GOLD : color;
+        tint(g, btnColor);
+        g.blitSprite(CLASS_BUTTON, btnX, btnY, btnW, btnH);
+        g.setColor(1f, 1f, 1f, 1f);
+        glow(g, btnX, btnY, btnW, btnH, buttonGlow[i], now);
+        int bt = ColonieTheme.textOn(btnColor);
+        text(g, Component.translatable(conf ? "screen.colonie.class_confirm" : "screen.colonie.class_pick").withStyle(ChatFormatting.BOLD),
+                btnX + btnW / 2f, btnY + 7, 1.25f, bt, bt != ColonieTheme.DARK_WOOD);
+    }
+
+    /** Petites étincelles dorées qui montent autour du personnage survolé. */
+    private void sparkles(GuiGraphics g, int x, int y, float glow, long now, int color) {
+        for (int k = 0; k < 7; k++) {
+            double period = 1600 + k * 170;
+            double t = ((now + k * 397) % (long) period) / period;
+            int sx = x + 14 + (int) ((k * 37 + (int) (t * 9)) % (CW - 28));
+            int sy = y + 128 - (int) (t * 96);
+            int a = (int) (glow * 230 * Math.sin(Math.PI * t));
+            int col = k % 2 == 0 ? ColonieTheme.OLD_GOLD : ColonieTheme.mix(color, 0xFFFFFFFF, 0.5);
+            g.fill(sx, sy, sx + 2, sy + 2, ColonieTheme.alpha(col, a));
         }
     }
 
-    private int paragraph(GuiGraphics g, Component text, int x, int y, int w) {
-        for (FormattedCharSequence l : ColonieGui.wrap(font, text, w)) {
-            ColonieGui.ink(g, font, l, x, y, ColonieGui.INK);
-            y += 9;
-        }
-        return y;
+    private void glow(GuiGraphics g, int x, int y, int w, int h, float glow, long now) {
+        if (glow <= 0.02f) return;
+        float pulse = 0.85f + 0.15f * (float) Math.sin(now / 220.0);
+        g.fill(x + 2, y + 2, x + w - 2, y + h - 2, ColonieTheme.alpha(ColonieTheme.HOVER_GLOW, (int) (glow * pulse * 0x38)));
+        outline(g, x, y, w, h, ColonieTheme.alpha(ColonieTheme.HOVER_GLOW, (int) (glow * 255)));
     }
+
+    private static void outline(GuiGraphics g, int x, int y, int w, int h, int color) {
+        g.fill(x, y, x + w, y + 1, color);
+        g.fill(x, y + h - 1, x + w, y + h, color);
+        g.fill(x, y + 1, x + 1, y + h - 1, color);
+        g.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
+    }
+
+    private static void tint(GuiGraphics g, int color) {
+        g.setColor((color >> 16 & 0xFF) / 255f, (color >> 8 & 0xFF) / 255f, (color & 0xFF) / 255f, 1f);
+    }
+
+    /** Texte centré en {@code cx}, à l'échelle {@code s}. */
+    private void text(GuiGraphics g, Component t, float cx, float y, float s, int color, boolean shadow) {
+        g.pose().pushPose();
+        g.pose().translate(cx, y, 0);
+        g.pose().scale(s, s, 1f);
+        g.drawString(font, t, -font.width(t) / 2, 0, color, shadow);
+        g.pose().popPose();
+    }
+
+    private List<FormattedCharSequence> abilitiesTip(PlayerClass c) {
+        List<FormattedCharSequence> out = new ArrayList<>();
+        String base = "class.colonie." + c.id();
+        out.add(c.displayName().copy().withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD).getVisualOrderText());
+        out.addAll(font.split(Component.translatable(base + ".desc").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC), 220));
+        out.add(FormattedCharSequence.EMPTY);
+        out.add(Component.translatable("screen.colonie.abilities").withStyle(ChatFormatting.GOLD).getVisualOrderText());
+        for (Ability a : c.abilities()) {
+            out.addAll(font.split(Component.literal("• ").append(a.displayName().copy().withStyle(ChatFormatting.YELLOW))
+                    .append(" : ").append(a.description()), 220));
+        }
+        out.add(FormattedCharSequence.EMPTY);
+        out.addAll(font.split(Component.translatable("screen.colonie.kit", Component.translatable(base + ".kit"))
+                .withStyle(ChatFormatting.GRAY), 220));
+        return out;
+    }
+
+    // ---------------------------------------------------------------- clics
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double dx, double dy) {
-        int max = Math.max(0, contentHeight - (pageBottom - pageTop));
-        scroll = Math.max(0, Math.min(max, scroll - (int) Math.signum(dy) * 12));
-        return true;
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+        double mx = vx(mouseX), my = vy(mouseY);
+        if (in(mx, my, BACK_X, BACK_Y, BACK_W, BACK_H)) {
+            click(1f);
+            onClose();
+            return true;
+        }
+        for (int i = 0; i < classes.length; i++) {
+            int x = cardX(i);
+            if (!in(mx, my, x, CARD_Y - 4, CW, CH + 4)) continue;
+            boolean onButton = in(mx, my, x + 9, CARD_Y + CH - 38, CW - 18, 28);
+            if (confirming == i && onButton) {
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, 1.2f, 0.6f));
+                fr.colonie.core.network.ColonieNetwork.toServer(new ChooseClassPayload(classes[i].id()));
+                onClose();
+            } else {
+                confirming = i;
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1f));
+            }
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
-    @Override
-    public boolean isPauseScreen() {
-        return false;
+    private static void click(float pitch) {
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, pitch));
     }
 }

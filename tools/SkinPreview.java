@@ -28,6 +28,11 @@ public class SkinPreview {
                 {-1, 4, 0, 0, 1, 4, 0, 0, 3, 0, 0}, {-1, 5, 0, 1, 1, 2, 3, 0, 0, 2, 0},
                 {-1, 0, 0, 0, 0, 2, 5, 0, 0, 3, 1}, {-1, 0, 0, 1, 0, 5, 0, 1, 0, 0, 2}, {-1, 0, 0, 1, 2, 1, 3, 0, 0, 3, 1},
         };
+        if (args.length > 1 && args[1].equals("classes")) {
+            cases = new int[9][];
+            int[] tones = {2, 1, 2, 1, 3, 4, 2, 3, 1};
+            for (int i = 0; i < 9; i++) cases[i] = new int[]{100 + i, 0, 0, 0, 1, tones[i], i % 4, i % 3, i % 4, i % 5, 0};
+        }
         int cols = 8;
         int cellW = 2 * 16 * S + 12, cellH = 32 * S + 12;
         int rows = (cases.length + cols - 1) / cols;

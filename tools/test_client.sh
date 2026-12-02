@@ -13,7 +13,11 @@ LOG=run/client.log
 
 case "${1:-}" in
 start)
-    pgrep -f "Xvfb :99" >/dev/null || { Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 1; }
+    # taille de fenêtre : CLIENT_W / CLIENT_H (854×480 par défaut)
+    CW=${CLIENT_W:-854}; CH=${CLIENT_H:-480}
+    SW=$(( CW > 1280 ? CW : 1280 )); SH=$(( CH > 720 ? CH : 720 ))
+    if pgrep -f "Xvfb :99" >/dev/null && ! pgrep -f "Xvfb :99 -screen 0 ${SW}x${SH}x24" >/dev/null; then pkill -f "Xvfb :99"; sleep 1; fi
+    pgrep -f "Xvfb :99" >/dev/null || { Xvfb :99 -screen 0 ${SW}x${SH}x24 >/dev/null 2>&1 & sleep 1; }
     mkdir -p "$CDIR"
     [ -f "$CDIR/options.txt" ] || cat > "$CDIR/options.txt" <<'OPT'
 onboardAccessibility:false
@@ -27,7 +31,7 @@ simulationDistance:5
 guiScale:2
 OPT
     : > "$LOG"
-    LIBGL_ALWAYS_SOFTWARE=1 nohup ./gradlew --no-configuration-cache runClient -PtestClient --console=plain > "$LOG" 2>&1 &
+    LIBGL_ALWAYS_SOFTWARE=1 nohup ./gradlew --no-configuration-cache runClient -PtestClient -PtestWidth=$CW -PtestHeight=$CH --console=plain > "$LOG" 2>&1 &
     echo $! > run/client.pid
     for _ in $(seq 1 600); do
         if grep -q "joined the game" run/logs/latest.log 2>/dev/null && grep -q "Connecting to" "$LOG"; then

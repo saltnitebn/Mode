@@ -29,6 +29,7 @@ minecraft {
             if (project.hasProperty('testClient')) {
                 workingDir = layout.projectDirectory.dir('run/client')
                 args '--quickPlayMultiplayer', 'localhost:25565'
+                args '--width', project.findProperty('testWidth') ?: '854', '--height', project.findProperty('testHeight') ?: '480'
             }
         }
 

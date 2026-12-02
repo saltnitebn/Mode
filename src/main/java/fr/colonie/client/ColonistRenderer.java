@@ -47,6 +47,7 @@ public class ColonistRenderer extends HumanoidMobRenderer<ColonistEntity, Player
     public ResourceLocation getTextureLocation(ColonistEntity entity) {
         int look = entity.getLook();
         if ((look & Appearance.VALID) == 0) return DEFAULT;
+        if (entity.previewClass >= 0) return SkinFactory.classTexture(look, entity.previewClass);
         return SkinFactory.texture(look, entity.getJob());
     }
 }

@@ -21,7 +21,15 @@ public final class SkinFactory {
     private static final Map<Long, ResourceLocation> CACHE = new HashMap<>();
 
     public static ResourceLocation texture(int look, @Nullable JobType job) {
-        int code = jobCode(job);
+        return texture(look, jobCode(job));
+    }
+
+    /** Tenue d'une classe de joueur (aperçus de l'écran de choix de classe). */
+    public static ResourceLocation classTexture(int look, int classOrdinal) {
+        return texture(look, SkinPainter.CLASS_BASE + classOrdinal);
+    }
+
+    private static ResourceLocation texture(int look, int code) {
         long key = (long) look << 8 | (code + 1);
         ResourceLocation rl = CACHE.get(key);
         if (rl != null) return rl;

@@ -144,6 +144,17 @@ public class ColonistEntity extends PathfinderMob {
         return JobType.byId(entityData.get(DATA_JOB));
     }
 
+    /**
+     * Aperçu côté client (écran de choix de classe) : tenue d'une classe de joueur ({@code PlayerClass.ordinal()}),
+     * -1 pour un vrai colon. Jamais utilisé côté serveur.
+     */
+    public int previewClass = -1;
+
+    /** Aperçu côté client : apparence fixée à la main (pas de synchronisation). */
+    public void setPreviewLook(int look) {
+        entityData.set(DATA_LOOK, look);
+    }
+
     /** Apparence synchronisée (0 tant que le serveur ne l'a pas envoyée). */
     public int getLook() {
         return entityData.get(DATA_LOOK);
