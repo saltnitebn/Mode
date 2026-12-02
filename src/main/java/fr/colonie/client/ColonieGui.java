@@ -58,16 +58,15 @@ public final class ColonieGui {
     public static final ResourceLocation ICON_ARROW_UP = sprite("icon_arrow_up");
     public static final ResourceLocation ICON_CROSS = sprite("icon_cross");
 
-    /** Encre principale, encre douce (descriptions), encre pâle (aides), titres rouge sombre, or bruni. */
-    public static final int INK = 0xFF3E2914;
-    public static final int INK_SOFT = 0xFF6A543B;
-    public static final int INK_FAINT = 0xFF8E7A60;
-    public static final int INK_TITLE = 0xFF7A2410;
-    public static final int INK_GOLD = 0xFF8A5800;
-    /** Texte clair sur le bois et le ruban. */
-    public static final int ON_WOOD = 0xFFF6E7C4;
-    public static final int ON_WOOD_OFF = 0xFFAFA290;
-    public static final int ON_RIBBON = 0xFFFBE7AE;
+    /** Couleurs du texte : voir {@link ColonieTheme} (seul endroit où elles sont définies). */
+    public static final int INK = ColonieTheme.INK;
+    public static final int INK_SOFT = ColonieTheme.INK_SOFT;
+    public static final int INK_FAINT = ColonieTheme.INK_FAINT;
+    public static final int INK_TITLE = ColonieTheme.INK_TITLE;
+    public static final int INK_GOLD = ColonieTheme.INK_GOLD;
+    public static final int ON_WOOD = ColonieTheme.ON_WOOD;
+    public static final int ON_WOOD_OFF = ColonieTheme.ON_WOOD_DISABLED;
+    public static final int ON_RIBBON = ColonieTheme.TITLE_ON_DARK;
 
     public static final int FRAME_BORDER = 8;
     public static final int RIBBON_H = 18;
@@ -115,14 +114,14 @@ public final class ColonieGui {
         int fw = (int) Math.round(inner * Math.max(0, Math.min(1, frac)));
         if (fw > 0) {
             g.fillGradient(x + 1, y + 1, x + 1 + fw, y + h - 1, top, bottom);
-            g.fill(x + 1, y + 1, x + 1 + fw, y + 2, 0x50FFFFFF);
+            g.fill(x + 1, y + 1, x + 1 + fw, y + 2, ColonieTheme.alpha(0xFFFFFFFF, 0x50));
         }
     }
 
     /** Jauge fine gravée dans le parchemin (XP des compétences). */
     public static void thinBar(GuiGraphics g, int x, int y, int w, int h, double frac, int top, int bottom) {
-        g.fill(x, y, x + w, y + h, 0x38503010);
-        g.fill(x, y + h, x + w, y + h + 1, 0x60FFF6DC);
+        g.fill(x, y, x + w, y + h, ColonieTheme.alpha(ColonieTheme.DARK_WOOD, 0x38));
+        g.fill(x, y + h, x + w, y + h + 1, ColonieTheme.alpha(ColonieTheme.shade(ColonieTheme.PARCHMENT, 1.15), 0x60));
         int fw = (int) Math.round(w * Math.max(0, Math.min(1, frac)));
         if (fw > 0) g.fillGradient(x, y, x + fw, y + h, top, bottom);
     }
@@ -134,11 +133,11 @@ public final class ColonieGui {
         int half = (w - 2) / 2;
         int fw = (int) Math.round(half * Math.min(1.0, Math.abs(value) / (double) max));
         if (value > 0) {
-            g.fillGradient(mid, y + 1, mid + fw, y + h - 1, 0xFF7CC05A, 0xFF3E7A26);
+            g.fillGradient(mid, y + 1, mid + fw, y + h - 1, ColonieTheme.TRUST_TOP, ColonieTheme.TRUST_BOTTOM);
         } else if (value < 0) {
-            g.fillGradient(mid - fw, y + 1, mid, y + h - 1, 0xFFD8604C, 0xFF8A2418);
+            g.fillGradient(mid - fw, y + 1, mid, y + h - 1, ColonieTheme.DANGER_TOP, ColonieTheme.DANGER_BOTTOM);
         }
-        g.fill(mid, y, mid + 1, y + h, 0xFFE8D4A8);
+        g.fill(mid, y, mid + 1, y + h, ColonieTheme.OLD_GOLD);
     }
 
     // ------------------------------------------------------------------ texte
@@ -196,18 +195,12 @@ public final class ColonieGui {
         if (rgb == fmt(ChatFormatting.WHITE)) return INK & 0xFFFFFF;
         if (rgb == fmt(ChatFormatting.GRAY)) return INK_SOFT & 0xFFFFFF;
         if (rgb == fmt(ChatFormatting.DARK_GRAY)) return INK_FAINT & 0xFFFFFF;
-        if (rgb == fmt(ChatFormatting.YELLOW)) return 0x8A5A00;
-        if (rgb == fmt(ChatFormatting.GOLD)) return 0x94500A;
-        if (rgb == fmt(ChatFormatting.GREEN)) return 0x2E6A1C;
-        if (rgb == fmt(ChatFormatting.DARK_GREEN)) return 0x27561A;
-        if (rgb == fmt(ChatFormatting.RED)) return 0xA4261A;
-        if (rgb == fmt(ChatFormatting.DARK_RED)) return 0x7A1010;
-        if (rgb == fmt(ChatFormatting.AQUA)) return 0x1C6672;
-        if (rgb == fmt(ChatFormatting.DARK_AQUA)) return 0x1E5862;
-        if (rgb == fmt(ChatFormatting.BLUE)) return 0x2A47A0;
-        if (rgb == fmt(ChatFormatting.DARK_BLUE)) return 0x1E2C70;
-        if (rgb == fmt(ChatFormatting.LIGHT_PURPLE)) return 0x7E2A7E;
-        if (rgb == fmt(ChatFormatting.DARK_PURPLE)) return 0x5A1E6E;
+        if (rgb == fmt(ChatFormatting.YELLOW) || rgb == fmt(ChatFormatting.GOLD)) return rgb(ColonieTheme.INK_GOLD);
+        if (rgb == fmt(ChatFormatting.LIGHT_PURPLE) || rgb == fmt(ChatFormatting.DARK_PURPLE)) return rgb(ColonieTheme.INK_TITLE);
+        if (rgb == fmt(ChatFormatting.GREEN) || rgb == fmt(ChatFormatting.DARK_GREEN)) return rgb(ColonieTheme.INK_TRUST);
+        if (rgb == fmt(ChatFormatting.RED) || rgb == fmt(ChatFormatting.DARK_RED)) return rgb(ColonieTheme.INK_DANGER);
+        if (rgb == fmt(ChatFormatting.BLUE) || rgb == fmt(ChatFormatting.DARK_BLUE)) return rgb(ColonieTheme.INK_XP);
+        if (rgb == fmt(ChatFormatting.AQUA) || rgb == fmt(ChatFormatting.DARK_AQUA)) return rgb(ColonieTheme.shade(ColonieTheme.LEATHER, 0.9));
         if (rgb == 0) return 0x000000;
         // autre couleur : assombrie si elle est claire
         int r = rgb >> 16 & 0xFF, gr = rgb >> 8 & 0xFF, b = rgb & 0xFF;
@@ -215,6 +208,10 @@ public final class ColonieGui {
         if (lum < 0.45) return rgb;
         double f = 0.42 / lum;
         return (int) (r * f) << 16 | (int) (gr * f) << 8 | (int) (b * f);
+    }
+
+    private static int rgb(int argb) {
+        return argb & 0xFFFFFF;
     }
 
     private static int fmt(ChatFormatting f) {

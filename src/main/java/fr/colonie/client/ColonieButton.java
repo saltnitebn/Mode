@@ -23,6 +23,9 @@ public class ColonieButton extends Button {
     @Nullable
     private ResourceLocation icon;
     private boolean alignLeft;
+    /** Animation du survol (0 à 1). */
+    private float glow;
+    private long lastFrame;
 
     public ColonieButton(int x, int y, int w, int h, Component message, OnPress onPress, Kind kind) {
         super(x, y, w, h, message, onPress, DEFAULT_NARRATION);
@@ -66,12 +69,27 @@ public class ColonieButton extends Button {
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         Font font = Minecraft.getInstance().font;
         boolean hot = active && isHoveredOrFocused();
+        // lueur dorée : apparaît et s'efface en douceur (~0,1 s), pulse légèrement au survol
+        long now = net.minecraft.Util.getMillis();
+        float dt = lastFrame == 0 ? 0 : Math.min(0.1f, (now - lastFrame) / 1000f);
+        lastFrame = now;
+        glow += ((hot ? 1f : 0f) - glow) * Math.min(1f, dt * 14f);
         ResourceLocation sprite = switch (kind) {
-            case WOOD -> !active ? ColonieGui.BUTTON_DISABLED : hot ? ColonieGui.BUTTON_HIGHLIGHTED : ColonieGui.BUTTON;
-            case TAB -> hot ? ColonieGui.TAB_HIGHLIGHTED : ColonieGui.TAB;
+            case WOOD -> !active ? ColonieGui.BUTTON_DISABLED : ColonieGui.BUTTON;
+            case TAB -> ColonieGui.TAB;
             case TAB_SELECTED -> ColonieGui.TAB_SELECTED;
         };
         g.blitSprite(sprite, getX(), getY(), getWidth(), getHeight());
+        if (glow > 0.02f && kind != Kind.TAB_SELECTED) {
+            float pulse = hot ? 0.85f + 0.15f * (float) Math.sin(now / 220.0) : 1f;
+            int x0 = getX(), y0 = getY(), x1 = getX() + getWidth(), y1 = getY() + getHeight();
+            g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, ColonieTheme.alpha(ColonieTheme.HOVER_GLOW, (int) (glow * pulse * 0x2C)));
+            int edge = ColonieTheme.alpha(ColonieTheme.HOVER_GLOW, (int) (glow * 255));
+            g.fill(x0, y0, x1, y0 + 1, edge);
+            g.fill(x0, y1 - 1, x1, y1, edge);
+            g.fill(x0, y0 + 1, x0 + 1, y1 - 1, edge);
+            g.fill(x1 - 1, y0 + 1, x1, y1 - 1, edge);
+        }
 
         int x = getX() + 4;
         int right = getX() + getWidth() - 4;
@@ -87,7 +105,7 @@ public class ColonieButton extends Button {
         }
         if (getMessage().getString().isEmpty()) return;
         boolean wood = kind == Kind.WOOD;
-        int color = wood ? (active ? ColonieGui.ON_WOOD : ColonieGui.ON_WOOD_OFF)
+        int color = wood ? (active ? ColonieTheme.mix(ColonieTheme.ON_WOOD, ColonieTheme.ON_WOOD_HOVER, glow) : ColonieGui.ON_WOOD_OFF)
                 : (kind == Kind.TAB_SELECTED ? ColonieGui.INK_TITLE : ColonieGui.INK);
         Component text = wood ? getMessage() : ColonieGui.ink(getMessage());
         text = ColonieGui.ellipsize(font, text, right - x);

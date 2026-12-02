@@ -19,7 +19,7 @@ import java.util.List;
  * Ordres du bâtisseur : ce qu'il construit (en haut), la liste des ordres (monter, retirer), et une ligne
  * pour en ajouter un : genre de bâtiment, nombre, mode de placement.
  */
-public class BuildOrdersScreen extends Screen {
+public class BuildOrdersScreen extends ColonieScreen {
     private static final int ROW = 18;
 
     private record Choice(BuildingType type, JobType job) {}
@@ -195,7 +195,7 @@ public class BuildOrdersScreen extends Screen {
         }
         for (int i = 0; i < visibleRows && i + scroll < data.orders().size(); i++) {
             int ry = listTop + 3 + i * ROW;
-            if (i % 2 == 1) g.fill(ix + 2, ry - 1, ix + iw - 2, ry + ROW - 2, 0x14000000);
+            if (i % 2 == 1) g.fill(ix + 2, ry - 1, ix + iw - 2, ry + ROW - 2, ColonieTheme.ROW_SHADE);
             Component line = ColonieGui.ink(data.orders().get(i + scroll));
             List<FormattedCharSequence> one = font.split(line, iw - 50);
             if (!one.isEmpty()) ColonieGui.ink(g, font, one.get(0), ix + 6, ry + 4, ColonieGui.INK);

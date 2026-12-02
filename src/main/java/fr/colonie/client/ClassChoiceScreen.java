@@ -18,7 +18,7 @@ import java.util.List;
  * qui présente la classe choisie (équipement, compétences actives, talents, rôle dans la colonie).
  * Le choix est définitif : il faut cliquer deux fois.
  */
-public class ClassChoiceScreen extends Screen {
+public class ClassChoiceScreen extends ColonieScreen {
     private static final int LIST_W = 112;
 
     private static PlayerClass selected = PlayerClass.SWORDSMAN;
@@ -148,8 +148,8 @@ public class ClassChoiceScreen extends Screen {
             int track = visible - 8;
             int thumb = Math.max(12, track * visible / contentHeight);
             int ty = pageTop + 4 + (track - thumb) * scroll / Math.max(1, contentHeight - visible);
-            g.fill(px + pw - 6, pageTop + 4, px + pw - 4, pageBottom - 4, 0x30000000);
-            g.fill(px + pw - 6, ty, px + pw - 4, ty + thumb, 0xFF8A6238);
+            g.fill(px + pw - 6, pageTop + 4, px + pw - 4, pageBottom - 4, ColonieTheme.SCROLL_TRACK);
+            g.fill(px + pw - 6, ty, px + pw - 4, ty + thumb, ColonieTheme.SCROLL_THUMB);
         }
     }
 

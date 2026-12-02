@@ -4,8 +4,10 @@
 Usage : python3 tools/gen_gui.py
 Sortie : src/main/resources/assets/colonie/textures/gui/sprites/*.png (+ .mcmeta « nine_slice »).
 Les textures de bord et de centre sont raccordables (bruit périodique), car Minecraft les répète.
+Les couleurs viennent de la palette de src/main/java/fr/colonie/client/ColonieTheme.java (source unique).
 """
 import json
+import re
 import math
 import random
 from pathlib import Path
@@ -16,13 +18,6 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "src/main/resources/assets/colonie/textures/gui/sprites"
 OUT.mkdir(parents=True, exist_ok=True)
 
-OUTLINE = (30, 19, 10)
-PARCH = (232, 213, 170)
-PARCH_DARK = (219, 196, 150)
-WOOD = (92, 60, 33)
-GOLD = (204, 160, 70)
-GOLD_HI = (240, 206, 116)
-GOLD_LO = (150, 110, 44)
 
 
 def clamp(v):
@@ -31,6 +26,31 @@ def clamp(v):
 
 def mul(c, f):
     return tuple(clamp(v * f) for v in c[:3])
+
+
+def mix(a, b, t):
+    return tuple(clamp(a[i] * (1 - t) + b[i] * t) for i in range(3))
+
+
+def load_palette():
+    """Lit le bloc « PALETTE » de ColonieTheme.java : NOM = 0xAARRGGBB."""
+    src = (ROOT / "src/main/java/fr/colonie/client/ColonieTheme.java").read_text(encoding="utf-8")
+    block = src.split("// PALETTE")[1].split("// FIN PALETTE")[0]
+    return {n: tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+            for n, h in re.findall(r"int (\w+) = 0x[0-9A-Fa-f]{2}([0-9A-Fa-f]{6});", block)}
+
+
+P = load_palette()
+WHITE = (255, 255, 255)
+OUTLINE = P["DEEP"]
+PARCH = P["PARCHMENT"]
+PARCH_DARK = mul(PARCH, 0.93)
+WOOD = mix(P["DARK_WOOD"], P["LEATHER"], 0.22)  # un peu de grain visible
+LEATHER = P["LEATHER"]
+GOLD = P["OLD_GOLD"]
+GOLD_HI = mix(GOLD, WHITE, 0.35)
+GOLD_LO = mul(GOLD, 0.7)
+METAL = mix(mix(P["DEEP"], PARCH, 0.42), (128, 128, 128), 0.5)  # fer patiné des bordures
 
 
 def periodic_noise(w, h, cx, cy, seed):
@@ -149,7 +169,7 @@ def frame():
                 edge = i == 1 or j == 1
                 col = GOLD_HI if edge and (sx > 0 and sy > 0) else (GOLD_LO if max(i, j) == 6 or min(i, j) == 3 else GOLD)
                 px[cx + sx * i, cy + sy * j] = col + (255,)
-        px[cx + sx * 2, cy + sy * 2] = (70, 46, 20, 255)  # rivet
+        px[cx + sx * 2, cy + sy * 2] = OUTLINE + (255,)  # rivet
     save("frame", img, B)
 
 
@@ -167,7 +187,7 @@ def inset():
             tl = (x <= y and x == d) or (y < x and y == d and y <= W - 1 - x)
             base = parch[(y - B) % C][(x - B) % C]
             if d == 0:
-                c = (150, 118, 76) if (x == d or y == d) and not (x == W - 1 or y == H - 1) else (248, 234, 202)
+                c = mul(LEATHER, 1.1) if (x == d or y == d) and not (x == W - 1 or y == H - 1) else mix(PARCH, WHITE, 0.45)
             elif d == 1:
                 c = mul(base, 0.8 if (x == 1 or y == 1) else 0.98)
             elif d == 2:
@@ -183,7 +203,7 @@ def ribbon():
     W, H = 64, 18
     L = 10
     C = W - 2 * L
-    red = (146, 34, 28)
+    red = mix(P["DARK_WOOD"], P["LEATHER"], 0.35)  # bannière de bois sombre (le rouge est réservé au danger)
     cloth = wood_tile(C, H, red, 41, True)
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     px = img.load()
@@ -193,8 +213,8 @@ def ribbon():
             return OUTLINE
         if y in (1, H - 2):
             return mul(base_col, 0.62)
-        if y in (3, H - 4):
-            return GOLD if (cx % 3) != 2 else mul(GOLD, 0.8)
+        if y in (2, H - 3):
+            return GOLD if (cx % 3) != 2 else GOLD_LO
         f = 1.16 - 0.3 * (y - 2) / (H - 4)
         return mul(base_col, f)
 
@@ -218,7 +238,8 @@ def ribbon():
 
 
 # ------------------------------------------------------------------ boutons
-def button(name, base, outline, light_outline=None):
+def button(name, base, metal, rivet):
+    """Planche de bois sculptée (rainure intérieure), cerclage de métal, rivets aux coins."""
     W, H = 64, 20
     B = 3
     C = W - 2 * B
@@ -228,38 +249,37 @@ def button(name, base, outline, light_outline=None):
     for y in range(H):
         for x in range(W):
             d = min(x, y, W - 1 - x, H - 1 - y)
+            tl = (x == d or y == d) and not (x == W - 1 - d or y == H - 1 - d)
             if d == 0:
-                c = outline
+                c = OUTLINE
+            elif d == 1:
+                c = mul(metal, 1.3 if tl else 0.78)
+            elif d == 2:
+                c = mul(grain[(y - B) % (H - 2 * B)][(x - B) % C], 0.62 if tl else 1.25)  # rainure sculptée
             else:
                 c = grain[(y - B) % (H - 2 * B)][(x - B) % C]
-                if y == 1:
-                    c = mul(c, 1.32)
-                elif y == 2:
-                    c = mul(c, 1.12)
-                elif y == H - 2:
-                    c = mul(c, 0.66)
-                elif y == H - 3:
-                    c = mul(c, 0.84)
-                if x == 1:
-                    c = mul(c, 1.12)
-                elif x == W - 2:
-                    c = mul(c, 0.8)
-                if light_outline and d == 1:
-                    c = tuple((a + b) // 2 for a, b in zip(c, light_outline))
+                if y == 3:
+                    c = mul(c, 1.1)
+                elif y == H - 4:
+                    c = mul(c, 0.86)
             px[x, y] = c + (255,)
+    for cx, cy in ((1, 1), (W - 2, 1), (1, H - 2), (W - 2, H - 2)):
+        px[cx, cy] = rivet + (255,)
     save(name, img, B)
 
 
 # ------------------------------------------------------------------ onglets
-def tab(name, body, bottom_line, seed):
+def tab(name, body, bottom_line, seed, top=None):
     W, H = 40, 16
     tile = parchment_tile(W, H, body, seed)
-    line = (92, 64, 36)
+    line = mul(LEATHER, 0.8)
     img = Image.new("RGBA", (W, H))
     px = img.load()
     for y in range(H):
         for x in range(W):
-            if (y == 0 and 1 <= x <= W - 2) or (x in (0, W - 1) and y >= 1) or (bottom_line and y == H - 1):
+            if top and y in (0, 1) and 1 <= x <= W - 2:
+                c = top if y == 0 else mix(top, body, 0.5)  # filet doré de l'onglet choisi
+            elif (y == 0 and 1 <= x <= W - 2) or (x in (0, W - 1) and y >= 1) or (bottom_line and y == H - 1):
                 c = line
             elif y == 0:
                 continue
@@ -278,7 +298,7 @@ def slot(name, rim):
     W = H = 20
     img = Image.new("RGBA", (W, H))
     px = img.load()
-    inner = (56, 40, 26)
+    inner = mix(P["DEEP"], P["DARK_WOOD"], 0.6)
     for y in range(H):
         for x in range(W):
             d = min(x, y, W - 1 - x, H - 1 - y)
@@ -305,7 +325,7 @@ def bar():
     for y in range(H):
         for x in range(W):
             d = min(x, y, W - 1 - x, H - 1 - y)
-            c = OUTLINE if d == 0 else (64, 47, 31) if d == 1 and y == 1 else (52, 38, 25)
+            c = OUTLINE if d == 0 else mul(P["DARK_WOOD"], 1.25) if d == 1 and y == 1 else P["DARK_WOOD"]
             px[x, y] = c + (255,)
     save("bar", img, 1)
 
@@ -316,8 +336,8 @@ def divider():
     L = 12
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     px = img.load()
-    ink = (122, 88, 52, 255)
-    light = (250, 238, 210, 170)
+    ink = mul(LEATHER, 1.05) + (255,)
+    light = mix(PARCH, WHITE, 0.6) + (170,)
     for x in range(W):
         e = min(x, W - 1 - x)
         if e >= 7:
@@ -327,8 +347,8 @@ def divider():
         for dy in range(-2, 3):
             for dx in range(-2, 3):
                 if abs(dx) + abs(dy) <= 2:
-                    px[cx + dx, 2 + dy] = ink if abs(dx) + abs(dy) == 2 else (196, 150, 70, 255)
-        px[cx, 2] = (240, 206, 116, 255)
+                    px[cx + dx, 2 + dy] = ink if abs(dx) + abs(dy) == 2 else GOLD + (255,)
+        px[cx, 2] = GOLD_HI + (255,)
     for x in (6, W - 7):
         px[x, 2] = ink
     save("divider", img, (L, 0, L, 0))
@@ -344,7 +364,7 @@ def gem():
                 px[x, y] = OUTLINE + (255,)
             elif m < 3:
                 px[x, y] = (GOLD_HI if x + y <= 5 else GOLD_LO) + (255,)
-    px[3, 3] = (255, 240, 180, 255)
+    px[3, 3] = mix(GOLD_HI, WHITE, 0.4) + (255,)
     save("gem", img)
     empty = Image.new("RGBA", (7, 7), (0, 0, 0, 0))
     px = empty.load()
@@ -352,9 +372,9 @@ def gem():
         for x in range(7):
             m = abs(x - 3) + abs(y - 3)
             if m == 3:
-                px[x, y] = (122, 92, 58, 255)
+                px[x, y] = mul(LEATHER, 1.05) + (255,)
             elif m < 3:
-                px[x, y] = (206, 184, 140, 255)
+                px[x, y] = mul(PARCH, 0.93) + (255,)
     save("gem_empty", empty)
 
 
@@ -373,17 +393,17 @@ def spine():
             if x in (9, 10):
                 c = mul(c, 0.8)
                 if (y - B) % 6 < 3:
-                    c = (150, 110, 60)
+                    c = mul(LEATHER, 1.15)
             px[x, y] = c + (255,)
     save("spine", img, (0, B, 0, B))
 
 
 # ------------------------------------------------------------------ icônes 9×9
 PAL = {
-    "o": (40, 26, 14), "y": (226, 180, 64), "Y": (255, 234, 140), "d": (168, 118, 36),
-    "r": (196, 38, 34), "R": (240, 108, 96), "b": (160, 104, 52), "B": (206, 152, 88),
-    "k": (96, 62, 32), "w": (250, 245, 232), "g": (64, 150, 44), "G": (120, 200, 90),
-    "u": (58, 108, 220), "U": (150, 190, 255), "p": (236, 220, 180), "s": (150, 150, 150),
+    "o": OUTLINE, "y": mix(GOLD, WHITE, 0.15), "Y": mix(GOLD, WHITE, 0.55), "d": GOLD_LO,
+    "r": P["DANGER"], "R": mix(P["DANGER"], WHITE, 0.4), "b": mix(LEATHER, WHITE, 0.15), "B": mix(LEATHER, WHITE, 0.4),
+    "k": P["DARK_WOOD"], "w": mix(PARCH, WHITE, 0.7), "g": mul(P["TRUST"], 0.8), "G": mix(P["TRUST"], WHITE, 0.3),
+    "u": P["XP"], "U": mix(P["XP"], WHITE, 0.45), "p": mix(PARCH, WHITE, 0.25), "s": METAL,
 }
 
 ICONS = {
@@ -439,13 +459,13 @@ if __name__ == "__main__":
     frame()
     inset()
     ribbon()
-    button("button", (128, 86, 48), (34, 22, 12))
-    button("button_highlighted", (146, 100, 56), (232, 186, 86), (250, 222, 150))
-    button("button_disabled", (104, 92, 80), (58, 50, 42))
-    tab("tab", (200, 176, 130), True, 71)
-    tab("tab_highlighted", (214, 192, 146), True, 72)
-    tab("tab_selected", PARCH_DARK, False, 73)
-    slot("slot", (104, 68, 38))
+    button("button", LEATHER, METAL, GOLD)
+    button("button_highlighted", mul(LEATHER, 1.12), GOLD, GOLD_HI)
+    button("button_disabled", mix(LEATHER, (110, 104, 98), 0.65), mul(METAL, 0.8), mul(METAL, 0.9))
+    tab("tab", mul(PARCH, 0.86), True, 71)
+    tab("tab_highlighted", mul(PARCH, 0.93), True, 72)
+    tab("tab_selected", PARCH_DARK, False, 73, GOLD)
+    slot("slot", LEATHER)
     slot("slot_gold", GOLD)
     bar()
     divider()

@@ -26,7 +26,7 @@ import java.util.List;
  * actions proposées, fiche (identité, travail, famille, goûts), compétences, souvenirs, et pour le seigneur
  * de la colonie, le choix du métier.
  */
-public class NpcInfoScreen extends Screen {
+public class NpcInfoScreen extends ColonieScreen {
     private enum Tab { QUESTS, ABOUT, SKILLS, MEMORIES, JOB }
 
     private static final int ROW = 21;
@@ -178,7 +178,7 @@ public class NpcInfoScreen extends Screen {
         int food = Math.max(0, info.food());
         ColonieGui.icon(g, ColonieGui.ICON_FOOD, lx, by);
         g.drawString(font, Component.translatable("screen.colonie.bar.food", food, 20), lx + 12, by + 1, ColonieGui.INK, false);
-        ColonieGui.bar(g, lx, by + 11, lw, 6, food / 20.0, food < 6 ? 0xFFE0705A : 0xFFE8B65A, food < 6 ? 0xFF9A2E1E : 0xFF9C6A1E);
+        ColonieGui.bar(g, lx, by + 11, lw, 6, food / 20.0, food < 6 ? ColonieTheme.DANGER_TOP : ColonieTheme.FOOD_TOP, food < 6 ? ColonieTheme.DANGER_BOTTOM : ColonieTheme.FOOD_BOTTOM);
         by += 21;
         ColonieGui.icon(g, ColonieGui.ICON_TRUST, lx, by);
         g.drawString(font, Component.translatable("screen.colonie.bar.trust_title"), lx + 12, by + 1, ColonieGui.INK, false);
@@ -193,7 +193,7 @@ public class NpcInfoScreen extends Screen {
             ColonieGui.icon(g, ColonieGui.ICON_HEART, lx, by);
             g.drawString(font, Component.translatable("screen.colonie.bar.health", Math.round(e.getHealth()), Math.round(e.getMaxHealth())),
                     lx + 12, by + 1, ColonieGui.INK, false);
-            ColonieGui.bar(g, lx, by + 11, lw, 6, e.getHealth() / Math.max(1f, e.getMaxHealth()), 0xFFE2584A, 0xFF8E1C14);
+            ColonieGui.bar(g, lx, by + 11, lw, 6, e.getHealth() / Math.max(1f, e.getMaxHealth()), ColonieTheme.DANGER_TOP, ColonieTheme.DANGER_BOTTOM);
         }
 
         // contenu de l'onglet
@@ -238,7 +238,7 @@ public class NpcInfoScreen extends Screen {
             g.drawString(font, s.displayName(), x, y, lvl >= 10 ? ColonieGui.INK : ColonieGui.INK_SOFT, false);
             String lv = String.valueOf(lvl);
             g.drawString(font, lv, x + cw - font.width(lv), y, ColonieGui.INK_GOLD, false);
-            ColonieGui.thinBar(g, x, y + 9, cw, 2, next <= cur ? 1 : (double) (xp - cur) / (next - cur), 0xFF8CC060, 0xFF4E8A2C);
+            ColonieGui.thinBar(g, x, y + 9, cw, 2, next <= cur ? 1 : (double) (xp - cur) / (next - cur), ColonieTheme.XP_TOP, ColonieTheme.XP_BOTTOM);
             y += 15;
         }
         contentHeight = y + scroll - cy + 2;
@@ -255,8 +255,8 @@ public class NpcInfoScreen extends Screen {
         int track = ch - 8;
         int thumb = Math.max(12, track * ch / contentHeight);
         int ty = cy + 4 + (track - thumb) * scroll / Math.max(1, contentHeight - ch);
-        g.fill(rx + rw - 6, cy + 4, rx + rw - 4, cy + ch - 4, 0x30000000);
-        g.fill(rx + rw - 6, ty, rx + rw - 4, ty + thumb, 0xFF8A6238);
+        g.fill(rx + rw - 6, cy + 4, rx + rw - 4, cy + ch - 4, ColonieTheme.SCROLL_TRACK);
+        g.fill(rx + rw - 6, ty, rx + rw - 4, ty + thumb, ColonieTheme.SCROLL_THUMB);
     }
 
     @Override

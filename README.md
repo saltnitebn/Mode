@@ -367,6 +367,16 @@ n'a aucun effet dessus.
 Le mod vise Java 21 ; ForgeGradle 7 demande en plus un JDK 25 et un JDK 8 sur la machine de build
 (sous Debian/Ubuntu : `apt-get install openjdk-25-jdk-headless openjdk-8-jdk-headless`).
 
+### Charte graphique
+
+Toutes les couleurs des interfaces sont dans `client/ColonieTheme.java` : une palette de huit couleurs
+(parchemin `#D8C39A`, bois sombre `#302019`, or ancien `#C49A45`, confiance `#65A66B`, XP/magie `#548BCC`,
+danger `#B94C43`, cuir `#765039`, fond profond `#171512`) et les couleurs qui en dérivent (encres, jauges,
+HUD). Le vert est réservé à la confiance, le bleu à l'XP et à la magie, le rouge au danger ; l'or marque les
+titres, les sélections et le survol (lueur animée). `tools/gen_gui.py` lit cette même palette pour générer
+les textures : après un changement de couleur, relancer `python3 tools/gen_gui.py` puis recompiler.
+Les écrans héritent de `ColonieScreen` (fond sombre à la place du flou vanilla).
+
 Les sprites d'interface sont générés par `tools/gen_gui.py` ; les skins des PNJ sont dessinés en jeu par
 `client/SkinPainter` (aperçu hors jeu : `tools/SkinPreview.java`). Les blockstates, modèles, recettes et textures sont générés par `tools/gen_data.py` et
 `tools/gen_textures.py`. Les fichiers de langue (`assets/colonie/lang/fr_fr.json`, `en_us.json`) sont

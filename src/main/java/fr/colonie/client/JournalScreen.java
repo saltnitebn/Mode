@@ -14,7 +14,7 @@ import net.minecraft.util.FormattedCharSequence;
  * cours puis la renommée, le titre et les guildes ; page de droite, la quête choisie (objectifs, où la
  * rendre, récompenses) avec un bouton pour l'abandonner.
  */
-public class JournalScreen extends Screen {
+public class JournalScreen extends ColonieScreen {
     private static final int ENTRY_H = 17;
     private static int selected;
 
@@ -140,7 +140,7 @@ public class JournalScreen extends Screen {
         }
         if (e.ready()) {
             ColonieGui.icon(g, ColonieGui.ICON_CHECK, rx, y);
-            g.drawString(font, Component.translatable("screen.colonie.journal.ready"), rx + 12, y + 1, 0xFF2E6A1C, false);
+            g.drawString(font, Component.translatable("screen.colonie.journal.ready"), rx + 12, y + 1, ColonieTheme.INK_TRUST, false);
             y += 12;
         }
         y += 2;

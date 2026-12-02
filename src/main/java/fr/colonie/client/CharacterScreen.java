@@ -19,7 +19,7 @@ import java.util.List;
  * Fiche de personnage (touche K) : à gauche la classe, le mana, les talents (dépense des points) et les
  * compétences actives ; à droite, sur un parchemin en creux, les 13 compétences avec leur barre d'XP.
  */
-public class CharacterScreen extends Screen {
+public class CharacterScreen extends ColonieScreen {
     private final ColonieButton[] plus = new ColonieButton[3];
 
     private int w, h, x0, y0, lx, lw, rx, rw, top;
@@ -78,14 +78,14 @@ public class CharacterScreen extends Screen {
         int y = top;
         ColonieGui.icon(g, ColonieGui.ICON_MANA, lx, y);
         g.drawString(font, Component.translatable("screen.colonie.mana", (int) p.mana(), (int) p.maxMana(),
-                String.format("%.1f", p.manaRegen())), lx + 13, y + 1, 0xFF23468C, false);
-        ColonieGui.bar(g, lx, y + 11, lw, 7, p.maxMana() <= 0 ? 0 : p.mana() / p.maxMana(), 0xFF6FA2FF, 0xFF2348A8);
+                String.format("%.1f", p.manaRegen())), lx + 13, y + 1, ColonieTheme.INK_XP, false);
+        ColonieGui.bar(g, lx, y + 11, lw, 7, p.maxMana() <= 0 ? 0 : p.mana() / p.maxMana(), ColonieTheme.XP_TOP, ColonieTheme.XP_BOTTOM);
 
         // talents
         y = top + 23;
         ColonieGui.icon(g, ColonieGui.ICON_STAR, lx, y - 1);
         g.drawString(font, Component.translatable("screen.colonie.talent_points", p.talentPoints(),
-                PlayerProfile.LEVELS_PER_POINT - p.earnedLevels() % PlayerProfile.LEVELS_PER_POINT), lx + 13, y, 0xFF6A2A7A, false);
+                PlayerProfile.LEVELS_PER_POINT - p.earnedLevels() % PlayerProfile.LEVELS_PER_POINT), lx + 13, y, ColonieTheme.INK_TITLE, false);
         for (int i = 0; i < 3; i++) {
             TalentEffect t = c.branches().get(i);
             int ty = talentY(i);
@@ -142,7 +142,7 @@ public class CharacterScreen extends Screen {
             long cur = Skill.xpForLevel(lvl);
             long next = Skill.xpForLevel(lvl + 1);
             double ratio = next <= cur ? 1 : (double) (p.skills().xp(s) - cur) / (next - cur);
-            ColonieGui.thinBar(g, sx, ly + 9, sw, 2, ratio, 0xFF8CC060, 0xFF4E8A2C);
+            ColonieGui.thinBar(g, sx, ly + 9, sw, 2, ratio, ColonieTheme.XP_TOP, ColonieTheme.XP_BOTTOM);
         }
         if (tip != null) setTooltipForNextRenderPass(tip);
     }
