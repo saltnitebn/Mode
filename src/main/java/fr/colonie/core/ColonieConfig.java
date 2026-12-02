@@ -35,6 +35,7 @@ public final class ColonieConfig {
     // ---- monde ----
     public static final ForgeConfigSpec.IntValue MAP_SIZE;
     public static final ForgeConfigSpec.IntValue BUILD_DISTANCE;
+    public static final ForgeConfigSpec.BooleanValue SITES_IN_NORMAL_WORLDS;
     public static final ForgeConfigSpec.IntValue BUILD_BUDGET_MS;
     public static final ForgeConfigSpec.DoubleValue TRIBUTE_RATE;
     public static final ForgeConfigSpec.IntValue BUILD_TICKS_PER_BLOCK;
@@ -68,6 +69,8 @@ public final class ColonieConfig {
 
         b.comment("Monde").push("monde");
         MAP_SIZE = b.comment("Côté de la carte en blocs (bordure du monde Colonie)").defineInRange("tailleCarte", 2048, 256, 60_000);
+        SITES_IN_NORMAL_WORLDS = b.comment("Placer aussi les lieux (bourg de départ, villages, villes, châteaux…) dans les mondes normaux, pas seulement dans le type de monde Colonie")
+                .define("lieuxDansLesMondesNormaux", true);
         BUILD_DISTANCE = b.comment("Distance (au-delà du rayon du lieu) à laquelle un lieu prévu est construit quand un joueur approche").defineInRange("distanceConstruction", 128, 16, 1024);
         BUILD_BUDGET_MS = b.comment("Temps de calcul (ms) accordé par tick aux chantiers des lieux générés").defineInRange("budgetChantierMs", 12, 1, 45);
         TRIBUTE_RATE = b.comment("Part du trésor d'un vassal versée chaque jour à son suzerain").defineInRange("tribut", 0.05, 0.0, 0.5);

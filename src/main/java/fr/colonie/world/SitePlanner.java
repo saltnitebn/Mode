@@ -28,6 +28,11 @@ public final class SitePlanner {
     };
 
     public static List<Site> plan(ServerLevel level, BlockPos origin, int size, long seed) {
+        return plan(level, origin, size, seed, false);
+    }
+
+    /** {@code startTown} : place d'abord le bourg de départ, près de l'origine (là où l'on apparaît). */
+    public static List<Site> plan(ServerLevel level, BlockPos origin, int size, long seed, boolean startTown) {
         long start = System.currentTimeMillis();
         Random random = new Random(seed ^ 0x5EED_C010L);
         Terrain terrain = new Terrain(level);
@@ -36,7 +41,26 @@ public final class SitePlanner {
         List<Site> sites = new ArrayList<>();
         Set<String> names = new HashSet<>();
         int id = 1;
-        boolean firstVillage = true;
+        boolean firstVillage = !startTown;
+        if (startTown) {
+            Candidate best = null;
+            for (int pass = 0; pass < 3 && best == null; pass++) {
+                double relax = 1.0 + pass * 0.8;
+                int range = 60 + pass * 80;
+                for (int attempt = 0; attempt < 50; attempt++) {
+                    int x = origin.getX() + (attempt == 0 ? 0 : random.nextInt(2 * range + 1) - range);
+                    int z = origin.getZ() + (attempt == 0 ? 0 : random.nextInt(2 * range + 1) - range);
+                    Candidate c = probe(terrain, SiteKind.BOURG, x, z, relax);
+                    if (c == null) continue;
+                    double score = c.score + Math.sqrt((double) (x - origin.getX()) * (x - origin.getX()) + (double) (z - origin.getZ()) * (z - origin.getZ())) / 20;
+                    if (best == null || score < best.score) best = new Candidate(c.x, c.y, c.z, score, null);
+                }
+            }
+            if (best == null) best = new Candidate(origin.getX(), terrain.surface(origin.getX(), origin.getZ()), origin.getZ(), 0, null);
+            String name = name(SiteKind.BOURG, random, names, seed + id);
+            names.add(name);
+            sites.add(new Site(id++, SiteKind.BOURG, name, new BlockPos(best.x, best.y, best.z), random.nextLong(), null));
+        }
         for (SiteKind kind : ORDER) {
             int count = Math.max(kind == SiteKind.VILLE || kind == SiteKind.VILLAGE ? 1 : 0,
                     (int) Math.round(kind.countFor2048 * scale));
@@ -128,7 +152,7 @@ public final class SitePlanner {
             max = Math.max(max, h);
         }
         int limit = switch (kind) {
-            case VILLE -> 12;
+            case VILLE, BOURG -> 12;
             case VILLAGE, ABBAYE, PORT -> 14;
             case CHATEAU -> 20;
             default -> 40;

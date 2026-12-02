@@ -57,17 +57,23 @@ public final class ColonieWorld {
         JOBS.clear();
         LAST_SITE.clear();
         ServerLevel level = event.getServer().overworld();
-        if (!isColonieWorld(level)) return;
+        boolean colonie = isColonieWorld(level);
+        // les lieux existent aussi dans les mondes normaux (option), la bordure seulement dans le type Colonie
+        if (!colonie && !ColonieConfig.SITES_IN_NORMAL_WORLDS.get()) return;
         WorldPlan plan = WorldPlan.get(level);
         int size = ColonieConfig.MAP_SIZE.get();
-        WorldBorder border = level.getWorldBorder();
-        if (border.getSize() > 1_000_000) {
-            border.setCenter(0, 0);
-            border.setSize(size);
-            border.setWarningBlocks(16);
+        if (colonie) {
+            WorldBorder border = level.getWorldBorder();
+            if (border.getSize() > 1_000_000) {
+                border.setCenter(0, 0);
+                border.setSize(size);
+                border.setWarningBlocks(16);
+            }
         }
         if (!plan.planned()) {
-            plan(level, BlockPos.ZERO, size, true);
+            BlockPos origin = colonie ? BlockPos.ZERO : level.getSharedSpawnPos();
+            List<Site> sites = plan(level, origin, size, true);
+            for (Site s : sites) if (s.kind == SiteKind.BOURG) buildStartTown(level, s);
         }
     }
 
@@ -85,14 +91,38 @@ public final class ColonieWorld {
         JOBS.clear();
     }
 
-    /** Établit le plan du monde autour de {@code origin} (monde Colonie, ou commande d'administration). */
+    /**
+     * Construit le bourg de départ tout de suite (à la création du monde, avant l'arrivée des joueurs) et place
+     * le point d'apparition sur sa place.
+     */
+    private static void buildStartTown(ServerLevel level, Site site) {
+        long t0 = System.currentTimeMillis();
+        SettlementJob job = new SettlementJob(site);
+        job.run(level, Long.MAX_VALUE);
+        job.release(level);
+        site.built = true;
+        WorldPlan.get(level).markDirty();
+        BlockPos spawn = job.spawnPoint(level);
+        if (spawn != null) {
+            level.setDefaultSpawnPos(spawn, 0f);
+            level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_SPAWN_RADIUS).set(0, level.getServer());
+        }
+        ColonieMod.LOGGER.info("Bourg de départ construit : {} en {} ms, apparition en {}", site.name,
+                System.currentTimeMillis() - t0, spawn);
+    }
+
+    /** Établit le plan du monde autour de {@code origin} (création du monde, ou commande d'administration). */
     public static List<Site> plan(ServerLevel level, BlockPos origin, int size, boolean setSpawn) {
-        List<Site> sites = SitePlanner.plan(level, origin, size, level.getSeed());
+        List<Site> sites = SitePlanner.plan(level, origin, size, level.getSeed(), setSpawn);
         WorldPlan.get(level).setPlanned(sites);
         if (setSpawn) {
             // on commence près d'un village : le monde est habité dès le départ
             Site spawnVillage = null;
             for (Site s : sites) {
+                if (s.kind == SiteKind.BOURG) {
+                    spawnVillage = s;
+                    break;
+                }
                 if (s.kind == SiteKind.VILLAGE && (spawnVillage == null || s.center.distSqr(origin) < spawnVillage.center.distSqr(origin))) {
                     spawnVillage = s;
                 }

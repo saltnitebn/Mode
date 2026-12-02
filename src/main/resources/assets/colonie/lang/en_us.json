@@ -637,5 +637,6 @@
   "screen.colonie.class_confirm": "Confirm",
   "screen.colonie.class_back": "Back",
   "screen.colonie.class_style": "Style: %s",
-  "screen.colonie.class_mana": "Mana: %s"
+  "screen.colonie.class_mana": "Mana: %s",
+  "site.colonie.start_town": "Town"
 }

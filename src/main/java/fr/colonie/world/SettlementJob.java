@@ -18,6 +18,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.Rotation;
@@ -161,7 +162,9 @@ public final class SettlementJob {
             }
         }
         palette = Palette.forBiome(level.getBiome(center), site.kind == SiteKind.VILLE);
+        if (site.kind == SiteKind.BOURG) palette = gloomyPalette(palette);
         switch (site.kind) {
+            case BOURG -> startTown(level);
             case VILLE -> town(level, 8, 2, 4, true, cityQueue());
             case VILLAGE -> town(level, 4, 1, 2 + random.nextInt(3), false, villageQueue());
             case PORT -> town(level, 4, 1, 3, false, portQueue());
@@ -172,6 +175,244 @@ public final class SettlementJob {
             case DONJON -> dungeon(level);
         }
         if (site.kind.populated) tasks.add(new Populator(this, site));
+    }
+
+    // ================= bourg de départ =================
+
+    /** Matériaux pauvres et sombres : épicéa et chêne noir, pierre moussue, rues de terre battue et de gravier. */
+    private static Palette gloomyPalette(Palette base) {
+        return new Palette(base.desert() ? "oak" : "spruce", "dark_oak", Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE,
+                Blocks.COARSE_DIRT, Blocks.GRAVEL, Blocks.MOSSY_STONE_BRICKS, Blocks.MOSSY_STONE_BRICK_STAIRS,
+                base.snowy(), false);
+    }
+
+    /** Demi-côté de l'enceinte carrée du bourg. */
+    private int wallHalf() {
+        return site.radius() + 4;
+    }
+
+    private Direction gateDir;
+
+    /**
+     * Le bourg : petite ville pauvre derrière de hautes murailles (tours d'angle, porte à herse), rues de terre,
+     * lanternes d'âme. On y apparaît ; elle ne montre pas encore les richesses des grandes villes.
+     */
+    private void startTown(ServerLevel level) {
+        int S = wallHalf();
+        gateDir = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+        // l'enceinte et ses tours occupent le terrain avant le placement des maisons
+        for (int a = -S - 4; a <= S + 4; a++) {
+            for (int t = -2; t <= 2; t++) {
+                for (int side = 0; side < 4; side++) {
+                    int x = side < 2 ? (side == 0 ? -S + t : S + t) : a;
+                    int z = side < 2 ? a : (side == 2 ? -S + t : S + t);
+                    occupied.add(key(center.getX() + x, center.getZ() + z));
+                }
+            }
+        }
+        for (int cx : new int[]{-S, S}) for (int cz : new int[]{-S, S})
+            for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) occupied.add(key(center.getX() + cx + x, center.getZ() + cz + z));
+        // route de la porte, jusque dehors
+        BlockPos from = center.relative(gateDir, 5);
+        for (int t = 0; t <= S - 5 + 14; t++) {
+            BlockPos c = from.relative(gateDir, t);
+            for (int w = -1; w <= 1; w++) {
+                BlockPos q = c.relative(gateDir.getClockWise(), w);
+                markRoad(q.getX(), q.getZ());
+            }
+        }
+        tasks.add(clearInside(S - 2));
+        town(level, 4, 1, 4, false, startQueue());
+        tasks.add(wallTask());
+    }
+
+    /** Abat les arbres dans l'enceinte (avant les maisons) : un bourg, pas une forêt. */
+    private BuildTask clearInside(int half) {
+        int[] x = {-half};
+        return level -> {
+            for (int n = 0; n < 6 && x[0] <= half; n++, x[0]++) {
+                for (int z = -half; z <= half; z++) {
+                    int wx = center.getX() + x[0], wz = center.getZ() + z;
+                    int g = ground(level, wx, wz);
+                    BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(wx, g + 1, wz);
+                    for (int y = g + 1; y <= g + 34; y++) {
+                        p.setY(y);
+                        BlockState st = level.getBlockState(p);
+                        if (st.is(BlockTags.LOGS) || st.is(BlockTags.LEAVES) || st.is(Blocks.VINE) || st.is(Blocks.BEE_NEST)
+                                || st.is(Blocks.MUSHROOM_STEM) || st.is(Blocks.BROWN_MUSHROOM_BLOCK) || st.is(Blocks.RED_MUSHROOM_BLOCK)
+                                || (!st.isAir() && st.canBeReplaced() && st.getFluidState().isEmpty())) {
+                            level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                        }
+                    }
+                }
+            }
+            return x[0] > half;
+        };
+    }
+
+    private List<Blueprint> startQueue() {
+        Palette p = palette;
+        List<Blueprint> q = new ArrayList<>();
+        q.add(Buildings.townHall(p, random, false));
+        q.add(Buildings.workshop(p, random, JobType.GUARD));
+        q.add(Buildings.tavern(p, random));
+        q.add(Buildings.workshop(p, random, JobType.FARMER));
+        q.add(Buildings.workshop(p, random, JobType.LUMBERJACK));
+        q.add(Buildings.church(p, random, false));
+        for (int i = 0; i < 7 + random.nextInt(3); i++) q.add(Buildings.house(p, random));
+        q.add(Buildings.cemetery(p, random));
+        q.add(Buildings.farm(p, random));
+        return q;
+    }
+
+    private BlockState wallStone() {
+        int r = random.nextInt(100);
+        Block b = r < 42 ? Blocks.COBBLESTONE : r < 68 ? Blocks.MOSSY_COBBLESTONE : r < 80 ? Blocks.STONE_BRICKS
+                : r < 91 ? Blocks.CRACKED_STONE_BRICKS : Blocks.MOSSY_STONE_BRICKS;
+        return b.defaultBlockState();
+    }
+
+    private record WallColumn(int x, int z, int top, boolean outer, Direction out, boolean crenel, boolean gate) {}
+
+    /** Construit l'enceinte colonne par colonne (quelques dizaines par étape), puis les tours et la porte. */
+    private BuildTask wallTask() {
+        int S = wallHalf();
+        int H = 9;
+        List<int[]> ring = new ArrayList<>();
+        for (int a = -S; a <= S; a++) {
+            ring.add(new int[]{a, -S, 2});
+            ring.add(new int[]{a, S, 3});
+        }
+        for (int a = -S + 1; a <= S - 1; a++) {
+            ring.add(new int[]{-S, a, 1});
+            ring.add(new int[]{S, a, 0});
+        }
+        int[] i = {0};
+        int[] stage = {0};
+        return level -> {
+            if (stage[0] == 0) {
+                int end = Math.min(ring.size(), i[0] + 40);
+                for (; i[0] < end; i[0]++) {
+                    int[] r = ring.get(i[0]);
+                    Direction out = switch (r[2]) {
+                        case 0 -> Direction.EAST;
+                        case 1 -> Direction.WEST;
+                        case 2 -> Direction.NORTH;
+                        default -> Direction.SOUTH;
+                    };
+                    int along = (out.getAxis() == Direction.Axis.X) ? r[1] : r[0];
+                    boolean gate = out == gateDir && Math.abs(along) <= 1;
+                    // trois épaisseurs : extérieure (créneaux), milieu, intérieure
+                    for (int t = -1; t <= 1; t++) {
+                        int x = center.getX() + r[0] + out.getStepX() * t, z = center.getZ() + r[1] + out.getStepZ() * t;
+                        column(level, x, z, H, t == 1, out, along % 2 == 0, gate);
+                    }
+                }
+                if (i[0] < ring.size()) return false;
+                stage[0] = 1;
+                return false;
+            }
+            for (int cx : new int[]{-S, S}) for (int cz : new int[]{-S, S}) tower(level, center.getX() + cx, center.getZ() + cz, 3, H + 5);
+            BlockPos gateMid = center.relative(gateDir, S);
+            for (int s : new int[]{-4, 4}) {
+                BlockPos g = gateMid.relative(gateDir.getClockWise(), s);
+                tower(level, g.getX(), g.getZ(), 2, H + 4);
+            }
+            gate(level, gateMid, H);
+            return true;
+        };
+    }
+
+    private void column(ServerLevel level, int x, int z, int H, boolean outer, Direction out, boolean crenel, boolean gate) {
+        int g = ground(level, x, z);
+        int top = g + H;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, g - 2, z);
+        for (int y = g - 2; y <= top + 4; y++) {
+            p.setY(y);
+            BlockState here = level.getBlockState(p);
+            if (y <= top) {
+                if (gate && y >= g + 1 && y <= g + 5) {
+                    level.setBlock(p, y == g + 5 ? Blocks.IRON_BARS.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
+                } else if (gate && y == g) {
+                    level.setBlock(p, Blocks.COBBLESTONE.defaultBlockState(), 2);
+                } else {
+                    level.setBlock(p, wallStone(), 2);
+                }
+            } else if (y == top + 1 && outer && crenel && !gate) {
+                level.setBlock(p, wallStone(), 2);
+            } else if (here.is(BlockTags.LEAVES) || here.is(BlockTags.LOGS) || (!here.isAir() && here.canBeReplaced())) {
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        // lierre sur la face extérieure, par endroits
+        if (outer && !gate && random.nextInt(9) == 0) {
+            int len = 2 + random.nextInt(5);
+            BlockState vine = Blocks.VINE.defaultBlockState().setValue(net.minecraft.world.level.block.VineBlock.getPropertyForFace(out.getOpposite()), true);
+            for (int k = 0; k < len; k++) {
+                BlockPos v = new BlockPos(x + out.getStepX(), top - k, z + out.getStepZ());
+                if (level.getBlockState(v).isAir()) level.setBlock(v, vine, 2);
+            }
+        }
+    }
+
+    /** Tour carrée creuse (rayon r), créneaux, lanterne d'âme, toiles d'araignée dans les coins. */
+    private void tower(ServerLevel level, int cx, int cz, int r, int H) {
+        int g = Integer.MAX_VALUE;
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) g = Math.min(g, ground(level, cx + x, cz + z));
+        int top = g + H;
+        for (int x = -r; x <= r; x++) {
+            for (int z = -r; z <= r; z++) {
+                boolean edge = Math.abs(x) == r || Math.abs(z) == r;
+                int gg = ground(level, cx + x, cz + z);
+                for (int y = Math.min(gg, g) - 2; y <= top + 1; y++) {
+                    BlockPos p = new BlockPos(cx + x, y, cz + z);
+                    if (y <= g || y == top || (edge && y < top)) level.setBlock(p, wallStone(), 2);
+                    else if (y == top + 1 && edge && (x + z) % 2 == 0) level.setBlock(p, wallStone(), 2);
+                    else if (y < top) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                    else if (y == top + 1) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                }
+                if (edge && (x == 0 || z == 0) && Math.abs(x) + Math.abs(z) == r) {
+                    // meurtrières
+                    level.setBlock(new BlockPos(cx + x, g + H / 2, cz + z), Blocks.AIR.defaultBlockState(), 2);
+                    level.setBlock(new BlockPos(cx + x, g + H / 2 + 1, cz + z), Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+        }
+        for (int[] c : new int[][]{{-r + 1, -r + 1}, {r - 1, r - 1}}) {
+            level.setBlock(new BlockPos(cx + c[0], top - 1, cz + c[1]), Blocks.COBWEB.defaultBlockState(), 2);
+        }
+        level.setBlock(new BlockPos(cx, top + 1, cz), Blocks.SOUL_LANTERN.defaultBlockState(), 3);
+    }
+
+    /** Porte : ouverture sous la herse, échelles vers le chemin de ronde côté ville. */
+    private void gate(ServerLevel level, BlockPos mid, int H) {
+        Direction in = gateDir.getOpposite();
+        for (int s : new int[]{-2, 2}) {
+            BlockPos base = mid.relative(gateDir.getClockWise(), s).relative(in, 2);
+            int g = ground(level, base.getX(), base.getZ());
+            BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, in);
+            for (int y = g + 1; y <= g + H; y++) {
+                BlockPos lp = new BlockPos(base.getX(), y, base.getZ());
+                if (level.getBlockState(lp).isAir()) level.setBlock(lp, ladder, 2);
+            }
+        }
+        BlockPos torchOut = mid.relative(gateDir, 2);
+        int g = ground(level, torchOut.getX(), torchOut.getZ());
+        for (int s : new int[]{-2, 2}) {
+            BlockPos l = torchOut.relative(gateDir.getClockWise(), s).atY(g + 1);
+            if (level.getBlockState(l).isAir()) {
+                level.setBlock(l, palette.fence(), 3);
+                level.setBlock(l.above(), Blocks.SOUL_LANTERN.defaultBlockState(), 3);
+            }
+        }
+    }
+
+    /** Point d'apparition : un coin de la place, à côté du puits. */
+    @javax.annotation.Nullable
+    public BlockPos spawnPoint(ServerLevel level) {
+        if (center == null) return null;
+        BlockPos p = center.offset(3, 0, 3);
+        return new BlockPos(p.getX(), ground(level, p.getX(), p.getZ()) + 1, p.getZ());
     }
 
     // ---- files de bâtiments (ordre = priorité, les premiers sont près de la place) ----
@@ -474,7 +715,10 @@ public final class SettlementJob {
                     level.setBlock(p, palette.planks(), 2);
                 } else if (s.is(BlockTags.DIRT) || s.is(Blocks.GRASS_BLOCK) || s.is(BlockTags.SAND) || s.is(Blocks.GRAVEL)
                         || s.is(Blocks.SNOW_BLOCK) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(Blocks.PODZOL)) {
-                    level.setBlock(p, (random.nextInt(5) == 0 ? palette.pathAlt() : palette.path()).defaultBlockState(), 2);
+                    Block road = site.kind == SiteKind.BOURG
+                            ? switch (random.nextInt(6)) { case 0 -> Blocks.GRAVEL; case 1 -> Blocks.MUD; case 2 -> Blocks.COBBLESTONE; default -> Blocks.COARSE_DIRT; }
+                            : random.nextInt(5) == 0 ? palette.pathAlt() : palette.path();
+                    level.setBlock(p, road.defaultBlockState(), 2);
                 }
                 for (int h = 1; h <= 7; h++) {
                     BlockPos a = p.above(h);
@@ -492,7 +736,7 @@ public final class SettlementJob {
                 if (!level.getBlockState(base).isAir()) continue;
                 level.setBlock(base, palette.fence(), 3);
                 level.setBlock(base.above(), palette.fence(), 3);
-                level.setBlock(base.above(2), Blocks.LANTERN.defaultBlockState(), 3);
+                level.setBlock(base.above(2), (site.kind == SiteKind.BOURG ? Blocks.SOUL_LANTERN : Blocks.LANTERN).defaultBlockState(), 3);
             }
             return true;
         };

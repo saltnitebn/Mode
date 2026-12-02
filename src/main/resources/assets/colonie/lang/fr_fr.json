@@ -637,5 +637,6 @@
   "screen.colonie.class_confirm": "Confirmer",
   "screen.colonie.class_back": "Retour",
   "screen.colonie.class_style": "Style : %s",
-  "screen.colonie.class_mana": "Mana : %s"
+  "screen.colonie.class_mana": "Mana : %s",
+  "site.colonie.start_town": "Bourg"
 }
