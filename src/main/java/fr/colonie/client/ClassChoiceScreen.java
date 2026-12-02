@@ -151,19 +151,14 @@ public class ClassChoiceScreen extends ColonieScreen {
         g.pose().scale((float) scale, (float) scale, 1f);
 
         // décor et cadre
-        g.blit(BACKGROUND, 14, 14, VW - 28, VH - 28, 0, 0, 480, 270, 480, 270);
-        g.fillGradient(14, VH - 220, VW - 14, VH - 14, ColonieTheme.alpha(ColonieTheme.DEEP, 0), ColonieTheme.alpha(ColonieTheme.DEEP, 0xA0));
-        g.blitSprite(FRAME_OPEN, 4, 4, VW - 8, VH - 8);
-        g.blitSprite(BANNER, 46, 12, 48, 120);
-        g.blitSprite(BANNER, VW - 94, 12, 48, 120);
+        g.blit(BACKGROUND, 10, 10, VW - 20, VH - 20, 0, 0, 624, 351, 624, 351);
+        g.fillGradient(10, VH - 220, VW - 10, VH - 10, ColonieTheme.alpha(ColonieTheme.DEEP, 0), ColonieTheme.alpha(ColonieTheme.DEEP, 0xA0));
+        scaled(g, FRAME_OPEN, 2, 2, VW - 4, VH - 4, 2);
+        scaled(g, BANNER, 36, 8, 72, 105, 3);
+        scaled(g, BANNER, VW - 108, 8, 72, 105, 3);
 
         // titre
-        int plaqueW = 420;
-        g.pose().pushPose();
-        g.pose().translate(VW / 2f - plaqueW / 2f, 18, 0);
-        g.pose().scale(1.6f, 1.6f, 1f);
-        g.blitSprite(PLAQUE, 0, 0, (int) (plaqueW / 1.6f), 40);
-        g.pose().popPose();
+        scaled(g, PLAQUE, VW / 2 - 225, 16, 450, 66, 3);
         Component title = Component.translatable("screen.colonie.class_title").withStyle(ChatFormatting.BOLD);
         text(g, title, VW / 2f, 37, 3f, ColonieTheme.DARK_WOOD, false);
         text(g, Component.translatable("screen.colonie.class_subtitle"), VW / 2f, 92, 1.5f, ColonieTheme.ON_WOOD, true);
@@ -183,7 +178,7 @@ public class ClassChoiceScreen extends ColonieScreen {
 
         // encart d'information
         int bx = 290, by = 428, bw = 520, bh = 48;
-        g.blitSprite(INFO_BOX, bx, by, bw, bh);
+        scaled(g, INFO_BOX, bx, by, bw, bh, 2);
         g.pose().pushPose();
         g.pose().translate(bx + 12, by + 10, 0);
         g.pose().scale(3f, 3f, 1f);
@@ -200,10 +195,11 @@ public class ClassChoiceScreen extends ColonieScreen {
         // retour
         boolean backHot = in(mx, my, BACK_X, BACK_Y, BACK_W, BACK_H);
         backGlow += ((backHot ? 1f : 0f) - backGlow) * Math.min(1f, dt * 14f);
-        g.blitSprite(ColonieGui.BUTTON, BACK_X, BACK_Y, BACK_W, BACK_H);
+        scaled(g, CLASS_BUTTON, BACK_X, BACK_Y, BACK_W, BACK_H, 2);
+        g.fill(BACK_X + 4, BACK_Y + 4, BACK_X + BACK_W - 4, BACK_Y + BACK_H - 4, ColonieTheme.alpha(ColonieTheme.LEATHER, 0xB0));
         glow(g, BACK_X, BACK_Y, BACK_W, BACK_H, backGlow, now);
         text(g, Component.literal("◀ ").append(Component.translatable("screen.colonie.class_back")), BACK_X + BACK_W / 2f, BACK_Y + 11, 1.6f,
-                ColonieTheme.mix(ColonieTheme.TITLE_ON_DARK, 0xFFFFFFFF, backGlow * 0.4), true);
+                ColonieTheme.mix(ColonieTheme.ON_WOOD, ColonieTheme.TITLE_ON_DARK, backGlow), true);
 
         g.pose().popPose();
         if (tip != null) setTooltipForNextRenderPass(tip);
@@ -213,7 +209,7 @@ public class ClassChoiceScreen extends ColonieScreen {
         PlayerClass c = classes[i];
         int color = ColonieTheme.CLASS_COLORS[i % ColonieTheme.CLASS_COLORS.length];
         float glow = cardGlow[i];
-        g.blitSprite(CARD, x, y, CW, CH);
+        scaled(g, CARD, x, y, CW, CH, 2);
         if (glow > 0.02f) {
             float pulse = confirming == i ? 0.75f + 0.25f * (float) Math.sin(now / 180.0) : 1f;
             outline(g, x - 1, y - 1, CW + 2, CH + 2, ColonieTheme.alpha(ColonieTheme.OLD_GOLD, (int) (glow * pulse * 255)));
@@ -223,7 +219,7 @@ public class ClassChoiceScreen extends ColonieScreen {
 
         // ruban du nom
         tint(g, color);
-        g.blitSprite(CLASS_RIBBON, x + 4, y + 9, CW - 8, 18);
+        scaled(g, CLASS_RIBBON, x + 4, y + 9, CW - 8, 18, 2);
         g.setColor(1f, 1f, 1f, 1f);
         int nameColor = ColonieTheme.textOn(color);
         text(g, c.displayName(), x + CW / 2f, y + 14, 1.1f, nameColor, nameColor != ColonieTheme.DARK_WOOD);
@@ -240,7 +236,7 @@ public class ClassChoiceScreen extends ColonieScreen {
             e.setXRot(0);
             ColonistRenderer.portrait = true;
             try {
-                InventoryScreen.renderEntityInInventory(g, x + CW / 2f, y + 96, 40f,
+                InventoryScreen.renderEntityInInventory(g, x + CW / 2f, y + 88, 52f,
                         new Vector3f(0, e.getBbHeight() / 2f + 0.0625f, 0), new Quaternionf().rotateZ((float) Math.PI), null, e);
             } finally {
                 ColonistRenderer.portrait = false;
@@ -250,16 +246,16 @@ public class ClassChoiceScreen extends ColonieScreen {
 
         // accroche
         String base = "class.colonie." + c.id();
-        int ty = y + 140;
+        int ty = y + 142;
         for (FormattedCharSequence l : font.split(Component.translatable(base + ".tagline"), CW - 12)) {
             g.drawString(font, l, x + CW / 2 - font.width(l) / 2, ty, ColonieTheme.INK, false);
             ty += 10;
         }
 
-        // chiffres : mana, compétences de départ
-        int sy = y + 168;
+        // chiffres : mana, compétences de départ (juste sous l'accroche)
+        int sy = Math.max(y + 164, ty + 4);
         g.blitSprite(ColonieGui.ICON_MANA, x + 10, sy, 9, 9);
-        g.drawString(font, Component.translatable("screen.colonie.class_mana", PlayerProfile.BASE_MANA + c.manaBonus()), x + 22, sy + 1, ColonieTheme.INK_XP, false);
+        smallText(g, Component.translatable("screen.colonie.class_mana", PlayerProfile.BASE_MANA + c.manaBonus()), x + 21, sy + 1, CW - 26, ColonieTheme.INK_XP);
         List<Map.Entry<Skill, Integer>> skills = new ArrayList<>(c.startSkills().entrySet());
         skills.sort(Map.Entry.<Skill, Integer>comparingByValue(Comparator.reverseOrder()));
         for (int k = 0; k < Math.min(2, skills.size()); k++) {
@@ -267,11 +263,11 @@ public class ClassChoiceScreen extends ColonieScreen {
             int ly = sy + 13 + k * 13;
             g.blitSprite(k == 0 ? ColonieGui.ICON_STAR : ColonieGui.ICON_SCROLL, x + 10, ly, 9, 9);
             Component line = Component.empty().append(s.getKey().displayName()).append(" " + s.getValue());
-            g.drawString(font, ColonieGui.ellipsize(font, line, CW - 26), x + 22, ly + 1, ColonieTheme.INK, false);
+            smallText(g, line, x + 21, ly + 1, CW - 26, ColonieTheme.INK);
         }
 
         // style de jeu
-        int styY = y + 212;
+        int styY = sy + 44;
         for (FormattedCharSequence l : font.split(Component.translatable("screen.colonie.class_style",
                 Component.translatable(base + ".style")), CW - 10)) {
             g.drawString(font, l, x + CW / 2 - font.width(l) / 2, styY, ColonieTheme.INK_TITLE, false);
@@ -282,9 +278,9 @@ public class ClassChoiceScreen extends ColonieScreen {
         int btnX = x + 9, btnY = y + CH - 34, btnW = CW - 18, btnH = 24;
         boolean conf = confirming == i;
         int btnColor = conf ? ColonieTheme.OLD_GOLD : color;
-        tint(g, btnColor);
-        g.blitSprite(CLASS_BUTTON, btnX, btnY, btnW, btnH);
-        g.setColor(1f, 1f, 1f, 1f);
+        // bouton de la planche (bois et rivets) recouvert de la couleur de la classe, bordure laissée visible
+        scaled(g, CLASS_BUTTON, btnX, btnY, btnW, btnH, 1.5f);
+        g.fill(btnX + 3, btnY + 3, btnX + btnW - 3, btnY + btnH - 3, ColonieTheme.alpha(btnColor, 0xB8));
         glow(g, btnX, btnY, btnW, btnH, buttonGlow[i], now);
         int bt = ColonieTheme.textOn(btnColor);
         text(g, Component.translatable(conf ? "screen.colonie.class_confirm" : "screen.colonie.class_pick").withStyle(ChatFormatting.BOLD),
@@ -318,8 +314,27 @@ public class ClassChoiceScreen extends ColonieScreen {
         g.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
     }
 
+    /** Sprite dessiné à l'échelle {@code k} (pixels de l'art agrandis), occupant w × h sur la toile. */
+    private static void scaled(GuiGraphics g, ResourceLocation sprite, int x, int y, int w, int h, float k) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(k, k, 1f);
+        g.blitSprite(sprite, 0, 0, Math.round(w / k), Math.round(h / k));
+        g.pose().popPose();
+    }
+
     private static void tint(GuiGraphics g, int color) {
         g.setColor((color >> 16 & 0xFF) / 255f, (color >> 8 & 0xFF) / 255f, (color & 0xFF) / 255f, 1f);
+    }
+
+    /** Texte à gauche, réduit si besoin pour tenir dans {@code maxW} (sans couper les mots). */
+    private void smallText(GuiGraphics g, Component t, int x, int y, int maxW, int color) {
+        float s = Math.min(1f, maxW / (float) Math.max(1, font.width(t)));
+        g.pose().pushPose();
+        g.pose().translate(x, y + (1 - s) * 4, 0);
+        g.pose().scale(s, s, 1f);
+        g.drawString(font, t, 0, 0, color, false);
+        g.pose().popPose();
     }
 
     /** Texte centré en {@code cx}, à l'échelle {@code s}. */
