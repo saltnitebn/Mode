@@ -64,19 +64,28 @@ public final class SitePlanner {
         for (SiteKind kind : ORDER) {
             int count = Math.max(kind == SiteKind.VILLE || kind == SiteKind.VILLAGE ? 1 : 0,
                     (int) Math.round(kind.countFor2048 * scale));
+            // les villes sont des constructions faites à la main : une de chaque
+            if (kind == SiteKind.VILLE) count = Templates.CITIES.size();
             for (int n = 0; n < count; n++) {
+                Templates.Piece piece = kind == SiteKind.VILLE ? Templates.CITIES.get(n) : null;
+                int radius = piece != null ? piece.radius() : kind.radius;
+                int minDist = piece != null ? piece.minSpawnDistance() : 0;
                 Candidate best = null;
                 boolean nearSpawn = firstVillage && kind == SiteKind.VILLAGE;
-                int range = nearSpawn ? Math.min(half, 300) : half - kind.radius;
+                int range = nearSpawn ? Math.min(half, 300) : half - radius;
                 for (int pass = 0; pass < 2 && best == null; pass++) {
                     double relax = pass == 0 ? 1.0 : 1.8;
                     int attempts = pass == 0 ? (kind == SiteKind.PORT ? 60 : 45) : 45;
-                    if (pass == 1 && nearSpawn) range = half - kind.radius;
+                    if (pass == 1 && nearSpawn) range = half - radius;
                     for (int attempt = 0; attempt < attempts; attempt++) {
                         int x = origin.getX() + random.nextInt(2 * range + 1) - range;
                         int z = origin.getZ() + random.nextInt(2 * range + 1) - range;
-                        if (!farEnough(sites, kind, x, z)) continue;
-                        Candidate c = probe(terrain, kind, x, z, relax);
+                        if (minDist > 0) {
+                            double dx = x - origin.getX(), dz = z - origin.getZ();
+                            if (dx * dx + dz * dz < (double) minDist * minDist * (pass == 0 ? 1 : 0.6)) continue;
+                        }
+                        if (!farEnough(sites, radius, kind.populated, x, z)) continue;
+                        Candidate c = probe(terrain, kind, radius, x, z, relax);
                         if (c == null) continue;
                         if (best == null || c.score < best.score) best = c;
                         if (c.score < 7) break;
@@ -87,6 +96,7 @@ public final class SitePlanner {
                 String name = name(kind, random, names, seed + id);
                 names.add(name);
                 Site s = new Site(id++, kind, name, new BlockPos(best.x, best.y, best.z), random.nextLong(), best.sea);
+                if (piece != null) s.template = piece.id();
                 sites.add(s);
             }
         }
@@ -110,9 +120,9 @@ public final class SitePlanner {
         return sites;
     }
 
-    private static boolean farEnough(List<Site> sites, SiteKind kind, int x, int z) {
+    private static boolean farEnough(List<Site> sites, int radius, boolean populated, int x, int z) {
         for (Site s : sites) {
-            double min = s.radius() + kind.radius + (kind.populated && s.kind.populated ? 90 : 40);
+            double min = s.radius() + radius + (populated && s.kind.populated ? 90 : 40);
             double dx = s.center.getX() - x, dz = s.center.getZ() - z;
             if (dx * dx + dz * dz < min * min) return false;
         }
@@ -124,7 +134,12 @@ public final class SitePlanner {
     /** Évalue un emplacement : null s'il est impossible, sinon un score (plus petit = meilleur). */
     @Nullable
     private static Candidate probe(Terrain t, SiteKind kind, int x, int z, double relax) {
-        int r = (int) (kind.radius * 0.65);
+        return probe(t, kind, kind.radius, x, z, relax);
+    }
+
+    @Nullable
+    private static Candidate probe(Terrain t, SiteKind kind, int radius, int x, int z, double relax) {
+        int r = (int) (radius * 0.65);
         boolean strict = kind != SiteKind.RUINE && kind != SiteKind.DONJON;
         // 1) biomes (peu coûteux) : pas d'océan ni de rivière sur la zone
         if (Terrain.isWetBiome(t.biome(x, 64, z))) return null;

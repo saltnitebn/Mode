@@ -19,6 +19,17 @@ public class WorldPlan extends SavedData {
     private final List<Site> sites = new ArrayList<>();
     /** Vrai une fois le plan établi (monde Colonie, ou activé par commande). */
     private boolean planned;
+    /** Routes déjà tracées entre les lieux. */
+    private final java.util.Set<String> builtRoads = new java.util.HashSet<>();
+
+    public boolean roadBuilt(String id) {
+        return builtRoads.contains(id);
+    }
+
+    public void markRoadBuilt(String id) {
+        builtRoads.add(id);
+        setDirty();
+    }
 
     public static WorldPlan get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(WorldPlan::new, WorldPlan::load, null), NAME);
@@ -79,6 +90,9 @@ public class WorldPlan extends SavedData {
         for (Site s : sites) list.add(s.save());
         tag.put("sites", list);
         tag.putBoolean("planned", planned);
+        net.minecraft.nbt.ListTag roads = new net.minecraft.nbt.ListTag();
+        for (String r : builtRoads) roads.add(net.minecraft.nbt.StringTag.valueOf(r));
+        tag.put("roads", roads);
         return tag;
     }
 
@@ -86,6 +100,7 @@ public class WorldPlan extends SavedData {
         WorldPlan p = new WorldPlan();
         for (Tag raw : tag.getList("sites", Tag.TAG_COMPOUND)) p.sites.add(Site.load((CompoundTag) raw));
         p.planned = tag.getBoolean("planned");
+        for (Tag raw : tag.getList("roads", Tag.TAG_STRING)) p.builtRoads.add(raw.getAsString());
         return p;
     }
 }

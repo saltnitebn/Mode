@@ -130,6 +130,37 @@ final class Populator implements BuildTask {
                 }
             }
         }
+        // constructions importées (schématiques) : un foyer par paire de lits ; à défaut de lits, dans les rues
+        for (fr.colonie.build.SchematicPlacer pl : job.schematicHomes) {
+            boolean city = site.template != null;
+            List<BlockPos> beds = new java.util.ArrayList<>(SettlementJob.beds(pl, city ? 48 : 4));
+            int want = city ? 24 : 2;
+            for (int tries = 0; beds.size() < want && tries < 400; tries++) {
+                int x = pl.x0() + random.nextInt(Math.max(1, pl.x1() - pl.x0()));
+                int z = pl.z0() + random.nextInt(Math.max(1, pl.z1() - pl.z0()));
+                BlockPos col = pl.world(x, 0, z);
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, col.getX(), col.getZ());
+                BlockPos at = new BlockPos(col.getX(), y, col.getZ());
+                if (level.getFluidState(at.below()).isEmpty() && level.getBlockState(at).isAir() && level.getBlockState(at.above()).isAir()
+                        && Math.abs(y - hall.getY()) < 20) beds.add(at);
+            }
+            JobType[] jobs = {JobType.FARMER, JobType.COOK, JobType.SMITH, JobType.LUMBERJACK, JobType.GUARD, JobType.MINER, null};
+            String family = null;
+            for (int i = 0; i < beds.size(); i++) {
+                if (i % 2 == 0) family = NpcNames.familyName(random);
+                JobType j = jobs[random.nextInt(jobs.length)];
+                if (spawn(level, hall, beds.get(i), i % 2 == 1, family, NpcRole.NONE, j) != null) people++;
+            }
+        }
+        if (site.template != null) {
+            // grande ville : prévôt et maîtres des deux guildes autour de l'hôtel de ville
+            NpcRole[] roles = {NpcRole.CHEF, NpcRole.MERCHANT_MASTER, NpcRole.ADVENTURER_MASTER};
+            for (int i = 0; i < roles.length; i++) {
+                BlockPos at = hall.relative(net.minecraft.core.Direction.from2DDataValue(i), 2);
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ());
+                if (spawn(level, hall, new BlockPos(at.getX(), y, at.getZ()), null, null, roles[i], null) != null) people++;
+            }
+        }
         // provisions et trésor
         if (level.getBlockEntity(hall) instanceof TownHallBlockEntity be) {
             be.insert(new ItemStack(Items.BREAD, 32 + random.nextInt(32)));

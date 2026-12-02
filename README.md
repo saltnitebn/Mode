@@ -367,6 +367,21 @@ n'a aucun effet dessus.
 Le mod vise Java 21 ; ForgeGradle 7 demande en plus un JDK 25 et un JDK 8 sur la machine de build
 (sous Debian/Ubuntu : `apt-get install openjdk-25-jdk-headless openjdk-8-jdk-headless`).
 
+### Constructions faites à la main (schématiques)
+
+Les villes et certains bâtiments sont reproduits bloc pour bloc à partir de schématiques déposées dans
+`src/main/resources/data/colonie/schematics/` (formats `.schem` Sponge v2/v3 et ancien `.schematic` MCEdit) et
+déclarées dans `world/Templates.java`. Le chargeur (`build/Schematic`) met à jour les blocs des versions plus
+anciennes, remplace ceux des versions plus récentes par leur plus proche équivalent et retire les blocs
+infestés ; `build/SchematicPlacer` les pose par petites étapes, au niveau du terrain.
+
+- **Bourg de départ** : petite ville pauvre et lugubre derrière de hautes murailles (tours, porte à herse),
+  avec trois maisons sombres importées ; construit à la création du monde, on apparaît sur sa place.
+- **Villes** : Unterlinden (quartier alsacien, loin du départ) et une ville ronde fortifiée ; habitants dans les
+  lits, prévôt et maîtres des guildes autour de l'hôtel de ville.
+- **Routes** de terre entre le bourg et les villes (ponts sur l'eau, lanternes).
+- Ajouter une ville : déposer le fichier, puis une ligne dans `Templates.CITIES`.
+
 ### Charte graphique
 
 Toutes les couleurs des interfaces sont dans `client/ColonieTheme.java` : une palette de huit couleurs

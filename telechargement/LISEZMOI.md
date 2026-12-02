@@ -17,9 +17,9 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 ## Jouer
 
-- Créer un **nouveau monde**, bouton « Plus d'options du monde » → **Type de monde : Colonie**.
-  Les villages, villes, châteaux, abbayes, mines et ruines se construisent quand on s'en approche.
-  (Dans un monde normal, le mod marche aussi, mais sans ces lieux.)
+- Créer un **nouveau monde** (type normal ou « Colonie », les deux marchent). On apparaît dans le
+  **bourg de départ**, une petite ville fortifiée. Des routes mènent aux villes ; les villages, châteaux,
+  abbayes, mines et ruines se construisent quand on s'en approche. La carte est limitée (2 048 blocs).
 - Au début, on choisit sa **classe**.
 - **Clic droit** sur un habitant : sa fiche, ses quêtes, et ce qu'on peut faire avec lui.
 - **K** : fiche de personnage et talents. **J** : journal de quêtes.

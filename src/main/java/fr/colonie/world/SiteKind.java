@@ -6,7 +6,7 @@ import net.minecraft.network.chat.Component;
 /** Les genres de lieux générés dans un monde Colonie. */
 public enum SiteKind {
     /** Le bourg de départ : petite ville pauvre et fortifiée où l'on arrive (un seul, placé à part). */
-    BOURG("start_town", 44, 0, true, TownNames.Kind.VILLE),
+    BOURG("start_town", 56, 0, true, TownNames.Kind.VILLE),
     VILLE("city", 76, 2, true, TownNames.Kind.VILLE),
     CHATEAU("castle", 34, 3, true, TownNames.Kind.CHATEAU),
     VILLAGE("village", 44, 8, true, TownNames.Kind.VILLAGE),

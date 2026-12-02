@@ -1,0 +1,317 @@
+package fr.colonie.build;
+
+import com.mojang.serialization.Dynamic;
+import fr.colonie.ColonieMod;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.datafix.DataFixers;
+import net.minecraft.util.datafix.fixes.BlockStateData;
+import net.minecraft.util.datafix.fixes.References;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+import javax.annotation.Nullable;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Une construction importée d'un fichier de schématique, reproduite bloc pour bloc.
+ * <p>
+ * Formats lus : Sponge v2 et v3 ({@code .schem}, WorldEdit) et l'ancien MCEdit ({@code .schematic}, numéros de
+ * blocs d'avant la 1.13). Les blocs et les blocs-entités (coffres, panneaux…) d'une version plus ancienne sont
+ * mis à jour par les convertisseurs du jeu ; les blocs d'une version plus récente qui n'existent pas encore
+ * sont remplacés par leur plus proche équivalent ({@link #REPLACEMENTS}) ; les blocs « infestés » redeviennent
+ * des blocs normaux. Les fichiers sont dans {@code data/colonie/schematics/}.
+ */
+public final class Schematic {
+    public final String name;
+    public final int w, h, l;
+    final BlockState[] palette;
+    /** Indice dans la palette, en {@code (y * l + z) * w + x}. */
+    final int[] blocks;
+    /** Données des blocs-entités, par position (même indice que {@link #blocks}). */
+    final Map<Integer, CompoundTag> blockEntities = new HashMap<>();
+
+    private Schematic(String name, int w, int h, int l, BlockState[] palette, int[] blocks) {
+        this.name = name;
+        this.w = w;
+        this.h = h;
+        this.l = l;
+        this.palette = palette;
+        this.blocks = blocks;
+    }
+
+    private static final Map<String, Schematic> CACHE = new HashMap<>();
+
+    /** Blocs plus récents que le jeu (ou disparus) : équivalent le plus proche. Les propriétés communes sont gardées. */
+    static final Map<String, String> REPLACEMENTS = Map.ofEntries(
+            Map.entry("minecraft:iron_chain", "minecraft:chain"),
+            Map.entry("minecraft:pale_moss_block", "minecraft:moss_block"),
+            Map.entry("minecraft:pale_moss_carpet", "minecraft:moss_carpet"),
+            Map.entry("minecraft:pale_hanging_moss", "minecraft:air"),
+            Map.entry("minecraft:tall_dry_grass", "minecraft:dead_bush"),
+            Map.entry("minecraft:short_dry_grass", "minecraft:dead_bush"),
+            Map.entry("minecraft:firefly_bush", "minecraft:fern"),
+            Map.entry("minecraft:bush", "minecraft:fern"),
+            Map.entry("minecraft:leaf_litter", "minecraft:air"),
+            Map.entry("minecraft:wildflowers", "minecraft:pink_petals"),
+            Map.entry("minecraft:cactus_flower", "minecraft:air"),
+            Map.entry("minecraft:resin_block", "minecraft:orange_terracotta"),
+            Map.entry("minecraft:resin_bricks", "minecraft:terracotta"),
+            Map.entry("minecraft:chiseled_resin_bricks", "minecraft:chiseled_red_sandstone"),
+            Map.entry("minecraft:resin_clump", "minecraft:air"),
+            Map.entry("minecraft:creaking_heart", "minecraft:oak_log"),
+            Map.entry("minecraft:dried_ghast", "minecraft:air"));
+
+    /** Charge (une fois) une schématique livrée avec le mod. Null si le fichier manque ou est illisible. */
+    @Nullable
+    public static synchronized Schematic get(String file, HolderGetter<Block> blocks) {
+        if (CACHE.containsKey(file)) return CACHE.get(file);
+        Schematic s = null;
+        try (InputStream in = Schematic.class.getResourceAsStream("/data/" + ColonieMod.MODID + "/schematics/" + file)) {
+            if (in == null) {
+                ColonieMod.LOGGER.error("Schématique introuvable : {}", file);
+            } else {
+                long t0 = System.currentTimeMillis();
+                s = read(file, NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap()), blocks);
+                ColonieMod.LOGGER.info("Schématique {} chargée : {}×{}×{} en {} ms", file, s.w, s.h, s.l, System.currentTimeMillis() - t0);
+            }
+        } catch (Exception e) {
+            ColonieMod.LOGGER.error("Schématique illisible : {}", file, e);
+        }
+        CACHE.put(file, s);
+        return s;
+    }
+
+    static Schematic read(String name, CompoundTag root, HolderGetter<Block> blocks) {
+        CompoundTag tag = root.contains("Schematic", Tag.TAG_COMPOUND) ? root.getCompound("Schematic") : root;
+        if (tag.contains("Blocks", Tag.TAG_BYTE_ARRAY)) return readLegacy(name, tag, blocks);
+        int w = tag.getShort("Width") & 0xFFFF, h = tag.getShort("Height") & 0xFFFF, l = tag.getShort("Length") & 0xFFFF;
+        int dataVersion = tag.getInt("DataVersion");
+        CompoundTag paletteTag;
+        byte[] data;
+        ListTag bes;
+        boolean v3 = tag.contains("Blocks", Tag.TAG_COMPOUND);
+        if (v3) {
+            CompoundTag b = tag.getCompound("Blocks");
+            paletteTag = b.getCompound("Palette");
+            data = b.getByteArray("Data");
+            bes = b.getList("BlockEntities", Tag.TAG_COMPOUND);
+        } else {
+            paletteTag = tag.getCompound("Palette");
+            data = tag.getByteArray("BlockData");
+            bes = tag.getList("BlockEntities", Tag.TAG_COMPOUND);
+            if (bes.isEmpty()) bes = tag.getList("TileEntities", Tag.TAG_COMPOUND);
+        }
+        BlockState[] palette = new BlockState[paletteTag.size()];
+        for (String key : paletteTag.getAllKeys()) {
+            int id = paletteTag.getInt(key);
+            if (id >= 0 && id < palette.length) palette[id] = state(key, dataVersion, blocks);
+        }
+        for (int i = 0; i < palette.length; i++) if (palette[i] == null) palette[i] = Blocks.AIR.defaultBlockState();
+        int[] ids = new int[w * h * l];
+        int i = 0, n = 0;
+        while (i < data.length && n < ids.length) {
+            int v = 0, shift = 0;
+            byte b;
+            do {
+                b = data[i++];
+                v |= (b & 0x7F) << shift;
+                shift += 7;
+            } while ((b & 0x80) != 0 && i < data.length);
+            ids[n++] = v;
+        }
+        Schematic s = new Schematic(name, w, h, l, palette, ids);
+        for (int k = 0; k < bes.size(); k++) {
+            CompoundTag be = bes.getCompound(k);
+            int[] pos = be.getIntArray("Pos");
+            if (pos.length < 3) continue;
+            CompoundTag flat = v3 && be.contains("Data", Tag.TAG_COMPOUND) ? be.getCompound("Data").copy() : be.copy();
+            flat.remove("Pos");
+            String id = be.getString("Id");
+            if (!id.isEmpty()) flat.putString("id", id);
+            flat.putInt("x", pos[0]);
+            flat.putInt("y", pos[1]);
+            flat.putInt("z", pos[2]);
+            CompoundTag fixed = fixBlockEntity(flat, dataVersion);
+            if (fixed != null) s.blockEntities.put(s.index(pos[0], pos[1], pos[2]), fixed);
+        }
+        return s;
+    }
+
+    /** Ancien format MCEdit : numéros de blocs (+ AddBlocks) et données sur 4 bits. */
+    private static Schematic readLegacy(String name, CompoundTag tag, HolderGetter<Block> blocks) {
+        int w = tag.getShort("Width") & 0xFFFF, h = tag.getShort("Height") & 0xFFFF, l = tag.getShort("Length") & 0xFFFF;
+        byte[] raw = tag.getByteArray("Blocks");
+        byte[] meta = tag.getByteArray("Data");
+        byte[] add = tag.getByteArray("AddBlocks");
+        Map<Integer, Integer> legacyToPalette = new HashMap<>();
+        java.util.List<BlockState> palette = new java.util.ArrayList<>();
+        int[] ids = new int[w * h * l];
+        for (int i = 0; i < ids.length && i < raw.length; i++) {
+            int id = raw[i] & 0xFF;
+            if (add.length > i >> 1) id |= ((i & 1) == 0 ? add[i >> 1] & 0x0F : (add[i >> 1] & 0xF0) >> 4) << 8;
+            int key = id << 4 | (i < meta.length ? meta[i] & 0x0F : 0);
+            Integer p = legacyToPalette.get(key);
+            if (p == null) {
+                BlockState st = Blocks.AIR.defaultBlockState();
+                try {
+                    Dynamic<?> d = BlockStateData.getTag(key);
+                    CompoundTag t = (CompoundTag) d.convert(NbtOps.INSTANCE).getValue();
+                    st = fromTag(t, 1451, blocks);
+                } catch (Exception ignored) {
+                    // numéro inconnu : air
+                }
+                p = palette.size();
+                palette.add(st);
+                legacyToPalette.put(key, p);
+            }
+            ids[i] = p;
+        }
+        Schematic s = new Schematic(name, w, h, l, palette.toArray(new BlockState[0]), ids);
+        ListTag tes = tag.getList("TileEntities", Tag.TAG_COMPOUND);
+        for (int k = 0; k < tes.size(); k++) {
+            CompoundTag te = tes.getCompound(k).copy();
+            int x = te.getInt("x"), y = te.getInt("y"), z = te.getInt("z");
+            CompoundTag fixed = fixBlockEntity(te, 99);
+            if (fixed != null && x >= 0 && y >= 0 && z >= 0 && x < w && y < h && z < l) s.blockEntities.put(s.index(x, y, z), fixed);
+        }
+        return s;
+    }
+
+    /** « minecraft:oak_stairs[facing=east,half=top] » → bloc d'aujourd'hui (mis à jour, remplacé ou air). */
+    private static BlockState state(String text, int dataVersion, HolderGetter<Block> blocks) {
+        CompoundTag t = new CompoundTag();
+        int br = text.indexOf('[');
+        String name = br < 0 ? text : text.substring(0, br);
+        t.putString("Name", name);
+        if (br >= 0 && text.endsWith("]")) {
+            CompoundTag props = new CompoundTag();
+            for (String kv : text.substring(br + 1, text.length() - 1).split(",")) {
+                int eq = kv.indexOf('=');
+                if (eq > 0) props.putString(kv.substring(0, eq).trim(), kv.substring(eq + 1).trim());
+            }
+            t.put("Properties", props);
+        }
+        return fromTag(t, dataVersion, blocks);
+    }
+
+    private static int currentVersion() {
+        return SharedConstants.getCurrentVersion().getDataVersion().getVersion();
+    }
+
+    private static BlockState fromTag(CompoundTag t, int dataVersion, HolderGetter<Block> blocks) {
+        int now = currentVersion();
+        if (dataVersion > 0 && dataVersion < now) {
+            try {
+                t = (CompoundTag) DataFixers.getDataFixer().update(References.BLOCK_STATE, new Dynamic<>(NbtOps.INSTANCE, t), dataVersion, now).getValue();
+            } catch (Exception ignored) {
+                // on garde tel quel
+            }
+        }
+        String name = t.getString("Name");
+        String repl = REPLACEMENTS.get(name);
+        if (repl == null && !name.isEmpty()) {
+            ResourceLocation rl = ResourceLocation.tryParse(name);
+            if (rl == null || !BuiltInRegistries.BLOCK.containsKey(rl)) repl = guess(name);
+        }
+        if (repl != null) {
+            t = t.copy();
+            t.put("Name", StringTag.valueOf(repl));
+        }
+        BlockState st = NbtUtils.readBlockState(blocks, t);
+        return uninfest(st);
+    }
+
+    /** Équivalents pour les familles de blocs plus récentes (étagères, cuivre, chêne pâle…). */
+    private static String guess(String name) {
+        String n = name.replace("minecraft:", "");
+        if (n.endsWith("_shelf")) {
+            String wood = n.substring(0, n.length() - "_shelf".length());
+            return BuiltInRegistries.BLOCK.containsKey(ResourceLocation.withDefaultNamespace(wood + "_trapdoor"))
+                    ? "minecraft:" + wood + "_trapdoor" : "minecraft:spruce_trapdoor";
+        }
+        if (n.contains("copper_golem_statue")) return "minecraft:air";
+        if (n.contains("copper_chest")) return "minecraft:chest";
+        if (n.contains("copper_bars")) return "minecraft:iron_bars";
+        if (n.contains("copper_chain")) return "minecraft:chain";
+        if (n.contains("copper_lantern")) return "minecraft:lantern";
+        if (n.contains("copper_torch")) return "minecraft:torch";
+        if (n.contains("lightning_rod")) return "minecraft:lightning_rod";
+        if (n.contains("pale_oak")) return "minecraft:" + n.replace("pale_oak", "birch");
+        return "minecraft:air";
+    }
+
+    /** Pas de poissons d'argent cachés dans les murs. */
+    private static BlockState uninfest(BlockState st) {
+        if (st.getBlock() instanceof net.minecraft.world.level.block.InfestedBlock ib) {
+            return ib.getHostBlock().defaultBlockState();
+        }
+        return st;
+    }
+
+    @Nullable
+    private static CompoundTag fixBlockEntity(CompoundTag tag, int dataVersion) {
+        int now = currentVersion();
+        if (dataVersion <= 0 || dataVersion >= now) return tag;
+        try {
+            return (CompoundTag) DataFixers.getDataFixer().update(References.BLOCK_ENTITY, new Dynamic<>(NbtOps.INSTANCE, tag), dataVersion, now).getValue();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    // ---------------------------------------------------------------- accès
+
+    public int index(int x, int y, int z) {
+        return (y * l + z) * w + x;
+    }
+
+    public BlockState get(int x, int y, int z) {
+        return palette[blocks[index(x, y, z)]];
+    }
+
+    @Nullable
+    public CompoundTag blockEntity(int x, int y, int z) {
+        return blockEntities.get(index(x, y, z));
+    }
+
+    /**
+     * Niveau du sol de la schématique : hauteur la plus fréquente du dessus de la terre (herbe, terre, chemin)
+     * dans la zone donnée. Sert à poser la construction au niveau du terrain.
+     */
+    public int groundLevel(int x0, int z0, int x1, int z1) {
+        Map<Integer, Integer> count = new HashMap<>();
+        for (int z = Math.max(0, z0); z < Math.min(l, z1); z++) {
+            for (int x = Math.max(0, x0); x < Math.min(w, x1); x++) {
+                for (int y = h - 1; y >= 0; y--) {
+                    BlockState s = get(x, y, z);
+                    if (s.isAir() || !s.getFluidState().isEmpty() || s.canBeReplaced() || s.is(net.minecraft.tags.BlockTags.LEAVES)) continue;
+                    if (s.is(net.minecraft.tags.BlockTags.DIRT) || s.is(Blocks.DIRT_PATH) || s.is(Blocks.GRAVEL) || s.is(Blocks.MOSS_BLOCK)) {
+                        count.merge(y, 1, Integer::sum);
+                    }
+                    break;
+                }
+            }
+        }
+        return count.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(0);
+    }
+
+    static int[] pos(CompoundTag t) {
+        Tag p = t.get("Pos");
+        return p instanceof IntArrayTag a ? a.getAsIntArray() : new int[0];
+    }
+}

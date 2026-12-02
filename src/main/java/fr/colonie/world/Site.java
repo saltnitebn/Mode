@@ -22,6 +22,9 @@ public final class Site {
     public BlockPos hall;
     /** Lieu suzerain (château), ou -1. */
     public int suzerain = -1;
+    /** Construction importée d'une schématique ({@link Templates#CITIES}), ou null (lieu généré). */
+    @Nullable
+    public String template;
 
     public Site(int id, SiteKind kind, String name, BlockPos center, long seed, @Nullable Direction sea) {
         this.id = id;
@@ -33,7 +36,8 @@ public final class Site {
     }
 
     public int radius() {
-        return kind.radius;
+        Templates.Piece p = Templates.city(template);
+        return p != null ? p.radius() : kind.radius;
     }
 
     CompoundTag save() {
@@ -47,6 +51,7 @@ public final class Site {
         t.putBoolean("built", built);
         if (hall != null) t.putLong("hall", hall.asLong());
         t.putInt("suzerain", suzerain);
+        if (template != null) t.putString("template", template);
         return t;
     }
 
@@ -57,6 +62,7 @@ public final class Site {
         s.built = t.getBoolean("built");
         if (t.contains("hall")) s.hall = BlockPos.of(t.getLong("hall"));
         s.suzerain = t.contains("suzerain") ? t.getInt("suzerain") : -1;
+        if (t.contains("template")) s.template = t.getString("template");
         return s;
     }
 }

@@ -1,6 +1,6 @@
-.gradle/
-build/
-run/
+/.gradle/
+/build/
+/run/
 *.iml
 .idea/
 /Colonie-*.jar

@@ -6,6 +6,8 @@ import fr.colonie.build.BuildTask;
 import fr.colonie.build.Buildings;
 import fr.colonie.build.Palette;
 import fr.colonie.build.Placer;
+import fr.colonie.build.SchematicPlacer;
+import fr.colonie.build.Schematic;
 import fr.colonie.colony.ColonyData;
 import fr.colonie.colony.JobType;
 import fr.colonie.core.Reg;
@@ -101,7 +103,7 @@ public final class SettlementJob {
     }
 
     private BuildTask loadArea() {
-        int r = site.radius() + (site.kind == SiteKind.CHATEAU ? 50 : 20);
+        int r = site.radius() + (site.kind == SiteKind.CHATEAU ? 50 : site.kind == SiteKind.BOURG ? 32 : 20);
         int cx0 = (site.center.getX() - r) >> 4, cx1 = (site.center.getX() + r) >> 4;
         int cz0 = (site.center.getZ() - r) >> 4, cz1 = (site.center.getZ() + r) >> 4;
         List<long[]> chunks = new ArrayList<>();
@@ -165,7 +167,10 @@ public final class SettlementJob {
         if (site.kind == SiteKind.BOURG) palette = gloomyPalette(palette);
         switch (site.kind) {
             case BOURG -> startTown(level);
-            case VILLE -> town(level, 8, 2, 4, true, cityQueue());
+            case VILLE -> {
+                if (site.template != null) schematicCity(level);
+                else town(level, 8, 2, 4, true, cityQueue());
+            }
             case VILLAGE -> town(level, 4, 1, 2 + random.nextInt(3), false, villageQueue());
             case PORT -> town(level, 4, 1, 3, false, portQueue());
             case MINE -> town(level, 3, 1, 2, false, mineQueue());
@@ -199,7 +204,7 @@ public final class SettlementJob {
      */
     private void startTown(ServerLevel level) {
         int S = wallHalf();
-        gateDir = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+        gateDir = ColonieWorld.bourgGate(WorldPlan.get(level), site);
         // l'enceinte et ses tours occupent le terrain avant le placement des maisons
         for (int a = -S - 4; a <= S + 4; a++) {
             for (int t = -2; t <= 2; t++) {
@@ -222,6 +227,25 @@ public final class SettlementJob {
             }
         }
         tasks.add(clearInside(S - 2));
+        // les trois maisons sombres (schématique), dans trois quartiers de l'enceinte
+        Schematic houses = Schematic.get(Templates.START_HOUSES.get(0).file(), level.holderLookup(net.minecraft.core.registries.Registries.BLOCK));
+        if (houses != null) {
+            int[][] quarters = {{-1, -1}, {1, -1}, {-1, 1}};
+            for (int k = 0; k < Templates.START_HOUSES.size(); k++) {
+                Templates.Piece piece = Templates.START_HOUSES.get(k);
+                int sx = quarters[k][0], sz = quarters[k][1];
+                // le coin de la maison le plus proche de la place est à 6 blocs des axes
+                int cx = sx > 0 ? 6 : -6 - piece.width();
+                int cz = sz > 0 ? 6 : -6 - piece.length();
+                int wx = center.getX() + cx, wz = center.getZ() + cz;
+                for (int x = -1; x <= piece.width(); x++) for (int z = -1; z <= piece.length(); z++) occupied.add(key(wx + x, wz + z));
+                int gy = houses.groundLevel(piece.x0(), piece.z0(), piece.x1(), piece.z1());
+                int g = ground(level, wx + piece.width() / 2, wz + piece.length() / 2);
+                BlockPos origin = new BlockPos(wx, g - gy, wz);
+                tasks.add(new SchematicPlacer(houses, origin, Rotation.NONE, piece.x0(), piece.z0(), piece.x1(), piece.z1(),
+                        pl -> schematicHomes.add(pl)));
+            }
+        }
         town(level, 4, 1, 4, false, startQueue());
         tasks.add(wallTask());
     }
@@ -259,7 +283,7 @@ public final class SettlementJob {
         q.add(Buildings.workshop(p, random, JobType.FARMER));
         q.add(Buildings.workshop(p, random, JobType.LUMBERJACK));
         q.add(Buildings.church(p, random, false));
-        for (int i = 0; i < 7 + random.nextInt(3); i++) q.add(Buildings.house(p, random));
+        for (int i = 0; i < 3 + random.nextInt(2); i++) q.add(Buildings.house(p, random));
         q.add(Buildings.cemetery(p, random));
         q.add(Buildings.farm(p, random));
         return q;
@@ -405,6 +429,87 @@ public final class SettlementJob {
                 level.setBlock(l.above(), Blocks.SOUL_LANTERN.defaultBlockState(), 3);
             }
         }
+    }
+
+    // ================= villes importées (schématiques) =================
+
+    /** Schématiques déjà posées dont les lits accueillent des habitants. */
+    final List<SchematicPlacer> schematicHomes = new ArrayList<>();
+
+    /**
+     * Ville faite à la main : posée à l'identique au niveau du terrain, puis un hôtel de ville dans une rue près
+     * du centre, des habitants dans les lits, le prévôt et les maîtres des guildes.
+     */
+    private void schematicCity(ServerLevel level) {
+        Templates.Piece piece = Templates.city(site.template);
+        Schematic s = piece == null ? null : Schematic.get(piece.file(), level.holderLookup(net.minecraft.core.registries.Registries.BLOCK));
+        if (s == null) {
+            town(level, 8, 2, 4, true, cityQueue());
+            return;
+        }
+        int gy = s.groundLevel(piece.x0(), piece.z0(), piece.x1(), piece.z1());
+        // sol de référence : médiane du terrain sur l'emprise
+        List<Integer> hs = new ArrayList<>();
+        for (int x = 0; x < piece.width(); x += 8) for (int z = 0; z < piece.length(); z += 8) {
+            hs.add(ground(level, center.getX() - piece.width() / 2 + x, center.getZ() - piece.length() / 2 + z));
+        }
+        hs.sort(Integer::compareTo);
+        int g = hs.isEmpty() ? center.getY() : hs.get(hs.size() / 2);
+        BlockPos origin = new BlockPos(center.getX() - piece.width() / 2, g - gy, center.getZ() - piece.length() / 2);
+        tasks.add(new SchematicPlacer(s, origin, Rotation.NONE, piece.x0(), piece.z0(), piece.x1(), piece.z1(), pl -> {
+            schematicHomes.add(pl);
+            hall = findHallSpot(level, pl);
+            if (hall != null) {
+                level.setBlock(hall, Reg.TOWN_HALL.get().defaultBlockState(), 3);
+                ColonyData data = ColonyData.get(level);
+                ColonyData.Colony c = data.addTownHall(hall, null);
+                c.npcOwned = true;
+                c.founded = true;
+                c.name = site.name;
+                c.siteId = site.id;
+                data.setRadius(c, site.radius() + 8);
+            }
+        }));
+    }
+
+    /** Une rue à ciel ouvert près du centre, pour l'hôtel de ville. */
+    @javax.annotation.Nullable
+    private BlockPos findHallSpot(ServerLevel level, SchematicPlacer pl) {
+        int cx = center.getX(), cz = center.getZ();
+        for (int r = 0; r < 60; r += 2) {
+            for (int dx = -r; dx <= r; dx += 2) {
+                for (int dz = -r; dz <= r; dz += 2) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    int x = cx + dx, z = cz + dz;
+                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    BlockPos at = new BlockPos(x, y, z);
+                    BlockState below = level.getBlockState(at.below());
+                    if (!below.isSolidRender(level, at.below()) || !level.getFluidState(at.below()).isEmpty()) continue;
+                    if (!level.getBlockState(at).isAir() || !level.getBlockState(at.above()).isAir()) continue;
+                    if (Math.abs(y - center.getY()) > 24) continue;
+                    return at;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Lits (tête) d'une schématique posée, en coordonnées du monde. */
+    static List<BlockPos> beds(SchematicPlacer pl, int max) {
+        List<BlockPos> out = new ArrayList<>();
+        Schematic s = pl.schematic();
+        for (int y = 0; y < s.h && out.size() < max; y++) {
+            for (int z = pl.z0(); z < pl.z1() && out.size() < max; z++) {
+                for (int x = pl.x0(); x < pl.x1() && out.size() < max; x++) {
+                    BlockState st = s.get(x, y, z);
+                    if (st.getBlock() instanceof net.minecraft.world.level.block.BedBlock
+                            && st.getValue(net.minecraft.world.level.block.BedBlock.PART) == net.minecraft.world.level.block.state.properties.BedPart.HEAD) {
+                        out.add(pl.world(x, y, z));
+                    }
+                }
+            }
+        }
+        return out;
     }
 
     /** Point d'apparition : un coin de la place, à côté du puits. */

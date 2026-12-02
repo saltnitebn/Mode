@@ -8,6 +8,7 @@ import fr.colonie.player.PlayerData;
 import fr.colonie.player.PlayerProfile;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -72,9 +73,17 @@ public final class ColonieWorld {
         }
         if (!plan.planned()) {
             BlockPos origin = colonie ? BlockPos.ZERO : level.getSharedSpawnPos();
+            if (!colonie) {
+                // carte limitée aussi dans un monde normal, autour du point de départ
+                WorldBorder border = level.getWorldBorder();
+                border.setCenter(origin.getX(), origin.getZ());
+                border.setSize(size);
+                border.setWarningBlocks(16);
+            }
             List<Site> sites = plan(level, origin, size, true);
             for (Site s : sites) if (s.kind == SiteKind.BOURG) buildStartTown(level, s);
         }
+        queueRoads(level);
     }
 
     /** À l'arrêt du serveur, le chantier commencé est terminé d'un coup (pas de lieu à moitié construit). */
@@ -89,6 +98,63 @@ public final class ColonieWorld {
             WorldPlan.get(level).markDirty();
         }
         JOBS.clear();
+        ROADS.clear();
+    }
+
+    // ================= routes =================
+
+    private static final Deque<RoadJob> ROADS = new ArrayDeque<>();
+
+    /** Routes du bourg de départ vers la ville la plus proche, puis de ville en ville. */
+    private static void queueRoads(ServerLevel level) {
+        ROADS.clear();
+        WorldPlan plan = WorldPlan.get(level);
+        Site bourg = null;
+        List<Site> cities = new java.util.ArrayList<>();
+        for (Site s : plan.sites()) {
+            if (s.kind == SiteKind.BOURG) bourg = s;
+            else if (s.kind == SiteKind.VILLE) cities.add(s);
+        }
+        if (bourg == null || cities.isEmpty()) return;
+        Site from = bourg;
+        while (!cities.isEmpty()) {
+            Site f = from;
+            Site to = cities.stream().min(java.util.Comparator.comparingDouble(c -> c.center.distSqr(f.center))).get();
+            cities.remove(to);
+            String id = from.id + "-" + to.id;
+            if (!plan.roadBuilt(id)) {
+                ROADS.add(new RoadJob(id, roadEnd(plan, from, to), roadEnd(plan, to, from), from.seed ^ to.seed));
+            }
+            from = to;
+        }
+    }
+
+    /** Direction (nord, sud, est, ouest) d'un lieu vers un autre. */
+    static Direction axisToward(BlockPos a, BlockPos b) {
+        int dx = b.getX() - a.getX(), dz = b.getZ() - a.getZ();
+        return Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? Direction.EAST : Direction.WEST) : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
+    }
+
+    /** Porte du bourg : du côté de la ville la plus proche. */
+    static Direction bourgGate(WorldPlan plan, Site bourg) {
+        Site best = null;
+        for (Site s : plan.sites()) {
+            if (s.kind != SiteKind.VILLE) continue;
+            if (best == null || s.center.distSqr(bourg.center) < best.center.distSqr(bourg.center)) best = s;
+        }
+        return best == null ? Direction.SOUTH : axisToward(bourg.center, best.center);
+    }
+
+    /** Où la route touche un lieu : la porte du bourg, le bord (ou la porte) d'une ville. */
+    private static BlockPos roadEnd(WorldPlan plan, Site site, Site other) {
+        if (site.kind == SiteKind.BOURG) {
+            Direction gate = bourgGate(plan, site);
+            return site.center.relative(gate, site.radius() + 4 + 14);
+        }
+        Direction d = axisToward(site.center, other.center);
+        Templates.Piece piece = Templates.city(site.template);
+        int half = piece == null ? site.radius() : (d.getAxis() == Direction.Axis.X ? piece.width() : piece.length()) / 2;
+        return site.center.relative(d, half + 2);
     }
 
     /**
@@ -156,6 +222,15 @@ public final class ColonieWorld {
         long time = level.getGameTime();
         // chantier en cours : quelques millisecondes par tick
         SettlementJob job = JOBS.peekFirst();
+        if (job == null && !ROADS.isEmpty()) {
+            // routes : seulement quand aucun lieu n'est en chantier
+            RoadJob road = ROADS.peekFirst();
+            if (road.run(level, System.nanoTime() + ColonieConfig.BUILD_BUDGET_MS.get() * 1_000_000L)) {
+                ROADS.pollFirst();
+                plan.markRoadBuilt(road.id);
+                ColonieMod.LOGGER.info("Route tracée : {}", road.id);
+            }
+        }
         if (job != null) {
             long deadline = System.nanoTime() + ColonieConfig.BUILD_BUDGET_MS.get() * 1_000_000L;
             if (job.run(level, deadline)) {
