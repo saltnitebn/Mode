@@ -56,6 +56,7 @@ public final class NpcActions {
                 Component rankLine = Component.translatable("action.colonie.rank_tip", Guilds.rankName(guild, rank), prof.guildPoints(guild));
                 if (guild == Guilds.MERCHANT) out.addAll(caravans(p, npc, rank, rankLine));
                 else {
+                    out.addAll(escorts(p, npc));
                     out.add(action("hire", Component.translatable("action.colonie.hire", HIRE_COST),
                             Component.translatable("action.colonie.hire.tip", Guilds.rankName(guild, HIRE_RANK), HIRE_TRUST)));
                 }
@@ -124,6 +125,19 @@ public final class NpcActions {
         return out;
     }
 
+    /** Les contrats d'escorte affichés par les marchands de passage dans la ville de ce maître de guilde. */
+    private static List<QuestOffer> escorts(ServerPlayer p, ColonistEntity master) {
+        ServerLevel level = p.serverLevel();
+        WorldPlan plan = WorldPlan.get(level);
+        List<QuestOffer> out = new ArrayList<>();
+        for (fr.colonie.world.Caravans.Caravan c : fr.colonie.world.Caravans.get(level).contractsAt(master.getTownHall(), plan)) {
+            Site dest = plan.byId(c.dest());
+            out.add(action("escort:" + c.id, Component.translatable("action.colonie.escort", dest == null ? "?" : dest.name, c.pay),
+                    Component.translatable("action.colonie.escort.tip", fr.colonie.world.Caravans.describe(level, c), (int) c.total(), c.pay)));
+        }
+        return out;
+    }
+
     static int caravanCost(BlockPos from, Site to, int rank) {
         return Math.max(1, (int) (Math.sqrt(to.center.distSqr(from)) / 150) + 1 - rank);
     }
@@ -151,6 +165,12 @@ public final class NpcActions {
             if (s == null || !prof.discovered().contains(s.id)) return;
             if (!Guilds.pay(p, caravanCost(npc.blockPosition(), s, Guilds.rank(prof, guild)))) return;
             travel(p, s);
+        } else if (a.startsWith("escort:") && guild == Guilds.ADVENTURER && prof.guildMember(guild)) {
+            fr.colonie.world.Caravans data = fr.colonie.world.Caravans.get(level);
+            fr.colonie.world.Caravans.Caravan c = data.byId(Integer.parseInt(a.substring("escort:".length())));
+            if (c != null && data.contractsAt(npc.getTownHall(), WorldPlan.get(level)).contains(c) && data.accept(p, c)) {
+                level.playSound(null, npc.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1f, 1f);
+            }
         } else if (a.equals("hire") && guild == Guilds.ADVENTURER && prof.guildMember(guild)) {
             hire(p, npc, prof);
         } else if (role == NpcRole.LORD) {

@@ -40,6 +40,11 @@ public final class NpcEvents {
             event.setCanceled(true);
             return;
         }
+        // l'ancien corps d'un habitant parti (en caravane, au maquis) : il est ailleurs maintenant
+        if (e instanceof ColonistEntity c && event.loadedFromDisk() && c.ephemeral()) {
+            event.setCanceled(true);
+            return;
+        }
         if (e instanceof Zombie || e instanceof AbstractSkeleton || e instanceof AbstractIllager) {
             Mob mob = (Mob) e;
             mob.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(mob, ColonistEntity.class, true));

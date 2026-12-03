@@ -50,12 +50,21 @@ public class TravelAction extends Action {
             }
             if (c.donkey != null && sl.getEntity(c.donkey) instanceof net.minecraft.world.entity.LivingEntity d
                     && d.isAlive() && d.distanceToSqr(npc) > 10 * 10) behind = true;
+            // le joueur qui l'escorte : il l'attend (plus longtemps)
+            net.minecraft.server.level.ServerPlayer guard = Caravans.contractor(sl, c);
+            boolean playerBehind = guard != null && guard.distanceToSqr(npc) > 16 * 16 && guard.distanceToSqr(npc) < 96 * 96;
+            if (playerBehind && waited < 900) {
+                waited++;
+                npc.getNavigation().stop();
+                npc.getLookControl().setLookAt(guard, 30f, 30f);
+                return Status.RUNNING;
+            }
             if (behind && waited < 300) {
                 waited++;
                 npc.getNavigation().stop();
                 return Status.RUNNING;
             }
-            if (!behind) waited = 0;
+            if (!behind && !playerBehind) waited = 0;
             // le point visé, quelques blocs plus loin sur la route, est remis à jour de temps en temps
             if (next == null || ticks % 60 == 0 || npc.distanceToSqr(next.getX() + 0.5, npc.getY(), next.getZ() + 0.5) < 9) {
                 next = data.nextStep(sl, c);

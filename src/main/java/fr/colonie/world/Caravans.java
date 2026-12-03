@@ -1,19 +1,23 @@
 package fr.colonie.world;
 
 import fr.colonie.ColonieMod;
+import fr.colonie.colony.ColonyData;
 import fr.colonie.colony.JobType;
+import fr.colonie.colony.Ranks;
 import fr.colonie.npc.ColonistEntity;
 import fr.colonie.npc.NpcRecord;
 import fr.colonie.npc.NpcRegistry;
 import fr.colonie.npc.NpcRole;
 import fr.colonie.skills.Skill;
-import fr.colonie.time.ColonieCalendar;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -25,6 +29,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -33,9 +38,21 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Les caravanes de marchands : un marchand ambulant, son âne bâté et un ou deux gardes d'escorte font
- * l'aller-retour entre deux villes reliées par une route, en suivant la route. Loin des joueurs, elles avancent
- * sur le papier ; près d'eux, elles marchent pour de vrai (et les bandits peuvent les attaquer).
+ * Les caravanes : un marchand, son âne bâté et son escorte font l'aller-retour entre deux villes reliées par une
+ * route. Loin des joueurs, elles avancent sur le papier ; près d'eux, elles marchent pour de vrai.
+ * <p>
+ * Rien n'y est créé de rien :
+ * <ul>
+ *   <li>le marchand est un habitant sans travail de sa ville, que la ville finance (le trésor lui avance sa
+ *       bourse) ; il achète ses marchandises au départ et les revend à l'arrivée ;</li>
+ *   <li>la <b>caravane royale</b> part de la ville du roi, avec l'argent du roi et deux de ses gardes ;</li>
+ *   <li>un marchand <b>renommé</b> (riche) engage sa propre garde parmi les gens de sa ville ;</li>
+ *   <li>les autres affichent un <b>contrat d'escorte</b> à la guilde des aventuriers de la ville où ils sont :
+ *       un joueur peut le prendre ; sinon, au bout d'un moment, un habitant l'accepte ; sinon le marchand part
+ *       seul, à ses risques ;</li>
+ *   <li>l'escorte engagée est payée à l'arrivée et rentre chez elle.</li>
+ * </ul>
+ * Personne n'apparaît ni ne disparaît sous les yeux d'un joueur (voir {@link Wanderers#unseen}).
  */
 public class Caravans extends SavedData {
     private static final String NAME = "colonie_caravans";
@@ -43,6 +60,15 @@ public class Caravans extends SavedData {
     private static final double SPEED = 2.2;
     /** Un joueur à moins de cette distance : la caravane apparaît. */
     private static final double SHOW = 96, HIDE = 150;
+    /** Repos au marché, et attente d'une escorte (en ticks). */
+    private static final long REST = 6000, CONTRACT_WAIT = 6000;
+    /** Une bourse de cette taille (en pièces) fait un marchand renommé, qui a sa propre garde. */
+    public static final long RENOWN = 400;
+    /** Code de « caravane » d'un habitant qui rentre chez lui (son corps n'est pas sauvegardé en route). */
+    public static final int HOMEWARD = -1;
+
+    public static final int MERCHANT = 0, ROYAL = 1;
+    public static final int CONTRACT_NONE = 0, CONTRACT_POSTED = 1, CONTRACT_PLAYER = 2, CONTRACT_NPC = 3;
 
     /** Ânes des caravanes actuellement dans le monde (les autres, revenus d'une vieille sauvegarde, sont refusés). */
     static final Set<UUID> LIVE_DONKEYS = new HashSet<>();
@@ -53,29 +79,59 @@ public class Caravans extends SavedData {
 
     public static final class Caravan {
         public int id;
-        /** Lieux de départ et d'arrivée de la route (dans le sens « aller »). */
+        public int kind;
+        /** Lieux de départ et d'arrivée de la route (dans le sens « aller ») ; {@code from} est chez le marchand. */
         public int from, to;
         /** Au retour : de {@code to} vers {@code from}. */
         public boolean back;
         /** Blocs parcourus sur le trajet en cours. */
         public double progress;
         public UUID merchant;
+        /** Toute l'escorte (gardes à demeure et gens engagés pour ce trajet). */
         public final List<UUID> escorts = new ArrayList<>();
+        /** Les gardes à demeure : gardes du roi, ou garde d'un marchand renommé. */
+        public final Set<UUID> sworn = new HashSet<>();
         /** Valeur des marchandises (en émeraudes) : ce que les bandits peuvent voler. */
         public int goods;
-        /** Repos à l'arrivée, jusqu'à ce moment (temps de jeu), ou 0 en route. */
+        /** La bourse du marchand (en pièces). */
+        public long purse;
+        /** Repos au marché, jusqu'à ce moment (temps de jeu), ou 0 en route. */
         public long restUntil;
         /** Déjà attaquée sur ce trajet (les bandits ne frappent qu'une fois par voyage). */
         public boolean ambushed;
+        /** Le contrat d'escorte de ce trajet. */
+        public int contract;
+        @Nullable
+        public UUID contractor;
+        public int pay;
+        public long postedAt;
+        int away;
 
         transient List<BlockPos> path;
         transient double[] lengths;
         @Nullable
         public transient UUID donkey;
         public transient boolean live;
+        /** Arrivée en vue : le marchand entre en ville avant de disparaître. */
+        transient boolean entering;
+        transient int enterTicks;
 
         public boolean resting() {
             return restUntil > 0;
+        }
+
+        public boolean royal() {
+            return kind == ROYAL;
+        }
+
+        /** Le lieu d'où part le trajet en cours (ou celui qui se prépare). */
+        public int origin() {
+            return back ? to : from;
+        }
+
+        /** Le lieu vers lequel elle marche. */
+        public int dest() {
+            return back ? from : to;
         }
 
         public double total() {
@@ -112,6 +168,7 @@ public class Caravans extends SavedData {
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
             t.putInt("id", id);
+            t.putInt("kind", kind);
             t.putInt("from", from);
             t.putInt("to", to);
             t.putBoolean("back", back);
@@ -121,32 +178,52 @@ public class Caravans extends SavedData {
             for (UUID u : escorts) {
                 CompoundTag e = new CompoundTag();
                 e.putUUID("id", u);
+                if (sworn.contains(u)) e.putBoolean("sworn", true);
                 l.add(e);
             }
             t.put("escorts", l);
             t.putInt("goods", goods);
+            t.putLong("purse", purse);
             t.putLong("rest", restUntil);
             t.putBoolean("ambushed", ambushed);
+            t.putInt("contract", contract);
+            if (contractor != null) t.putUUID("contractor", contractor);
+            t.putInt("pay", pay);
+            t.putLong("posted", postedAt);
             return t;
         }
 
         static Caravan load(CompoundTag t) {
             Caravan c = new Caravan();
             c.id = t.getInt("id");
+            c.kind = t.getInt("kind");
             c.from = t.getInt("from");
             c.to = t.getInt("to");
             c.back = t.getBoolean("back");
             c.progress = t.getDouble("progress");
             c.merchant = t.getUUID("merchant");
-            for (Tag raw : t.getList("escorts", Tag.TAG_COMPOUND)) c.escorts.add(((CompoundTag) raw).getUUID("id"));
+            for (Tag raw : t.getList("escorts", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) raw;
+                c.escorts.add(e.getUUID("id"));
+                if (e.getBoolean("sworn")) c.sworn.add(e.getUUID("id"));
+            }
             c.goods = t.getInt("goods");
+            c.purse = t.getLong("purse");
             c.restUntil = t.getLong("rest");
             c.ambushed = t.getBoolean("ambushed");
+            c.contract = t.getInt("contract");
+            if (t.hasUUID("contractor")) c.contractor = t.getUUID("contractor");
+            c.pay = t.getInt("pay");
+            c.postedAt = t.getLong("posted");
             return c;
         }
     }
 
+    /** Quelqu'un qui rentre chez lui à pied (sur le papier) ; son corps réapparaît en ville, hors de vue. */
+    private record Homecoming(UUID id, long readyAt) {}
+
     private final List<Caravan> caravans = new ArrayList<>();
+    private final List<Homecoming> homecomings = new ArrayList<>();
     private transient int clock;
     private int nextId = 1;
     /** Route (« a-b ») → jour avant lequel on ne remplace pas une caravane perdue. */
@@ -170,56 +247,104 @@ public class Caravans extends SavedData {
 
     /** Une fois par seconde. */
     public static void tick(ServerLevel level) {
+        Wanderers.tickFading(level);
         WorldPlan plan = WorldPlan.get(level);
         if (!plan.planned()) return;
         Caravans data = get(level);
         if (++data.clock % 30 == 1) data.ensure(level, plan); // toutes les 30 secondes
         for (Caravan c : new ArrayList<>(data.caravans)) data.step(level, plan, c);
+        data.homecomings(level);
     }
 
-    /** Une caravane sur chaque route entre deux lieux construits. */
+    private static String routeKey(int kind, int a, int b) {
+        return (kind == ROYAL ? "r" : "") + Math.min(a, b) + "-" + Math.max(a, b);
+    }
+
+    /** Une caravane de marchand sur chaque route entre deux villes construites, et une caravane royale sur celles du roi. */
     private void ensure(ServerLevel level, WorldPlan plan) {
         long day = level.getDayTime() / 24000L;
+        Site capital = capital(level, plan);
         for (Site[] link : ColonieWorld.roadLinks(plan)) {
             Site a = link[0], b = link[1];
             if (!a.built || !b.built || a.hall == null || b.hall == null) continue;
-            String key = a.id + "-" + b.id;
-            boolean exists = false;
-            for (Caravan c : caravans) exists |= c.from == a.id && c.to == b.id;
-            if (exists || lostUntil.getOrDefault(key, -1L) > day) continue;
-            Caravan c = create(level, a, b);
-            ColonieMod.LOGGER.info("Caravane {} : {} → {} ({} blocs)", c.id, a.name, b.name, (int) c.total());
+            for (int kind : new int[]{MERCHANT, ROYAL}) {
+                if (kind == ROYAL && capital != a && capital != b) continue;
+                String key = routeKey(kind, a.id, b.id);
+                boolean exists = false;
+                for (Caravan c : caravans) exists |= c.kind == kind && routeKey(kind, c.from, c.to).equals(key);
+                if (exists || lostUntil.getOrDefault(key, -1L) > day) continue;
+                // la caravane royale part de chez le roi ; un marchand, de la première des deux villes qui veut bien
+                Site home = kind == ROYAL ? capital : a, other = home == a ? b : a;
+                Caravan c = create(level, plan, home, other, kind);
+                if (c == null && kind == MERCHANT) c = create(level, plan, b, a, kind);
+                if (c != null) {
+                    ColonieMod.LOGGER.info("Caravane {}{} : {} ↔ {} ({} blocs), bourse {}", c.id, kind == ROYAL ? " (royale)" : "",
+                            plan.byId(c.from).name, plan.byId(c.to).name, (int) c.total(), c.purse);
+                }
+            }
         }
     }
 
-    private Caravan create(ServerLevel level, Site a, Site b) {
-        RandomSource rnd = level.random;
+    /** La ville où vit le roi, ou null. */
+    @Nullable
+    static Site capital(ServerLevel level, WorldPlan plan) {
+        for (NpcRecord r : NpcRegistry.get(level.getServer()).all()) {
+            if (r.role() == NpcRole.KING && r.status() == NpcRecord.Status.VIVANT && r.hall() != null) return plan.byHall(r.hall());
+        }
+        return null;
+    }
+
+    @Nullable
+    private Caravan create(ServerLevel level, WorldPlan plan, Site home, Site other, int kind) {
+        ColonyData data = ColonyData.get(level);
+        ColonyData.Colony town = data.colony(home.hall);
+        if (town == null || !town.npcOwned) return null;
         NpcRegistry reg = NpcRegistry.get(level.getServer());
+        // la caravane royale : deux des meilleurs gardes du roi (s'il en reste assez pour tenir la ville)
+        List<NpcRecord> guards = new ArrayList<>();
+        if (kind == ROYAL) {
+            List<NpcRecord> roll = new ArrayList<>();
+            for (NpcRecord r : reg.all()) {
+                if (r.status() == NpcRecord.Status.VIVANT && r.job() == JobType.GUARD && home.hall.equals(r.hall())
+                        && r.caravan() == 0 && r.training() <= 0) {
+                    Entity e = level.getEntity(r.id());
+                    if (e == null || Wanderers.unseen(level, e.blockPosition())) roll.add(r);
+                }
+            }
+            if (roll.size() < 5) return null;
+            roll.sort(Comparator.comparingInt(Ranks::level).reversed());
+            guards.addAll(roll.subList(0, 2));
+        }
+        // la ville avance la bourse : le marchand achètera de quoi vendre
+        long purse = Math.min(kind == ROYAL ? 300 : 80, town.treasury / 3);
+        if (purse < 20) return null;
+        NpcRecord m = Wanderers.takeFromTown(level, home.hall, home.center, 0, null);
+        if (m == null) return null;
+        town.treasury -= purse;
+        data.markDirty();
         Caravan c = new Caravan();
         c.id = nextId++;
-        c.from = a.id;
-        c.to = b.id;
-        NpcRecord m = reg.getOrCreate(level.getServer(), UUID.randomUUID(), rnd);
+        c.kind = kind;
+        c.from = home.id;
+        c.to = other.id;
+        c.purse = purse;
         m.setRole(NpcRole.TRADER);
         m.setCaravan(c.id);
         c.merchant = m.id();
-        int n = 1 + rnd.nextInt(2);
-        for (int i = 0; i < n; i++) c.escorts.add(hireEscort(level, c.id).id());
-        c.goods = 15 + rnd.nextInt(30);
-        path(level, WorldPlan.get(level), c);
-        c.progress = rnd.nextDouble() * c.total() * 0.8; // déjà en route
+        for (NpcRecord g : guards) {
+            if (level.getEntity(g.id()) instanceof ColonistEntity body) body.vanish();
+            g.setCaravan(c.id);
+            c.escorts.add(g.id());
+            c.sworn.add(g.id());
+        }
+        path(level, plan, c);
+        // il est au marché de sa ville, prêt à partir
+        c.back = true;
+        c.progress = c.total();
+        c.restUntil = level.getGameTime() + 200;
         caravans.add(c);
         setDirty();
         return c;
-    }
-
-    private static NpcRecord hireEscort(ServerLevel level, int caravan) {
-        RandomSource rnd = level.random;
-        NpcRecord e = NpcRegistry.get(level.getServer()).getOrCreate(level.getServer(), UUID.randomUUID(), rnd);
-        e.setJob(JobType.GUARD);
-        e.setCaravan(caravan);
-        e.skills().setLevel(Skill.COMBAT, 6 + rnd.nextInt(14));
-        return e;
     }
 
     /** Le trajet : la route tracée si elle existe, sinon la ligne droite d'un lieu à l'autre. */
@@ -227,6 +352,13 @@ public class Caravans extends SavedData {
         if (c.path != null) return;
         Site a = plan.byId(c.from), b = plan.byId(c.to);
         List<BlockPos> pts = plan.roadPath(c.from + "-" + c.to);
+        if (pts == null) {
+            List<BlockPos> rev = plan.roadPath(c.to + "-" + c.from);
+            if (rev != null) {
+                pts = new ArrayList<>(rev);
+                java.util.Collections.reverse(pts);
+            }
+        }
         if (pts == null || pts.size() < 2) {
             pts = new ArrayList<>();
             if (a != null && b != null) {
@@ -252,60 +384,358 @@ public class Caravans extends SavedData {
         NpcRegistry reg = NpcRegistry.get(level.getServer());
         NpcRecord mr = reg.find(c.merchant);
         if (mr == null || mr.status() != NpcRecord.Status.VIVANT) {
-            lose(level, c);
+            lose(level, plan, c);
             return;
         }
         c.escorts.removeIf(u -> {
             NpcRecord r = reg.find(u);
-            return r == null || r.status() != NpcRecord.Status.VIVANT;
+            boolean gone = r == null || r.status() != NpcRecord.Status.VIVANT;
+            if (gone) c.sworn.remove(u);
+            return gone;
         });
         if (c.resting()) {
-            if (level.getGameTime() < c.restUntil) return;
-            // nouveau départ : marchandises achetées, escorte complétée
-            c.restUntil = 0;
-            c.back = !c.back;
-            c.progress = 0;
-            c.ambushed = false;
-            c.goods = 15 + level.random.nextInt(30);
-            while (c.escorts.size() < 1 + level.random.nextInt(2)) c.escorts.add(hireEscort(level, c.id).id());
-            setDirty();
+            market(level, plan, c);
             return;
         }
+        if (c.contract == CONTRACT_PLAYER) watchContractor(level, c);
         ColonistEntity m = Wanderers.body(level, c.merchant);
         if (m != null) {
             c.live = true;
-            c.progress = c.project(m.getX(), m.getZ());
+            if (!c.entering) c.progress = c.project(m.getX(), m.getZ());
             followDonkey(level, c, m);
             if (!Wanderers.playerNear(level, m.getX(), m.getZ(), HIDE)) hide(level, c);
         } else {
             if (c.live) hide(level, c); // le marchand a disparu (chunk déchargé) : le reste de la caravane aussi
-            c.progress += SPEED;
-            BlockPos p = c.at(c.progress);
-            Bandits.onCaravanPassing(level, c, p);
-            if (!c.resting() && level.isPositionEntityTicking(p) && Wanderers.playerNear(level, p, SHOW)) show(level, c, p);
+            if (!c.entering) {
+                c.progress += SPEED;
+                BlockPos p = c.at(c.progress);
+                Bandits.onCaravanPassing(level, c, p);
+                if (c.progress < c.total() - 4 && level.isPositionEntityTicking(p) && Wanderers.playerNear(level, p, SHOW)) {
+                    show(level, c, p);
+                }
+            }
         }
-        if (c.progress >= c.total() - 4) arrive(level, c);
+        if (c.progress >= c.total() - 4) {
+            if (c.live) {
+                // il entre en ville, et ne disparaît que hors de vue (ou au bout de trois minutes)
+                c.entering = true;
+                c.enterTicks += 20;
+                if (allUnseen(level, c) || c.enterTicks > 3600) {
+                    hide(level, c);
+                    arrive(level, plan, c);
+                }
+            } else {
+                arrive(level, plan, c);
+            }
+        }
         setDirty();
     }
 
-    private void arrive(ServerLevel level, Caravan c) {
-        hide(level, c);
-        c.progress = c.total();
-        c.restUntil = level.getGameTime() + 6000; // cinq minutes au marché
+    private static boolean allUnseen(ServerLevel level, Caravan c) {
+        ColonistEntity m = Wanderers.body(level, c.merchant);
+        if (m != null && !Wanderers.unseen(level, m)) return false;
+        for (UUID u : c.escorts) {
+            ColonistEntity e = Wanderers.body(level, u);
+            if (e != null && !Wanderers.unseen(level, e)) return false;
+        }
+        Entity d = c.donkey == null ? null : level.getEntity(c.donkey);
+        return d == null || Wanderers.unseen(level, d.blockPosition());
     }
 
-    /** Le marchand est mort : la caravane est perdue ; une autre partira sur cette route dans deux jours. */
-    private void lose(ServerLevel level, Caravan c) {
-        hide(level, c);
+    // ---------------------------------------------------------------- au marché
+
+    /** Au marché : repos, achats, recherche d'une escorte, départ. */
+    private void market(ServerLevel level, WorldPlan plan, Caravan c) {
+        long now = level.getGameTime();
+        if (c.contract == CONTRACT_POSTED) {
+            Site here = plan.byId(c.origin());
+            if (now - c.postedAt < CONTRACT_WAIT) return;
+            // personne parmi les joueurs : un habitant de la ville accepte (le plus habile à l'épée)
+            NpcRecord h = here == null ? null : Wanderers.takeFromTown(level, here.hall, here.center, 0,
+                    Comparator.comparingInt((NpcRecord r) -> r.skills().level(Skill.COMBAT)).reversed());
+            if (h != null) {
+                h.setJob(JobType.GUARD);
+                h.setCaravan(c.id);
+                c.escorts.add(h.id());
+                c.contract = CONTRACT_NPC;
+                tellTown(level, here, Component.translatable("caravan.colonie.contract_npc", h.fullName(), describe(level, c)));
+            } else {
+                c.contract = CONTRACT_NONE;
+                tellTown(level, here, Component.translatable("caravan.colonie.contract_nobody", describe(level, c)));
+            }
+            setOff(c);
+            return;
+        }
+        if (now < c.restUntil) return;
+        // le repos est fini : on prépare le prochain voyage, depuis la ville où l'on vient d'arriver
+        Site here = plan.byId(c.dest());
+        c.back = !c.back;
+        c.progress = 0; // désormais au départ du prochain voyage
+        ColonyData data = ColonyData.get(level);
+        ColonyData.Colony town = here == null ? null : data.colony(here.hall);
+        if (c.royal() && town != null && town.npcOwned && here.id == c.from && c.purse < 150) {
+            long more = Math.min(150 - c.purse, town.treasury / 4); // le trésor du roi
+            town.treasury -= more;
+            c.purse += more;
+        }
+        // achats : de quoi remplir l'âne, en gardant de quoi payer une escorte
+        int buy = (int) Math.min(40 - c.goods, Math.max(0, c.purse - 40) / 10);
+        if (buy > 0) {
+            c.goods += buy;
+            c.purse -= buy * 10L;
+            if (town != null && town.npcOwned) town.treasury += buy * 10L;
+        }
+        data.markDirty();
+        if (!c.royal() && c.goods <= 0 && c.purse < 10) {
+            retire(level, plan, c);
+            return;
+        }
+        // l'escorte
+        if (!c.royal() && c.sworn.isEmpty() && c.purse >= RENOWN && here != null && here.id == c.from) {
+            // devenu renommé, il engage sa propre garde parmi les gens de sa ville
+            for (int i = 0; i < 2; i++) {
+                NpcRecord g = Wanderers.takeFromTown(level, here.hall, here.center, 0,
+                        Comparator.comparingInt((NpcRecord r) -> r.skills().level(Skill.COMBAT)).reversed());
+                if (g == null) break;
+                g.setJob(JobType.GUARD);
+                g.setCaravan(c.id);
+                c.escorts.add(g.id());
+                c.sworn.add(g.id());
+            }
+            if (!c.sworn.isEmpty()) tellTown(level, here, Component.translatable("caravan.colonie.renowned", describe(level, c)));
+        }
+        if (c.sworn.isEmpty() && here != null && hasGuild(level, here)) {
+            c.pay = (int) Math.max(1, Math.min(Math.min(12, 2 + c.total() / 120), c.purse / 10));
+            c.contract = CONTRACT_POSTED;
+            c.postedAt = now;
+            c.restUntil = 1; // toujours au marché, mais prêt à partir
+            tellTown(level, here, Component.translatable("caravan.colonie.contract_posted", describe(level, c), c.pay));
+            setDirty();
+            return;
+        }
+        setOff(c);
+    }
+
+    private void setOff(Caravan c) {
+        c.restUntil = 0;
+        c.progress = 0;
+        c.ambushed = false;
+        c.entering = false;
+        c.enterTicks = 0;
+        c.away = 0;
+        setDirty();
+    }
+
+    /** Arrivée : vente des marchandises, paie de l'escorte, contrat rempli, repos. */
+    private void arrive(ServerLevel level, WorldPlan plan, Caravan c) {
+        c.progress = c.total();
+        c.entering = false;
+        c.enterTicks = 0;
+        Site dest = plan.byId(c.dest());
+        ColonyData data = ColonyData.get(level);
+        ColonyData.Colony town = dest == null ? null : data.colony(dest.hall);
+        if (town != null && town.npcOwned && c.goods > 0) {
+            long value = Math.min(town.treasury, Math.round(c.goods * 10 * 1.3));
+            town.treasury -= value;
+            c.purse += value;
+            c.goods = 0;
+        }
+        NpcRegistry reg = NpcRegistry.get(level.getServer());
+        // l'escorte engagée est payée et rentre chez elle ; la garde à demeure a sa solde
+        for (UUID u : new ArrayList<>(c.escorts)) {
+            NpcRecord r = reg.find(u);
+            if (r == null) continue;
+            long wage = c.sworn.contains(u) ? (c.royal() ? 0 : 4) : Math.max(1, c.pay) * 10L;
+            wage = Math.min(wage, c.purse);
+            c.purse -= wage;
+            ColonyData.Colony theirs = data.colony(r.hall());
+            if (theirs != null && theirs.npcOwned) theirs.treasury += wage;
+            if (!c.sworn.contains(u)) {
+                c.escorts.remove(u);
+                sendHome(level, r, dest == null ? null : dest.center, false);
+            }
+        }
+        if (c.contract == CONTRACT_PLAYER && c.contractor != null) {
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(c.contractor);
+            BlockPos where = dest == null ? BlockPos.ZERO : dest.center;
+            if (p != null && p.level() == level && p.blockPosition().distSqr(new BlockPos(where.getX(), p.getBlockY(), where.getZ())) < 140 * 140) {
+                int em = (int) Math.min(c.pay, c.purse / 10);
+                c.purse -= em * 10L;
+                if (em > 0 && !p.getInventory().add(new ItemStack(Items.EMERALD, em))) p.drop(new ItemStack(Items.EMERALD, em), false);
+                p.sendSystemMessage(Component.translatable("caravan.colonie.contract_done", describe(level, c), em).withStyle(ChatFormatting.GREEN));
+                fr.colonie.social.Guilds.addPoints(p, fr.colonie.social.Guilds.ADVENTURER, 3);
+            } else if (p != null) {
+                p.sendSystemMessage(Component.translatable("caravan.colonie.contract_failed", describe(level, c)).withStyle(ChatFormatting.RED));
+            }
+        }
+        c.contract = CONTRACT_NONE;
+        c.contractor = null;
+        c.pay = 0;
+        c.restUntil = level.getGameTime() + REST;
+        data.markDirty();
+        setDirty();
+    }
+
+    /** Ruiné (plus rien à vendre ni de quoi acheter) : le marchand renonce et rentre chez lui. */
+    private void retire(ServerLevel level, WorldPlan plan, Caravan c) {
+        NpcRegistry reg = NpcRegistry.get(level.getServer());
+        Site here = plan.byId(c.back ? c.to : c.from); // « back » vient d'être retourné
+        BlockPos at = here == null ? null : here.center;
+        NpcRecord m = reg.find(c.merchant);
+        if (m != null) {
+            m.setRole(NpcRole.NONE);
+            sendHome(level, m, at, false);
+        }
+        for (UUID u : c.escorts) {
+            NpcRecord r = reg.find(u);
+            if (r != null) sendHome(level, r, at, false);
+        }
+        caravans.remove(c);
+        lostUntil.put(routeKey(c.kind, c.from, c.to), level.getDayTime() / 24000L + 1);
+        setDirty();
+        ColonieMod.LOGGER.info("Caravane {} : {} renonce au commerce", c.id, m == null ? "?" : m.fullName());
+    }
+
+    /** Le marchand est mort : la caravane est perdue, l'escorte rentre ; une autre partira dans deux jours. */
+    private void lose(ServerLevel level, WorldPlan plan, Caravan c) {
+        BlockPos at = c.at(c.progress);
         NpcRegistry reg = NpcRegistry.get(level.getServer());
         for (UUID u : c.escorts) {
             NpcRecord r = reg.find(u);
-            if (r != null && r.status() == NpcRecord.Status.VIVANT) r.setStatus(NpcRecord.Status.PARTI, ColonieCalendar.get(level.getServer()).totalTicks());
+            // les gardes du roi reprennent leur service ; les autres redeviennent de simples habitants
+            if (r != null && r.status() == NpcRecord.Status.VIVANT) sendHome(level, r, at, c.royal() && c.sworn.contains(u));
         }
+        if (c.contract == CONTRACT_PLAYER && c.contractor != null) {
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(c.contractor);
+            if (p != null) p.sendSystemMessage(Component.translatable("caravan.colonie.contract_failed", describe(level, c)).withStyle(ChatFormatting.RED));
+        }
+        hideDonkey(level, c);
         caravans.remove(c);
-        lostUntil.put(c.from + "-" + c.to, level.getDayTime() / 24000L + 2);
+        lostUntil.put(routeKey(c.kind, c.from, c.to), level.getDayTime() / 24000L + 2);
         setDirty();
         ColonieMod.LOGGER.info("Caravane {} perdue", c.id);
+    }
+
+    // ---------------------------------------------------------------- guilde et contrats
+
+    /** La ville a-t-elle une maison de la guilde des aventuriers (un maître de guilde y vit) ? */
+    static boolean hasGuild(ServerLevel level, Site s) {
+        if (s.hall == null) return false;
+        for (NpcRecord r : NpcRegistry.get(level.getServer()).all()) {
+            if (r.role() == NpcRole.ADVENTURER_MASTER && r.status() == NpcRecord.Status.VIVANT && s.hall.equals(r.hall())) return true;
+        }
+        return false;
+    }
+
+    /** Les contrats d'escorte affichés dans la ville de ce maître de guilde. */
+    public List<Caravan> contractsAt(@Nullable BlockPos hall, WorldPlan plan) {
+        List<Caravan> out = new ArrayList<>();
+        if (hall == null) return out;
+        for (Caravan c : caravans) {
+            Site here = plan.byId(c.origin());
+            if (c.contract == CONTRACT_POSTED && here != null && hall.equals(here.hall)) out.add(c);
+        }
+        return out;
+    }
+
+    /** Un joueur prend le contrat : la caravane part tout de suite, il doit rester avec elle jusqu'au bout. */
+    public boolean accept(ServerPlayer p, Caravan c) {
+        if (c.contract != CONTRACT_POSTED) return false;
+        for (Caravan o : caravans) {
+            if (o.contract == CONTRACT_PLAYER && p.getUUID().equals(o.contractor)) {
+                p.sendSystemMessage(Component.translatable("caravan.colonie.contract_busy").withStyle(ChatFormatting.RED));
+                return false;
+            }
+        }
+        c.contract = CONTRACT_PLAYER;
+        c.contractor = p.getUUID();
+        setOff(c);
+        Site dest = WorldPlan.get(p.serverLevel()).byId(c.dest());
+        p.sendSystemMessage(Component.translatable("caravan.colonie.contract_taken", describe(p.serverLevel(), c), c.pay,
+                dest == null ? "?" : dest.name).withStyle(ChatFormatting.GOLD));
+        return true;
+    }
+
+    /** Le joueur sous contrat doit rester avec la caravane (deux minutes d'absence : contrat rompu). */
+    private void watchContractor(ServerLevel level, Caravan c) {
+        ServerPlayer p = c.contractor == null ? null : level.getServer().getPlayerList().getPlayer(c.contractor);
+        ColonistEntity m = Wanderers.body(level, c.merchant);
+        BlockPos at = m != null ? m.blockPosition() : c.at(c.progress);
+        boolean near = p != null && p.level() == level
+                && p.blockPosition().distSqr(new BlockPos(at.getX(), p.getBlockY(), at.getZ())) < 96 * 96;
+        c.away = near ? 0 : c.away + 1;
+        if (c.away == 60 && p != null) {
+            p.sendSystemMessage(Component.translatable("caravan.colonie.contract_warn", describe(level, c)).withStyle(ChatFormatting.YELLOW));
+        }
+        if (c.away >= 120) {
+            if (p != null) p.sendSystemMessage(Component.translatable("caravan.colonie.contract_failed", describe(level, c)).withStyle(ChatFormatting.RED));
+            c.contract = CONTRACT_NONE;
+            c.contractor = null;
+        }
+    }
+
+    /** Le joueur qui escorte cette caravane, s'il est là. */
+    @Nullable
+    public static ServerPlayer contractor(ServerLevel level, Caravan c) {
+        if (c.contract != CONTRACT_PLAYER || c.contractor == null) return null;
+        ServerPlayer p = level.getServer().getPlayerList().getPlayer(c.contractor);
+        return p != null && p.level() == level ? p : null;
+    }
+
+    private static void tellTown(ServerLevel level, @Nullable Site s, Component msg) {
+        if (s == null) return;
+        Wanderers.tellNear(level, s.center, s.radius() + 80, msg.copy().withStyle(ChatFormatting.YELLOW));
+    }
+
+    // ---------------------------------------------------------------- retour au foyer
+
+    /**
+     * Cette personne rentre chez elle à pied : sur le papier pendant le trajet, puis elle réapparaît en ville,
+     * hors de vue. Son corps actuel (s'il est là) s'en va dès que personne ne le regarde.
+     */
+    void sendHome(ServerLevel level, NpcRecord r, @Nullable BlockPos from, boolean keepJob) {
+        ColonistEntity body = Wanderers.body(level, r.id());
+        r.setCaravan(HOMEWARD);
+        if (!keepJob) r.setJob(null); // l'escorte d'un jour redevient un habitant comme les autres
+        Wanderers.fade(level, body);
+        long walk = from == null || r.hall() == null ? 0 : (long) (Math.sqrt(from.distSqr(r.hall())) / SPEED * 20);
+        homecomings.add(new Homecoming(r.id(), level.getGameTime() + walk));
+        setDirty();
+    }
+
+    private void homecomings(ServerLevel level) {
+        if (homecomings.isEmpty()) return;
+        long now = level.getGameTime();
+        NpcRegistry reg = NpcRegistry.get(level.getServer());
+        ColonyData data = ColonyData.get(level);
+        homecomings.removeIf(h -> {
+            NpcRecord r = reg.find(h.id());
+            if (r == null || r.status() != NpcRecord.Status.VIVANT || r.caravan() != HOMEWARD) return true;
+            if (now < h.readyAt()) return false;
+            ColonyData.Colony town = data.colony(r.hall());
+            if (town == null) {
+                r.setStatus(NpcRecord.Status.PARTI, fr.colonie.time.ColonieCalendar.get(level.getServer()).totalTicks());
+                return true;
+            }
+            if (Wanderers.body(level, r.id()) != null) return false; // son ancien corps n'est pas encore parti
+            if (!level.isLoaded(town.hall)) {
+                // la ville dort : il est rentré ; son corps reviendra avec la ville (il n'y en a pas d'autre)
+                return false;
+            }
+            BlockPos spot = Wanderers.homeSpot(level, town.hall, town.radius);
+            if (spot == null) return false;
+            r.setCaravan(0);
+            ColonistEntity body = Wanderers.spawn(level, r, spot);
+            if (body == null) {
+                r.setCaravan(HOMEWARD);
+                return false;
+            }
+            body.setTownHall(town.hall);
+            body.refreshName();
+            if (r.job() == JobType.GUARD) Ranks.equipGuard(body, Ranks.rank(r));
+            return true;
+        });
+        setDirty();
     }
 
     // ================================================================ en vrai
@@ -313,6 +743,7 @@ public class Caravans extends SavedData {
     private static void show(ServerLevel level, Caravan c, BlockPos p) {
         BlockPos at = Wanderers.surface(level, p.getX(), p.getZ());
         if (!Wanderers.dry(level, at)) return; // sur un pont ou un gué : un peu plus loin
+        if (!Wanderers.unseen(level, at)) return; // jamais sous les yeux d'un joueur
         NpcRegistry reg = NpcRegistry.get(level.getServer());
         NpcRecord mr = reg.find(c.merchant);
         if (mr == null || Wanderers.spawn(level, mr, at) == null) return;
@@ -322,14 +753,21 @@ public class Caravans extends SavedData {
             if (r == null) continue;
             BlockPos e = Wanderers.surface(level, at.getX() + (k % 2 == 0 ? 2 : -2), at.getZ() + 1 + k);
             ColonistEntity body = Wanderers.spawn(level, r, Wanderers.dry(level, e) ? e : at);
-            if (body != null) fr.colonie.colony.Ranks.equipGuard(body, fr.colonie.colony.Ranks.Rank.GUARD);
+            if (body != null) {
+                Ranks.equipGuard(body, c.sworn.contains(u) ? Ranks.rank(r) : Ranks.Rank.GUARD);
+                if (c.royal() && k == 0) {
+                    // le premier garde du roi porte l'étendard
+                    body.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new ItemStack(Items.RED_BANNER));
+                    body.setDropChance(net.minecraft.world.entity.EquipmentSlot.OFFHAND, 0f);
+                }
+            }
             k++;
         }
         c.donkey = spawnDonkey(level, c, at);
         c.live = true;
     }
 
-    /** L'âne bâté, chargé de marchandises. */
+    /** L'âne bâté, chargé de marchandises (et d'un étendard pour la caravane du roi). */
     @Nullable
     private static UUID spawnDonkey(ServerLevel level, Caravan c, BlockPos at) {
         CompoundTag t = new CompoundTag();
@@ -341,11 +779,14 @@ public class Caravans extends SavedData {
         Item[] wares = {Items.WHITE_WOOL, Items.WHEAT, Items.LEATHER, Items.IRON_INGOT, Items.BREAD, Items.PAPER, Items.HONEY_BOTTLE, Items.SALMON};
         int slot = 2;
         if (c.goods > 0) {
-            ItemStack em = new ItemStack(Items.EMERALD, Math.max(1, c.goods / 4));
-            CompoundTag it = (CompoundTag) em.save(level.registryAccess());
-            it.putByte("Slot", (byte) slot++);
-            items.add(it);
-            for (int i = 0; i < 3 + c.goods / 10 && slot < 17; i++) {
+            // les marchandises achetées (leur valeur en émeraudes), et la bourse du marchand
+            int purseEm = (int) Math.min(64, c.purse / 10);
+            if (purseEm > 0) {
+                CompoundTag it = (CompoundTag) new ItemStack(Items.EMERALD, purseEm).save(level.registryAccess());
+                it.putByte("Slot", (byte) slot++);
+                items.add(it);
+            }
+            for (int i = 0; i < 2 + c.goods / 8 && slot < 17; i++) {
                 ItemStack s = new ItemStack(wares[rnd.nextInt(wares.length)], 4 + rnd.nextInt(12));
                 CompoundTag w = (CompoundTag) s.save(level.registryAccess());
                 w.putByte("Slot", (byte) slot++);
@@ -370,7 +811,7 @@ public class Caravans extends SavedData {
             return null;
         }
         e.addTag("colonie.caravan");
-        e.setCustomName(net.minecraft.network.chat.Component.translatable("entity.colonie.caravan_donkey"));
+        e.setCustomName(Component.translatable(c.royal() ? "entity.colonie.royal_donkey" : "entity.colonie.caravan_donkey"));
         if (!level.addFreshEntity(e)) {
             LIVE_DONKEYS.remove(id);
             return null;
@@ -382,8 +823,9 @@ public class Caravans extends SavedData {
         if (c.donkey == null || !(level.getEntity(c.donkey) instanceof AbstractChestedHorse d) || !d.isAlive()) return;
         double dd = d.distanceToSqr(m);
         if (d.isInWall()) d.teleportTo(m.getX(), m.getY(), m.getZ());
-        else if (dd > 20 * 20 && !Wanderers.playerNear(level, d.getX(), d.getZ(), 24)) d.teleportTo(m.getX(), m.getY(), m.getZ());
-        else if (dd > 3 * 3) d.getNavigation().moveTo(m, 2.2);
+        else if (dd > 20 * 20 && Wanderers.unseen(level, d.blockPosition()) && Wanderers.unseen(level, m.blockPosition())) {
+            d.teleportTo(m.getX(), m.getY(), m.getZ());
+        } else if (dd > 3 * 3) d.getNavigation().moveTo(m, 2.2);
     }
 
     /** Retour sur le papier : les corps disparaissent (sans mourir). */
@@ -394,19 +836,24 @@ public class Caravans extends SavedData {
             ColonistEntity e = Wanderers.body(level, u);
             if (e != null) e.vanish();
         }
+        hideDonkey(level, c);
+        c.live = false;
+    }
+
+    private static void hideDonkey(ServerLevel level, Caravan c) {
         if (c.donkey != null) {
             Entity d = level.getEntity(c.donkey);
             if (d != null) d.discard();
             LIVE_DONKEYS.remove(c.donkey);
             c.donkey = null;
         }
-        c.live = false;
     }
 
-    /** Les bandits ont pillé la caravane : plus de marchandises (et l'âne est vidé). */
+    /** Les bandits ont pillé la caravane : marchandises et bourse (l'âne est vidé). */
     static int rob(ServerLevel level, Caravan c) {
-        int g = c.goods;
+        int g = c.goods + (int) (c.purse / 20); // la moitié de la bourse y passe aussi
         c.goods = 0;
+        c.purse -= c.purse / 2;
         if (c.donkey != null && level.getEntity(c.donkey) instanceof AbstractChestedHorse d) {
             for (int i = 0; i < 15; i++) d.getSlot(500 + i).set(ItemStack.EMPTY);
         }
@@ -414,21 +861,26 @@ public class Caravans extends SavedData {
         return g;
     }
 
-    /** Nom pour les nouvelles : « la caravane de Pierre Lefort (Fonroche → Unterlinden) ». */
-    public static net.minecraft.network.chat.Component describe(ServerLevel level, Caravan c) {
+    /** Nom pour les nouvelles : « la caravane de Pierre Lefort (Fonroche → Unterlinden) », « la caravane royale (…) ». */
+    public static Component describe(ServerLevel level, Caravan c) {
         WorldPlan plan = WorldPlan.get(level);
         Site a = plan.byId(c.back ? c.to : c.from), b = plan.byId(c.back ? c.from : c.to);
+        String sa = a == null ? "?" : a.name, sb = b == null ? "?" : b.name;
+        if (c.royal()) return Component.translatable("caravan.colonie.royal", sa, sb);
         NpcRecord m = NpcRegistry.get(level.getServer()).find(c.merchant);
         String who = m == null ? "?" : m.fullName();
         boolean vowel = !who.isEmpty() && "AEIOUYÉÈÊÂÎÔÛaeiouyéèêâîôû".indexOf(who.charAt(0)) >= 0;
-        return net.minecraft.network.chat.Component.translatable(vowel ? "caravan.colonie.name_v" : "caravan.colonie.name", who,
-                a == null ? "?" : a.name, b == null ? "?" : b.name);
+        return Component.translatable(vowel ? "caravan.colonie.name_v" : "caravan.colonie.name", who, sa, sb);
     }
 
-    /** Le prochain point où marcher, quelques blocs devant (au sol). */
+    /** Où marcher : quelques blocs plus loin sur la route ; en arrivant, vers l'hôtel de ville. */
     @Nullable
     public BlockPos nextStep(ServerLevel level, Caravan c) {
         path(level, WorldPlan.get(level), c);
+        if (c.entering) {
+            Site s = WorldPlan.get(level).byId(c.dest());
+            if (s != null && s.hall != null) return s.hall;
+        }
         BlockPos p = c.at(c.progress + 14);
         if (!level.isLoaded(p)) return null;
         return Wanderers.surface(level, p.getX(), p.getZ());
@@ -445,6 +897,14 @@ public class Caravans extends SavedData {
         CompoundTag lost = new CompoundTag();
         lostUntil.forEach(lost::putLong);
         tag.put("lost", lost);
+        ListTag home = new ListTag();
+        for (Homecoming h : homecomings) {
+            CompoundTag t = new CompoundTag();
+            t.putUUID("id", h.id());
+            t.putLong("at", h.readyAt());
+            home.add(t);
+        }
+        tag.put("homecomings", home);
         return tag;
     }
 
@@ -454,6 +914,10 @@ public class Caravans extends SavedData {
         d.nextId = Math.max(1, tag.getInt("next"));
         CompoundTag lost = tag.getCompound("lost");
         for (String k : lost.getAllKeys()) d.lostUntil.put(k, lost.getLong(k));
+        for (Tag raw : tag.getList("homecomings", Tag.TAG_COMPOUND)) {
+            CompoundTag t = (CompoundTag) raw;
+            d.homecomings.add(new Homecoming(t.getUUID("id"), t.getLong("at")));
+        }
         return d;
     }
 }

@@ -698,5 +698,19 @@
   "bandits.colonie.raid_won": "%2$s a été pillée par %1$s : %3$s pièces volées dans le trésor de la ville.",
   "bandits.colonie.raid_lost": "La garde de %s a repoussé les brigands (%s) !",
   "bandits.colonie.destroyed": "Le clan « %s » a été anéanti jusqu'au dernier. Son butin est resté dans son camp, au fond des bois.",
-  "caravan.colonie.name_v": "la caravane d'%s (%s → %s)"
+  "caravan.colonie.name_v": "la caravane d'%s (%s → %s)",
+  "caravan.colonie.royal": "la caravane royale (%s → %s)",
+  "entity.colonie.royal_donkey": "Âne de la caravane royale",
+  "caravan.colonie.contract_posted": "%s cherche une escorte : contrat affiché à la guilde des aventuriers (%s émeraudes).",
+  "caravan.colonie.contract_npc": "%s, de la ville, a accepté d'escorter %s.",
+  "caravan.colonie.contract_nobody": "Personne n'a voulu escorter %s : le marchand part seul, à ses risques.",
+  "caravan.colonie.renowned": "%s est devenue riche et renommée : le marchand a engagé sa propre garde.",
+  "caravan.colonie.contract_taken": "Contrat accepté : escortez %s (%s émeraudes à l'arrivée). Le marchand vous attend à la sortie de la ville, sur la route de %s. Restez près de lui !",
+  "caravan.colonie.contract_busy": "Vous escortez déjà une caravane.",
+  "caravan.colonie.contract_warn": "Vous vous éloignez de %s ! Revenez vite, ou le contrat sera rompu.",
+  "caravan.colonie.contract_failed": "Contrat rompu : vous n'avez pas escorté %s jusqu'au bout.",
+  "caravan.colonie.contract_done": "Contrat rempli : %s est arrivée à bon port. Le marchand vous paie %s émeraudes.",
+  "action.colonie.escort": "Escorter une caravane vers %s (%s émeraudes)",
+  "action.colonie.escort.tip": "%s\nTrajet : %s blocs. Le marchand part dès que vous acceptez ; restez près de lui jusqu'au bout (des brigands rôdent).\nPaie : %s émeraudes, et des points de guilde.",
+  "bandits.colonie.deserted": "%s, sans travail à %s, a pris le maquis. On l'appelle maintenant %s."
 }

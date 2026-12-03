@@ -49,6 +49,8 @@ public class Bandits extends SavedData {
     public static final int RAID_SIZE = 8;
     private static final int MAX_MEMBERS = 14;
     private static final double SHOW = 140, HIDE = 180;
+    /** Les recrues viennent des villes à moins de cette distance du camp. */
+    private static final double RECRUIT_RANGE = 600;
 
     public static final int ORDER_NONE = 0, ORDER_AMBUSH = 1, ORDER_RAID = 2;
 
@@ -188,7 +190,7 @@ public class Bandits extends SavedData {
             // de nouvelles recrues : toujours au début, puis si le butin le permet
             if (m.size() < MAX_MEMBERS && (m.size() < 5 || c.loot >= 25L * (m.size() - 3))) {
                 NpcRecord r = recruit(level, c, NpcRole.BANDIT);
-                if (c.built && Wanderers.playerNear(level, c.camp, SHOW) && level.isLoaded(c.camp)) spawnAtCamp(level, c, r);
+                if (r != null && c.built && Wanderers.playerNear(level, c.camp, SHOW) && level.isLoaded(c.camp)) spawnAtCamp(level, c, r);
             }
             for (NpcRecord r : m) Ranks.fight(r, 15); // escarmouches, chasse : ils s'aguerrissent
             // un grand clan ose attaquer une ville
@@ -209,13 +211,21 @@ public class Bandits extends SavedData {
         BlockPos spot = campSpot(level, plan);
         if (spot == null) return null;
         RandomSource rnd = level.random;
+        // il faut assez de désespérés dans les villes voisines pour former une bande
+        if (desperate(level, spot) < 4) return null;
         Clan c = new Clan();
         c.id = nextId++;
         c.camp = spot;
         c.founded = level.getDayTime() / 24000L;
         NpcRecord chief = recruit(level, c, NpcRole.BANDIT_CHIEF);
+        if (chief == null) {
+            nextId--;
+            return null;
+        }
+        // le chef s'est fait la main avant de prendre le maquis
+        if (Ranks.level(chief) < 8) chief.skills().addXp(Skill.COMBAT, 25L * 7 * 7);
         c.name = BanditNames.clan(rnd, chief.fullName());
-        int n = 3 + rnd.nextInt(2);
+        int n = 2 + rnd.nextInt(3);
         for (int i = 0; i < n; i++) recruit(level, c, NpcRole.BANDIT);
         clans.add(c);
         setDirty();
@@ -230,22 +240,53 @@ public class Bandits extends SavedData {
     public void grow(ServerLevel level, Clan c, int n) {
         for (int i = 0; i < n; i++) {
             NpcRecord r = recruit(level, c, NpcRole.BANDIT);
+            if (r == null) break;
             if (c.built && level.isLoaded(c.camp) && Wanderers.playerNear(level, c.camp, SHOW)) spawnAtCamp(level, c, r);
         }
         setDirty();
     }
 
+    /**
+     * Une recrue : un habitant sans travail d'une ville voisine (à moins de 600 blocs du camp) qui prend le
+     * maquis. Rien ne se crée : s'il n'y a personne, le clan ne grandit pas. Il quitte sa maison et sa ville,
+     * et prend un surnom de brigand.
+     */
+    @Nullable
     private NpcRecord recruit(ServerLevel level, Clan c, NpcRole role) {
         RandomSource rnd = level.random;
-        NpcRecord r = NpcRegistry.get(level.getServer()).getOrCreate(level.getServer(), UUID.randomUUID(), rnd);
-        r.setFemale(rnd.nextFloat() < 0.2f, rnd);
+        NpcRecord r = Wanderers.takeFromTown(level, null, c.camp, RECRUIT_RANGE,
+                role == NpcRole.BANDIT_CHIEF ? Comparator.comparingInt((NpcRecord x) -> x.skills().level(Skill.COMBAT)).reversed() : null);
+        if (r == null) return null;
+        String before = r.fullName();
+        BlockPos town = r.hall();
+        fr.colonie.population.PopulationService.releaseHome(level, r);
+        r.setHall(null);
         r.setFamilyName(BanditNames.nickname(rnd));
         r.setRole(role);
         r.setJob(null);
         r.setClan(c.id);
-        r.skills().setLevel(Skill.COMBAT, role == NpcRole.BANDIT_CHIEF ? 16 + rnd.nextInt(11) : 3 + rnd.nextInt(10));
         members.computeIfAbsent(c.id, k -> new ArrayList<>()).add(r);
+        Site from = WorldPlan.get(level).byHall(town);
+        if (from != null) {
+            Wanderers.tellNear(level, from.center, from.radius() + 120, Component.translatable("bandits.colonie.deserted",
+                    before, from.name, r.fullName()).withStyle(ChatFormatting.GRAY));
+        }
+        ColonieMod.LOGGER.info("Bandits : {} quitte {} et rejoint « {} »", before, from == null ? "?" : from.name, c.name);
         return r;
+    }
+
+    /** Combien d'habitants pourraient prendre le maquis près de cet endroit. */
+    private static int desperate(ServerLevel level, BlockPos near) {
+        long now = fr.colonie.time.ColonieCalendar.get(level.getServer()).totalTicks();
+        ColonyData data = ColonyData.get(level);
+        int n = 0;
+        for (NpcRecord r : NpcRegistry.get(level.getServer()).all()) {
+            if (!Wanderers.free(r, now)) continue;
+            ColonyData.Colony col = data.colony(r.hall());
+            if (col == null || !col.npcOwned) continue;
+            if (r.hall().distSqr(new BlockPos(near.getX(), r.hall().getY(), near.getZ())) <= RECRUIT_RANGE * RECRUIT_RANGE) n++;
+        }
+        return n;
     }
 
     @Nullable
@@ -334,7 +375,7 @@ public class Bandits extends SavedData {
         RandomSource rnd = level.random;
         for (int i = 0; i < 6; i++) {
             BlockPos p = Wanderers.surface(level, c.camp.getX() - 4 + rnd.nextInt(9), c.camp.getZ() - 3 + rnd.nextInt(7));
-            if (!Wanderers.dry(level, p) || !level.getBlockState(p).isAir()) continue;
+            if (!Wanderers.dry(level, p) || !level.getBlockState(p).isAir() || !Wanderers.unseen(level, p)) continue;
             arm(Wanderers.spawn(level, r, p), r, rnd);
             return;
         }
@@ -466,15 +507,23 @@ public class Bandits extends SavedData {
         }
         if (best == null || best.goods <= 0) return false;
         // ils sortent du bois, à une vingtaine de pas de la route
-        net.minecraft.world.phys.Vec3 side = bestM.getLookAngle().multiply(1, 0, 1).normalize().yRot((float) Math.PI / 2).scale(20);
+        // ils sortent du bois, hors de vue, à vingt ou quarante pas de la route
+        BlockPos from0 = null;
+        for (int t = 0; t < 16 && from0 == null; t++) {
+            net.minecraft.world.phys.Vec3 side = bestM.getLookAngle().multiply(1, 0, 1).normalize()
+                    .yRot((float) (Math.PI / 2 + (t % 2) * Math.PI + (t / 4) * 0.4)).scale(20 + (t / 2 % 2) * 20);
+            BlockPos p = Wanderers.surface(level, (int) (bestM.getX() + side.x), (int) (bestM.getZ() + side.z));
+            if (Wanderers.dry(level, p) && level.isPositionEntityTicking(p) && Wanderers.unseen(level, p)) from0 = p;
+        }
+        if (from0 == null) return false;
         int k = 0;
         for (NpcRecord r : members(c)) {
             if (k >= 5) break;
             ColonistEntity b = Wanderers.body(level, r.id());
+            if (b != null && !Wanderers.unseen(level, b)) continue; // celui-là est déjà là, sous les yeux de quelqu'un
             if (b != null) b.vanish();
-            BlockPos p = Wanderers.surface(level, (int) (bestM.getX() + side.x) + level.random.nextInt(5) - 2,
-                    (int) (bestM.getZ() + side.z) + level.random.nextInt(5) - 2);
-            arm(Wanderers.spawn(level, r, Wanderers.dry(level, p) ? p : bestM.blockPosition()), r, level.random);
+            BlockPos p = Wanderers.surface(level, from0.getX() + level.random.nextInt(5) - 2, from0.getZ() + level.random.nextInt(5) - 2);
+            arm(Wanderers.spawn(level, r, Wanderers.dry(level, p) && Wanderers.unseen(level, p) ? p : from0), r, level.random);
             k++;
         }
         best.ambushed = true;
@@ -558,6 +607,8 @@ public class Bandits extends SavedData {
             }
             BlockPos spot = raidSpot(level, c, town);
             if (spot == null) {
+                // pas d'endroit hors de vue pour sortir du bois : ils attendent un peu, puis l'attaque se règle sur le papier
+                if (level.getGameTime() < c.orderEnd - 20 * 150) return;
                 virtualRaid(level, c, town, m);
                 c.order = ORDER_NONE;
                 return;
@@ -566,13 +617,13 @@ public class Bandits extends SavedData {
             c.raidLive = true;
             for (NpcRecord r : m) {
                 ColonistEntity b = Wanderers.body(level, r.id());
-                if (b != null && b.distanceToSqr(spot.getX(), spot.getY(), spot.getZ()) > 120 * 120) {
+                if (b != null && b.distanceToSqr(spot.getX(), spot.getY(), spot.getZ()) > 120 * 120 && Wanderers.unseen(level, b)) {
                     b.vanish();
                     b = null;
                 }
                 if (b == null) {
                     BlockPos p = Wanderers.surface(level, spot.getX() - 3 + level.random.nextInt(7), spot.getZ() - 3 + level.random.nextInt(7));
-                    arm(Wanderers.spawn(level, r, Wanderers.dry(level, p) ? p : spot), r, level.random);
+                    arm(Wanderers.spawn(level, r, Wanderers.dry(level, p) && Wanderers.unseen(level, p) ? p : spot), r, level.random);
                 }
             }
             Wanderers.news(level, Component.translatable("bandits.colonie.raid", c.name, town.name, m.size()).withStyle(ChatFormatting.DARK_RED));
@@ -598,7 +649,7 @@ public class Bandits extends SavedData {
             Wanderers.news(level, Component.translatable("bandits.colonie.raid_won", c.name, town.name, stolen).withStyle(ChatFormatting.RED));
             for (NpcRecord r : m) {
                 ColonistEntity b = Wanderers.body(level, r.id());
-                if (b != null) b.vanish(); // ils s'enfuient avec le butin
+                Wanderers.fade(level, b); // ils s'enfuient avec le butin (et disparaissent hors de vue)
             }
             c.order = ORDER_NONE;
         }
@@ -616,11 +667,11 @@ public class Bandits extends SavedData {
                     .orElse(null);
             if (gate != null) {
                 net.minecraft.core.Direction out = net.minecraft.core.Direction.fromYRot(gate.yaw());
-                for (int d = 16; d >= 8; d -= 4) {
+                for (int d = 40; d >= 12; d -= 4) {
                     BlockPos p = gate.pos().relative(out, d);
                     if (!level.isPositionEntityTicking(p)) continue;
                     BlockPos s = Wanderers.surface(level, p.getX(), p.getZ());
-                    if (Wanderers.dry(level, s)) {
+                    if (Wanderers.dry(level, s) && Wanderers.unseen(level, s)) {
                         c.raidGate = gate.pos();
                         return s;
                     }
@@ -635,7 +686,7 @@ public class Bandits extends SavedData {
             BlockPos p = new BlockPos(x, town.hall.getY(), z);
             if (!level.isPositionEntityTicking(p)) continue;
             BlockPos s = Wanderers.surface(level, x, z);
-            if (Wanderers.dry(level, s)) return s;
+            if (Wanderers.dry(level, s) && Wanderers.unseen(level, s)) return s;
         }
         return null;
     }

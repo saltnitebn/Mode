@@ -48,7 +48,7 @@ public final class GarrisonService {
             Garrison g = c.garrison;
             int r = Math.max(32, c.radius + 16);
             List<ColonistEntity> guards = level.getEntitiesOfClass(ColonistEntity.class, new AABB(hall).inflate(r, 48, r),
-                    e -> e.isAlive() && e.isGuard() && !e.isChild() && hall.equals(e.getTownHall()));
+                    e -> e.isAlive() && e.isGuard() && !e.isChild() && !e.ephemeral() && hall.equals(e.getTownHall()));
             // tous les gardes de la ville, même ceux qui sont loin : les postes ne changent pas quand le joueur bouge
             List<NpcRecord> roll = roll(level, hall);
             if (g.lastTrainingDay != day) {
@@ -83,7 +83,7 @@ public final class GarrisonService {
     private static List<NpcRecord> roll(ServerLevel level, BlockPos hall) {
         List<NpcRecord> list = new ArrayList<>();
         for (NpcRecord r : NpcRegistry.get(level.getServer()).all()) {
-            if (r.status() == NpcRecord.Status.VIVANT && r.job() == JobType.GUARD && hall.equals(r.hall())) list.add(r);
+            if (r.status() == NpcRecord.Status.VIVANT && r.job() == JobType.GUARD && hall.equals(r.hall()) && r.caravan() == 0) list.add(r);
         }
         return list;
     }
@@ -138,7 +138,7 @@ public final class GarrisonService {
         // un sans-emploi de la ville, le plus proche de la caserne
         int r = Math.max(32, c.radius + 16);
         ColonistEntity recruit = level.getEntitiesOfClass(ColonistEntity.class, new AABB(c.hall).inflate(r, 48, r),
-                        e -> e.isAlive() && !e.isChild() && c.hall.equals(e.getTownHall()) && e.record().job() == null
+                        e -> e.isAlive() && !e.isChild() && !e.ephemeral() && c.hall.equals(e.getTownHall()) && e.record().job() == null
                                 && e.record().role() == NpcRole.NONE && e.record().attire() == 0)
                 .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(at.getX(), at.getY(), at.getZ()))).orElse(null);
         boolean fromTown = recruit != null;

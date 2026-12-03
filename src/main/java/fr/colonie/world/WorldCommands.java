@@ -81,7 +81,34 @@ public final class WorldCommands {
                                     ctx.getSource().sendSuccess(() -> Component.literal("Près du camp : " + c.name + "."), false);
                                     return 1;
                                 }))))
-                .then(Commands.literal("caravanes").requires(s -> s.hasPermission(2)).executes(ctx -> caravans(ctx.getSource())))
+                .then(Commands.literal("caravanes").requires(s -> s.hasPermission(2)).executes(ctx -> caravans(ctx.getSource()))
+                        .then(Commands.literal("escorter").then(Commands.argument("id", IntegerArgumentType.integer(1)).executes(ctx -> {
+                            // prendre un contrat d'escorte sans passer par la guilde (test)
+                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                            Caravans data = Caravans.get(ctx.getSource().getLevel());
+                            Caravans.Caravan c = data.byId(IntegerArgumentType.getInteger(ctx, "id"));
+                            if (c == null || !data.accept(p, c)) {
+                                ctx.getSource().sendFailure(Component.literal("Pas de contrat affiché pour cette caravane."));
+                                return 0;
+                            }
+                            return 1;
+                        })))
+                        .then(Commands.literal("depart").executes(ctx -> {
+                            // fin du repos au marché pour toutes les caravanes (test)
+                            int n = 0;
+                            for (Caravans.Caravan c : Caravans.get(ctx.getSource().getLevel()).all()) {
+                                if (c.resting() && c.contract == Caravans.CONTRACT_NONE) {
+                                    c.restUntil = 1;
+                                    n++;
+                                } else if (c.contract == Caravans.CONTRACT_POSTED) {
+                                    c.postedAt = 0;
+                                    n++;
+                                }
+                            }
+                            int fn = n;
+                            ctx.getSource().sendSuccess(() -> Component.literal(fn + " caravane(s) pressée(s) de partir."), true);
+                            return n;
+                        })))
                 .then(Commands.literal("lieu").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("id", IntegerArgumentType.integer(1))
                                 .then(Commands.literal("construire").executes(ctx -> {
@@ -133,9 +160,15 @@ public final class WorldCommands {
         Caravans d = Caravans.get(level);
         for (Caravans.Caravan c : d.all()) {
             BlockPos p = c.at(c.progress);
-            String line = "#" + c.id + " " + Caravans.describe(level, c).getString() + " : " + (int) c.progress + "/" + (int) c.total()
-                    + " blocs, " + c.goods + " émeraudes, " + c.escorts.size() + " gardes" + (c.resting() ? ", au marché" : "")
-                    + (c.live ? ", visible" : "") + " @" + p.getX() + " " + p.getZ();
+            fr.colonie.npc.NpcRecord m = fr.colonie.npc.NpcRegistry.get(level.getServer()).find(c.merchant);
+            WorldPlan plan = WorldPlan.get(level);
+            Site o = plan.byId(c.origin()), t = plan.byId(c.dest());
+            String[] contracts = {"", ", contrat affiché", ", escortée par un joueur", ", escortée par un habitant"};
+            String line = "#" + c.id + (c.royal() ? " royale" : "") + " " + (m == null ? "?" : m.fullName()) + " " + (o == null ? "?" : o.name)
+                    + " → " + (t == null ? "?" : t.name) + " : " + (int) c.progress + "/" + (int) c.total()
+                    + " blocs, " + c.goods + " ém. de marchandises, bourse " + c.purse + ", " + c.escorts.size() + " gardes ("
+                    + c.sworn.size() + " à demeure)" + contracts[Math.max(0, Math.min(3, c.contract))]
+                    + (c.resting() ? ", au marché" : "") + (c.live ? ", visible" : "") + " @" + p.getX() + " " + p.getZ();
             src.sendSuccess(() -> Component.literal(line), false);
         }
         if (d.all().isEmpty()) src.sendSuccess(() -> Component.literal("Aucune caravane pour l'instant."), false);
