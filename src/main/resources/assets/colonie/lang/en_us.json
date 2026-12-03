@@ -701,10 +701,10 @@
   "caravan.colonie.name_v": "the caravan of %s (%s → %s)",
   "caravan.colonie.royal": "the royal caravan (%s → %s)",
   "entity.colonie.royal_donkey": "Royal caravan donkey",
-  "caravan.colonie.contract_posted": "%s is looking for an escort: contract posted at the adventurers' guild (%s emeralds).",
+  "caravan.colonie.contract_posted": "Notice at the adventurers' guild: %s is looking for an escort (%s emeralds on arrival).",
   "caravan.colonie.contract_npc": "%s, from the town, agreed to escort %s.",
   "caravan.colonie.contract_nobody": "Nobody wanted to escort %s: the merchant leaves alone, at his own risk.",
-  "caravan.colonie.renowned": "%s has grown rich and renowned: the merchant hired his own guard.",
+  "caravan.colonie.renowned": "Fortune made: %s will now travel with its own guard.",
   "caravan.colonie.contract_taken": "Contract accepted: escort %s (%s emeralds on arrival). The merchant waits for you at the edge of town, on the road to %s. Stay close to him!",
   "caravan.colonie.contract_busy": "You are already escorting a caravan.",
   "caravan.colonie.contract_warn": "You are leaving %s behind! Come back quickly or the contract will be broken.",
@@ -712,5 +712,5 @@
   "caravan.colonie.contract_done": "Contract fulfilled: %s arrived safely. The merchant pays you %s emeralds.",
   "action.colonie.escort": "Escort a caravan to %s (%s emeralds)",
   "action.colonie.escort.tip": "%s\nJourney: %s blocks. The merchant leaves as soon as you accept; stay close to him until the end (brigands are about).\nPay: %s emeralds, and guild points.",
-  "bandits.colonie.deserted": "%s, jobless in %s, has taken to the woods. Now they call him %s."
+  "bandits.colonie.deserted": "%s, who could not make a living in %s, has taken to the woods. Now they go by %s."
 }

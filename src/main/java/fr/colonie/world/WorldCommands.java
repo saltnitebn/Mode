@@ -152,6 +152,18 @@ public final class WorldCommands {
             }
         }
         if (b.all().isEmpty()) src.sendSuccess(() -> Component.literal("Aucun clan de bandits pour l'instant."), false);
+        // les gens sans travail ni rang, dans chaque ville : ceux qui pourraient prendre le maquis
+        long now = fr.colonie.time.ColonieCalendar.get(level.getServer()).totalTicks();
+        java.util.Map<BlockPos, Integer> idle = new java.util.HashMap<>();
+        for (fr.colonie.npc.NpcRecord r : fr.colonie.npc.NpcRegistry.get(level.getServer()).all()) {
+            if (Wanderers.free(r, now)) idle.merge(r.hall(), 1, Integer::sum);
+        }
+        StringBuilder sb = new StringBuilder("Sans travail :");
+        idle.forEach((hall, n) -> {
+            Site s = WorldPlan.get(level).byHall(hall);
+            sb.append(' ').append(s == null ? hall.toShortString() : s.name).append(" ").append(n).append(',');
+        });
+        src.sendSuccess(() -> Component.literal(sb.toString()), false);
         return b.all().size();
     }
 
@@ -170,6 +182,14 @@ public final class WorldCommands {
                     + c.sworn.size() + " à demeure)" + contracts[Math.max(0, Math.min(3, c.contract))]
                     + (c.resting() ? ", au marché" : "") + (c.live ? ", visible" : "") + " @" + p.getX() + " " + p.getZ();
             src.sendSuccess(() -> Component.literal(line), false);
+            for (java.util.UUID u : c.escorts) {
+                fr.colonie.npc.NpcRecord r = fr.colonie.npc.NpcRegistry.get(level.getServer()).find(u);
+                if (r == null) continue;
+                Site home = r.hall() == null ? null : plan.byHall(r.hall());
+                String l2 = "  " + r.fullName() + " niv." + fr.colonie.colony.Ranks.level(r) + (c.sworn.contains(u) ? " (à demeure)" : "")
+                        + ", de " + (home == null ? "?" : home.name) + (r.role() != fr.colonie.npc.NpcRole.NONE ? ", " + r.role().name() : "");
+                src.sendSuccess(() -> Component.literal(l2), false);
+            }
         }
         if (d.all().isEmpty()) src.sendSuccess(() -> Component.literal("Aucune caravane pour l'instant."), false);
         return d.all().size();

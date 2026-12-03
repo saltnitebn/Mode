@@ -150,8 +150,13 @@ public final class Wanderers {
         fr.colonie.colony.ColonyData data = fr.colonie.colony.ColonyData.get(level);
         long now = fr.colonie.time.ColonieCalendar.get(level.getServer()).totalTicks();
         List<NpcRecord> pool = new ArrayList<>();
+        java.util.Map<BlockPos, Integer> size = new java.util.HashMap<>();
+        for (NpcRecord r : fr.colonie.npc.NpcRegistry.get(level.getServer()).all()) {
+            if (r.status() == NpcRecord.Status.VIVANT && r.hall() != null && r.caravan() == 0) size.merge(r.hall(), 1, Integer::sum);
+        }
         for (NpcRecord r : fr.colonie.npc.NpcRegistry.get(level.getServer()).all()) {
             if (!free(r, now)) continue;
+            if (size.getOrDefault(r.hall(), 0) < MIN_TOWN) continue; // une ville ne se vide pas pour autant
             if (hall != null ? !hall.equals(r.hall()) : r.hall().distSqr(new BlockPos(near.getX(), r.hall().getY(), near.getZ())) > maxDist * maxDist) continue;
             fr.colonie.colony.ColonyData.Colony c = data.colony(r.hall());
             if (c == null || !c.npcOwned) continue;
@@ -167,9 +172,14 @@ public final class Wanderers {
         return r;
     }
 
-    /** Libre de partir : vivant, adulte, sans métier, sans rang, pas déjà parti. */
+    /** On ne prend personne dans une ville de moins de tant d'habitants. */
+    public static final int MIN_TOWN = 10;
+
+    /** Libre de partir : vivant, adulte, sans métier (ou sans atelier), sans rang, pas déjà parti. */
     public static boolean free(NpcRecord r, long now) {
-        return r.status() == NpcRecord.Status.VIVANT && r.hall() != null && r.job() == null
+        // sans métier, ou simple journalier (un métier sans atelier à lui) ; jamais un garde de la ville
+        boolean idle = r.job() == null || (r.hut() == null && r.job() != fr.colonie.colony.JobType.GUARD);
+        return r.status() == NpcRecord.Status.VIVANT && r.hall() != null && idle
                 && r.role() == fr.colonie.npc.NpcRole.NONE && r.attire() == 0 && r.caravan() == 0 && r.clan() == 0
                 && r.training() <= 0 && r.stage(now) == NpcRecord.LifeStage.ADULTE;
     }

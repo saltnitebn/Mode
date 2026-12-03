@@ -25,7 +25,14 @@ final class BanditNames {
         };
     }
 
-    static String nickname(RandomSource r) {
-        return NICKNAMES[r.nextInt(NICKNAMES.length)];
+    /** Les surnoms au féminin, pour les brigandes. */
+    private static final java.util.Map<String, String> FEMININE = java.util.Map.of(
+            "le Borgne", "la Borgne", "le Balafré", "la Balafrée", "le Rouge", "la Rouge", "le Boiteux", "la Boiteuse",
+            "le Muet", "la Muette", "le Grêlé", "la Grêlée", "le Noir", "la Noire", "le Manchot", "la Manchote",
+            "le Chauve", "la Chauve", "le Pendu", "la Pendue");
+
+    static String nickname(RandomSource r, boolean female) {
+        String n = NICKNAMES[r.nextInt(NICKNAMES.length)];
+        return female ? FEMININE.getOrDefault(n, n) : n;
     }
 }

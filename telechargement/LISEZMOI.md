@@ -61,10 +61,33 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
     mannequins avec les recrues) jusqu'au niveau 20 ; au-delà, seul le **vrai combat** les fait monter ;
   - plus le niveau est haut, plus ils ont de vie et frappent fort ; à chaque grade, un meilleur équipement
     (le sergent a un plastron de fer, le capitaine une épée de diamant et une armure de fer complète).
-- **Les caravanes de marchands** : sur chaque route entre deux villes construites, un marchand ambulant,
-  son **âne bâté** (chargé d'émeraudes et de marchandises) et un ou deux **gardes d'escorte** font
-  l'aller-retour, avec une pause au marché à chaque bout. On les croise en vrai sur la route quand on est
-  près d'eux ; le reste du temps, ils voyagent « sur le papier ».
+- **Les caravanes de marchands** : sur chaque route entre deux villes construites, un marchand ambulant
+  et son **âne bâté** (chargé d'émeraudes et de marchandises) font l'aller-retour, avec une pause au
+  marché à chaque bout. On les croise en vrai sur la route quand on est près d'eux ; le reste du temps,
+  ils voyagent « sur le papier ».
+  - **Tout a une logique, rien ne sort de nulle part** : le marchand est un vrai habitant de sa ville,
+    qui avance la bourse ; il achète des marchandises au départ et les revend plus cher à l'arrivée
+    (l'argent passe d'un trésor de ville à l'autre). S'il est ruiné, il rentre chez lui.
+  - **Le marchand ordinaire** n'a pas de garde à lui : au marché, il va à la **guilde des aventuriers**
+    et y **affiche un contrat d'escorte** payé en émeraudes. Un joueur de la guilde peut le prendre en
+    parlant au maître de la guilde (« Escorter une caravane vers … ») : le marchand l'attend à la sortie
+    de la ville, l'attend aussi s'il traîne derrière, et le **paie à l'arrivée**. S'éloigner de la
+    caravane plus de deux minutes rompt le contrat.
+  - Si aucun joueur ne prend le contrat, c'est **un habitant de la ville** (le plus habile à l'épée) qui
+    l'accepte ; une fois payé, il **rentre chez lui à pied** et reprend sa vie. S'il n'y a personne, le
+    marchand part seul… à ses risques.
+  - **Le marchand renommé** (devenu riche) engage **sa propre garde** parmi les gens de sa ville, qui le
+    suit à chaque voyage contre une solde.
+  - **La caravane royale** part de la ville du roi, avec deux des **meilleurs gardes du roi** (l'un
+    porte l'étendard rouge) ; c'est le trésor du roi qui la finance. Il n'y en a que si le roi vit
+    dans une ville construite, et seulement si la ville garde assez de soldats.
+- **Personne n'apparaît sous vos yeux** : les gens des caravanes, les escortes et les brigands viennent
+  de vraies villes et apparaissent ou disparaissent seulement quand aucun joueur ne les voit (derrière un
+  mur, une colline, ou loin). Les nouvelles recrues des bandits sont des habitants pauvres (des
+  journaliers sans atelier à eux) qui **quittent leur ville** pour prendre le maquis, avec un surnom de
+  brigand ; s'il n'y a pas assez de malheureux dans la région, aucun clan ne se forme. Une ville ne se
+  vide jamais : on ne prend personne dans un lieu de moins de 10 habitants, ni les gardes, ni les
+  maîtres de guilde, ni les seigneurs.
 - **Les clans de bandits** :
   - de temps en temps, une bande de brigands **s'installe dans les bois** près d'une route, dans un camp à
     palissade (tentes, feu de camp, bannière noire, crâne sur un pieu et coffre du butin). Tout le monde
@@ -85,7 +108,8 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 - Pour les curieux (commandes d'administrateur, triche activée) : `/colonie bandits` (liste des clans),
   `/colonie bandits fonder`, `/colonie bandits <n°> tp`, `/colonie bandits <n°> recruter <nombre>`,
   `/colonie bandits <n°> attaque` (la ville la plus proche), `/colonie bandits <n°> embuscade` (la
-  caravane visible la plus proche), `/colonie caravanes`.
+  caravane visible la plus proche), `/colonie caravanes` (liste), `/colonie caravanes depart` (les
+  presser de partir), `/colonie caravanes escorter <n°>` (prendre un contrat sans passer par la guilde).
 - Les caravanes suivent les routes tracées dans un **nouveau monde** ; dans un ancien monde, elles vont
   tout droit d'une ville à l'autre.
 - Les villes, villages, châteaux et ports se placent **sur l'herbe** (jamais dans le désert ni la neige) ;

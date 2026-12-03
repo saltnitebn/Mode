@@ -261,7 +261,7 @@ public class Bandits extends SavedData {
         BlockPos town = r.hall();
         fr.colonie.population.PopulationService.releaseHome(level, r);
         r.setHall(null);
-        r.setFamilyName(BanditNames.nickname(rnd));
+        r.setFamilyName(BanditNames.nickname(rnd, r.female()));
         r.setRole(role);
         r.setJob(null);
         r.setClan(c.id);

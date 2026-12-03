@@ -112,6 +112,8 @@ public class Caravans extends SavedData {
         @Nullable
         public transient UUID donkey;
         public transient boolean live;
+        /** Déjà payé et vendu à l'arrivée (le reste attend que personne ne regarde). */
+        transient boolean settled;
         /** Arrivée en vue : le marchand entre en ville avant de disparaître. */
         transient boolean entering;
         transient int enterTicks;
@@ -329,6 +331,7 @@ public class Caravans extends SavedData {
         c.to = other.id;
         c.purse = purse;
         m.setRole(NpcRole.TRADER);
+        m.setJob(null); // il laisse son ancien métier pour le commerce
         m.setCaravan(c.id);
         c.merchant = m.id();
         for (NpcRecord g : guards) {
@@ -406,7 +409,16 @@ public class Caravans extends SavedData {
             if (!Wanderers.playerNear(level, m.getX(), m.getZ(), HIDE)) hide(level, c);
         } else {
             if (c.live) hide(level, c); // le marchand a disparu (chunk déchargé) : le reste de la caravane aussi
-            if (!c.entering) {
+            if (!c.entering && c.contract == CONTRACT_PLAYER) {
+                // il ne part pas sans son escorte : il attend sur la route, et se montre quand elle arrive
+                BlockPos p = c.at(c.progress);
+                if (level.isPositionEntityTicking(p) && Wanderers.playerNear(level, p, SHOW)) {
+                    for (int k = 0; k < 9 && !c.live; k++) {
+                        BlockPos q = c.at(c.progress + (k % 2 == 0 ? 1 : -1) * (k + 1) / 2 * 8.0);
+                        if (level.isPositionEntityTicking(q)) show(level, c, q);
+                    }
+                }
+            } else if (!c.entering) {
                 c.progress += SPEED;
                 BlockPos p = c.at(c.progress);
                 Bandits.onCaravanPassing(level, c, p);
@@ -420,6 +432,9 @@ public class Caravans extends SavedData {
                 // il entre en ville, et ne disparaît que hors de vue (ou au bout de trois minutes)
                 c.entering = true;
                 c.enterTicks += 20;
+                // arrivé au marché : il vend, paie son escorte, puis rentre se reposer hors de vue
+                Site s = plan.byId(c.dest());
+                if (!c.settled && m != null && s != null && s.hall != null && m.distanceToSqr(s.hall.getX() + 0.5, m.getY(), s.hall.getZ() + 0.5) < 20 * 20) settle(level, plan, c);
                 if (allUnseen(level, c) || c.enterTicks > 3600) {
                     hide(level, c);
                     arrive(level, plan, c);
@@ -531,6 +546,15 @@ public class Caravans extends SavedData {
         c.progress = c.total();
         c.entering = false;
         c.enterTicks = 0;
+        if (!c.settled) settle(level, plan, c);
+        c.settled = false;
+        c.restUntil = level.getGameTime() + REST;
+        setDirty();
+    }
+
+    /** Au marché de la ville d'arrivée : vente des marchandises, paie de l'escorte, contrat rempli. */
+    private void settle(ServerLevel level, WorldPlan plan, Caravan c) {
+        c.settled = true;
         Site dest = plan.byId(c.dest());
         ColonyData data = ColonyData.get(level);
         ColonyData.Colony town = dest == null ? null : data.colony(dest.hall);
@@ -571,7 +595,6 @@ public class Caravans extends SavedData {
         c.contract = CONTRACT_NONE;
         c.contractor = null;
         c.pay = 0;
-        c.restUntil = level.getGameTime() + REST;
         data.markDirty();
         setDirty();
     }
@@ -650,6 +673,9 @@ public class Caravans extends SavedData {
         c.contract = CONTRACT_PLAYER;
         c.contractor = p.getUUID();
         setOff(c);
+        // il attend à la sortie de la ville
+        Site here = WorldPlan.get(p.serverLevel()).byId(c.origin());
+        if (here != null) c.progress = Math.min(c.total() / 3, here.radius() + 12);
         Site dest = WorldPlan.get(p.serverLevel()).byId(c.dest());
         p.sendSystemMessage(Component.translatable("caravan.colonie.contract_taken", describe(p.serverLevel(), c), c.pay,
                 dest == null ? "?" : dest.name).withStyle(ChatFormatting.GOLD));
@@ -664,10 +690,12 @@ public class Caravans extends SavedData {
         boolean near = p != null && p.level() == level
                 && p.blockPosition().distSqr(new BlockPos(at.getX(), p.getBlockY(), at.getZ())) < 96 * 96;
         c.away = near ? 0 : c.away + 1;
-        if (c.away == 60 && p != null) {
+        // avant le départ, il a cinq minutes pour rejoindre le marchand à la sortie de la ville
+        int grace = c.live ? 0 : 180;
+        if (c.away == 60 + grace && p != null) {
             p.sendSystemMessage(Component.translatable("caravan.colonie.contract_warn", describe(level, c)).withStyle(ChatFormatting.YELLOW));
         }
-        if (c.away >= 120) {
+        if (c.away >= 120 + grace) {
             if (p != null) p.sendSystemMessage(Component.translatable("caravan.colonie.contract_failed", describe(level, c)).withStyle(ChatFormatting.RED));
             c.contract = CONTRACT_NONE;
             c.contractor = null;
