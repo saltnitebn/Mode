@@ -22,6 +22,19 @@ public class WorldPlan extends SavedData {
     /** Routes déjà tracées entre les lieux. */
     private final java.util.Set<String> builtRoads = new java.util.HashSet<>();
 
+    /** Tracé des routes (un point tous les dix blocs environ), pour les caravanes. */
+    private final java.util.Map<String, List<BlockPos>> roadPaths = new java.util.HashMap<>();
+
+    @Nullable
+    public List<BlockPos> roadPath(String id) {
+        return roadPaths.get(id);
+    }
+
+    public void setRoadPath(String id, List<BlockPos> path) {
+        roadPaths.put(id, List.copyOf(path));
+        setDirty();
+    }
+
     public boolean roadBuilt(String id) {
         return builtRoads.contains(id);
     }
@@ -93,6 +106,9 @@ public class WorldPlan extends SavedData {
         net.minecraft.nbt.ListTag roads = new net.minecraft.nbt.ListTag();
         for (String r : builtRoads) roads.add(net.minecraft.nbt.StringTag.valueOf(r));
         tag.put("roads", roads);
+        CompoundTag paths = new CompoundTag();
+        roadPaths.forEach((id, pts) -> paths.putLongArray(id, pts.stream().mapToLong(BlockPos::asLong).toArray()));
+        tag.put("roadPaths", paths);
         return tag;
     }
 
@@ -101,6 +117,12 @@ public class WorldPlan extends SavedData {
         for (Tag raw : tag.getList("sites", Tag.TAG_COMPOUND)) p.sites.add(Site.load((CompoundTag) raw));
         p.planned = tag.getBoolean("planned");
         for (Tag raw : tag.getList("roads", Tag.TAG_STRING)) p.builtRoads.add(raw.getAsString());
+        CompoundTag paths = tag.getCompound("roadPaths");
+        for (String id : paths.getAllKeys()) {
+            List<BlockPos> pts = new ArrayList<>();
+            for (long v : paths.getLongArray(id)) pts.add(BlockPos.of(v));
+            p.roadPaths.put(id, pts);
+        }
         return p;
     }
 }

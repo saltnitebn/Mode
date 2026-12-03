@@ -68,7 +68,16 @@ public class TrainAction extends Action {
                 boolean hit = npc.getRandom().nextInt(3) > 0;
                 sl.playSound(null, npc.blockPosition(), hit ? SoundEvents.PLAYER_ATTACK_WEAK : SoundEvents.PLAYER_ATTACK_NODAMAGE,
                         SoundSource.NEUTRAL, 0.35f, 0.9f + npc.getRandom().nextFloat() * 0.2f);
-                if (hit) sl.sendParticles(ParticleTypes.CRIT, dx, p.getY() + 1.6, dz + 0.4, 3, 0.15, 0.2, 0.15, 0.05);
+                if (hit) {
+                    sl.sendParticles(ParticleTypes.CRIT, dx, p.getY() + 1.6, dz + 0.4, 3, 0.15, 0.2, 0.15, 0.05);
+                    // chaque coup au but apprend un peu (jusqu'au niveau 20 : au-delà, il faut de vrais combats)
+                    int up = fr.colonie.colony.Ranks.train(npc.record(), 1);
+                    if (up > 0) {
+                        fr.colonie.colony.Ranks.applyStats(npc, up);
+                        npc.refreshName();
+                        sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, npc.getX(), npc.getY() + 2.1, npc.getZ(), 6, 0.3, 0.2, 0.3, 0.0);
+                    }
+                }
             }
             nextSwing = 12 + npc.getRandom().nextInt(18);
         }

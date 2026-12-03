@@ -41,6 +41,15 @@ public final class Candidates {
         NpcRecord r = npc.record();
         JobType job = r.job();
 
+        // les gens de passage : caravanes et bandits ne vivent que leur vie de voyageurs ou de brigands
+        if (r.caravan() != 0) {
+            list.add(new fr.colonie.ai.actions.TravelAction(npc));
+            return list;
+        }
+        if (r.clan() != 0) {
+            list.add(new fr.colonie.ai.actions.BanditAction(npc));
+            return list;
+        }
         list.add(new IdleAction(npc));
         if (job != JobType.GUARD || r.training() > 0) list.add(new RestAction(npc)); // les recrues dorment
         list.add(new EatAction(npc));

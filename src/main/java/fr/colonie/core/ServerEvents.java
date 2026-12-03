@@ -22,6 +22,10 @@ public final class ServerEvents {
         if (t % 1200 == 600) ColonySimulation.run(server);
         if (t % 1200 == 0) fr.colonie.population.PopulationService.tick(server);
         if (t % 100 == 50) fr.colonie.world.GarrisonService.tick(server.overworld());
+        if (t % 20 == 7) {
+            fr.colonie.world.Caravans.tick(server.overworld());
+            fr.colonie.world.Bandits.tick(server.overworld());
+        }
     }
 
     @SubscribeEvent

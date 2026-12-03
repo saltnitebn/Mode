@@ -102,6 +102,10 @@ public class NpcRecord {
     private fr.colonie.player.PlayerClass fightClass;
     /** Recrue de la garde : jours d'entraînement à la caserne qui restent (0 : garde formé, ou pas recrue). */
     private int training;
+    /** Caravane de marchands dont il fait partie (0 : aucune). */
+    private int caravan;
+    /** Clan de bandits dont il fait partie (0 : aucun). */
+    private int clan;
 
     public NpcRecord(UUID id) {
         this.id = id;
@@ -135,6 +139,22 @@ public class NpcRecord {
 
     public void setFightClass(@javax.annotation.Nullable fr.colonie.player.PlayerClass c) {
         this.fightClass = c;
+    }
+
+    public int caravan() {
+        return caravan;
+    }
+
+    public void setCaravan(int id) {
+        this.caravan = id;
+    }
+
+    public int clan() {
+        return clan;
+    }
+
+    public void setClan(int id) {
+        this.clan = id;
     }
 
     public int training() {
@@ -511,6 +531,8 @@ public class NpcRecord {
         tag.putInt("attire", attire);
         if (fightClass != null) tag.putString("class", fightClass.name());
         if (training > 0) tag.putInt("training", training);
+        if (caravan != 0) tag.putInt("caravan", caravan);
+        if (clan != 0) tag.putInt("clan", clan);
         tag.putString("familyName", familyName);
         tag.putBoolean("female", female);
         tag.putLong("birth", birthTick);
@@ -557,6 +579,8 @@ public class NpcRecord {
         r.look = tag.contains("look") ? tag.getInt("look") : -1;
         r.attire = tag.getInt("attire");
         r.training = tag.getInt("training");
+        r.caravan = tag.getInt("caravan");
+        r.clan = tag.getInt("clan");
         if (tag.contains("class")) try {
             r.fightClass = fr.colonie.player.PlayerClass.valueOf(tag.getString("class"));
         } catch (IllegalArgumentException e) {

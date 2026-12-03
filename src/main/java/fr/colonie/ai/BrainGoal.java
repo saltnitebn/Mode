@@ -16,7 +16,7 @@ public class BrainGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return npc.getTownHall() != null && npc.getTarget() == null && !npc.isDowned();
+        return (npc.getTownHall() != null || npc.ephemeral()) && npc.getTarget() == null && !npc.isDowned();
     }
 
     @Override

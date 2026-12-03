@@ -71,6 +71,8 @@ public class ColonistEntity extends PathfinderMob {
     /** Cause de la mort à graver (clé de traduction). */
     private String deathCause = "death.colonie.accident";
     private final NpcBrain brain = new NpcBrain(this);
+    /** Le corps disparaît sans que la personne meure (retour « sur le papier »). */
+    private boolean vanishing;
 
     public ColonistEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -97,13 +99,21 @@ public class ColonistEntity extends PathfinderMob {
         goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Monster.class, 10.0f, 1.0, 1.25) {
             @Override
             public boolean canUse() {
-                return !isGuard() && super.canUse();
+                return !isGuard() && !isBandit() && super.canUse();
+            }
+        });
+        // les gens qui ne se battent pas fuient les bandits
+        goalSelector.addGoal(1, new AvoidEntityGoal<>(this, ColonistEntity.class, 12.0f, 1.0, 1.3,
+                e -> e instanceof ColonistEntity c && c.isBandit()) {
+            @Override
+            public boolean canUse() {
+                return !isGuard() && !isBandit() && super.canUse();
             }
         });
         goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.15, true) {
             @Override
             public boolean canUse() {
-                return isGuard() && super.canUse();
+                return (isGuard() || isBandit()) && super.canUse();
             }
         });
         goalSelector.addGoal(2, new OpenDoorGoal(this, true));
@@ -113,7 +123,7 @@ public class ColonistEntity extends PathfinderMob {
         targetSelector.addGoal(1, new HurtByTargetGoal(this) {
             @Override
             public boolean canUse() {
-                return isGuard() && super.canUse();
+                return (isGuard() || isBandit()) && super.canUse();
             }
         });
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Monster.class, true) {
@@ -122,6 +132,36 @@ public class ColonistEntity extends PathfinderMob {
                 return isGuard() && super.canUse();
             }
         });
+        // les gardes chassent les bandits
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, ColonistEntity.class, 10, true, false,
+                e -> e instanceof ColonistEntity c && c.isBandit() && !c.isDowned() && c.distanceToSqr(this) < 32 * 32) {
+            @Override
+            public boolean canUse() {
+                return isGuard() && super.canUse();
+            }
+        });
+        // les bandits s'en prennent aux voyageurs qui passent trop près de leur camp
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
+                e -> e.distanceToSqr(this) < 12 * 12) {
+            @Override
+            public boolean canUse() {
+                return isBandit() && super.canUse();
+            }
+        });
+        // … aux gardes et aux caravanes, et à tout le monde quand ils attaquent une ville
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, ColonistEntity.class, 10, true, false,
+                e -> e instanceof ColonistEntity c && !c.isBandit() && !c.isDowned() && !c.isChild() && c.distanceToSqr(this) < 20 * 20
+                        && (c.isGuard() || c.isTraveller() || raiding())) {
+            @Override
+            public boolean canUse() {
+                return isBandit() && super.canUse();
+            }
+        });
+    }
+
+    /** Ce bandit attaque-t-il une ville en ce moment ? */
+    private boolean raiding() {
+        return level() instanceof ServerLevel sl && fr.colonie.world.Bandits.raiding(sl, record());
     }
 
     @Override
@@ -218,12 +258,44 @@ public class ColonistEntity extends PathfinderMob {
 
     public void refreshName() {
         if (!(level() instanceof ServerLevel)) return;
-        JobType job = record().job();
-        Component name = Component.literal(record().fullName());
-        if (record().role() != NpcRole.NONE) name = name.copy().append(Component.literal(" – ")).append(record().role().displayName(record().female()));
-        else if (job != null) name = name.copy().append(Component.literal(" – ")).append(job.displayName());
-        setCustomName(name);
+        setCustomName(expectedName());
         setCustomNameVisible(false);
+    }
+
+    /** Le nom affiché : « Prénom Nom – métier », ou le grade et le niveau d'un combattant. */
+    private Component expectedName() {
+        NpcRecord r = record();
+        JobType job = r.job();
+        Component name = Component.literal(r.fullName());
+        Component title = fr.colonie.colony.Ranks.title(r);
+        if (title != null) name = name.copy().append(Component.literal(" – ")).append(title);
+        else if (r.role() != NpcRole.NONE) name = name.copy().append(Component.literal(" – ")).append(r.role().displayName(r.female()));
+        else if (job != null) name = name.copy().append(Component.literal(" – ")).append(job.displayName());
+        return name;
+    }
+
+    /** Bandit (serveur uniquement). */
+    public boolean isBandit() {
+        if (!(level() instanceof ServerLevel)) return false;
+        NpcRole role = record().role();
+        return role == NpcRole.BANDIT || role == NpcRole.BANDIT_CHIEF;
+    }
+
+    /** Membre d'une caravane en voyage (serveur uniquement). */
+    public boolean isTraveller() {
+        return level() instanceof ServerLevel && record().caravan() != 0;
+    }
+
+    /** XP de combat pour un garde ou un bandit qui abat un ennemi. */
+    @Override
+    public boolean killedEntity(ServerLevel level, net.minecraft.world.entity.LivingEntity victim) {
+        NpcRecord r = record();
+        if (fr.colonie.colony.Ranks.fighter(r)) {
+            long xp = victim instanceof Player ? 150 : victim instanceof ColonistEntity ? 90 : 40;
+            int up = fr.colonie.colony.Ranks.fight(r, xp);
+            if (up > 0) fr.colonie.colony.Ranks.applyStats(this, up);
+        }
+        return super.killedEntity(level, victim);
     }
 
     public Component jobName() {
@@ -290,7 +362,7 @@ public class ColonistEntity extends PathfinderMob {
 
     @Override
     public void remove(RemovalReason reason) {
-        if (level() instanceof ServerLevel sl && reason.shouldDestroy()) {
+        if (level() instanceof ServerLevel sl && reason.shouldDestroy() && !vanishing) {
             releaseHut();
             NpcRecord r = NpcRegistry.get(sl.getServer()).find(getUUID());
             if (r != null && r.status() == NpcRecord.Status.VIVANT) {
@@ -304,6 +376,25 @@ public class ColonistEntity extends PathfinderMob {
             }
         }
         super.remove(reason);
+    }
+
+    /** Gens de passage (caravanes, bandits) : leur corps n'existe que près des joueurs. */
+    public boolean ephemeral() {
+        if (!(level() instanceof ServerLevel)) return false;
+        NpcRecord r = record();
+        return r.caravan() != 0 || r.clan() != 0;
+    }
+
+    /** Fait disparaître le corps sans tuer la personne (elle continue de vivre sur le papier). */
+    public void vanish() {
+        vanishing = true;
+        discard();
+    }
+
+    /** Le corps des gens de passage n'est pas sauvegardé avec le monde. */
+    @Override
+    public boolean shouldBeSaved() {
+        return super.shouldBeSaved() && !ephemeral();
     }
 
     // ---------- blessure, mort ----------
@@ -322,7 +413,7 @@ public class ColonistEntity extends PathfinderMob {
             return super.hurt(source, amount);
         }
         if (isDowned()) return false;
-        if (amount >= getHealth()) {
+        if (amount >= getHealth() && !isBandit()) { // un brigand, lui, tombe pour de bon
             if (isInvulnerableTo(source)) return false;
             downedTicks = fr.colonie.core.ColonieConfig.DOWNED_SECONDS.get() * 20;
             deathCause = source.getEntity() != null ? "death.colonie.killed" : "death.colonie.accident";
@@ -508,6 +599,10 @@ public class ColonistEntity extends PathfinderMob {
 
         Component shown = getCustomName();
         if (shown == null || !shown.getString().startsWith(r.fullName())) refreshName();
+        if (maintainTimer % 100 == 0 && fr.colonie.colony.Ranks.fighter(r)) {
+            fr.colonie.colony.Ranks.applyStats(this, fr.colonie.colony.Ranks.level(r));
+            if (!expectedName().getString().equals(shown == null ? "" : shown.getString())) refreshName();
+        }
         int jobOrdinal = r.job() == null ? -1 : r.job().ordinal();
         if (entityData.get(DATA_JOB) != jobOrdinal) {
             entityData.set(DATA_JOB, jobOrdinal);
@@ -532,6 +627,12 @@ public class ColonistEntity extends PathfinderMob {
         }
         NpcRecord.LifeStage lifeStage = r.stage(now);
         syncLook(sl, r, lifeStage);
+        if (r.caravan() != 0 || r.clan() != 0) {
+            // gens de passage : ni ville, ni maison, ni métier à chercher
+            if (r.status() != NpcRecord.Status.VIVANT) vanish();
+            else if (r.food() < 8) r.setFood(20);
+            return;
+        }
         boolean child = lifeStage == NpcRecord.LifeStage.ENFANT;
         if (child && r.job() != null) assignJob(null);
 

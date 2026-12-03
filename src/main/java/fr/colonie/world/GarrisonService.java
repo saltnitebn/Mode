@@ -4,6 +4,7 @@ import fr.colonie.ColonieMod;
 import fr.colonie.build.Buildings;
 import fr.colonie.colony.ColonyData;
 import fr.colonie.colony.Garrison;
+import fr.colonie.colony.Ranks;
 import fr.colonie.colony.JobType;
 import fr.colonie.npc.ColonistEntity;
 import fr.colonie.npc.NpcRecord;
@@ -73,10 +74,7 @@ public final class GarrisonService {
                 }
                 data.markDirty();
             }
-            for (ColonistEntity e : guards) {
-                // garde de la ville formé : en armes
-                if (e.record().training() <= 0 && !e.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET)) equip(e);
-            }
+            for (ColonistEntity e : guards) gear(level, c, e);
             assign(g, roll, day);
         }
     }
@@ -104,6 +102,11 @@ public final class GarrisonService {
         int i = 0;
         for (int p = 0; p < g.posts.size() && i < trained.size(); p++, i++) {
             g.duties.put(trained.get(i), new Garrison.Assignment(Garrison.Duty.GATE, p, 0, null));
+        }
+        // chaque jour, deux gardes formés (à tour de rôle) retournent s'entraîner à la caserne
+        int drill = Math.min(Math.min(2, g.dummies.size() - Math.min(recruits.size(), g.dummies.size())), Math.max(0, trained.size() - i));
+        for (int k = 0; k < drill; k++, i++) {
+            g.duties.put(trained.get(i), new Garrison.Assignment(Garrison.Duty.TRAIN, recruits.size() + k, 0, null));
         }
         // tous les autres gardes formés partent en ronde, deux par deux
         int groups = g.routes.isEmpty() ? 0 : Math.max(0, trained.size() - i) / 2;
@@ -163,12 +166,27 @@ public final class GarrisonService {
         ColonieMod.LOGGER.info("Garde de {} : {} a fini sa formation", c.name, rec.fullName());
     }
 
-    /** L'équipement d'un garde formé : épée de fer, casque et cotte de mailles. */
+    /** Équipement selon le grade ; on annonce les promotions (sergent, capitaine). */
+    private static void gear(ServerLevel level, ColonyData.Colony c, ColonistEntity e) {
+        NpcRecord r = e.record();
+        Ranks.Rank rank = Ranks.rank(r);
+        String key = "colonie_rank";
+        var tag = e.getPersistentData();
+        int before = tag.contains(key) ? tag.getInt(key) : -1;
+        boolean armed = rank == Ranks.Rank.RECRUIT || e.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET);
+        if (before == rank.ordinal() && armed) return;
+        Ranks.equipGuard(e, rank);
+        tag.putInt(key, rank.ordinal());
+        e.refreshName();
+        if (before >= Ranks.Rank.GUARD.ordinal() && rank.ordinal() > before) {
+            tell(level, e.blockPosition(), Component.translatable("msg.colonie.guard_promoted", r.fullName(),
+                    Component.translatable("rank.colonie." + rank.id), c.name, Ranks.level(r)));
+            ColonieMod.LOGGER.info("Garde de {} : {} devient {}", c.name, r.fullName(), rank.id);
+        }
+    }
+
     public static void equip(ColonistEntity e) {
-        e.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
-        e.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        e.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.CHAINMAIL_CHESTPLATE));
-        for (EquipmentSlot s : new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST}) e.setDropChance(s, 0f);
+        Ranks.equipGuard(e, Ranks.rank(e.record()));
     }
 
     private static void tell(ServerLevel level, BlockPos at, Component msg) {

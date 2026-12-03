@@ -194,6 +194,18 @@ final class RoadJob {
                 ColonieMod.LOGGER.info("Route {} : pas de chemin par la terre, pas de route", id);
                 return true;
             }
+            // le tracé, gardé pour les caravanes : un point près de l'axe tous les dix blocs environ
+            List<BlockPos> way = new ArrayList<>();
+            long last = -100;
+            for (long[] c : cells) {
+                if (c[2] <= 6 && c[3] >= last + 10) {
+                    way.add(new BlockPos((int) c[0], 0, (int) c[1]));
+                    last = c[3];
+                }
+            }
+            long[] end = cells.get(cells.size() - 1);
+            way.add(new BlockPos((int) end[0], 0, (int) end[1]));
+            WorldPlan.get(level).setRoadPath(id, way);
             long[] a = cells.get(0), m = cells.get(cells.size() / 2), b = cells.get(cells.size() - 1);
             ColonieMod.LOGGER.info("Route {} : {} cases, de {} {} par {} {} à {} {}", id, cells.size(), a[0], a[1], m[0], m[1], b[0], b[1]);
         }

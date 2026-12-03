@@ -14,7 +14,8 @@ public final class SkinPainter {
     public static final int JOB_NONE = -1, JOB_LUMBERJACK = 0, JOB_MINER = 1, JOB_FARMER = 2, JOB_SMITH = 3,
             JOB_COOK = 4, JOB_GUARD = 5, JOB_BUILDER = 6;
     public static final int ROLE_NONE = 0, ROLE_CHEF = 1, ROLE_LORD = 2, ROLE_ABBOT = 3, ROLE_MERCHANT = 4, ROLE_ADVENTURER = 5,
-            ROLE_KING = 6, ROLE_POPE = 7, ROLE_PRIEST = 8, ROLE_BARON = 9, ROLE_KNIGHT = 10;
+            ROLE_KING = 6, ROLE_POPE = 7, ROLE_PRIEST = 8, ROLE_BARON = 9, ROLE_KNIGHT = 10,
+            ROLE_BANDIT = 11, ROLE_BANDIT_CHIEF = 12, ROLE_TRADER = 13;
     public static final int ATTIRE_MONK = 1, ATTIRE_NOBLE = 2;
     /** Tenues des classes de joueur (écran de choix de classe) : {@code CLASS_BASE + PlayerClass.ordinal()}. */
     public static final int CLASS_BASE = 100;
@@ -42,6 +43,8 @@ public final class SkinPainter {
     private final long seed;
     private final Kind kind;
     private final boolean skirt;
+    /** Chef de clan de bandits : liseré rouge sang. */
+    private final boolean chiefBandit;
 
     // couleurs de la tenue
     private int shirt, pants, boots, belt = 0, trim = 0;
@@ -81,7 +84,8 @@ public final class SkinPainter {
         else if (role == ROLE_LORD) k = Kind.LORD;
         else if (role == ROLE_ABBOT) k = Kind.ABBOT;
         else if (role == ROLE_CHEF) k = Kind.CHEF;
-        else if (role == ROLE_MERCHANT) k = Kind.MERCHANT;
+        else if (role == ROLE_MERCHANT || role == ROLE_TRADER) k = Kind.MERCHANT;
+        else if (role == ROLE_BANDIT || role == ROLE_BANDIT_CHIEF) k = Kind.THIEF;
         else if (role == ROLE_ADVENTURER) k = Kind.ADVENTURER;
         else if (attire == ATTIRE_MONK && job != JOB_GUARD) k = Kind.MONK;
         else if (attire == ATTIRE_NOBLE) k = Kind.LORD;
@@ -106,6 +110,7 @@ public final class SkinPainter {
                 default -> Kind.TUNIC;
             };
         this.kind = k;
+        this.chiefBandit = role == ROLE_BANDIT_CHIEF;
         this.skirt = (female && k != Kind.GUARD && k != Kind.ADVENTURER) || k == Kind.MONK || k == Kind.ABBOT || k == Kind.MAGE
                 || k == Kind.KING || k == Kind.POPE || k == Kind.PRIEST;
         outfitColors();
@@ -234,7 +239,7 @@ public final class SkinPainter {
             case THIEF -> {
                 shirt = 0xFF2C2A2A;
                 pants = 0xFF1E1D1E;
-                trim = 0xFF161616;
+                trim = chiefBandit ? 0xFF8E1A22 : 0xFF161616;
                 belt = LEATHER_DARK;
                 neckline = false;
                 bootTop = 8;

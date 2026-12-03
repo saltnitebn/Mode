@@ -27,6 +27,61 @@ public final class WorldCommands {
                         .then(Commands.literal("planifier").executes(ctx -> planHere(ctx.getSource(), 2048))
                                 .then(Commands.argument("taille", IntegerArgumentType.integer(256, 60000))
                                         .executes(ctx -> planHere(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "taille"))))))
+                .then(Commands.literal("bandits").requires(s -> s.hasPermission(2))
+                        .executes(ctx -> bandits(ctx.getSource()))
+                        .then(Commands.literal("fonder").executes(ctx -> {
+                            ServerLevel level = ctx.getSource().getLevel();
+                            Bandits.Clan c = Bandits.get(level).found(level, WorldPlan.get(level));
+                            if (c == null) ctx.getSource().sendFailure(Component.literal("Pas de place pour un camp."));
+                            else ctx.getSource().sendSuccess(() -> Component.literal("Clan n°" + c.id + " : " + c.name + ", camp en "
+                                    + c.camp.getX() + " " + c.camp.getZ()), true);
+                            return c == null ? 0 : c.id;
+                        }))
+                        .then(Commands.argument("clan", IntegerArgumentType.integer(1))
+                                .then(Commands.literal("recruter").then(Commands.argument("n", IntegerArgumentType.integer(1, 10)).executes(ctx -> {
+                                    ServerLevel level = ctx.getSource().getLevel();
+                                    Bandits b = Bandits.get(level);
+                                    Bandits.Clan c = b.byId(IntegerArgumentType.getInteger(ctx, "clan"));
+                                    if (c == null) return 0;
+                                    b.grow(level, c, IntegerArgumentType.getInteger(ctx, "n"));
+                                    ctx.getSource().sendSuccess(() -> Component.literal("Le clan compte " + b.members(c).size() + " brigands."), true);
+                                    return 1;
+                                })))
+                                .then(Commands.literal("embuscade").executes(ctx -> {
+                                    ServerLevel level = ctx.getSource().getLevel();
+                                    Bandits b = Bandits.get(level);
+                                    Bandits.Clan c = b.byId(IntegerArgumentType.getInteger(ctx, "clan"));
+                                    boolean ok = c != null && b.forceAmbush(level, c, BlockPos.containing(ctx.getSource().getPosition()));
+                                    ctx.getSource().sendSuccess(() -> Component.literal(ok ? "Embuscade !" : "Aucune caravane visible près d'ici."), true);
+                                    return ok ? 1 : 0;
+                                }))
+                                .then(Commands.literal("attaque").executes(ctx -> {
+                                    ServerLevel level = ctx.getSource().getLevel();
+                                    Bandits b = Bandits.get(level);
+                                    Bandits.Clan c = b.byId(IntegerArgumentType.getInteger(ctx, "clan"));
+                                    BlockPos hall = c == null ? null : fr.colonie.colony.ColonyData.get(level)
+                                            .nearestTownHall(BlockPos.containing(ctx.getSource().getPosition()), 400);
+                                    if (c == null || hall == null) {
+                                        ctx.getSource().sendFailure(Component.literal("Pas de clan ou pas de ville à moins de 400 blocs."));
+                                        return 0;
+                                    }
+                                    b.startRaid(level, c, hall, level.getDayTime() / 24000L);
+                                    ctx.getSource().sendSuccess(() -> Component.literal("Attaque lancée."), true);
+                                    return 1;
+                                }))
+                                .then(Commands.literal("tp").executes(ctx -> {
+                                    ServerLevel level = ctx.getSource().getLevel();
+                                    Bandits.Clan c = Bandits.get(level).byId(IntegerArgumentType.getInteger(ctx, "clan"));
+                                    if (c == null) return 0;
+                                    ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                    int x = c.camp.getX() + 40, z = c.camp.getZ();
+                                    level.getChunk(x >> 4, z >> 4);
+                                    int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                                    p.teleportTo(level, x + 0.5, y, z + 0.5, 90, 10);
+                                    ctx.getSource().sendSuccess(() -> Component.literal("Près du camp : " + c.name + "."), false);
+                                    return 1;
+                                }))))
+                .then(Commands.literal("caravanes").requires(s -> s.hasPermission(2)).executes(ctx -> caravans(ctx.getSource())))
                 .then(Commands.literal("lieu").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("id", IntegerArgumentType.integer(1))
                                 .then(Commands.literal("construire").executes(ctx -> {
@@ -45,8 +100,46 @@ public final class WorldCommands {
                                     level.getChunk(x >> 4, z >> 4);
                                     int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                                     p.teleportTo(level, x + 0.5, y, z + 0.5, 90, 10);
+                                    ctx.getSource().sendSuccess(() -> Component.literal("Près de " + s.name + "."), false);
                                     return 1;
                                 }))));
+    }
+
+    private static int bandits(CommandSourceStack src) {
+        ServerLevel level = src.getLevel();
+        Bandits b = Bandits.get(level);
+        for (Bandits.Clan c : b.all()) {
+            int n = b.members(c).size();
+            String line = "#" + c.id + " " + c.name + (c.alive ? "" : " (anéantis)") + " : " + n + " brigands, butin " + c.loot
+                    + ", camp " + c.camp.getX() + " " + c.camp.getZ() + (c.built ? " (construit)" : "")
+                    + ", " + c.robberies + " pillages, " + c.raids + " attaques" + (c.order != 0 ? ", ordre " + c.order : "");
+            src.sendSuccess(() -> Component.literal(line), false);
+            for (fr.colonie.npc.NpcRecord r : b.members(c)) {
+                fr.colonie.npc.ColonistEntity e = Wanderers.body(level, r.id());
+                if (e == null) continue;
+                String l2 = "  " + r.fullName() + " niv." + fr.colonie.colony.Ranks.level(r) + " @" + e.blockPosition().toShortString()
+                        + " " + e.brain().describe().getString() + (e.getTarget() != null ? " → " + e.getTarget().getName().getString() : "")
+                        + (e.brain().lastFailure().isEmpty() ? "" : " (échec " + e.brain().lastFailure() + ")")
+                        + (e.getNavigation().isDone() ? "" : " marche");
+                src.sendSuccess(() -> Component.literal(l2), false);
+            }
+        }
+        if (b.all().isEmpty()) src.sendSuccess(() -> Component.literal("Aucun clan de bandits pour l'instant."), false);
+        return b.all().size();
+    }
+
+    private static int caravans(CommandSourceStack src) {
+        ServerLevel level = src.getLevel();
+        Caravans d = Caravans.get(level);
+        for (Caravans.Caravan c : d.all()) {
+            BlockPos p = c.at(c.progress);
+            String line = "#" + c.id + " " + Caravans.describe(level, c).getString() + " : " + (int) c.progress + "/" + (int) c.total()
+                    + " blocs, " + c.goods + " émeraudes, " + c.escorts.size() + " gardes" + (c.resting() ? ", au marché" : "")
+                    + (c.live ? ", visible" : "") + " @" + p.getX() + " " + p.getZ();
+            src.sendSuccess(() -> Component.literal(line), false);
+        }
+        if (d.all().isEmpty()) src.sendSuccess(() -> Component.literal("Aucune caravane pour l'instant."), false);
+        return d.all().size();
     }
 
     private static int planHere(CommandSourceStack src, int size) {

@@ -54,6 +54,40 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
     les recrues s'entraînent à l'épée de bois pendant **3 jours**, puis deviennent de vrais gardes ;
   - le bourg de départ a lui aussi des gardes à ses portes et une ronde le long de ses murs ;
   - la garde n'existe que dans les villes construites avec cette version (nouveau monde).
+- **Les gardes gagnent des niveaux** :
+  - chaque garde a un **niveau** et un **grade**, écrits au-dessus de sa tête : *Recrue*, *Garde*,
+    *Sergent* (niveau 15), *Capitaine* (niveau 30) ;
+  - ils progressent en **s'entraînant** à la caserne (chaque jour, deux gardes retournent frapper les
+    mannequins avec les recrues) jusqu'au niveau 20 ; au-delà, seul le **vrai combat** les fait monter ;
+  - plus le niveau est haut, plus ils ont de vie et frappent fort ; à chaque grade, un meilleur équipement
+    (le sergent a un plastron de fer, le capitaine une épée de diamant et une armure de fer complète).
+- **Les caravanes de marchands** : sur chaque route entre deux villes construites, un marchand ambulant,
+  son **âne bâté** (chargé d'émeraudes et de marchandises) et un ou deux **gardes d'escorte** font
+  l'aller-retour, avec une pause au marché à chaque bout. On les croise en vrai sur la route quand on est
+  près d'eux ; le reste du temps, ils voyagent « sur le papier ».
+- **Les clans de bandits** :
+  - de temps en temps, une bande de brigands **s'installe dans les bois** près d'une route, dans un camp à
+    palissade (tentes, feu de camp, bannière noire, crâne sur un pieu et coffre du butin). Tout le monde
+    est prévenu : « On raconte qu'une bande de brigands s'est installée… » ;
+  - chaque clan a un **chef** (et un nom : *les Loups Gris*, *les Coupe-Jarrets*, *la bande à Jacquemin
+    le Noir*…) et des brigands aux surnoms de bandits (*le Borgne*, *Deux-Lames*…), avec des niveaux ;
+  - ils **attaquent les caravanes** qui passent près de leur camp : si l'escorte perd, la caravane est
+    pillée et le butin part dans leur coffre ; si elle gagne, des brigands y laissent leur peau ;
+  - le clan **grandit** avec le butin (de nouvelles recrues chaque jour, jusqu'à 14) et ses brigands
+    s'aguerrissent. Quand il devient **grand (8 brigands ou plus)**, il ose **attaquer une ville** :
+    les brigands entrent par une porte et marchent sur l'hôtel de ville. Si les gardes les repoussent,
+    tant mieux ; sinon ils **pillent le trésor** de la ville et s'enfuient ;
+  - ils attaquent aussi les **joueurs** qui s'approchent trop (12 blocs) : attention autour des camps !
+    Les tuer ne fait de mal à la réputation de personne. Quand tout le clan est mort, le camp reste,
+    avec son **coffre plein de butin** ;
+  - il y a 1 à 4 clans à la fois selon la taille de la carte, et de nouveaux se forment quand d'autres
+    disparaissent.
+- Pour les curieux (commandes d'administrateur, triche activée) : `/colonie bandits` (liste des clans),
+  `/colonie bandits fonder`, `/colonie bandits <n°> tp`, `/colonie bandits <n°> recruter <nombre>`,
+  `/colonie bandits <n°> attaque` (la ville la plus proche), `/colonie bandits <n°> embuscade` (la
+  caravane visible la plus proche), `/colonie caravanes`.
+- Les caravanes suivent les routes tracées dans un **nouveau monde** ; dans un ancien monde, elles vont
+  tout droit d'une ville à l'autre.
 - Les villes, villages, châteaux et ports se placent **sur l'herbe** (jamais dans le désert ni la neige) ;
   les églises peuvent aller partout.
 - **Nouvelles constructions** : l'église blanche et la grande église (avec des prêtres dedans), et le
@@ -67,4 +101,5 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
   moines…), teint selon sa région (plus pâle au nord, plus mat au sud), cheveux, barbe et yeux variés,
   femmes, enfants et anciens différents.
 
-Aperçus : dossier [apercu](apercu/).
+Aperçus : dossier [apercu](apercu/) — par exemple le [camp de bandits](apercu/25-camp-de-bandits.png),
+une [embuscade repoussée](apercu/26-embuscade-repoussee.png) et une [ville pillée](apercu/27-ville-pillee-par-les-bandits.png).

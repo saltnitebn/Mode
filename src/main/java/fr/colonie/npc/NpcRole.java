@@ -21,7 +21,13 @@ public enum NpcRole {
     /** Baron, vassal du seigneur d'un château. */
     BARON("baron"),
     /** Chevalier, au château ou à la garde du roi. */
-    KNIGHT("knight");
+    KNIGHT("knight"),
+    /** Bandit d'un clan de la forêt. */
+    BANDIT("bandit"),
+    /** Chef d'un clan de bandits. */
+    BANDIT_CHIEF("bandit_chief"),
+    /** Marchand ambulant d'une caravane. */
+    TRADER("trader");
 
     public final String id;
 

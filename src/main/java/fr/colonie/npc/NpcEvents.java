@@ -35,6 +35,11 @@ public final class NpcEvents {
     public static void onJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) return;
         Entity e = event.getEntity();
+        // un âne de caravane revenu d'une vieille sauvegarde : sa caravane est ailleurs maintenant
+        if (e.getTags().contains("colonie.caravan") && !fr.colonie.world.Caravans.isLiveDonkey(e.getUUID())) {
+            event.setCanceled(true);
+            return;
+        }
         if (e instanceof Zombie || e instanceof AbstractSkeleton || e instanceof AbstractIllager) {
             Mob mob = (Mob) e;
             mob.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(mob, ColonistEntity.class, true));
@@ -44,7 +49,8 @@ public final class NpcEvents {
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();
-        if (!(victim instanceof Enemy) || !(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+        boolean bandit = victim instanceof ColonistEntity c && c.isBandit();
+        if (!(victim instanceof Enemy || bandit) || !(event.getSource().getEntity() instanceof ServerPlayer player)) return;
         LivingEntity target = victim instanceof Mob mob ? mob.getTarget() : null;
         for (ColonistEntity npc : witnesses(player.serverLevel(), victim)) {
             TrustEvent e = npc == target ? TrustEvent.DEFENSE : TrustEvent.DEFENSE_TEMOIN;
@@ -56,6 +62,7 @@ public final class NpcEvents {
     public static void onDamage(LivingAttackEvent event) {
         if (!(event.getEntity() instanceof ColonistEntity victim)) return;
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+        if (victim.isBandit()) return; // frapper un brigand n'est pas une agression
         long now = victim.level().getGameTime();
         if (now - victim.lastAggressionTick() < AGGRESSION_COOLDOWN) return;
         victim.setLastAggressionTick(now);
