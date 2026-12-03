@@ -345,13 +345,20 @@ public class Bandits extends SavedData {
         if (b == null) return;
         boolean chief = r.role() == NpcRole.BANDIT_CHIEF;
         int lvl = Ranks.level(r);
-        ItemStack weapon = new ItemStack(chief || lvl >= 20 ? Items.IRON_SWORD : lvl >= 10 ? (rnd.nextBoolean() ? Items.IRON_AXE : Items.STONE_SWORD)
-                : (rnd.nextBoolean() ? Items.STONE_AXE : Items.WOODEN_SWORD));
+        ItemStack weapon = new ItemStack(chief || lvl >= 16 ? Items.IRON_SWORD : lvl >= 8 ? (rnd.nextBoolean() ? Items.IRON_AXE : Items.IRON_SWORD)
+                : (rnd.nextBoolean() ? Items.STONE_AXE : Items.STONE_SWORD));
         b.setItemSlot(EquipmentSlot.MAINHAND, weapon);
         b.setDropChance(EquipmentSlot.MAINHAND, 0.15f);
-        if (chief || lvl >= 15) {
-            b.setItemSlot(EquipmentSlot.CHEST, new ItemStack(chief ? Items.CHAINMAIL_CHESTPLATE : Items.LEATHER_CHESTPLATE));
-            b.setDropChance(EquipmentSlot.CHEST, 0.1f);
+        // cuir sombre, et mailles pour le chef et les vieux brigands
+        ItemStack hood = new ItemStack(Items.LEATHER_HELMET);
+        hood.set(net.minecraft.core.component.DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(0x2B2B2B, false));
+        b.setItemSlot(EquipmentSlot.HEAD, hood);
+        b.setDropChance(EquipmentSlot.HEAD, 0.05f);
+        b.setItemSlot(EquipmentSlot.CHEST, new ItemStack(chief || lvl >= 15 ? Items.CHAINMAIL_CHESTPLATE : Items.LEATHER_CHESTPLATE));
+        b.setDropChance(EquipmentSlot.CHEST, 0.1f);
+        if (chief || lvl >= 12) {
+            b.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.LEATHER_LEGGINGS));
+            b.setDropChance(EquipmentSlot.LEGS, 0.05f);
         }
         if (b.getInventory().isEmpty()) b.getInventory().addItem(new ItemStack(Items.EMERALD, (chief ? 4 : 1) + rnd.nextInt(3)));
         Ranks.applyStats(b, lvl);

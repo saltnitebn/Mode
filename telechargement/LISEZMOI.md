@@ -101,5 +101,5 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
   moines…), teint selon sa région (plus pâle au nord, plus mat au sud), cheveux, barbe et yeux variés,
   femmes, enfants et anciens différents.
 
-Aperçus : dossier [apercu](apercu/) — par exemple le [camp de bandits](apercu/25-camp-de-bandits.png),
+Aperçus : dossier [apercu](apercu/) — par exemple le [camp de bandits](apercu/25-camp-de-bandits.png), les [brigands autour du feu](apercu/28-brigands-au-camp.png),
 une [embuscade repoussée](apercu/26-embuscade-repoussee.png) et une [ville pillée](apercu/27-ville-pillee-par-les-bandits.png).
