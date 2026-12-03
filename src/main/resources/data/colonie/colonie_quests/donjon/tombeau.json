@@ -1,6 +1,7 @@
 {
   "title": "Le tombeau du chevalier",
   "description": "Un chevalier maudit garde son tombeau depuis cent ans. Seul un héros pourra lui rendre le repos.",
+  "job": "guard",
   "min_trust": 60,
   "requires": [
     "colonie:donjon/mine"

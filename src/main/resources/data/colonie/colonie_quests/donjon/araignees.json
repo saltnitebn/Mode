@@ -1,6 +1,7 @@
 {
   "title": "Le repaire",
   "description": "Mon frère n'est pas revenu de la forêt. Des araignées géantes, paraît-il…",
+  "job": "guard",
   "min_trust": 30,
   "objectives": [
     {

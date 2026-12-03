@@ -33,6 +33,8 @@ public class PlayerProfile {
     private final boolean[] guildMember = new boolean[2];
     /** Le « Guide du colon » a déjà été donné (une seule fois par monde). */
     private boolean guideGiven;
+    /** Accueilli par le maire de la ville où il est arrivé. */
+    private boolean welcomed;
     /** Étape du tutoriel « Premiers pas » ({@link Tutorial#DONE} quand il est fini). */
     private int tutorialStep;
     /** Réputation de brigand ({@link Outlaw}) : larcins, sang versé, dernier jour compté. */
@@ -148,6 +150,14 @@ public class PlayerProfile {
 
     public void setGuideGiven(boolean v) {
         guideGiven = v;
+    }
+
+    public boolean welcomed() {
+        return welcomed;
+    }
+
+    public void setWelcomed(boolean v) {
+        welcomed = v;
     }
 
     @Nullable
@@ -343,6 +353,7 @@ public class PlayerProfile {
         tag.putBoolean("guildM0", guildMember[0]);
         tag.putBoolean("guildM1", guildMember[1]);
         tag.putBoolean("guide", guideGiven);
+        tag.putBoolean("welcomed", welcomed);
         tag.putInt("tuto", tutorialStep);
         tag.putInt("larceny", larceny);
         tag.putInt("blood", blood);
@@ -374,6 +385,7 @@ public class PlayerProfile {
         p.guildMember[0] = tag.getBoolean("guildM0");
         p.guildMember[1] = tag.getBoolean("guildM1");
         p.guideGiven = tag.getBoolean("guide");
+        p.welcomed = tag.getBoolean("welcomed");
         p.tutorialStep = tag.getInt("tuto");
         p.larceny = tag.getInt("larceny");
         p.blood = tag.getInt("blood");

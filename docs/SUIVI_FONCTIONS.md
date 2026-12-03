@@ -19,3 +19,18 @@ et pour tous : `/colonie prison payer`.
 
 Remarque : dans le monde de test, les maîtres de la guilde marchande sont morts pendant des nuits (zombies)
 et ne sont pas remplacés — comportement déjà présent avant ces ajouts, à regarder plus tard.
+
+# Suivi : villes vivantes (deuxième série de demandes)
+
+| # | Demande | État |
+|---|---|---|
+| 1 | Les villes de PNJ tournent : chacun fait son métier, grenier commun, plus de famine, un maire (le plus avisé, remplacé à sa mort) | fait, testé en jeu (Pierrenoue : fermiers, mineurs, bûcheron au travail) |
+| 2 | Garde des villages : un garde par sortie (4 au plus) + une ronde, 5 gardes ; remplacement ; aller-retour entre deux portes en attendant | fait, testé en jeu (Pierrenoue : 4 portes + ronde ; Lounoue : 2 sorties) |
+| 3 | Hôtel de ville dans le plus grand bâtiment (jamais l'église), aussi pour les villes existantes | fait (déménagement avec le grenier) |
+| 4 | Prêtres à l'église ; panneaux « Hôtel de ville », « Église », « Guilde des marchands », « Guilde des aventuriers » | fait |
+| 5 | Amitié et recrutement plus faciles ; quêtes selon le métier (donjons : gardes et mineurs seulement) | fait |
+| 6 | Début plus vivant : accueil par le maire, habitants qui parlent, appels à l'aide, disputes, cadeaux | fait |
+
+Code : `colony/TownLife.java` (lieux de travail, grenier, maire), `world/GarrisonService.java` (garde des villages),
+`world/TownLayout.java` (bâtiments, déménagement de l'hôtel de ville, panneaux), `world/TownEvents.java` (vie de tous les jours).
+Commandes de test (op) : `/colonie activite` (ce que font les habitants), `/colonie plan` et `/colonie plan refaire`.

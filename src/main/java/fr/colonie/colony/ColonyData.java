@@ -92,6 +92,10 @@ public class ColonyData extends SavedData {
         public UUID lordNpc;
         /** Dernier jour où le tribut a été versé. */
         public long lastTributeDay = -1;
+        /** Ville de PNJ : dernier jour où les fermes des alentours ont rempli le grenier, et dernier ordre du maire. */
+        public long lastSupplyDay = -1, lastOrderDay = -1;
+        /** Ville de PNJ : hôtel de ville, église et guildes déjà repérés et signalés. */
+        public boolean laidOut;
         /** Ordres donnés au bâtisseur, dans l'ordre. */
         public final List<fr.colonie.construction.BuildOrder> orders = new ArrayList<>();
         /** Chantier en cours, ou null. */
@@ -158,6 +162,9 @@ public class ColonyData extends SavedData {
             t.putInt("lordTitle", lordTitle);
             if (lordNpc != null) t.putUUID("lordNpc", lordNpc);
             t.putLong("tributeDay", lastTributeDay);
+            t.putLong("supplyDay", lastSupplyDay);
+            t.putLong("orderDay", lastOrderDay);
+            t.putBoolean("laidOut", laidOut);
             ListTag ord = new ListTag();
             for (fr.colonie.construction.BuildOrder o : orders) ord.add(o.save());
             t.put("orders", ord);
@@ -201,6 +208,9 @@ public class ColonyData extends SavedData {
             c.lordTitle = t.getInt("lordTitle");
             if (t.hasUUID("lordNpc")) c.lordNpc = t.getUUID("lordNpc");
             c.lastTributeDay = t.contains("tributeDay") ? t.getLong("tributeDay") : -1;
+            c.lastSupplyDay = t.contains("supplyDay") ? t.getLong("supplyDay") : -1;
+            c.lastOrderDay = t.contains("orderDay") ? t.getLong("orderDay") : -1;
+            c.laidOut = t.getBoolean("laidOut");
             for (Tag raw : t.getList("orders", Tag.TAG_COMPOUND)) {
                 var o = fr.colonie.construction.BuildOrder.load((CompoundTag) raw);
                 if (o != null) c.orders.add(o);
@@ -262,7 +272,39 @@ public class ColonyData extends SavedData {
 
     @Nullable
     public Colony colony(@Nullable BlockPos hall) {
-        return hall == null ? null : colonies.get(hall);
+        if (hall == null) return null;
+        Colony c = colonies.get(hall);
+        return c != null || moved.isEmpty() ? c : colonies.get(forward(hall));
+    }
+
+    /** Hôtels de ville déplacés (ancienne place → nouvelle) : ceux qui connaissaient l'ancienne place s'y retrouvent. */
+    private final Map<BlockPos, BlockPos> moved = new HashMap<>();
+
+    /** La place actuelle de l'hôtel de ville qui était en {@code pos} (ou {@code pos} s'il n'a pas bougé). */
+    public BlockPos forward(BlockPos pos) {
+        BlockPos n = moved.get(pos);
+        for (int k = 0; n != null && k < 8; k++) {
+            pos = n;
+            n = moved.get(pos);
+        }
+        return pos;
+    }
+
+    /** Déplace une colonie vers un autre hôtel de ville (le bloc lui-même est déplacé par l'appelant). */
+    @Nullable
+    public Colony moveHall(BlockPos from, BlockPos to) {
+        Colony old = colonies.remove(from);
+        if (old == null) return null;
+        CompoundTag t = old.save();
+        t.putLong("pos", to.asLong());
+        Colony c = Colony.load(t);
+        colonies.put(c.hall, c);
+        RADII.remove(from);
+        if (c.radius > 0) RADII.put(c.hall, c.radius);
+        moved.put(from.immutable(), c.hall);
+        for (Colony o : colonies.values()) if (from.equals(o.suzerain)) o.suzerain = c.hall;
+        setDirty();
+        return c;
     }
 
     public Colony addTownHall(BlockPos pos, @Nullable UUID owner) {
@@ -435,6 +477,14 @@ public class ColonyData extends SavedData {
         ListTag halls = new ListTag();
         for (Colony c : colonies.values()) halls.add(c.save());
         tag.put("halls", halls);
+        ListTag mv = new ListTag();
+        moved.forEach((a, b) -> {
+            CompoundTag t = new CompoundTag();
+            t.putLong("from", a.asLong());
+            t.putLong("to", b.asLong());
+            mv.add(t);
+        });
+        tag.put("moved", mv);
 
         ListTag hutList = new ListTag();
         for (Map.Entry<BlockPos, Hut> e : huts.entrySet()) {
@@ -457,6 +507,10 @@ public class ColonyData extends SavedData {
             if (c.name.isEmpty()) c.name = TownNames.generate(new java.util.Random(c.hall.asLong()), data.names());
             data.colonies.put(c.hall, c);
             if (c.radius > 0) RADII.put(c.hall, c.radius);
+        }
+        for (Tag raw : tag.getList("moved", Tag.TAG_COMPOUND)) {
+            CompoundTag t = (CompoundTag) raw;
+            data.moved.put(BlockPos.of(t.getLong("from")), BlockPos.of(t.getLong("to")));
         }
         for (Tag raw : tag.getList("huts", Tag.TAG_COMPOUND)) {
             CompoundTag t = (CompoundTag) raw;

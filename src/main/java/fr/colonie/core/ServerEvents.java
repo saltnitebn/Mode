@@ -20,6 +20,8 @@ public final class ServerEvents {
         ColonieCalendar.get(server).tick(server.overworld());
         long t = server.overworld().getGameTime();
         if (t % 1200 == 600) ColonySimulation.run(server);
+        if (t % 1200 == 900) fr.colonie.colony.TownLife.run(server);
+        if (t % 100 == 55) fr.colonie.world.TownEvents.tick(server);
         if (t % 1200 == 0) fr.colonie.population.PopulationService.tick(server);
         if (t % 100 == 50) fr.colonie.world.GarrisonService.tick(server.overworld());
         if (t % 1200 == 300) fr.colonie.player.Justice.tickFences(server.overworld());

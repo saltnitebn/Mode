@@ -36,6 +36,38 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 ## Nouveautés de cette version
 
+### Des villes vivantes (dernière mise à jour, valable aussi pour les mondes déjà commencés)
+
+- **Chacun fait son métier** dans les villes et villages des PNJ : le bûcheron part couper du bois dans la
+  forêt la plus proche (et replante), le fermier cultive les champs de la ville ou ouvre un champ dans un pré,
+  le mineur creuse sa mine à l'écart des rues. Les outils de pierre sont fournis par la ville.
+- **Le grenier de l'hôtel de ville** : chacun y porte sa production, et les fermes des alentours y livrent du
+  pain chaque jour, d'autant plus qu'il y a de fermiers et de cuisiniers. Les habitants y mangent :
+  plus personne ne meurt de faim. Une ville qui perd ses fermiers finit par avoir faim.
+- **Un maire** dans chaque ville et village : le plus avisé des habitants (éloquence, sens des affaires,
+  âge). Chaque jour, s'il manque un métier vital (fermier, cuisinier, bûcheron, mineur), il y affecte
+  quelqu'un. S'il meurt, le plus avisé des autres le remplace (un message l'annonce).
+- **La garde des villages** : un garde à chaque sortie du village (là où les chemins partent, quatre au
+  plus) et un garde qui fait sa ronde tout autour pour tuer les monstres : cinq gardes par village. Un garde
+  mort est remplacé le lendemain, sur ordre du maire. En attendant, un des gardes fait l'aller-retour entre
+  les deux portes restées sans garde. Les villes sans caserne ont aussi leur garde.
+- **L'hôtel de ville déménage dans le plus grand bâtiment** de la ville (jamais dans l'église ou la
+  cathédrale, reconnues à leurs vitraux et à leur cloche), avec son grenier. Un panneau « Hôtel de ville »
+  est posé à l'entrée. Les **prêtres** vont à l'église (panneau « Église » ou « Cathédrale »). Les maîtres des
+  guildes s'installent dans les deux bâtiments suivants, avec un panneau **« Guilde des marchands »** et
+  **« Guilde des aventuriers »**.
+- **Se faire des amis est plus facile** : parler chaque jour rapporte plus, les deux premiers cadeaux du jour
+  comptent pleinement, une quête rapporte davantage. Pour **recruter**, il suffit maintenant qu'un habitant
+  vous fasse *confiance* (au lieu d'être votre *ami*) ; un habitant **sans travail** vous suit dès qu'il est
+  *amical*.
+- **Les quêtes suivent le métier** : les donjons (repaire, crypte, tombeau) sont demandés par les gardes,
+  la mine maudite par les mineurs. Un forgeron ne vous envoie plus dans un donjon.
+- **La vie de tous les jours** autour de vous, dans les villes : le maire vient vous accueillir à votre arrivée
+  et vous explique comment vivre ici ; les habitants parlent du marché, du maire, de leur travail ; quelqu'un
+  vous appelle à l'aide (il brille et vient vers vous) ; deux voisins se disputent et un garde vient les
+  calmer ; un habitant qui vous apprécie vous offre un peu de ce qu'il a.
+
+
 - Marche sur **Forge 1.21.1** (TLauncher).
 - **Nouvelles interfaces** façon parchemin et bois : choix de classe, fiche de personnage (K), fiche des
   habitants avec leur portrait et des onglets, journal de quêtes (J) en forme de livre, ordres du bâtisseur.

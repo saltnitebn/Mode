@@ -1,6 +1,7 @@
 {
   "title": "Les rumeurs de la crypte",
   "description": "On raconte qu'une crypte s'est ouverte non loin d'ici, et qu'un roi mort y règne encore.",
+  "job": "guard",
   "min_trust": 30,
   "objectives": [
     {

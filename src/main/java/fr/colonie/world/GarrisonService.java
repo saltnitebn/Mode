@@ -44,11 +44,17 @@ public final class GarrisonService {
         long day = level.getDayTime() / 24000L;
         for (BlockPos hall : new ArrayList<>(data.townHalls())) {
             ColonyData.Colony c = data.colony(hall);
-            if (c == null || c.garrison == null || !level.isLoaded(hall)) continue;
+            if (c == null || !level.isLoaded(hall)) continue;
+            if (c.garrison == null) {
+                c.garrison = forTown(level, c);
+                if (c.garrison == null) continue;
+                data.markDirty();
+                ColonieMod.LOGGER.info("Garde de {} : {} portes, {} gardes voulus", c.name, c.garrison.posts.size(), c.garrison.strength);
+            }
             Garrison g = c.garrison;
             int r = Math.max(32, c.radius + 16);
-            List<ColonistEntity> guards = level.getEntitiesOfClass(ColonistEntity.class, new AABB(hall).inflate(r, 48, r),
-                    e -> e.isAlive() && e.isGuard() && !e.isChild() && !e.ephemeral() && hall.equals(e.getTownHall()));
+            List<ColonistEntity> guards = new ArrayList<>(level.getEntitiesOfClass(ColonistEntity.class, new AABB(hall).inflate(r, 48, r),
+                    e -> e.isAlive() && e.isGuard() && !e.isChild() && !e.ephemeral() && hall.equals(e.getTownHall())));
             // tous les gardes de la ville, même ceux qui sont loin : les postes ne changent pas quand le joueur bouge
             List<NpcRecord> roll = roll(level, hall);
             if (g.lastTrainingDay != day) {
@@ -71,6 +77,18 @@ public final class GarrisonService {
                     ColonistEntity recruit = enlist(level, c, g, roll.size());
                     if (recruit == null) break;
                     roll.add(recruit.record());
+                }
+                data.markDirty();
+            }
+            // village ou ville sans caserne : le maire confie la lance à un habitant (au début, toute la garde d'un coup)
+            if (g.barracks == null && c.npcOwned && g.lastRecruitDay != day && level.isDay()) {
+                int allow = g.lastRecruitDay < 0 ? g.strength : 1;
+                g.lastRecruitDay = day;
+                for (int n = 0; n < allow && roll.size() < g.strength; n++) {
+                    ColonistEntity recruit = appoint(level, c, g);
+                    if (recruit == null) break;
+                    roll.add(recruit.record());
+                    guards.add(recruit);
                 }
                 data.markDirty();
             }
@@ -100,6 +118,22 @@ public final class GarrisonService {
         recruits.sort(null);
         if (!trained.isEmpty()) java.util.Collections.rotate(trained, (int) (day % trained.size()));
         int i = 0;
+        if (g.barracks == null && !g.posts.isEmpty() && trained.size() <= g.posts.size() && trained.size() >= 2) {
+            // garde incomplète (un garde est mort, la relève n'est pas encore là) : une ronde contre les monstres,
+            // des gardes aux portes, et l'un d'eux va et vient entre les deux portes restantes
+            int n = trained.size();
+            boolean patrol = !g.routes.isEmpty();
+            int atGates = patrol ? n - 1 : n;
+            int fixed = atGates >= g.posts.size() ? g.posts.size() : atGates - 1;
+            for (int p = 0; p < fixed; p++, i++) g.duties.put(trained.get(i), new Garrison.Assignment(Garrison.Duty.GATE, p, 0, null));
+            if (fixed < atGates && fixed + 1 < g.posts.size()) {
+                g.duties.put(trained.get(i++), new Garrison.Assignment(Garrison.Duty.SHUTTLE, fixed, fixed + 1, null));
+            } else if (fixed < atGates) {
+                g.duties.put(trained.get(i++), new Garrison.Assignment(Garrison.Duty.GATE, fixed, 0, null));
+            }
+            if (patrol && i < n) g.duties.put(trained.get(i), new Garrison.Assignment(Garrison.Duty.PATROL, 0, 0, null));
+            return;
+        }
         for (int p = 0; p < g.posts.size() && i < trained.size(); p++, i++) {
             g.duties.put(trained.get(i), new Garrison.Assignment(Garrison.Duty.GATE, p, 0, null));
         }
@@ -117,6 +151,10 @@ public final class GarrisonService {
             UUID lead = trained.get(i);
             g.duties.put(lead, new Garrison.Assignment(Garrison.Duty.PATROL, k % g.routes.size(), start, null));
             g.duties.put(trained.get(i + 1), new Garrison.Assignment(Garrison.Duty.FOLLOW, k, 0, lead));
+        }
+        // un garde de reste : il fait sa ronde seul
+        if (i < trained.size() && !g.routes.isEmpty()) {
+            g.duties.put(trained.get(i), new Garrison.Assignment(Garrison.Duty.PATROL, groups % g.routes.size(), 0, null));
         }
         for (int k = 0; k < recruits.size() && !g.dummies.isEmpty(); k++) {
             g.duties.put(recruits.get(k), new Garrison.Assignment(Garrison.Duty.TRAIN, k % g.dummies.size(), 0, null));
@@ -193,6 +231,114 @@ public final class GarrisonService {
         for (ServerPlayer p : level.players()) {
             if (p.blockPosition().distSqr(at) < 96 * 96) p.sendSystemMessage(msg);
         }
+    }
+
+    // ------------------------------------------------------------------ villages et villes sans caserne
+
+    /** Un habitant prend la lance : un sans-emploi, sinon quelqu'un du métier le plus nombreux, sinon un jeune de la campagne. */
+    @Nullable
+    private static ColonistEntity appoint(ServerLevel level, ColonyData.Colony c, Garrison g) {
+        int r = Math.max(32, c.radius + 16);
+        List<ColonistEntity> people = level.getEntitiesOfClass(ColonistEntity.class, new AABB(c.hall).inflate(r, 48, r),
+                e -> e.isAlive() && !e.isChild() && !e.ephemeral() && c.hall.equals(e.getTownHall())
+                        && e.record().role() == NpcRole.NONE && e.record().attire() == 0 && e.record().job() != JobType.GUARD);
+        ColonistEntity pick = people.stream().filter(e -> e.record().job() == null).findFirst().orElse(null);
+        if (pick == null) {
+            java.util.Map<JobType, List<ColonistEntity>> byJob = new java.util.EnumMap<>(JobType.class);
+            for (ColonistEntity e : people) {
+                JobType j = e.record().job();
+                if (j != null && j != JobType.BUILDER) byJob.computeIfAbsent(j, k -> new ArrayList<>()).add(e);
+            }
+            List<ColonistEntity> most = null;
+            for (List<ColonistEntity> l : byJob.values()) if (l.size() >= 2 && (most == null || l.size() > most.size())) most = l;
+            if (most != null) {
+                pick = most.stream().max(Comparator.comparingInt(e -> e.record().skills().level(fr.colonie.skills.Skill.COMBAT))).orElse(null);
+            }
+        }
+        boolean fromTown = pick != null;
+        if (pick == null) {
+            // un jeune de la campagne arrive par une des portes, sans être vu
+            for (Garrison.Post post : g.posts) {
+                if (!level.isLoaded(post.pos()) || !Wanderers.unseen(level, post.pos())) continue;
+                pick = Populator.spawn(level, c.hall, post.pos(), null, null, NpcRole.NONE, null);
+                break;
+            }
+            if (pick == null) return null;
+        }
+        pick.assignJob(JobType.GUARD);
+        pick.record().setTraining(0);
+        equip(pick);
+        pick.refreshName();
+        tell(level, pick.blockPosition(), Component.translatable(fromTown ? "msg.colonie.village_guard" : "msg.colonie.village_guard_arrived",
+                pick.record().fullName(), c.name));
+        ColonieMod.LOGGER.info("Garde de {} : {} prend la lance", c.name, pick.record().fullName());
+        return pick;
+    }
+
+    /**
+     * La garde d'un village ou d'une ville qui n'en a pas : un garde à chaque sortie (là où les chemins quittent
+     * le lieu, quatre au plus), et une ronde tout autour pour chasser les monstres. Cinq gardes pour un village.
+     */
+    @Nullable
+    static Garrison forTown(ServerLevel level, ColonyData.Colony c) {
+        if (!c.npcOwned) return null;
+        Site site = WorldPlan.get(level).byId(c.siteId);
+        if (site == null) return null;
+        boolean city = site.kind == SiteKind.VILLE;
+        if (!city && site.kind != SiteKind.VILLAGE && site.kind != SiteKind.PORT && site.kind != SiteKind.MINE) return null;
+        int ring = fr.colonie.colony.TownLife.extent(level, c) + 3;
+        BlockPos h = c.hall;
+        for (int k = 0; k < 4; k++) { // tout le tour doit être chargé
+            double a = Math.PI / 2 * k;
+            if (!level.isLoaded(h.offset((int) (Math.cos(a) * ring), 0, (int) (Math.sin(a) * ring)))) return null;
+        }
+        // les chemins qui sortent du lieu
+        int steps = 120;
+        boolean[] road = new boolean[steps];
+        for (int k = 0; k < steps; k++) {
+            double a = Math.PI * 2 * k / steps;
+            for (int d = ring - 4; d <= ring + 4 && !road[k]; d += 2) {
+                BlockPos p = stand(level, h.offset((int) Math.round(Math.cos(a) * d), 0, (int) Math.round(Math.sin(a) * d)));
+                var below = level.getBlockState(p.below());
+                road[k] = Math.abs(p.getY() - h.getY()) < 16 && (below.is(net.minecraft.world.level.block.Blocks.DIRT_PATH)
+                        || below.is(net.minecraft.world.level.block.Blocks.GRAVEL) || below.is(net.minecraft.world.level.block.Blocks.COBBLESTONE));
+            }
+        }
+        List<double[]> exits = new ArrayList<>(); // {angle, largeur}
+        for (int k = 0; k < steps; k++) {
+            if (!road[k] || road[(k + steps - 1) % steps] && k != 0) continue;
+            int len = 0;
+            while (len < steps && road[(k + len) % steps]) len++;
+            if (len >= steps) break;
+            exits.add(new double[]{Math.PI * 2 * (k + (len - 1) / 2.0) / steps, len});
+        }
+        exits.sort((x, y) -> Double.compare(y[1], x[1]));
+        List<Double> gates = new ArrayList<>();
+        for (double[] e : exits) {
+            boolean far = gates.stream().allMatch(a -> Math.abs(Math.atan2(Math.sin(a - e[0]), Math.cos(a - e[0]))) > Math.PI / 3.5);
+            if (far && gates.size() < 4) gates.add(e[0]);
+        }
+        // pas assez de chemins : on garde aussi les côtés ouverts (nord, sud, est, ouest)
+        for (int k = 0; k < 4 && gates.size() < 2; k++) {
+            double a = Math.PI / 2 * k;
+            if (gates.stream().allMatch(b -> Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))) > Math.PI / 3.5)) gates.add(a);
+        }
+        Garrison g = new Garrison();
+        for (double a : gates) {
+            BlockPos p = stand(level, h.offset((int) Math.round(Math.cos(a) * ring), 0, (int) Math.round(Math.sin(a) * ring)));
+            // regard vers la campagne : (dx, dz) = (cos a, sin a), yaw = atan2(-dx, dz)
+            float yaw = (float) Math.toDegrees(Math.atan2(-Math.cos(a), Math.sin(a)));
+            g.posts.add(new Garrison.Post(p, yaw));
+        }
+        List<BlockPos> round = new ArrayList<>();
+        for (int k = 0; k < 12; k++) {
+            double a = Math.PI * 2 * k / 12;
+            BlockPos p = stand(level, h.offset((int) Math.round(Math.cos(a) * ring), 0, (int) Math.round(Math.sin(a) * ring)));
+            if (Math.abs(p.getY() - h.getY()) < 16 && level.getFluidState(p.below()).isEmpty()) round.add(p);
+        }
+        if (round.size() >= 3) g.routes.add(round);
+        g.strength = city ? g.posts.size() + 3 : Math.max(5, g.posts.size() + 1);
+        return g;
     }
 
     // ------------------------------------------------------------------ garnisons des lieux

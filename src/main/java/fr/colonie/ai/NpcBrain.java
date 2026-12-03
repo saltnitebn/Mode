@@ -96,6 +96,11 @@ public class NpcBrain {
         failedUntil.clear();
     }
 
+    /** L'action en cours (pour le débogage). */
+    public String currentKey() {
+        return current == null ? "-" : current.key();
+    }
+
     /** Dernier échec (pour le débogage : /colonie habitants). */
     public String lastFailure() {
         return lastFailure;

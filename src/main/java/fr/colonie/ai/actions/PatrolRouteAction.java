@@ -36,7 +36,8 @@ public class PatrolRouteAction extends Action {
     @Override
     public double score() {
         Garrison.Assignment a = GarrisonService.duty(npc);
-        return a != null && (a.duty() == Garrison.Duty.PATROL || a.duty() == Garrison.Duty.FOLLOW) ? 0.85 : 0;
+        return a != null && (a.duty() == Garrison.Duty.PATROL || a.duty() == Garrison.Duty.FOLLOW
+                || a.duty() == Garrison.Duty.SHUTTLE) ? 0.85 : 0;
     }
 
     @Override
@@ -53,6 +54,14 @@ public class PatrolRouteAction extends Action {
         started = a;
         if (a.duty() == Garrison.Duty.FOLLOW) {
             if (a.leader() != null && npc.level() instanceof ServerLevel sl) leader = sl.getEntity(a.leader());
+            return;
+        }
+        if (a.duty() == Garrison.Duty.SHUTTLE) {
+            // d'une porte à l'autre, tant que la garde n'est pas au complet
+            if (a.index() >= c.garrison.posts.size() || a.start() >= c.garrison.posts.size()) return;
+            route = List.of(c.garrison.posts.get(a.index()).pos(), c.garrison.posts.get(a.start()).pos());
+            Object next = npc.brain().memory().get(NEXT);
+            if (!(next instanceof Integer) || (Integer) next >= route.size()) npc.brain().memory().put(NEXT, 0);
             return;
         }
         if (a.index() >= c.garrison.routes.size()) return;

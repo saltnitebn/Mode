@@ -123,9 +123,11 @@ public final class Recruitment {
             return;
         }
         TrustLevel trust = TrustLevel.of(r.trust(player.getUUID()));
-        if (trust.ordinal() < TrustLevel.AMI.ordinal()) {
+        // qui cherche du travail suit volontiers un seigneur aimable ; les autres veulent lui faire confiance
+        TrustLevel needed = r.job() == null ? TrustLevel.AMICAL : TrustLevel.CONFIANCE;
+        if (trust.ordinal() < needed.ordinal()) {
             player.sendSystemMessage(Component.translatable("msg.colonie.recruit_colonist_refuse",
-                    r.firstName(), trust.displayName(), TrustLevel.AMI.displayName()));
+                    r.firstName(), trust.displayName(), needed.displayName()));
             return;
         }
         if (full(level, c, player)) return;

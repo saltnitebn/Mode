@@ -62,7 +62,10 @@ public final class Candidates {
         list.add(new GatherItemsAction(npc));
 
         // un coffre à soi pour ranger sa production
-        if (WorkSite.utility(npc, WorkSite.Utility.CHEST) == null && DepositAction.products(npc) > 0) {
+        // (dans une ville de PNJ, on porte sa production au grenier de l'hôtel de ville)
+        ColonyData.Colony town = npc.colony();
+        boolean npcTown = town != null && town.npcOwned;
+        if (!npcTown && WorkSite.utility(npc, WorkSite.Utility.CHEST) == null && DepositAction.products(npc) > 0) {
             list.add(new ObtainAction(npc, List.of(Items.CHEST), 1, true,
                     npc.emptySlots() <= 4 ? 0.75 : 0.45, "chest", WorkSite.Utility.CHEST));
         }
@@ -70,7 +73,7 @@ public final class Candidates {
 
         // son outil de travail
         ToolKind tool = job.tool();
-        if (tool != ToolKind.NONE && npc.count(tool::matches) == 0) {
+        if (tool != ToolKind.NONE && npc.count(tool::matches) == 0 && !npcTown) { // en ville de PNJ, la ville le fournit
             list.add(new ObtainAction(npc, tool.craftTargets(), 1, true, 0.7, "tool", null));
         }
 

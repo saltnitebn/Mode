@@ -46,6 +46,56 @@ public final class ColonieCommands {
     public static void register(CommandDispatcher<CommandSourceStack> d) {
         d.register(fr.colonie.world.WorldCommands.extend(ColonyCommands.extend(Commands.literal("colonie")))
                 .then(Commands.literal("date").executes(ctx -> showDate(ctx.getSource())))
+                .then(Commands.literal("activite").requires(s -> s.hasPermission(2)).executes(ctx -> {
+                    var src = ctx.getSource();
+                    var level = src.getLevel();
+                    BlockPos at = BlockPos.containing(src.getPosition());
+                    BlockPos hall = ColonyData.get(level).nearestTownHall(at, 400);
+                    if (hall == null) {
+                        src.sendFailure(Component.literal("aucune ville"));
+                        return 0;
+                    }
+                    java.util.Map<String, Integer> acts = new java.util.TreeMap<>();
+                    java.util.Map<String, Integer> fails = new java.util.TreeMap<>();
+                    int n = 0, starving = 0;
+                    for (var r : NpcRegistry.get(src.getServer()).all()) {
+                        if (r.status() != NpcRecord.Status.VIVANT || !hall.equals(r.hall())) continue;
+                        n++;
+                        if (r.food() < 5) starving++;
+                        String job = r.job() == null ? "sans" : r.job().name();
+                        if (level.getEntity(r.id()) instanceof ColonistEntity e) {
+                            acts.merge(job + ":" + e.brain().currentKey(), 1, Integer::sum);
+                            if (r.job() != null && r.job() != fr.colonie.colony.JobType.GUARD && r.workplace() != null) {
+                                var tk = r.job().tool();
+                                acts.merge("~" + job + " wp" + (int) Math.sqrt(r.workplace().distSqr(hall)) + " outil"
+                                        + (tk == fr.colonie.colony.ToolKind.NONE ? "-" : String.valueOf(e.count(tk::matches))), 1, Integer::sum);
+                            }
+                            String f = e.brain().lastFailure();
+                            if (f != null && !f.isEmpty()) fails.merge(job + ":" + f, 1, Integer::sum);
+                        } else acts.merge(job + ":(non chargé)", 1, Integer::sum);
+                    }
+                    int fn = n, fs = starving;
+                    src.sendSuccess(() -> Component.literal(fn + " habitants, " + fs + " affamés"), false);
+                    String a1 = acts.toString(), f1 = fails.toString();
+                    src.sendSuccess(() -> Component.literal("actions " + a1), false);
+                    src.sendSuccess(() -> Component.literal("échecs " + f1), false);
+                    return n;
+                }))
+                .then(Commands.literal("plan").requires(s -> s.hasPermission(2)).executes(ctx -> {
+                    var src = ctx.getSource();
+                    var lines = fr.colonie.world.TownLayout.describe(src.getLevel(), BlockPos.containing(src.getPosition()));
+                    for (String l : lines) src.sendSuccess(() -> Component.literal(l), false);
+                    return lines.size();
+                }).then(Commands.literal("refaire").executes(ctx -> {
+                    var src = ctx.getSource();
+                    var data = ColonyData.get(src.getLevel());
+                    var c = data.colony(data.nearestTownHall(BlockPos.containing(src.getPosition()), 400));
+                    if (c == null) return 0;
+                    c.laidOut = false;
+                    fr.colonie.world.TownLayout.ensure(src.getLevel(), c);
+                    src.sendSuccess(() -> Component.literal("plan refait"), false);
+                    return 1;
+                })))
                 .then(Commands.literal("prison").then(Commands.literal("payer")
                         .executes(ctx -> fr.colonie.player.Justice.payJail(ctx.getSource().getPlayerOrException()))))
                 .then(Commands.literal("temps").requires(s -> s.hasPermission(2))

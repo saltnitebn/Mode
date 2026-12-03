@@ -53,7 +53,7 @@ public class Relation {
                 repeatDay = day;
                 repeatCount = 0;
             }
-            delta = delta / (1 + repeatCount);
+            delta = repeatCount < 2 ? delta : delta / repeatCount; // les deux premiers dons du jour comptent pleinement
             repeatCount++;
         }
         int before = trust;

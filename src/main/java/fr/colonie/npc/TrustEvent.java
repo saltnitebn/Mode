@@ -10,14 +10,14 @@ import javax.annotation.Nullable;
  */
 public enum TrustEvent {
     CADEAU_AIME("gift_liked", 10, null),
-    CADEAU("gift", 3, null),
+    CADEAU("gift", 4, null),
     CADEAU_DETESTE("gift_disliked", -6, null),
-    ARGENT("money", 3, Motivation.ARGENT),
-    DISCUSSION("chat", 2, Motivation.COMMUNAUTE),
+    ARGENT("money", 4, Motivation.ARGENT),
+    DISCUSSION("chat", 5, Motivation.COMMUNAUTE),
     DEFENSE("defended", 12, Motivation.SECURITE),
     DEFENSE_TEMOIN("defense_witness", 3, Motivation.SECURITE),
     AIDE_VILLAGE("helped_village", 8, Motivation.COMMUNAUTE),
-    QUETE("quest", 15, Motivation.HONNEUR),
+    QUETE("quest", 20, Motivation.HONNEUR),
     COMMERCE_HONNETE("fair_trade", 2, Motivation.ARGENT),
     SOIN("healed", 10, Motivation.FOI),
     LECON("taught", 6, Motivation.SAVOIR),

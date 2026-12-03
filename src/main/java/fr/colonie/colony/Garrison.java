@@ -22,7 +22,11 @@ public final class Garrison {
     /** Un poste de garde : où se tenir, et vers où regarder (degrés, comme le regard d'une entité). */
     public record Post(BlockPos pos, float yaw) {}
 
-    public enum Duty { GATE, PATROL, FOLLOW, TRAIN }
+    public enum Duty {
+        GATE, PATROL, FOLLOW, TRAIN,
+        /** Garde incomplète : va et vient entre deux portes (index et start : les deux postes). */
+        SHUTTLE
+    }
 
     /** Une affectation : poste (n° du poste), ronde (n° de la ronde et du point de départ), escorte (chef suivi). */
     public record Assignment(Duty duty, int index, int start, @Nullable UUID leader) {}

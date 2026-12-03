@@ -354,6 +354,7 @@ public class ColonistEntity extends PathfinderMob {
     /** Donne (ou retire) un métier ; l'atelier et le lieu de travail sont recalculés. */
     public void assignJob(@Nullable JobType job) {
         if (!(level() instanceof ServerLevel sl)) return;
+        fr.colonie.colony.TownLife.forget(getUUID());
         NpcRecord r = record();
         if (r.hut() != null) ColonyData.get(sl).release(r.hut(), getUUID());
         r.setHut(null);
@@ -676,6 +677,8 @@ public class ColonistEntity extends PathfinderMob {
             setTownHall(data.nearestTownHall(blockPosition(), 64));
             if (townHall == null) return;
         }
+        BlockPos moved = data.forward(townHall); // l'hôtel de ville a déménagé dans un plus grand bâtiment
+        if (!moved.equals(townHall)) setTownHall(moved);
         if (!townHall.equals(r.hall())) r.setHall(townHall);
         if (sl.isLoaded(townHall) && !(sl.getBlockState(townHall).getBlock() instanceof TownHallBlock)) {
             discard(); // l'hôtel de ville a disparu : la colonie se dissout
@@ -707,6 +710,18 @@ public class ColonistEntity extends PathfinderMob {
             }
         }
         if (r.job() != null && r.workplace() == null) r.setWorkplace(WorkSite.pickWorkplace(this, sl));
+        // dans une ville de PNJ, l'atelier de la ville fournit à chacun l'outil de son métier
+        ColonyData.Colony home = data.colony(townHall);
+        if (home != null && home.npcOwned && r.job() != null && maintainTimer % 100 == 40) {
+            fr.colonie.colony.ToolKind tk = r.job().tool();
+            if (tk != fr.colonie.colony.ToolKind.NONE && count(tk::matches) == 0 && r.job() != JobType.GUARD) {
+                getInventory().addItem(new ItemStack(tk.craftTargets().get(1))); // un outil de pierre, de la forge de la ville
+                home.treasury = Math.max(0, home.treasury - 2); // payé par la ville
+                data.markDirty();
+            }
+            // le bûcheron en forêt, le fermier aux champs, le mineur hors des rues
+            fr.colonie.colony.TownLife.place(this, sl, home);
+        }
     }
 
     @Override
