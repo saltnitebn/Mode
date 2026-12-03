@@ -234,6 +234,11 @@ public class Caravans extends SavedData {
     private int nextId = 1;
     /** Route (« a-b ») → jour avant lequel on ne remplace pas une caravane perdue. */
     private final Map<String, Long> lostUntil = new HashMap<>();
+    /** Les marchés : pour chaque lieu, l'écart des prix (+ : rareté, − : abondance) et sa cause, jour de la dernière baisse. */
+    private final Map<Integer, Double> pressure = new HashMap<>();
+    private final Map<Integer, Integer> pressureCause = new HashMap<>();
+    private long marketDay = -1;
+    public static final int CAUSE_ARRIVAL = 1, CAUSE_ROBBED = 2;
 
     public static Caravans get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Caravans::new, Caravans::load, null), NAME);
@@ -258,6 +263,7 @@ public class Caravans extends SavedData {
         if (!plan.planned()) return;
         Caravans data = get(level);
         if (++data.clock % 30 == 1) data.ensure(level, plan); // toutes les 30 secondes
+        data.marketDecay(level.getDayTime() / 24000L);
         for (Caravan c : new ArrayList<>(data.caravans)) data.step(level, plan, c);
         data.homecomings(level);
     }
@@ -566,6 +572,7 @@ public class Caravans extends SavedData {
         ColonyData data = ColonyData.get(level);
         ColonyData.Colony town = dest == null ? null : data.colony(dest.hall);
         if (town != null && town.npcOwned && c.goods > 0) {
+            market(level, dest, -Math.min(0.25, 0.05 + c.goods * 0.01), CAUSE_ARRIVAL);
             long value = Math.min(town.treasury, Math.round(c.goods * 10 * 1.3));
             town.treasury -= value;
             c.purse += value;
@@ -640,6 +647,7 @@ public class Caravans extends SavedData {
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(c.contractor);
             if (p != null) p.sendSystemMessage(Component.translatable("caravan.colonie.contract_failed", describe(level, c)).withStyle(ChatFormatting.RED));
         }
+        if (c.goods > 0) market(level, plan.byId(c.dest()), 0.1, CAUSE_ROBBED);
         hideDonkey(level, c);
         caravans.remove(c);
         lostUntil.put(routeKey(c.kind, c.from, c.to), level.getDayTime() / 24000L + 2);
@@ -803,6 +811,54 @@ public class Caravans extends SavedData {
                 Component.translatable("caravan.colonie.says", m.record().fullName(), line).withStyle(ChatFormatting.YELLOW));
     }
 
+    // ---------------------------------------------------------------- les marchés
+
+    /** Les prix d'un marché bougent : une caravane arrive (abondance), ou n'arrivera pas (rareté). */
+    void market(ServerLevel level, @Nullable Site s, double delta, int cause) {
+        if (s == null) return;
+        double before = pressure.getOrDefault(s.id, 0.0);
+        double after = Math.max(-0.25, Math.min(0.4, before + delta));
+        pressure.put(s.id, after);
+        pressureCause.put(s.id, cause);
+        setDirty();
+        if (Math.abs(after) >= 0.1 && Math.signum(after) == Math.signum(delta)) {
+            tellTown(level, s, Component.translatable(after > 0 ? "market.colonie.news_up" : "market.colonie.news_down", s.name,
+                    Math.round(Math.abs(after) * 100)));
+        }
+    }
+
+    /** Chaque jour, les prix reviennent peu à peu à la normale. */
+    private void marketDecay(long day) {
+        if (marketDay < 0 || day <= marketDay) {
+            if (marketDay < 0) marketDay = day;
+            return;
+        }
+        long days = day - marketDay;
+        marketDay = day;
+        pressure.replaceAll((k, v) -> Math.abs(v) < 0.02 ? 0.0 : v * Math.pow(0.75, days));
+        pressure.values().removeIf(v -> v == 0.0);
+        setDirty();
+    }
+
+    /** Ce que valent les marchandises dans la ville de cet hôtel de ville, par rapport à d'habitude (1 : normal). */
+    public static double priceFactor(ServerLevel level, @Nullable BlockPos hall) {
+        Site s = WorldPlan.get(level).byHall(hall);
+        return s == null ? 1.0 : 1.0 + get(level).pressure.getOrDefault(s.id, 0.0);
+    }
+
+    /** La ligne « cours du marché » d'une ville, pour la fiche du maître de la guilde marchande. */
+    public static Component marketLine(ServerLevel level, @Nullable BlockPos hall) {
+        Site s = WorldPlan.get(level).byHall(hall);
+        if (s == null) return Component.empty();
+        Caravans d = get(level);
+        double p = d.pressure.getOrDefault(s.id, 0.0);
+        int pct = (int) Math.round(Math.abs(p) * 100);
+        if (pct < 3) return Component.translatable("market.colonie.normal", s.name).withStyle(ChatFormatting.GRAY);
+        int cause = d.pressureCause.getOrDefault(s.id, 0);
+        return Component.translatable(p > 0 ? "market.colonie.high" + cause : "market.colonie.low" + cause, s.name, pct)
+                .withStyle(p > 0 ? ChatFormatting.RED : ChatFormatting.GREEN);
+    }
+
     /** Quelqu'un qui n'est pas d'une caravane (un chasseur de primes…) rentre chez lui à pied. */
     public static void walkHome(ServerLevel level, NpcRecord r, @Nullable BlockPos from) {
         get(level).sendHome(level, r, from, true);
@@ -956,6 +1012,7 @@ public class Caravans extends SavedData {
 
     /** Les bandits ont pillé la caravane : marchandises et bourse (l'âne est vidé). */
     static int rob(ServerLevel level, Caravan c) {
+        if (c.goods > 0) get(level).market(level, WorldPlan.get(level).byId(c.dest()), 0.15, CAUSE_ROBBED);
         int g = c.goods + (int) (c.purse / 20); // la moitié de la bourse y passe aussi
         c.goods = 0;
         c.purse -= c.purse / 2;
@@ -1074,6 +1131,15 @@ public class Caravans extends SavedData {
             home.add(t);
         }
         tag.put("homecomings", home);
+        CompoundTag mk = new CompoundTag();
+        pressure.forEach((k, v) -> {
+            CompoundTag t = new CompoundTag();
+            t.putDouble("p", v);
+            t.putInt("c", pressureCause.getOrDefault(k, 0));
+            mk.put(String.valueOf(k), t);
+        });
+        tag.put("markets", mk);
+        tag.putLong("marketDay", marketDay);
         return tag;
     }
 
@@ -1087,6 +1153,16 @@ public class Caravans extends SavedData {
             CompoundTag t = (CompoundTag) raw;
             d.homecomings.add(new Homecoming(t.getUUID("id"), t.getLong("at")));
         }
+        CompoundTag mk = tag.getCompound("markets");
+        for (String k : mk.getAllKeys()) {
+            try {
+                CompoundTag t = mk.getCompound(k);
+                d.pressure.put(Integer.parseInt(k), t.getDouble("p"));
+                d.pressureCause.put(Integer.parseInt(k), t.getInt("c"));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        d.marketDay = tag.contains("marketDay") ? tag.getLong("marketDay") : -1;
         return d;
     }
 }

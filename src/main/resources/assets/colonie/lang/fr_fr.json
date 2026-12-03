@@ -712,7 +712,7 @@
   "outlaw.colonie.murder_news": "On a assassiné %s ! Le coupable : %s.",
   "item.colonie.stolen": "Volé",
   "action.colonie.sell": "Vendre ce que je tiens en main",
-  "action.colonie.sell.tip": "La guilde marchande rachète la marchandise honnête à %s %% de sa valeur. Elle refuse les objets volés.",
+  "action.colonie.sell.tip": "La guilde marchande rachète la marchandise honnête à %s %% de sa valeur (selon le cours du marché). Elle refuse les objets volés.",
   "action.colonie.fence": "Écouler la marchandise",
   "action.colonie.fence.tip": "Il rachète tout, même volé, sans poser de questions, à %s %% de la valeur. Prenez en main ce que vous voulez vendre.",
   "npc.colonie.fence_line": "Receleur : il rachète en cachette ce que les marchands honnêtes refusent.",
@@ -794,5 +794,12 @@
   "caravan.colonie.talk.night.3": "Demain soir, si tout va bien, on dormira sous un toit, à %s.",
   "caravan.colonie.talk.near.0": "On y est presque ! Je vois déjà les toits de %s.",
   "caravan.colonie.talk.near.1": "Encore un effort, et ce soir on boit à la taverne de %s.",
-  "caravan.colonie.talk.near.2": "Ah, %s ! Je reconnais l'odeur du pain chaud."
+  "caravan.colonie.talk.near.2": "Ah, %s ! Je reconnais l'odeur du pain chaud.",
+  "market.colonie.normal": "Marché de %s : prix habituels.",
+  "market.colonie.high1": "Marché de %s : prix en hausse (+%s %%).",
+  "market.colonie.high2": "Marché de %s : prix en hausse (+%s %%) — une caravane attendue a été pillée en route, la marchandise manque.",
+  "market.colonie.low1": "Marché de %s : prix en baisse (−%s %%) — une caravane vient d'arriver, les étals sont pleins.",
+  "market.colonie.low2": "Marché de %s : prix en baisse (−%s %%).",
+  "market.colonie.news_up": "À %s, la marchandise manque : les prix montent (+%s %%).",
+  "market.colonie.news_down": "À %s, les étals se remplissent : les prix baissent (−%s %%)."
 }

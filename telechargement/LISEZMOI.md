@@ -114,6 +114,11 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
   des brigands, de la ville où il va, de sa bourrique…). Le soir, la caravane **campe au bord de la
   route** autour d'un feu, et repart à l'aube en laissant le feu éteint. **Sous la pluie**, elle avance
   moins vite, dans la boue.
+- **Des prix qui bougent** : quand une caravane arrive au marché d'une ville, les étals se remplissent et
+  les prix baissent ; quand une caravane attendue est pillée (par les bandits… ou par vous), la marchandise
+  manque et les prix montent. Le cours s'affiche dans la fiche du maître de la guilde marchande, les
+  habitants en parlent, et il change ce que la guilde (et le receleur) vous paient. Il revient peu à peu
+  à la normale au fil des jours.
 - **Rejoindre un clan de bandits** : un brigand (petit ou grand) peut parler au **chef d'un clan** dans son
   camp et rejoindre la bande. Il a alors sa **part de chaque butin** (caravanes pillées, villes
   attaquées), à réclamer au chef, et peut **partir en embuscade avec la bande** : pendant dix minutes, dès

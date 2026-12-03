@@ -82,6 +82,17 @@ public final class WorldCommands {
                                     return 1;
                                 }))))
                 .then(Commands.literal("caravanes").requires(s -> s.hasPermission(2)).executes(ctx -> caravans(ctx.getSource()))
+                        .then(Commands.literal("piller").then(Commands.argument("id", IntegerArgumentType.integer(1)).executes(ctx -> {
+                            ServerLevel level = ctx.getSource().getLevel();
+                            Caravans.Caravan c = Caravans.get(level).byId(IntegerArgumentType.getInteger(ctx, "id"));
+                            if (c == null) {
+                                ctx.getSource().sendFailure(Component.literal("pas de caravane"));
+                                return 0;
+                            }
+                            int g = Caravans.rob(level, c);
+                            ctx.getSource().sendSuccess(() -> Component.literal("pillée : " + g), false);
+                            return 1;
+                        })))
                         .then(Commands.literal("escorter").then(Commands.argument("id", IntegerArgumentType.integer(1)).executes(ctx -> {
                             // prendre un contrat d'escorte sans passer par la guilde (test)
                             ServerPlayer p = ctx.getSource().getPlayerOrException();

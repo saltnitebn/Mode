@@ -94,7 +94,8 @@ public final class Justice {
         ItemStack held = p.getMainHandItem();
         if (r.role() == NpcRole.MERCHANT_MASTER) {
             out.add(action("sell", Component.translatable("action.colonie.sell"),
-                    Component.translatable("action.colonie.sell.tip", (int) (HONEST_RATE * 100))));
+                    Component.translatable("action.colonie.sell.tip", (int) Math.round(HONEST_RATE * market(p, npc) * 100))
+                            .append("\n").append(fr.colonie.world.Caravans.marketLine(p.serverLevel(), npc.getTownHall()))));
         }
         if (r.fence() && status != Outlaw.HONEST) {
             out.add(action("fence", Component.translatable("action.colonie.fence"),
@@ -118,8 +119,14 @@ public final class Justice {
         return out;
     }
 
-    /** Lignes ajoutées à la fiche : seul un brigand reconnaît le receleur. */
+    /** Les prix du marché de la ville de ce PNJ (1 : normaux). */
+    private static double market(ServerPlayer p, ColonistEntity npc) {
+        return fr.colonie.world.Caravans.priceFactor(p.serverLevel(), npc.getTownHall());
+    }
+
+    /** Lignes ajoutées à la fiche : le cours du marché chez la guilde marchande ; seul un brigand reconnaît le receleur. */
     public static void infoLines(ServerPlayer p, ColonistEntity npc, List<Component> lines) {
+        if (npc.record().role() == NpcRole.MERCHANT_MASTER) lines.add(fr.colonie.world.Caravans.marketLine(p.serverLevel(), npc.getTownHall()));
         if (npc.record().fence() && PlayerData.isBrigand(p)) {
             lines.add(Component.translatable("npc.colonie.fence_line").withStyle(ChatFormatting.DARK_PURPLE));
         }
@@ -196,7 +203,7 @@ public final class Justice {
             p.serverLevel().playSound(null, npc.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1f, 1f);
             return;
         }
-        int em = offer(held, fence ? FENCE_RATE : HONEST_RATE);
+        int em = offer(held, (fence ? FENCE_RATE : HONEST_RATE) * market(p, npc));
         if (em < 1) {
             p.sendSystemMessage(Component.translatable("msg.colonie.sell_worthless", r.firstName()).withStyle(ChatFormatting.GRAY));
             return;
