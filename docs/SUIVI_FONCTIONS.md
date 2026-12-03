@@ -8,7 +8,7 @@ Ordre de travail : 5 → 1 → 7 → 3 → 4 → 6 → 8 → 9.
 | 1 | Pardon : amende au prévôt, pèlerinage à pied jusqu'au pape | fait, testé en jeu |
 | 7 | Prison : cachot sous l'hôtel de ville, peine ou amende, évasion possible | fait, testé en jeu (capture par chasseur) |
 | 3 | Primes : affiche « Recherché » à la guilde des aventuriers, chasseurs de primes PNJ, prime pour les joueurs | fait, testé en jeu |
-| 4 | Rejoindre un clan de bandits quand on est brigand | à faire |
+| 4 | Rejoindre un clan de bandits : part du butin, embuscades menées avec la bande | fait ; adhésion testée en jeu, embuscade non testable en monde plat |
 | 6 | Escortes plus vivantes (phrases, campement le soir, lenteur sous la pluie) | à faire |
 | 8 | Économie visible (prix selon les caravanes arrivées ou pillées) | à faire |
 | 9 | Caravanes vers châteaux, mines et ports | à faire |

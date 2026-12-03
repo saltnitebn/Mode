@@ -18,6 +18,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -66,6 +67,8 @@ public class Bandits extends SavedData {
         public long loot, stashed;
         public long founded, lastRaidDay = -100;
         public int robberies, raids;
+        /** Joueurs brigands qui ont rejoint le clan, et leur part du butin pas encore touchée (émeraudes). */
+        public final Map<UUID, Long> shares = new HashMap<>();
 
         // ordres en cours (non sauvegardés : un redémarrage les annule)
         public transient int order;
@@ -94,6 +97,9 @@ public class Bandits extends SavedData {
             t.putLong("lastRaid", lastRaidDay);
             t.putInt("robberies", robberies);
             t.putInt("raids", raids);
+            CompoundTag sh = new CompoundTag();
+            shares.forEach((u, v) -> sh.putLong(u.toString(), v));
+            t.put("shares", sh);
             return t;
         }
 
@@ -111,6 +117,13 @@ public class Bandits extends SavedData {
             c.lastRaidDay = t.getLong("lastRaid");
             c.robberies = t.getInt("robberies");
             c.raids = t.getInt("raids");
+            CompoundTag sh = t.getCompound("shares");
+            for (String k : sh.getAllKeys()) {
+                try {
+                    c.shares.put(UUID.fromString(k), sh.getLong(k));
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
             return c;
         }
     }
@@ -167,6 +180,7 @@ public class Bandits extends SavedData {
                 continue;
             }
             data.camp(level, c, m);
+            data.leadAmbush(level, c);
             if (c.order == ORDER_AMBUSH) data.ambushing(level, c, m);
             else if (c.order == ORDER_RAID) data.raiding(level, plan, c, m);
             else data.lookForCaravans(level, c);
@@ -452,6 +466,7 @@ public class Bandits extends SavedData {
         if (rnd.nextDouble() < attack / (attack + defense)) {
             int g = Caravans.rob(level, car);
             c.loot += g;
+            share(c, g);
             c.robberies++;
             for (NpcRecord e : escorts) {
                 if (rnd.nextFloat() < 0.4f) kill(level, e);
@@ -490,6 +505,121 @@ public class Bandits extends SavedData {
             Wanderers.tellNear(level, m.blockPosition(), 96, Component.translatable("bandits.colonie.ambush", c.name,
                     Caravans.describe(level, car)).withStyle(ChatFormatting.RED));
             return;
+        }
+    }
+
+    // ================================================================ les joueurs du clan
+
+    /** Un joueur brigand qui a dit au chef « je pars en embuscade » : jusqu'à quand. */
+    private final transient Map<UUID, Long> leading = new HashMap<>();
+
+    /** Une part du butin pour chaque joueur du clan (les bandits du clan comptent chacun pour une part). */
+    private void share(Clan c, long gain) {
+        if (c.shares.isEmpty() || gain <= 0) return;
+        int heads = members(c).size() + c.shares.size();
+        long part = Math.max(1, gain / Math.max(1, heads));
+        c.shares.replaceAll((u, v) -> v + part);
+        setDirty();
+    }
+
+    /** Le clan dont ce joueur fait partie, ou null. */
+    @Nullable
+    public static Clan clanOf(ServerLevel level, UUID player) {
+        for (Clan c : get(level).clans) if (c.alive && c.shares.containsKey(player)) return c;
+        return null;
+    }
+
+    /** Le joueur quitte son clan (de lui-même, ou parce qu'il a fait amende honorable). */
+    public static void leave(ServerLevel level, ServerPlayer p) {
+        Clan c = clanOf(level, p.getUUID());
+        if (c == null) return;
+        c.shares.remove(p.getUUID());
+        get(level).setDirty();
+        p.sendSystemMessage(Component.translatable("clan.colonie.left", c.name).withStyle(ChatFormatting.GRAY));
+    }
+
+    private static fr.colonie.core.network.QuestOffer action(String id, Component title, Component tip) {
+        return new fr.colonie.core.network.QuestOffer(fr.colonie.social.NpcActions.PREFIX + id, title, tip, fr.colonie.core.network.QuestOffer.ACTION);
+    }
+
+    /** Ce que le chef d'un clan propose à un joueur brigand. */
+    public static List<fr.colonie.core.network.QuestOffer> actions(ServerPlayer p, ColonistEntity npc) {
+        List<fr.colonie.core.network.QuestOffer> out = new ArrayList<>();
+        if (npc.record().role() != NpcRole.BANDIT_CHIEF || !fr.colonie.player.PlayerData.isBrigand(p)) return out;
+        Clan c = get(p.serverLevel()).byId(npc.record().clan());
+        if (c == null || !c.alive) return out;
+        Long mine = c.shares.get(p.getUUID());
+        if (mine == null) {
+            out.add(action("clan_join", Component.translatable("clan.colonie.join", c.name), Component.translatable("clan.colonie.join.tip")));
+            return out;
+        }
+        out.add(action("clan_share", Component.translatable("clan.colonie.share", mine), Component.translatable("clan.colonie.share.tip", c.loot)));
+        out.add(action("clan_ambush", Component.translatable("clan.colonie.ambush"), Component.translatable("clan.colonie.ambush.tip")));
+        out.add(action("clan_leave", Component.translatable("clan.colonie.leave"), Component.translatable("clan.colonie.leave.tip")));
+        return out;
+    }
+
+    public static boolean handle(ServerPlayer p, ColonistEntity npc, String a) {
+        if (!a.startsWith("clan_")) return false;
+        ServerLevel level = p.serverLevel();
+        Bandits data = get(level);
+        Clan c = data.byId(npc.record().clan());
+        if (npc.record().role() != NpcRole.BANDIT_CHIEF || c == null || !c.alive || !fr.colonie.player.PlayerData.isBrigand(p)) return true;
+        String chief = npc.record().firstName();
+        switch (a) {
+            case "clan_join" -> {
+                Clan old = clanOf(level, p.getUUID());
+                if (old == c) return true;
+                if (old != null) leave(level, p);
+                c.shares.put(p.getUUID(), 0L);
+                p.sendSystemMessage(Component.translatable("clan.colonie.joined", chief, c.name).withStyle(ChatFormatting.DARK_RED));
+                level.playSound(null, npc.blockPosition(), net.minecraft.sounds.SoundEvents.PILLAGER_CELEBRATE, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 1f);
+            }
+            case "clan_share" -> {
+                long mine = c.shares.getOrDefault(p.getUUID(), 0L);
+                long give = Math.min(mine, Math.max(0, c.loot));
+                if (give <= 0) {
+                    p.sendSystemMessage(Component.translatable("clan.colonie.share_none", chief).withStyle(ChatFormatting.GRAY));
+                    return true;
+                }
+                c.shares.put(p.getUUID(), mine - give);
+                c.loot -= give;
+                c.stashed = Math.min(c.stashed, c.loot);
+                ItemStack em = new ItemStack(Items.EMERALD, (int) Math.min(64, give));
+                if (!p.getInventory().add(em)) p.drop(em, false);
+                p.sendSystemMessage(Component.translatable("clan.colonie.share_paid", chief, give).withStyle(ChatFormatting.GOLD));
+            }
+            case "clan_ambush" -> {
+                data.leading.put(p.getUUID(), level.getGameTime() + 20 * 60 * 10);
+                p.sendSystemMessage(Component.translatable("clan.colonie.ambush_go", chief).withStyle(ChatFormatting.DARK_RED));
+            }
+            case "clan_leave" -> leave(level, p);
+            default -> {
+            }
+        }
+        data.setDirty();
+        return true;
+    }
+
+    /** Un joueur du clan est parti en embuscade : dès qu'il est près d'une caravane, la bande sort du bois. */
+    private void leadAmbush(ServerLevel level, Clan c) {
+        if (leading.isEmpty() || c.order != ORDER_NONE) return;
+        for (Map.Entry<UUID, Long> e : new ArrayList<>(leading.entrySet())) {
+            if (!c.shares.containsKey(e.getKey())) continue;
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(e.getKey());
+            if (p == null || level.getGameTime() > e.getValue()) {
+                leading.remove(e.getKey());
+                continue;
+            }
+            for (Caravans.Caravan car : Caravans.get(level).all()) {
+                ColonistEntity m = Wanderers.body(level, car.merchant);
+                if (m == null || car.goods <= 0 || car.ambushed || m.distanceToSqr(p) > 40 * 40) continue;
+                if (forceAmbush(level, c, m.blockPosition())) {
+                    leading.remove(e.getKey());
+                    p.sendSystemMessage(Component.translatable("clan.colonie.ambush_now", c.name).withStyle(ChatFormatting.DARK_RED));
+                    return;
+                }
+            }
         }
     }
 
@@ -547,6 +677,7 @@ public class Bandits extends SavedData {
             // le marchand est à terre : on vide l'âne
             int g = Caravans.rob(level, car);
             c.loot += g;
+            share(c, g);
             c.robberies++;
             Wanderers.news(level, Component.translatable("bandits.colonie.robbed", Caravans.describe(level, car), c.name,
                     placeOf(level, c)).withStyle(ChatFormatting.RED));
@@ -646,6 +777,7 @@ public class Bandits extends SavedData {
         } else if (level.getGameTime() > c.orderEnd) {
             long stolen = steal(level, town, 0.1);
             c.loot += stolen / 5 + 3;
+            share(c, stolen / 5 + 3);
             Wanderers.news(level, Component.translatable("bandits.colonie.raid_won", c.name, town.name, stolen).withStyle(ChatFormatting.RED));
             for (NpcRecord r : m) {
                 ColonistEntity b = Wanderers.body(level, r.id());
@@ -706,6 +838,7 @@ public class Bandits extends SavedData {
         if (rnd.nextDouble() < attack / (attack + defense)) {
             long stolen = steal(level, town, 0.1 + rnd.nextDouble() * 0.1);
             c.loot += stolen / 5 + 5;
+            share(c, stolen / 5 + 5);
             if (rnd.nextBoolean()) {
                 NpcRecord dead = weakest(m);
                 if (dead != null) kill(level, dead);

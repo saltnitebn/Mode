@@ -73,6 +73,7 @@ public final class Outlaw {
         p.setLarceny(0);
         p.setBlood(0);
         announce(player, before, HONEST);
+        fr.colonie.world.Bandits.leave(player.serverLevel(), player); // un honnête homme n'a plus sa place au camp
     }
 
     /** Chaque jour qui passe sans histoire, la réputation s'efface un peu. */
@@ -89,6 +90,8 @@ public final class Outlaw {
         int before = status(p);
         if (before == HONEST) return;
         p.setLarceny((int) Math.max(0, p.larceny() - PETTY_DECAY * days));
+        // qui vit avec un clan reste un brigand aux yeux de tous
+        if (fr.colonie.world.Bandits.clanOf(player.serverLevel(), player.getUUID()) != null) p.setLarceny(Math.max(p.larceny(), THEFT));
         p.setBlood((int) Math.max(0, p.blood() - BLOOD_DECAY * days));
         if (p.blood() == 0 && before == BRIGAND) p.setLarceny(Math.max(p.larceny(), 1));
         announce(player, before, status(p));

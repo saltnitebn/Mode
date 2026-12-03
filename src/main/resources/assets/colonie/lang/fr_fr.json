@@ -756,5 +756,20 @@
   "msg.colonie.wanted_wild": "On a vu %s pour la dernière fois loin de tout, dans la nature.",
   "msg.colonie.hunter_hired": "On raconte qu'un chasseur de primes, %s, a quitté %s pour toucher les %s émeraudes promises pour votre tête.",
   "msg.colonie.hunter_here": "%s, le chasseur de primes, vous a retrouvé !",
-  "msg.colonie.jailed_hunter": "Le chasseur de primes vous a terrassé et ramené au cachot de %s, pour %s minutes environ."
+  "msg.colonie.jailed_hunter": "Le chasseur de primes vous a terrassé et ramené au cachot de %s, pour %s minutes environ.",
+  "clan.colonie.join": "Rejoindre %s",
+  "clan.colonie.join.tip": "Le chef vous prend dans sa bande : vous aurez votre part de chaque butin, et vous pourrez mener des embuscades avec eux. Tant que vous en êtes, vous restez un brigand aux yeux de tous.",
+  "clan.colonie.joined": "%s vous tape sur l'épaule : « Te voilà des nôtres. » Vous voilà membre de la bande : %s.",
+  "clan.colonie.share": "Prendre ma part du butin (%s émeraudes)",
+  "clan.colonie.share.tip": "Votre part de tout ce que le clan a pris depuis votre arrivée. Le clan a %s émeraudes en tout.",
+  "clan.colonie.share_none": "%s secoue la tête : « Rien pour toi pour l'instant. Va chercher du butin. »",
+  "clan.colonie.share_paid": "%s compte les pièces devant tout le monde et vous remet votre part : %s émeraudes.",
+  "clan.colonie.ambush": "Partir en embuscade avec la bande",
+  "clan.colonie.ambush.tip": "Pendant dix minutes, dès que vous approchez d'une caravane (à moins de 40 blocs), la bande sort du bois et l'attaque. Le butin est partagé.",
+  "clan.colonie.ambush_go": "%s siffle ses hommes : « Montre-nous une caravane, on te suit. »",
+  "clan.colonie.ambush_now": "Les brigands de %s sortent du bois et se jettent sur la caravane !",
+  "clan.colonie.leave": "Quitter le clan",
+  "clan.colonie.leave.tip": "Vous laissez la part qui n'est pas touchée.",
+  "clan.colonie.left": "Vous quittez la bande : %s.",
+  "msg.colonie.fence_rumor_f": "On murmure chez les brigands qu'à %s, une certaine %s rachète sans poser de questions ce que les marchands honnêtes refusent."
 }

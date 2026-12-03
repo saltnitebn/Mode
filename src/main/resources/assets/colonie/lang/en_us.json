@@ -756,5 +756,20 @@
   "msg.colonie.wanted_wild": "%s was last seen in the wild, far from anything.",
   "msg.colonie.hunter_hired": "Word is that a bounty hunter, %s, left %s to claim the %s emeralds on your head.",
   "msg.colonie.hunter_here": "%s, the bounty hunter, has found you!",
-  "msg.colonie.jailed_hunter": "The bounty hunter overpowered you and dragged you to the dungeon of %s for about %s minutes."
+  "msg.colonie.jailed_hunter": "The bounty hunter overpowered you and dragged you to the dungeon of %s for about %s minutes.",
+  "clan.colonie.join": "Join %s",
+  "clan.colonie.join.tip": "The chief takes you in: you get a share of every take and can lead ambushes with them. While a member, you stay an outlaw in everyone's eyes.",
+  "clan.colonie.joined": "%s slaps your shoulder: \"You're one of us now.\" You joined the band: %s.",
+  "clan.colonie.share": "Take my share of the loot (%s emeralds)",
+  "clan.colonie.share.tip": "Your share of all the clan took since you joined. The clan holds %s emeralds.",
+  "clan.colonie.share_none": "%s shakes his head: \"Nothing for you yet. Go find some loot.\"",
+  "clan.colonie.share_paid": "%s counts the coins in front of everyone and hands you your share: %s emeralds.",
+  "clan.colonie.ambush": "Go on an ambush with the band",
+  "clan.colonie.ambush.tip": "For ten minutes, as soon as you come near a caravan (within 40 blocks), the band comes out of the woods and attacks it. The loot is shared.",
+  "clan.colonie.ambush_go": "%s whistles to his men: \"Show us a caravan, we'll follow.\"",
+  "clan.colonie.ambush_now": "The outlaws of %s burst from the woods and fall on the caravan!",
+  "clan.colonie.leave": "Leave the clan",
+  "clan.colonie.leave.tip": "You leave behind any share not yet taken.",
+  "clan.colonie.left": "You leave the band: %s.",
+  "msg.colonie.fence_rumor_f": "Outlaws whisper that in %s, one %s buys what honest merchants refuse."
 }

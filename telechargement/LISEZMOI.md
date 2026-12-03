@@ -110,6 +110,11 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
   marchandise volée est saisie. Il sort quand sa peine est purgée (quelques minutes), ou tout de suite en
   **payant l'amende** (cliquez sur le message dans le chat). Une fois dehors, il n'a plus de dette envers
   la justice. On peut aussi **s'évader** (en creusant)… mais alors la justice vous cherche toujours.
+- **Rejoindre un clan de bandits** : un brigand (petit ou grand) peut parler au **chef d'un clan** dans son
+  camp et rejoindre la bande. Il a alors sa **part de chaque butin** (caravanes pillées, villes
+  attaquées), à réclamer au chef, et peut **partir en embuscade avec la bande** : pendant dix minutes, dès
+  qu'il approche d'une caravane, les brigands sortent du bois et l'attaquent. Tant qu'il est du clan, il
+  reste un brigand aux yeux de tous ; payer l'amende ou recevoir l'absolution le fait quitter la bande.
 - **Primes sur les hors-la-loi** : chez le maître de la guilde des aventuriers, une affiche « Recherché :
   X — N émeraudes » liste les hors-la-loi (cliquez pour savoir où on les a vus). Un joueur qui en abat un
   touche la prime à la guilde. Et si la tête vaut assez cher, un **chasseur de primes** (un habitant habile

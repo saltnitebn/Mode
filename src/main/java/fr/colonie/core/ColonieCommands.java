@@ -91,12 +91,14 @@ public final class ColonieCommands {
                                     var level = pl.serverLevel();
                                     var cands = new java.util.ArrayList<fr.colonie.npc.NpcRecord>(fr.colonie.npc.NpcRegistry.get(pl.server).all());
                                     cands.sort(java.util.Comparator.comparingDouble(r -> (level.getEntity(r.id()) != null ? 0 : 1e12)
-                                            + (r.hall() == null ? 1e11 : r.hall().distSqr(pl.blockPosition()))));
+                                            + (level.getEntity(r.id()) != null ? level.getEntity(r.id()).distanceToSqr(pl) : r.hall() == null ? 1e11 : r.hall().distSqr(pl.blockPosition()))));
                                     for (var r : cands) {
-                                        if (r.status() != fr.colonie.npc.NpcRecord.Status.VIVANT || r.hall() == null) continue;
+                                        if (r.status() != fr.colonie.npc.NpcRecord.Status.VIVANT || (r.hall() == null && level.getEntity(r.id()) == null)) continue;
                                         if (!(qui.equals("fence") ? r.fence() : r.role().id.equals(qui))) continue;
-                                        level.getChunk(r.hall().getX() >> 4, r.hall().getZ() >> 4);
-                                        pl.teleportTo(level, r.hall().getX() + 0.5, r.hall().getY() + 1, r.hall().getZ() + 0.5, 0, 0);
+                                        if (r.hall() != null) {
+                                            level.getChunk(r.hall().getX() >> 4, r.hall().getZ() >> 4);
+                                            pl.teleportTo(level, r.hall().getX() + 0.5, r.hall().getY() + 1, r.hall().getZ() + 0.5, 0, 0);
+                                        }
                                         var e = level.getEntity(r.id());
                                         if (e != null) pl.teleportTo(level, e.getX() + 1.5, e.getY(), e.getZ(), 90, 0);
                                         APPROACHED = r.id();

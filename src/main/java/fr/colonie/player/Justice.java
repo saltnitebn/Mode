@@ -285,7 +285,7 @@ public final class Justice {
         }
         if (best == null) return;
         ColonyData.Colony c = ColonyData.get(level).colony(best.hall());
-        p.sendSystemMessage(Component.translatable("msg.colonie.fence_rumor", c == null ? "?" : ColonyData.displayName(c), best.fullName())
+        p.sendSystemMessage(Component.translatable(best.female() ? "msg.colonie.fence_rumor_f" : "msg.colonie.fence_rumor", c == null ? "?" : ColonyData.displayName(c), best.fullName())
                 .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
     }
 
