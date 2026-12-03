@@ -40,9 +40,14 @@ import net.minecraft.server.level.ServerLevel;
 public final class ColonieCommands {
     private ColonieCommands() {}
 
+    /** Commandes de test : le dernier PNJ approché. */
+    private static java.util.UUID APPROACHED;
+
     public static void register(CommandDispatcher<CommandSourceStack> d) {
         d.register(fr.colonie.world.WorldCommands.extend(ColonyCommands.extend(Commands.literal("colonie")))
                 .then(Commands.literal("date").executes(ctx -> showDate(ctx.getSource())))
+                .then(Commands.literal("prison").then(Commands.literal("payer")
+                        .executes(ctx -> fr.colonie.player.Justice.payJail(ctx.getSource().getPlayerOrException()))))
                 .then(Commands.literal("temps").requires(s -> s.hasPermission(2))
                         .then(Commands.literal("avancer")
                                 .then(Commands.argument("jours", IntegerArgumentType.integer(1, 100_000))
@@ -63,6 +68,74 @@ public final class ColonieCommands {
                                                 .executes(ctx -> playerClass(ctx.getSource(), EntityArgument.getPlayer(ctx, "joueur"),
                                                         StringArgumentType.getString(ctx, "classe")))))
                                 .then(Commands.literal("reinitialiser").executes(ctx -> playerReset(ctx.getSource(), EntityArgument.getPlayer(ctx, "joueur"))))
+                                .then(Commands.literal("meurtre").executes(ctx -> {
+                                    fr.colonie.player.Outlaw.murder(EntityArgument.getPlayer(ctx, "joueur"));
+                                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal("meurtre compté"), false);
+                                    return 1;
+                                }))
+                                .then(Commands.literal("chasseur").executes(ctx -> {
+                                    var pl = EntityArgument.getPlayer(ctx, "joueur");
+                                    var r = fr.colonie.player.Bounties.hire(pl.serverLevel(), pl, fr.colonie.player.PlayerData.get(pl));
+                                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(r == null ? "aucun chasseur disponible" : "chasseur : " + r.fullName()), false);
+                                    return 1;
+                                }))
+                                .then(Commands.literal("vole").executes(ctx -> {
+                                    var pl = EntityArgument.getPlayer(ctx, "joueur");
+                                    fr.colonie.player.Justice.markStolen(pl.getMainHandItem());
+                                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal("marqué volé"), false);
+                                    return 1;
+                                }))
+                                .then(Commands.literal("approcher").then(Commands.argument("qui", StringArgumentType.word()).executes(ctx -> {
+                                    var pl = EntityArgument.getPlayer(ctx, "joueur");
+                                    String qui = StringArgumentType.getString(ctx, "qui");
+                                    var level = pl.serverLevel();
+                                    var cands = new java.util.ArrayList<fr.colonie.npc.NpcRecord>(fr.colonie.npc.NpcRegistry.get(pl.server).all());
+                                    cands.sort(java.util.Comparator.comparingDouble(r -> (level.getEntity(r.id()) != null ? 0 : 1e12)
+                                            + (r.hall() == null ? 1e11 : r.hall().distSqr(pl.blockPosition()))));
+                                    for (var r : cands) {
+                                        if (r.status() != fr.colonie.npc.NpcRecord.Status.VIVANT || r.hall() == null) continue;
+                                        if (!(qui.equals("fence") ? r.fence() : r.role().id.equals(qui))) continue;
+                                        level.getChunk(r.hall().getX() >> 4, r.hall().getZ() >> 4);
+                                        pl.teleportTo(level, r.hall().getX() + 0.5, r.hall().getY() + 1, r.hall().getZ() + 0.5, 0, 0);
+                                        var e = level.getEntity(r.id());
+                                        if (e != null) pl.teleportTo(level, e.getX() + 1.5, e.getY(), e.getZ(), 90, 0);
+                                        APPROACHED = r.id();
+                                        String msg = r.fullName() + (e == null ? " (corps non chargé, tp à l'hôtel de ville)" : " ici");
+                                        ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(msg), false);
+                                        return 1;
+                                    }
+                                    ctx.getSource().sendFailure(net.minecraft.network.chat.Component.literal("introuvable"));
+                                    return 0;
+                                })))
+                                .then(Commands.literal("action").then(Commands.argument("id", StringArgumentType.greedyString()).executes(ctx -> {
+                                    var pl = EntityArgument.getPlayer(ctx, "joueur");
+                                    var list = pl.serverLevel().getEntitiesOfClass(fr.colonie.npc.ColonistEntity.class, pl.getBoundingBox().inflate(6));
+                                    list.sort(java.util.Comparator.comparingDouble(e -> e.getUUID().equals(APPROACHED) ? -1 : e.distanceToSqr(pl)));
+                                    if (list.isEmpty()) {
+                                        ctx.getSource().sendFailure(net.minecraft.network.chat.Component.literal("personne à moins de 6 blocs"));
+                                        return 0;
+                                    }
+                                    var npc = list.get(0);
+                                    StringBuilder sb = new StringBuilder(npc.record().fullName() + " propose :");
+                                    for (var o : fr.colonie.social.NpcActions.list(pl, npc)) sb.append(" [").append(o.id()).append("]");
+                                    String id = StringArgumentType.getString(ctx, "id");
+                                    if (!id.equals("liste")) fr.colonie.social.NpcActions.handle(pl, npc, fr.colonie.social.NpcActions.PREFIX + id);
+                                    String out = sb.toString();
+                                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(out), false);
+                                    return 1;
+                                })))
+                                .then(Commands.literal("receleurs").executes(ctx -> {
+                                    var pl = EntityArgument.getPlayer(ctx, "joueur");
+                                    fr.colonie.player.Justice.tickFences(pl.serverLevel());
+                                    StringBuilder sb = new StringBuilder();
+                                    for (var r : fr.colonie.npc.NpcRegistry.get(pl.server).all()) {
+                                        if (r.fence() && r.status() == fr.colonie.npc.NpcRecord.Status.VIVANT)
+                                            sb.append(r.fullName()).append(" @ ").append(r.hall().toShortString()).append("; ");
+                                    }
+                                    String out = sb.toString();
+                                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(out.isEmpty() ? "aucun" : out), false);
+                                    return 1;
+                                }))
                                 .then(Commands.literal("competence")
                                         .then(Commands.argument("competence", StringArgumentType.word())
                                                 .suggests((ctx, b) -> SharedSuggestionProvider.suggest(

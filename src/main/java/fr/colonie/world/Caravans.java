@@ -732,6 +732,11 @@ public class Caravans extends SavedData {
         setDirty();
     }
 
+    /** Quelqu'un qui n'est pas d'une caravane (un chasseur de primes…) rentre chez lui à pied. */
+    public static void walkHome(ServerLevel level, NpcRecord r, @Nullable BlockPos from) {
+        get(level).sendHome(level, r, from, true);
+    }
+
     private void homecomings(ServerLevel level) {
         if (homecomings.isEmpty()) return;
         long now = level.getGameTime();
@@ -940,7 +945,7 @@ public class Caravans extends SavedData {
         List<ItemStack> loot = new ArrayList<>();
         if (em > 0) loot.add(new ItemStack(Items.EMERALD, Math.min(64, em)));
         Item[] wares = {Items.WHITE_WOOL, Items.WHEAT, Items.LEATHER, Items.IRON_INGOT, Items.BREAD, Items.PAPER, Items.HONEY_BOTTLE, Items.SALMON};
-        for (int i = 0; i < 1 + goods / 8; i++) loot.add(new ItemStack(wares[level.random.nextInt(wares.length)], 4 + level.random.nextInt(12)));
+        for (int i = 0; i < 1 + goods / 8; i++) loot.add(fr.colonie.player.Justice.markStolen(new ItemStack(wares[level.random.nextInt(wares.length)], 4 + level.random.nextInt(12))));
         for (ItemStack it : loot) if (!p.getInventory().add(it)) p.drop(it, false);
         for (ColonistEntity g : guards) g.setTarget(null);
         merchant.getNavigation().stop();

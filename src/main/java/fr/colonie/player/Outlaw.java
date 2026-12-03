@@ -39,6 +39,7 @@ public final class Outlaw {
     /** Un vol. */
     public static void theft(ServerPlayer player, int points) {
         PlayerProfile p = PlayerData.get(player);
+        Justice.breakPilgrimage(player, "msg.colonie.pilgrim_broken");
         int before = status(p);
         p.setLarceny(Math.min(200, p.larceny() + points));
         announce(player, before, status(p));
@@ -47,6 +48,7 @@ public final class Outlaw {
     /** Le meurtre d'un innocent. */
     public static void murder(ServerPlayer player) {
         PlayerProfile p = PlayerData.get(player);
+        Justice.breakPilgrimage(player, "msg.colonie.pilgrim_broken");
         int before = status(p);
         p.setBlood(Math.min(120, p.blood() + MURDER));
         p.setLarceny(Math.max(p.larceny(), THEFT));
@@ -64,6 +66,15 @@ public final class Outlaw {
         announce(player, before, status(p));
     }
 
+    /** Amende payée, absolution, peine purgée : la justice est passée, on repart à zéro. */
+    public static void pardon(ServerPlayer player) {
+        PlayerProfile p = PlayerData.get(player);
+        int before = status(p);
+        p.setLarceny(0);
+        p.setBlood(0);
+        announce(player, before, HONEST);
+    }
+
     /** Chaque jour qui passe sans histoire, la réputation s'efface un peu. */
     public static void tick(ServerPlayer player, PlayerProfile p) {
         long day = ColonieCalendar.get(player.server).totalTicks() / ColonieCalendar.TICKS_PER_DAY;
@@ -71,6 +82,7 @@ public final class Outlaw {
             p.setOutlawDay(day);
             return;
         }
+        if (p.pilgrim() && day > p.pilgrimUntil()) Justice.breakPilgrimage(player, "msg.colonie.pilgrim_expired");
         if (day == p.outlawDay()) return;
         long days = day - p.outlawDay();
         p.setOutlawDay(day);
@@ -86,5 +98,6 @@ public final class Outlaw {
         if (before == after) return;
         ChatFormatting color = after == BRIGAND ? ChatFormatting.DARK_RED : after == PETTY ? ChatFormatting.GOLD : ChatFormatting.GREEN;
         player.sendSystemMessage(Component.translatable("outlaw.colonie.became" + after).withStyle(color));
+        if (before == HONEST) Justice.rumor(player);
     }
 }

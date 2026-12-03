@@ -92,6 +92,29 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
   - **tuer un innocent** (un habitant qui ne vous attaquait pas, que vous avez mis à terre et qui en meurt)
     fait de vous un **brigand, hors-la-loi** : la nouvelle se répand, et les **gardes des villes vous
     attaquent à vue**. Il faut environ un mois de jeu, ou beaucoup de bonnes actions, pour qu'on l'oublie.
+- **Objets volés et receleur** : la marchandise prise à une caravane porte la mention « Volé ». Le maître
+  de la guilde marchande rachète la marchandise honnête (prenez-la en main, puis « Vendre ce que je tiens
+  en main » dans sa fiche), mais **refuse les objets volés**. Pour eux, il faut trouver le **receleur** :
+  dans chaque ville d'au moins dix habitants, un habitant ordinaire rachète en cachette ce qu'on ne peut
+  pas vendre ailleurs. Rien ne le distingue aux yeux des honnêtes gens ; quand vous devenez brigand, une
+  rumeur vous dit son nom et sa ville, et sa fiche vous propose « Écouler la marchandise ».
+- **Se faire pardonner** :
+  - **l'amende** : le prévôt d'un village ou d'une ville efface votre réputation contre des émeraudes
+    (quelques-unes pour un petit brigand, beaucoup plus pour un meurtrier) ;
+  - **le pèlerinage** : un prévôt ou un prêtre vous envoie **à pied** jusqu'au **pape**, à plus de 250
+    blocs, en moins de 10 jours. En route, les gardes laissent passer les pèlerins. Le pape vous donne
+    l'absolution et tout est effacé. Un nouveau vol, un meurtre ou un voyage en caravane annule le
+    pèlerinage.
+- **La prison** : un brigand terrassé par les gardes d'une ville (ou par un chasseur de primes) **n'est
+  pas tué** : il est jeté au **cachot** de la ville, une petite salle sous l'hôtel de ville, et la
+  marchandise volée est saisie. Il sort quand sa peine est purgée (quelques minutes), ou tout de suite en
+  **payant l'amende** (cliquez sur le message dans le chat). Une fois dehors, il n'a plus de dette envers
+  la justice. On peut aussi **s'évader** (en creusant)… mais alors la justice vous cherche toujours.
+- **Primes sur les hors-la-loi** : chez le maître de la guilde des aventuriers, une affiche « Recherché :
+  X — N émeraudes » liste les hors-la-loi (cliquez pour savoir où on les a vus). Un joueur qui en abat un
+  touche la prime à la guilde. Et si la tête vaut assez cher, un **chasseur de primes** (un habitant habile
+  au combat, venu d'une ville voisine) se met en route : on vous prévient, il vous traque hors des villes,
+  et s'il vous terrasse, il vous ramène au cachot de sa ville.
 - **Le Barde a disparu** : il reste 8 classes. Si vous jouiez Barde, l'écran de choix de classe revient à
   la connexion (vos compétences sont gardées).
 - **Personne n'apparaît sous vos yeux** : les gens des caravanes, les escortes et les brigands viennent

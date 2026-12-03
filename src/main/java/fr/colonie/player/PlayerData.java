@@ -32,7 +32,9 @@ public final class PlayerData {
 
     /** Un hors-la-loi (meurtrier) : les gardes des villes l'attaquent à vue. */
     public static boolean isOutlaw(net.minecraft.world.entity.LivingEntity e) {
-        return e instanceof Player pl && Outlaw.status(get(pl)) == Outlaw.BRIGAND;
+        if (!(e instanceof Player pl)) return false;
+        PlayerProfile p = get(pl);
+        return Outlaw.status(p) == Outlaw.BRIGAND && !p.pilgrim() && !p.jailed(); // les pèlerins vont en paix
     }
 
     public static PlayerProfile get(Player player) {

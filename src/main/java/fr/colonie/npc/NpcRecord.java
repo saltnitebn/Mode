@@ -106,6 +106,11 @@ public class NpcRecord {
     private int caravan;
     /** Clan de bandits dont il fait partie (0 : aucun). */
     private int clan;
+    /** Receleur : rachète en cachette les objets volés. Rien ne le distingue aux yeux des honnêtes gens. */
+    private boolean fence;
+    /** Chasseur de primes : le joueur hors-la-loi qu'il traque (null : aucun). */
+    @javax.annotation.Nullable
+    private UUID hunting;
 
     public NpcRecord(UUID id) {
         this.id = id;
@@ -155,6 +160,23 @@ public class NpcRecord {
 
     public void setClan(int id) {
         this.clan = id;
+    }
+
+    public boolean fence() {
+        return fence;
+    }
+
+    public void setFence(boolean v) {
+        this.fence = v;
+    }
+
+    @javax.annotation.Nullable
+    public UUID hunting() {
+        return hunting;
+    }
+
+    public void setHunting(@javax.annotation.Nullable UUID player) {
+        this.hunting = player;
     }
 
     public int training() {
@@ -533,6 +555,8 @@ public class NpcRecord {
         if (training > 0) tag.putInt("training", training);
         if (caravan != 0) tag.putInt("caravan", caravan);
         if (clan != 0) tag.putInt("clan", clan);
+        if (fence) tag.putBoolean("fence", true);
+        if (hunting != null) tag.putUUID("hunting", hunting);
         tag.putString("familyName", familyName);
         tag.putBoolean("female", female);
         tag.putLong("birth", birthTick);
@@ -581,6 +605,8 @@ public class NpcRecord {
         r.training = tag.getInt("training");
         r.caravan = tag.getInt("caravan");
         r.clan = tag.getInt("clan");
+        r.fence = tag.getBoolean("fence");
+        if (tag.hasUUID("hunting")) r.hunting = tag.getUUID("hunting");
         if (tag.contains("class")) try {
             r.fightClass = fr.colonie.player.PlayerClass.valueOf(tag.getString("class"));
         } catch (IllegalArgumentException e) {

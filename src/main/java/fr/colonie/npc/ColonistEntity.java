@@ -103,7 +103,7 @@ public class ColonistEntity extends PathfinderMob {
         goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Monster.class, 10.0f, 1.0, 1.25) {
             @Override
             public boolean canUse() {
-                return !isGuard() && !isBandit() && super.canUse();
+                return !isGuard() && !isBandit() && !isHunter() && super.canUse();
             }
         });
         // les gens qui ne se battent pas fuient les bandits
@@ -117,7 +117,7 @@ public class ColonistEntity extends PathfinderMob {
         goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.15, true) {
             @Override
             public boolean canUse() {
-                return (isGuard() || isBandit()) && super.canUse();
+                return (isGuard() || isBandit() || isHunter()) && super.canUse();
             }
         });
         goalSelector.addGoal(2, new OpenDoorGoal(this, true));
@@ -127,7 +127,7 @@ public class ColonistEntity extends PathfinderMob {
         targetSelector.addGoal(1, new HurtByTargetGoal(this) {
             @Override
             public boolean canUse() {
-                return (isGuard() || isBandit()) && super.canUse();
+                return (isGuard() || isBandit() || isHunter()) && super.canUse();
             }
         });
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Monster.class, true) {
@@ -395,7 +395,12 @@ public class ColonistEntity extends PathfinderMob {
     public boolean ephemeral() {
         if (!(level() instanceof ServerLevel)) return false;
         NpcRecord r = record();
-        return r.caravan() != 0 || r.clan() != 0;
+        return r.caravan() != 0 || r.clan() != 0 || r.hunting() != null;
+    }
+
+    /** Chasseur de primes en chasse. */
+    public boolean isHunter() {
+        return level() instanceof ServerLevel && record().hunting() != null;
     }
 
     /** Fait disparaître le corps sans tuer la personne (elle continue de vivre sur le papier). */
@@ -658,7 +663,7 @@ public class ColonistEntity extends PathfinderMob {
         }
         NpcRecord.LifeStage lifeStage = r.stage(now);
         syncLook(sl, r, lifeStage);
-        if (r.caravan() != 0 || r.clan() != 0) {
+        if (r.caravan() != 0 || r.clan() != 0 || r.hunting() != null) {
             // gens de passage : ni ville, ni maison, ni métier à chercher
             if (r.status() != NpcRecord.Status.VIVANT) vanish();
             else if (r.food() < 8) r.setFood(20);

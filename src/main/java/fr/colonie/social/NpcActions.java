@@ -62,6 +62,8 @@ public final class NpcActions {
                 }
             }
         }
+        out.addAll(fr.colonie.player.Justice.actions(p, npc));
+        out.addAll(fr.colonie.player.Bounties.actions(p, npc));
         if (npc.record().job() == fr.colonie.colony.JobType.BUILDER) {
             ColonyData.Colony c = npc.colony();
             if (c != null && c.isLord(p.getUUID())) {
@@ -148,6 +150,7 @@ public final class NpcActions {
         int guild = Guilds.guildOf(role);
         PlayerProfile prof = PlayerData.get(p);
         ServerLevel level = p.serverLevel();
+        if (fr.colonie.player.Justice.handle(p, npc, a) || fr.colonie.player.Bounties.handle(p, npc, a)) return;
         if (a.equals("orders") && npc.record().job() == fr.colonie.colony.JobType.BUILDER) {
             ColonyData.Colony c = npc.colony();
             if (c != null && c.isLord(p.getUUID())) fr.colonie.construction.OrdersUi.open(p, npc);
@@ -190,6 +193,7 @@ public final class NpcActions {
 
     private static void travel(ServerPlayer p, Site s) {
         ServerLevel level = p.serverLevel();
+        fr.colonie.player.Justice.breakPilgrimage(p, "msg.colonie.pilgrim_cart");
         BlockPos spot = safeSpot(level, s.center);
         p.teleportTo(level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, p.getYRot(), p.getXRot());
         p.sendSystemMessage(Component.translatable("msg.colonie.caravan_arrived", s.name).withStyle(ChatFormatting.YELLOW));
@@ -197,7 +201,7 @@ public final class NpcActions {
     }
 
     /** Une case de rue dégagée près du centre d'un lieu (pas dans un mur ni sur un toit). */
-    static BlockPos safeSpot(ServerLevel level, BlockPos center) {
+    public static BlockPos safeSpot(ServerLevel level, BlockPos center) {
         for (int r = 5; r <= 16; r++) {
             for (int a = 0; a < 16; a++) {
                 double ang = a * Math.PI / 8;
@@ -246,6 +250,7 @@ public final class NpcActions {
     /** Lignes d'état ajoutées à la fiche d'un PNJ à rôle (rang de guilde, vassalité). */
     public static List<Component> infoLines(ServerPlayer p, ColonistEntity npc) {
         List<Component> lines = new ArrayList<>();
+        fr.colonie.player.Justice.infoLines(p, npc, lines);
         NpcRole role = npc.record().role();
         if (role == NpcRole.NONE) return lines;
         lines.add(Component.translatable("npc.colonie.role_line", role.displayName(npc.record().female())).withStyle(ChatFormatting.LIGHT_PURPLE));

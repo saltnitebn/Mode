@@ -65,6 +65,69 @@ public class PlayerProfile {
         outlawDay = v;
     }
 
+    /** Pèlerinage en cours (pour l'absolution du pape) : d'où l'on est parti, jusqu'à quel jour il compte. */
+    private long pilgrimFrom, pilgrimUntil;
+    /** Prison : jusqu'à quand (heure du jeu), où est la cellule, à quelle ville elle appartient, l'amende. */
+    private long jailUntil, jailCell, jailHall;
+    private int jailFine;
+    /** Primes gagnées sur des hors-la-loi, à toucher à la guilde des aventuriers. */
+    private int bountyClaim;
+
+    public int bountyClaim() {
+        return bountyClaim;
+    }
+
+    public void setBountyClaim(int v) {
+        bountyClaim = v;
+        markDirty();
+    }
+
+    public long pilgrimFrom() {
+        return pilgrimFrom;
+    }
+
+    public long pilgrimUntil() {
+        return pilgrimUntil;
+    }
+
+    public void setPilgrimage(long from, long until) {
+        pilgrimFrom = from;
+        pilgrimUntil = until;
+        markDirty();
+    }
+
+    public boolean pilgrim() {
+        return pilgrimUntil > 0;
+    }
+
+    public long jailUntil() {
+        return jailUntil;
+    }
+
+    public long jailCell() {
+        return jailCell;
+    }
+
+    public long jailHall() {
+        return jailHall;
+    }
+
+    public int jailFine() {
+        return jailFine;
+    }
+
+    public void setJail(long until, long cell, long hall, int fine) {
+        jailUntil = until;
+        jailCell = cell;
+        jailHall = hall;
+        jailFine = fine;
+        markDirty();
+    }
+
+    public boolean jailed() {
+        return jailUntil > 0;
+    }
+
     // État temporaire (non sauvegardé)
     private long backstabUntil;
     private long eloquenceUntil;
@@ -284,6 +347,13 @@ public class PlayerProfile {
         tag.putInt("larceny", larceny);
         tag.putInt("blood", blood);
         tag.putLong("outlawDay", outlawDay);
+        tag.putLong("pilgrimFrom", pilgrimFrom);
+        tag.putLong("pilgrimUntil", pilgrimUntil);
+        tag.putLong("jailUntil", jailUntil);
+        tag.putLong("jailCell", jailCell);
+        tag.putLong("jailHall", jailHall);
+        tag.putInt("jailFine", jailFine);
+        tag.putInt("bountyClaim", bountyClaim);
         return tag;
     }
 
@@ -308,6 +378,13 @@ public class PlayerProfile {
         p.larceny = tag.getInt("larceny");
         p.blood = tag.getInt("blood");
         p.outlawDay = tag.getLong("outlawDay");
+        p.pilgrimFrom = tag.getLong("pilgrimFrom");
+        p.pilgrimUntil = tag.getLong("pilgrimUntil");
+        p.jailUntil = tag.getLong("jailUntil");
+        p.jailCell = tag.getLong("jailCell");
+        p.jailHall = tag.getLong("jailHall");
+        p.jailFine = tag.getInt("jailFine");
+        p.bountyClaim = tag.getInt("bountyClaim");
         return p;
     }
 }

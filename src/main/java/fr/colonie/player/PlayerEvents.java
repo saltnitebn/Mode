@@ -63,9 +63,22 @@ public final class PlayerEvents {
             Tutorial.update(sp, p);
             if (p.mana() < p.maxMana()) p.setMana(p.mana() + p.manaRegen());
             stealthPractice(sp);
+            Justice.tickJail(sp, p);
         }
         if (t % 200 == 0) Outlaw.tick(sp, p);
         if (t % 10 == 0 && p.consumeDirty()) ProfileService.sync(sp);
+    }
+
+    /** Un brigand terrassé par les gardes ou un chasseur de primes n'est pas tué : il va au cachot. */
+    @SubscribeEvent
+    public static void onPlayerDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
+        ColonistEntity captor = Justice.captor(event.getSource().getEntity());
+        if (captor != null && Justice.capture(sp, captor)) {
+            event.setCanceled(true);
+            return;
+        }
+        Bounties.onDeath(sp, event.getSource().getEntity());
     }
 
     // ---------- combat et tir ----------

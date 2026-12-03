@@ -50,6 +50,10 @@ public final class Candidates {
             list.add(new fr.colonie.ai.actions.BanditAction(npc));
             return list;
         }
+        if (r.hunting() != null) { // chasseur de primes : il ne fait que traquer (voir Bounties)
+            list.add(new IdleAction(npc));
+            return list;
+        }
         list.add(new IdleAction(npc));
         if (job != JobType.GUARD || r.training() > 0) list.add(new RestAction(npc)); // les recrues dorment
         list.add(new EatAction(npc));

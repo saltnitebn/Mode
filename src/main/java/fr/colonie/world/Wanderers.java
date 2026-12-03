@@ -180,7 +180,7 @@ public final class Wanderers {
         // sans métier, ou simple journalier (un métier sans atelier à lui) ; jamais un garde de la ville
         boolean idle = r.job() == null || (r.hut() == null && r.job() != fr.colonie.colony.JobType.GUARD);
         return r.status() == NpcRecord.Status.VIVANT && r.hall() != null && idle
-                && r.role() == fr.colonie.npc.NpcRole.NONE && r.attire() == 0 && r.caravan() == 0 && r.clan() == 0
+                && r.role() == fr.colonie.npc.NpcRole.NONE && r.attire() == 0 && r.caravan() == 0 && r.clan() == 0 && !r.fence() && r.hunting() == null
                 && r.training() <= 0 && r.stage(now) == NpcRecord.LifeStage.ADULTE;
     }
 
