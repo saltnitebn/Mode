@@ -63,7 +63,7 @@ public final class Candidates {
 
         // un coffre à soi pour ranger sa production
         // (l'artisan qui vend, forgeron ou ingénieur, en a toujours besoin : c'est son étal)
-        boolean shop = job == JobType.SMITH || job == JobType.ENGINEER;
+        boolean shop = job == JobType.SMITH || job == JobType.ENGINEER || job == JobType.MERCHANT;
         if (WorkSite.utility(npc, WorkSite.Utility.CHEST) == null && (shop || DepositAction.products(npc) > 0)) {
             list.add(new ObtainAction(npc, List.of(Items.CHEST), 1, true,
                     npc.emptySlots() <= 4 ? 0.75 : 0.45, "chest", WorkSite.Utility.CHEST));
@@ -139,14 +139,26 @@ public final class Candidates {
             list.add(new ObtainAction(npc, List.of(Items.FURNACE), 1, true, 0.45, "furnace", WorkSite.Utility.FURNACE));
         }
         orders(npc, list, true);
-        // un outil de chaque sorte en vente à son étal : hache, pioche, houe, épée (bois, pierre ou fer selon ce qu'il trouve)
-        Container chest = WorkSite.ownChest(npc);
-        if (chest == null) return;
+        // il forge ce qui manque au marché (une pièce de chaque) : outils, puis armures de fer ; le marchand les vend
+        if (WorkSite.ownChest(npc) == null) return;
         for (ToolKind kind : new ToolKind[]{ToolKind.AXE, ToolKind.PICKAXE, ToolKind.HOE, ToolKind.SWORD}) {
-            if (npc.count(kind::matches) > 0 || Economy.count(chest, kind::matches) > 0) continue;
-            list.add(new ObtainAction(npc, kind.craftTargets(), 1, false, 0.35, "stock", null));
-            break;
+            if (onMarket(npc, kind::matches)) continue;
+            list.add(new ObtainAction(npc, kind.craftTargets(), 1, false, 0.35, "forge", null));
+            return;
         }
+        for (Item armor : new Item[]{Items.IRON_HELMET, Items.IRON_BOOTS, Items.IRON_LEGGINGS, Items.IRON_CHESTPLATE}) {
+            if (onMarket(npc, s -> s.is(armor))) continue;
+            list.add(new ObtainAction(npc, List.of(armor), 1, false, 0.3, "forge", null));
+            return;
+        }
+    }
+
+    /** L'objet est-il déjà quelque part à vendre (sur lui, son coffre, une échoppe ou l'étal d'un artisan) ? */
+    private static boolean onMarket(ColonistEntity npc, java.util.function.Predicate<net.minecraft.world.item.ItemStack> what) {
+        if (npc.count(what) > 0) return true;
+        Container own = WorkSite.ownChest(npc);
+        if (own != null && Economy.count(own, what) > 0) return true;
+        return WorkSite.findSeller(npc, what) != null;
     }
 
     /** L'ingénieur : un établi et un coffre à son atelier, les commandes des habitants, un coffre et un établi en vente. */
@@ -155,11 +167,10 @@ public final class Candidates {
             list.add(new ObtainAction(npc, List.of(Items.CRAFTING_TABLE), 1, true, 0.6, "table", WorkSite.Utility.TABLE));
         }
         orders(npc, list, false);
-        Container chest = WorkSite.ownChest(npc);
-        if (chest == null) return;
-        for (Item item : new Item[]{Items.CHEST, Items.CRAFTING_TABLE}) {
-            if (npc.count(s -> s.is(item)) > 0 || Economy.count(chest, s -> s.is(item)) > 0) continue;
-            list.add(new ObtainAction(npc, List.of(item), 1, false, 0.3, "stock", null));
+        if (WorkSite.ownChest(npc) == null) return;
+        for (Item item : new Item[]{Items.CHEST, Items.CRAFTING_TABLE, Items.BUCKET}) {
+            if (onMarket(npc, s -> s.is(item))) continue;
+            list.add(new ObtainAction(npc, List.of(item), 1, false, 0.3, "make", null));
             break;
         }
     }

@@ -251,6 +251,31 @@ public final class WorkSite {
      * Troc : le colon laisse dans le coffre du vendeur des marchandises (ni ses outils, ni sa nourriture)
      * qui valent au moins le prix d'un objet, et prend l'objet. Retourne 1, ou 0 s'il n'a rien d'assez précieux.
      */
+    /** L'échoppe (le coffre) du marchand le plus proche de la ville, s'il a de quoi acheter ; null sinon. */
+    @Nullable
+    public static Seller stall(ColonistEntity npc) {
+        if (!(npc.level() instanceof ServerLevel level) || npc.getTownHall() == null) return null;
+        Seller best = null;
+        double bestD = 128 * 128;
+        for (NpcRecord r : members(level, npc.getTownHall())) {
+            if (r.job() != JobType.MERCHANT || r.chest() == null || r.coins() <= 0 || r.id().equals(npc.getUUID())) continue;
+            Container c = container(level, r.chest());
+            double d = r.chest().distSqr(npc.blockPosition());
+            if (c == null || d >= bestD) continue;
+            bestD = d;
+            best = new Seller(r.chest(), c, r.id());
+        }
+        return best;
+    }
+
+    /** Prix demandé : le marchand revend un quart plus cher qu'il n'a acheté. */
+    public static int askingPrice(ServerLevel level, Seller seller, ItemStack sample) {
+        int price = Economy.price(sample);
+        if (seller.owner() == null) return price;
+        NpcRecord owner = NpcRegistry.get(level.getServer()).find(seller.owner());
+        return owner != null && owner.job() == JobType.MERCHANT ? price + Math.max(1, price / 4) : price;
+    }
+
     /** Valeur de ce que le colon peut troquer (ni outils, ni nourriture). */
     private static int goods(ColonistEntity npc, Predicate<ItemStack> wanted) {
         int value = 0;
@@ -302,7 +327,7 @@ public final class WorkSite {
             }
         }
         if (sample.isEmpty()) return 0;
-        int price = Economy.price(sample);
+        int price = askingPrice(level, seller, sample);
         int affordable = price <= 0 ? max : (int) Math.min(max, me.coins() / price);
         if (affordable <= 0) {
             // chez un habitant : pas d'argent, on paie en marchandises (troc)

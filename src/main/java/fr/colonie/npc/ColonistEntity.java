@@ -714,6 +714,7 @@ public class ColonistEntity extends PathfinderMob {
         ColonyData.Colony home = data.colony(townHall);
         if (home != null && home.npcOwned && r.job() != null && maintainTimer % 100 == 40) {
             fr.colonie.colony.TownLife.place(this, sl, home);
+            fr.colonie.colony.TownLife.stallSign(this, sl);
         }
     }
 

@@ -55,7 +55,7 @@ public final class SkinFactory {
             case MINER -> SkinPainter.JOB_MINER;
             case FARMER -> SkinPainter.JOB_FARMER;
             case SMITH -> SkinPainter.JOB_SMITH;
-            case COOK -> SkinPainter.JOB_COOK;
+            case COOK, MERCHANT -> SkinPainter.JOB_COOK; // le marchand porte le tablier, comme le cuisinier
             case GUARD -> SkinPainter.JOB_GUARD;
             case BUILDER, ENGINEER -> SkinPainter.JOB_BUILDER; // l'ingénieur porte la tenue d'artisan du bâtisseur
         };

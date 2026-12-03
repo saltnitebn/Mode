@@ -13,6 +13,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 
+import javax.annotation.Nullable;
 import java.util.Iterator;
 
 /**
@@ -44,6 +45,12 @@ public class DepositAction extends Action {
     @Override
     public double score() {
         int products = products(npc);
+        // une échoppe en ville : on y vend sa production au marchand
+        if (npc.record().job() != JobType.MERCHANT && products > 0 && WorkSite.stall(npc) != null) {
+            if (npc.emptySlots() <= 2) return 0.85;
+            if (products >= 16) return 0.5;
+            return products >= 4 ? 0.3 : 0.1;
+        }
         if (WorkSite.utility(npc, WorkSite.Utility.CHEST) == null) {
             // pas de coffre : il vend sa production à l'hôtel de ville
             if (npc.colony() == null || products < 8) return 0;
@@ -61,8 +68,13 @@ public class DepositAction extends Action {
         return "deposit";
     }
 
+    @Nullable
+    private WorkSite.Seller stall;
+
     @Override
     protected Status tick() {
+        if (ticks == 1 && npc.record().job() != JobType.MERCHANT && products(npc) > 0) stall = WorkSite.stall(npc);
+        if (stall != null) return sellToStall(stall);
         BlockPos chestPos = WorkSite.utility(npc, WorkSite.Utility.CHEST);
         if (chestPos == null) return sellToHall();
         if (!moveNear(chestPos, 2.5)) return ticks > 900 ? Status.FAILURE : Status.RUNNING;
@@ -129,6 +141,49 @@ public class DepositAction extends Action {
         if (earned > 0 && npc.level() instanceof net.minecraft.server.level.ServerLevel sl) ColonyData.get(sl).markDirty();
         npc.playSound(SoundEvents.VILLAGER_TRADE, 0.6f, 1.0f);
         return Status.SUCCESS;
+    }
+
+    /**
+     * Vendre au marchand : il paie chaque objet à son prix (tant qu'il a de quoi) et le range dans son échoppe,
+     * pour le revendre plus cher. La part des taxes va d'abord à l'hôtel de ville.
+     */
+    private Status sellToStall(WorkSite.Seller st) {
+        if (!moveNear(st.pos(), 2.5)) return ticks > 900 ? Status.FAILURE : Status.RUNNING;
+        if (!(npc.level() instanceof net.minecraft.server.level.ServerLevel sl)) return Status.FAILURE;
+        NpcRecord merchant = fr.colonie.npc.NpcRegistry.get(sl.getServer()).find(st.owner());
+        if (merchant == null) return Status.FAILURE;
+        ColonyData.Colony colony = npc.colony();
+        double rate = colony == null || !colony.founded ? 0 : colony.taxRate;
+        Container hall = colony == null ? null : WorkSite.container(sl, colony.hall);
+        NpcRecord r = npc.record();
+        JobType job = r.job();
+        int food = 0;
+        long earned = 0;
+        for (int i = 0; i < npc.getInventory().getContainerSize(); i++) {
+            ItemStack s = npc.getInventory().getItem(i);
+            if (s.isEmpty() || JobRules.keeps(job, s) || fr.colonie.player.Justice.isStolen(s)) continue;
+            if (JobRules.isFood(s) && food < JobRules.keepFood(job)) {
+                food += s.getCount();
+                continue;
+            }
+            if (hall != null && rate > 0) {
+                int tax = Economy.taxShare(s.getCount(), rate, npc.getRandom());
+                if (tax > 0) s.shrink(tax - Economy.insert(hall, s.copyWithCount(tax)).getCount());
+                if (s.isEmpty()) continue;
+            }
+            int unit = Math.max(1, Economy.price(s));
+            int n = (int) Math.min(s.getCount(), merchant.coins() / unit);
+            if (n <= 0) break; // le marchand n'a plus de quoi payer
+            ItemStack rest = Economy.insert(st.container(), s.copyWithCount(n));
+            n -= rest.getCount();
+            if (n <= 0) break; // échoppe pleine
+            s.shrink(n);
+            merchant.addCoins(-(long) n * unit);
+            r.addCoins((long) n * unit);
+            earned += (long) n * unit;
+        }
+        npc.playSound(SoundEvents.VILLAGER_TRADE, 0.6f, 1.0f);
+        return earned > 0 ? Status.SUCCESS : Status.FAILURE;
     }
 
     /** Range une pile : la part des taxes à l'hôtel de ville, le reste dans le coffre. Retourne ce qui reste. */

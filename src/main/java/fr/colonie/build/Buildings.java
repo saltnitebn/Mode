@@ -55,6 +55,7 @@ public final class Buildings {
             case GUARD -> Reg.HUT_GUARD.get();
             case BUILDER -> Reg.HUT_BUILDER.get();
             case ENGINEER -> Reg.HUT_ENGINEER.get();
+            case MERCHANT -> Reg.HUT_MERCHANT.get();
         };
     }
 

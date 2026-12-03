@@ -838,9 +838,9 @@
   "talk.colonie.job.cook0": "Le pain sort du four ! Il n'y en aura pas pour tout le monde.",
   "talk.colonie.job.cook1": "Il me manque du sel… et de la patience.",
   "talk.colonie.job.cook2": "Un bon ragoût, voilà qui réchauffe la garde après une nuit dehors.",
-  "talk.colonie.job.smith0": "Le fer se fait rare. Les caravanes n'en apportent plus assez.",
-  "talk.colonie.job.smith1": "Une épée bien trempée vaut mieux que dix mal forgées.",
-  "talk.colonie.job.smith2": "Le soufflet est percé, encore. Le bois du bûcheron et le minerai du mineur, voilà ce qui fait tourner ma forge.",
+  "talk.colonie.job.smith0": "Le fer se fait rare. Les mineurs ne m'en vendent pas assez.",
+  "talk.colonie.job.smith1": "Je fonds le minerai, je forge les outils et les armures. La vente, c'est l'affaire du marchand.",
+  "talk.colonie.job.smith2": "Le bois du bûcheron et le minerai du mineur, voilà ce qui fait tourner ma forge.",
   "talk.colonie.job.guard0": "Nuit calme. Deux zombies à la porte nord, rien de plus.",
   "talk.colonie.job.guard1": "Restez sur la route après la tombée de la nuit, voyageur.",
   "talk.colonie.job.guard2": "On dit que des brigands campent dans les bois. Les caravanes passent sous escorte.",
@@ -866,5 +866,13 @@
   "job.colonie.engineer": "Ingénieur",
   "talk.colonie.job.engineer0": "Apportez-moi les matériaux, je vous fabrique ce qu'il vous faut. Ou payez-moi, ça marche aussi.",
   "talk.colonie.job.engineer1": "Un seau, un coffre, une charrette… tout se fabrique, avec un peu de patience.",
-  "talk.colonie.job.engineer2": "Le forgeron fait les outils ; moi, je fais tout le reste."
+  "talk.colonie.job.engineer2": "Le forgeron fait le métal ; moi, je fabrique tout le reste.",
+  "block.colonie.hut_merchant": "Échoppe du marchand",
+  "job.colonie.merchant": "Marchand",
+  "town.colonie.mayor_hire": "Le maire %s donne du travail à %s : %s.",
+  "sign.colonie.stall.1": "Échoppe",
+  "sign.colonie.stall.2": "de %s",
+  "talk.colonie.job.merchant0": "Approchez ! J'achète tout ce que vous voulez vendre, et j'ai de tout à vendre !",
+  "talk.colonie.job.merchant1": "Haches, pain, laine, charbon… Tout vient d'ici, tout est de bonne qualité !",
+  "talk.colonie.job.merchant2": "Un peu plus cher qu'à la source, mais tout est au même endroit : c'est ça, le commerce."
 }

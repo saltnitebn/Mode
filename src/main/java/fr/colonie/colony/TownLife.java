@@ -44,7 +44,8 @@ public final class TownLife {
     /** Habitants dont le lieu de travail a été choisi depuis le démarrage du serveur. */
     private static final Set<UUID> PLACED = new HashSet<>();
     /** Métiers sans lesquels une ville ne tourne pas, du plus urgent au moins urgent. */
-    private static final JobType[] VITAL = {JobType.FARMER, JobType.LUMBERJACK, JobType.SMITH, JobType.ENGINEER, JobType.COOK, JobType.MINER};
+    private static final JobType[] VITAL = {JobType.FARMER, JobType.LUMBERJACK, JobType.MERCHANT, JobType.SMITH, JobType.ENGINEER,
+            JobType.COOK, JobType.MINER};
 
     // ---------- lieux de travail ----------
 
@@ -66,6 +67,29 @@ public final class TownLife {
             npc.setMineDone(false);
         }
         PLACED.add(npc.getUUID());
+    }
+
+    /** Un panneau « Échoppe de … » au-dessus du coffre du marchand, pour qu'on la trouve. */
+    public static void stallSign(ColonistEntity npc, ServerLevel sl) {
+        NpcRecord r = npc.record();
+        BlockPos chest = r.chest();
+        if (r.job() != JobType.MERCHANT || chest == null || !sl.isLoaded(chest)) return;
+        if (!sl.getBlockState(chest).is(Blocks.CHEST)) return;
+        BlockPos at = chest.above();
+        if (sl.getBlockState(at).is(BlockTags.STANDING_SIGNS) || !sl.getBlockState(at).isAir()) return;
+        int rot = Math.floorMod(Math.round((npc.getYRot() + 180f) * 16f / 360f), 16); // face à la rue (là où il se tient)
+        sl.setBlock(at, Blocks.SPRUCE_SIGN.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.StandingSignBlock.ROTATION, rot), 3);
+        if (sl.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.SignBlockEntity be) {
+            var text = new net.minecraft.world.level.block.entity.SignText()
+                    .setMessage(1, Component.translatable("sign.colonie.stall.1"))
+                    .setMessage(2, Component.translatable("sign.colonie.stall.2", r.firstName()));
+            be.setText(text, true);
+            be.setText(text, false);
+            be.setWaxed(true);
+            be.setChanged();
+            sl.sendBlockUpdated(at, be.getBlockState(), be.getBlockState(), 3);
+        }
     }
 
     /** Un métier vient de changer : il faudra rechoisir le lieu de travail. */
@@ -230,10 +254,13 @@ public final class TownLife {
             for (NpcRecord r : people) if (r.role() == NpcRole.CHEF) mayor = r;
             if (mayor == null) {
                 elect(sl, c, people);
-            } else if (c.lastOrderDay != day) {
-                orders(sl, c, people, mayor);
-                c.lastOrderDay = day;
-                data.markDirty();
+            } else {
+                boolean daily = c.lastOrderDay != day;
+                orders(sl, c, people, mayor, daily);
+                if (daily) {
+                    c.lastOrderDay = day;
+                    data.markDirty();
+                }
             }
         }
     }
@@ -297,25 +324,61 @@ public final class TownLife {
                 .withStyle(ChatFormatting.GOLD));
     }
 
+    /** Combien de personnes de ce métier il faut à la ville (marchands et ingénieurs selon sa taille). */
+    private static int want(JobType job, @Nullable SiteKind kind) {
+        boolean city = kind == SiteKind.VILLE, bourg = kind == SiteKind.BOURG;
+        return switch (job) {
+            case MERCHANT -> city ? 3 : bourg ? 2 : 1;
+            case ENGINEER -> city ? 2 : 1;
+            default -> 1;
+        };
+    }
+
     /**
-     * Les ordres du maire, une fois par jour : si un métier vital manque (plus de fermier, de cuisinier…),
-     * il y affecte quelqu'un du métier le plus nombreux, de préférence le plus doué pour ce travail.
+     * Les ordres du maire. D'abord, chaque habitant sans travail reçoit un métier qui manque (ou, sinon, le
+     * métier où il est le plus doué) ; ensuite, une fois par jour, si un métier vital manque encore, il y affecte
+     * quelqu'un du métier le plus nombreux, de préférence le plus doué pour ce travail.
      */
-    private static void orders(ServerLevel sl, ColonyData.Colony c, List<NpcRecord> people, NpcRecord mayor) {
+    private static void orders(ServerLevel sl, ColonyData.Colony c, List<NpcRecord> people, NpcRecord mayor, boolean daily) {
         Map<JobType, List<NpcRecord>> byJob = new EnumMap<>(JobType.class);
+        List<NpcRecord> idle = new ArrayList<>();
+        long now = ColonieCalendar.get(sl.getServer()).totalTicks();
         for (NpcRecord r : people) {
-            if (r.job() != null && r.role() == NpcRole.NONE) byJob.computeIfAbsent(r.job(), k -> new ArrayList<>()).add(r);
+            if (r.role() != NpcRole.NONE || r.caravan() != 0 || r.clan() != 0 || r.hunting() != null || r.fence()) continue;
+            if (r.job() != null) byJob.computeIfAbsent(r.job(), k -> new ArrayList<>()).add(r);
+            else if (r.stage(now) != NpcRecord.LifeStage.ENFANT && sl.getEntity(r.id()) instanceof ColonistEntity) idle.add(r);
         }
-        boolean city = site(sl, c) == SiteKind.VILLE;
+        SiteKind kind = site(sl, c);
+        // 1) les sans-emploi
+        for (NpcRecord r : idle) {
+            JobType need = null;
+            for (JobType j : VITAL) {
+                if (byJob.getOrDefault(j, List.of()).size() < want(j, kind)) {
+                    need = j;
+                    break;
+                }
+            }
+            if (need == null) {
+                // rien ne manque : le métier où il est le plus doué (hors garde et bâtisseur)
+                for (JobType j : VITAL) if (need == null || r.skills().level(j.skill()) > r.skills().level(need.skill())) need = j;
+            }
+            if (!(sl.getEntity(r.id()) instanceof ColonistEntity e)) continue;
+            e.assignJob(need);
+            forget(r.id());
+            byJob.computeIfAbsent(need, k -> new ArrayList<>()).add(r);
+            tell(sl, c, Component.translatable("town.colonie.mayor_hire", mayor.fullName(), r.fullName(), need.displayName())
+                    .withStyle(ChatFormatting.YELLOW));
+        }
+        if (!daily) return;
+        // 2) un métier vital manque encore : on prend quelqu'un du métier le plus nombreux
         for (JobType need : VITAL) {
-            int want = need == JobType.ENGINEER && city ? 2 : 1; // un ou deux ingénieurs selon la taille
-            if (byJob.getOrDefault(need, List.of()).size() >= want) continue;
+            if (byJob.getOrDefault(need, List.of()).size() >= want(need, kind)) continue;
             JobType crowded = null;
             int most = 2; // on ne prend pas le dernier d'un métier
             for (Map.Entry<JobType, List<NpcRecord>> e : byJob.entrySet()) {
-                if (e.getKey() == JobType.GUARD || e.getKey() == JobType.BUILDER) continue;
-                if (e.getValue().size() >= most) {
-                    most = e.getValue().size();
+                if (e.getKey() == JobType.GUARD || e.getKey() == JobType.BUILDER || e.getKey() == need) continue;
+                if (e.getValue().size() - want(e.getKey(), kind) + 1 >= most) {
+                    most = e.getValue().size() - want(e.getKey(), kind) + 1;
                     crowded = e.getKey();
                 }
             }
