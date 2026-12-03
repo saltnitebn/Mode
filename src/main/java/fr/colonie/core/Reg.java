@@ -60,6 +60,7 @@ public final class Reg {
     public static final RegistryObject<HutBlock> HUT_COOK = registerHut("hut_cook", JobType.COOK);
     public static final RegistryObject<HutBlock> HUT_GUARD = registerHut("hut_guard", JobType.GUARD);
     public static final RegistryObject<HutBlock> HUT_BUILDER = registerHut("hut_builder", JobType.BUILDER);
+    public static final RegistryObject<HutBlock> HUT_ENGINEER = registerHut("hut_engineer", JobType.ENGINEER);
 
     private static RegistryObject<HutBlock> registerHut(String name, JobType job) {
         return block(name, props -> new HutBlock(props, job),
@@ -80,6 +81,7 @@ public final class Reg {
     public static final RegistryObject<BlockItem> HUT_COOK_ITEM = blockItem("hut_cook", HUT_COOK);
     public static final RegistryObject<BlockItem> HUT_GUARD_ITEM = blockItem("hut_guard", HUT_GUARD);
     public static final RegistryObject<BlockItem> HUT_BUILDER_ITEM = blockItem("hut_builder", HUT_BUILDER);
+    public static final RegistryObject<BlockItem> HUT_ENGINEER_ITEM = blockItem("hut_engineer", HUT_ENGINEER);
 
     public static final RegistryObject<BlockItem> CEMETERY_ITEM = blockItem("cemetery", CEMETERY);
     public static final RegistryObject<BlockItem> GRAVE_ITEM = blockItem("grave", GRAVE);
@@ -115,6 +117,7 @@ public final class Reg {
                         output.accept(HUT_COOK_ITEM.get());
                         output.accept(HUT_GUARD_ITEM.get());
                         output.accept(HUT_BUILDER_ITEM.get());
+                        output.accept(HUT_ENGINEER_ITEM.get());
                         output.accept(CEMETERY_ITEM.get());
                         output.accept(COLONIST_SPAWN_EGG.get());
                     })

@@ -238,7 +238,7 @@ public final class WorkSite {
     private static boolean canAfford(ColonistEntity npc, Container c, Predicate<ItemStack> wanted) {
         for (int i = 0; i < c.getContainerSize(); i++) {
             ItemStack s = c.getItem(i);
-            if (wanted.test(s)) return npc.record().coins() >= Economy.price(s);
+            if (wanted.test(s)) return npc.record().coins() >= Economy.price(s) || goods(npc, wanted) >= Economy.price(s);
         }
         return false;
     }
@@ -247,6 +247,48 @@ public final class WorkSite {
      * Achète jusqu'à {@code max} objets au vendeur : le colon paie le propriétaire du coffre
      * (ou le trésor de la colonie). Retourne le nombre acheté.
      */
+    /**
+     * Troc : le colon laisse dans le coffre du vendeur des marchandises (ni ses outils, ni sa nourriture)
+     * qui valent au moins le prix d'un objet, et prend l'objet. Retourne 1, ou 0 s'il n'a rien d'assez précieux.
+     */
+    /** Valeur de ce que le colon peut troquer (ni outils, ni nourriture). */
+    private static int goods(ColonistEntity npc, Predicate<ItemStack> wanted) {
+        int value = 0;
+        for (int i = 0; i < npc.getInventory().getContainerSize(); i++) {
+            ItemStack s = npc.getInventory().getItem(i);
+            if (s.isEmpty() || JobRules.keeps(npc.record().job(), s) || JobRules.isFood(s) || wanted.test(s)) continue;
+            value += Economy.price(s) * s.getCount();
+        }
+        return value;
+    }
+
+    private static int barter(ColonistEntity npc, Seller seller, Predicate<ItemStack> wanted, int price) {
+        JobType job = npc.record().job();
+        List<Integer> slots = new ArrayList<>();
+        int value = 0;
+        for (int i = 0; i < npc.getInventory().getContainerSize() && value < price; i++) {
+            ItemStack s = npc.getInventory().getItem(i);
+            if (s.isEmpty() || JobRules.keeps(job, s) || JobRules.isFood(s) || wanted.test(s)) continue;
+            slots.add(i);
+            value += Economy.price(s) * s.getCount();
+        }
+        if (value < price) return 0;
+        ItemStack got = Economy.take(seller.container(), wanted, 1);
+        if (got.isEmpty()) return 0;
+        int owed = price;
+        for (int i : slots) {
+            ItemStack s = npc.getInventory().getItem(i);
+            int each = Math.max(1, Economy.price(s));
+            int n = Math.min(s.getCount(), (owed + each - 1) / each);
+            ItemStack rest = Economy.insert(seller.container(), s.split(n));
+            if (!rest.isEmpty()) npc.storeItem(rest);
+            owed -= n * each;
+            if (owed <= 0) break;
+        }
+        npc.storeItem(got);
+        return 1;
+    }
+
     public static int buy(ColonistEntity npc, Seller seller, Predicate<ItemStack> wanted, int max) {
         if (!(npc.level() instanceof ServerLevel level)) return 0;
         NpcRecord me = npc.record();
@@ -263,8 +305,9 @@ public final class WorkSite {
         int price = Economy.price(sample);
         int affordable = price <= 0 ? max : (int) Math.min(max, me.coins() / price);
         if (affordable <= 0) {
+            // chez un habitant : pas d'argent, on paie en marchandises (troc)
+            if (seller.owner() != null) return barter(npc, seller, wanted, price);
             // grenier du seigneur : qui ne peut pas payer reçoit un peu d'aide (gratuitement)
-            if (seller.owner() != null) return 0;
             ItemStack aid = Economy.take(seller.container(), wanted, Math.min(max, PUBLIC_AID));
             if (aid.isEmpty()) return 0;
             int n = aid.getCount();

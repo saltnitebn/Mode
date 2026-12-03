@@ -40,7 +40,19 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 - **Chacun fait son métier** dans les villes et villages des PNJ : le bûcheron part couper du bois dans la
   forêt la plus proche (et replante), le fermier cultive les champs de la ville ou ouvre un champ dans un pré,
-  le mineur creuse sa mine à l'écart des rues. Les outils de pierre sont fournis par la ville.
+  le mineur creuse sa mine à l'écart des rues.
+- **Une vraie économie, rien n'est donné** : chaque habitant commence avec **64 pièces**. Au début, le
+  bûcheron coupe à la main ; avec son bois il se fait un établi et une hache. Ensuite tout s'échange :
+  le forgeron achète le bois du bûcheron et le minerai du mineur, fond les lingots, fabrique haches,
+  pioches, houes et épées et les met en vente à son étal (son coffre) ; le mineur lui achète sa pioche,
+  le fermier sa houe, et le fermier achète des lingots pour se faire un seau. Chacun peut fabriquer
+  lui-même ce qu'il sait faire. On paie en pièces, ou **en troc** (avec ses propres marchandises).
+- **Nouveau métier : l'ingénieur** (atelier : établi au milieu de la recette, comme les autres huttes).
+  Il a son établi et son coffre ; quand un habitant ne peut ni acheter ni fabriquer quelque chose
+  (un coffre, un fourneau, un objet compliqué), il va le voir à son atelier et lui passe commande ;
+  l'ingénieur le fabrique et le met en vente à son étal. Le forgeron s'occupe du métal (outils, armes,
+  armures, lingots), l'ingénieur de tout le reste. Le maire veille à ce qu'il y ait un ingénieur par
+  village, deux par ville.
 - **Le grenier de l'hôtel de ville** : chacun y porte sa production, et les fermes des alentours y livrent du
   pain chaque jour, d'autant plus qu'il y a de fermiers et de cuisiniers. Les habitants y mangent :
   plus personne ne meurt de faim. Une ville qui perd ses fermiers finit par avoir faim.

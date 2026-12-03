@@ -57,7 +57,7 @@ public final class SkinFactory {
             case SMITH -> SkinPainter.JOB_SMITH;
             case COOK -> SkinPainter.JOB_COOK;
             case GUARD -> SkinPainter.JOB_GUARD;
-            case BUILDER -> SkinPainter.JOB_BUILDER;
+            case BUILDER, ENGINEER -> SkinPainter.JOB_BUILDER; // l'ingénieur porte la tenue d'artisan du bâtisseur
         };
     }
 }

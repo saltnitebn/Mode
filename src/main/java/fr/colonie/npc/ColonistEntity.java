@@ -710,16 +710,9 @@ public class ColonistEntity extends PathfinderMob {
             }
         }
         if (r.job() != null && r.workplace() == null) r.setWorkplace(WorkSite.pickWorkplace(this, sl));
-        // dans une ville de PNJ, l'atelier de la ville fournit à chacun l'outil de son métier
+        // dans une ville de PNJ : le bûcheron en forêt, le fermier aux champs, le mineur hors des rues
         ColonyData.Colony home = data.colony(townHall);
         if (home != null && home.npcOwned && r.job() != null && maintainTimer % 100 == 40) {
-            fr.colonie.colony.ToolKind tk = r.job().tool();
-            if (tk != fr.colonie.colony.ToolKind.NONE && count(tk::matches) == 0 && r.job() != JobType.GUARD) {
-                getInventory().addItem(new ItemStack(tk.craftTargets().get(1))); // un outil de pierre, de la forge de la ville
-                home.treasury = Math.max(0, home.treasury - 2); // payé par la ville
-                data.markDirty();
-            }
-            // le bûcheron en forêt, le fermier aux champs, le mineur hors des rues
             fr.colonie.colony.TownLife.place(this, sl, home);
         }
     }

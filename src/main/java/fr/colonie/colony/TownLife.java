@@ -44,7 +44,7 @@ public final class TownLife {
     /** Habitants dont le lieu de travail a été choisi depuis le démarrage du serveur. */
     private static final Set<UUID> PLACED = new HashSet<>();
     /** Métiers sans lesquels une ville ne tourne pas, du plus urgent au moins urgent. */
-    private static final JobType[] VITAL = {JobType.FARMER, JobType.COOK, JobType.LUMBERJACK, JobType.MINER};
+    private static final JobType[] VITAL = {JobType.FARMER, JobType.LUMBERJACK, JobType.SMITH, JobType.ENGINEER, JobType.COOK, JobType.MINER};
 
     // ---------- lieux de travail ----------
 
@@ -218,6 +218,9 @@ public final class TownLife {
             }
             List<NpcRecord> people = WorkSite.members(sl, c.hall);
             if (people.isEmpty()) continue;
+            for (NpcRecord r : people) {
+                if (r.caravan() == 0 && r.clan() == 0 && r.hunting() == null && r.givePurse()) data.markDirty();
+            }
             if (c.lastSupplyDay != day) {
                 supply(sl, c, people);
                 c.lastSupplyDay = day;
@@ -303,8 +306,10 @@ public final class TownLife {
         for (NpcRecord r : people) {
             if (r.job() != null && r.role() == NpcRole.NONE) byJob.computeIfAbsent(r.job(), k -> new ArrayList<>()).add(r);
         }
+        boolean city = site(sl, c) == SiteKind.VILLE;
         for (JobType need : VITAL) {
-            if (byJob.containsKey(need)) continue;
+            int want = need == JobType.ENGINEER && city ? 2 : 1; // un ou deux ingénieurs selon la taille
+            if (byJob.getOrDefault(need, List.of()).size() >= want) continue;
             JobType crowded = null;
             int most = 2; // on ne prend pas le dernier d'un métier
             for (Map.Entry<JobType, List<NpcRecord>> e : byJob.entrySet()) {
@@ -327,6 +332,12 @@ public final class TownLife {
                     .withStyle(ChatFormatting.YELLOW));
             return; // un ordre par jour
         }
+    }
+
+    @Nullable
+    private static SiteKind site(ServerLevel sl, ColonyData.Colony c) {
+        Site s = WorldPlan.get(sl).byId(c.siteId);
+        return s == null ? null : s.kind;
     }
 
     /** Les nouvelles de la ville, pour les joueurs qui s'y trouvent. */

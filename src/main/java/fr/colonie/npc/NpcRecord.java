@@ -111,6 +111,8 @@ public class NpcRecord {
     /** Chasseur de primes : le joueur hors-la-loi qu'il traque (null : aucun). */
     @javax.annotation.Nullable
     private UUID hunting;
+    /** A reçu sa bourse de départ (64 pièces) dans une ville de PNJ. */
+    private boolean purse;
 
     public NpcRecord(UUID id) {
         this.id = id;
@@ -330,6 +332,14 @@ public class NpcRecord {
 
     public long coins() {
         return coins;
+    }
+
+    /** Bourse de départ : chacun commence avec au moins 64 pièces (une seule fois). */
+    public boolean givePurse() {
+        if (purse) return false;
+        purse = true;
+        if (coins < 64) coins = 64;
+        return true;
     }
 
     public void addCoins(long amount) {
@@ -557,6 +567,7 @@ public class NpcRecord {
         if (clan != 0) tag.putInt("clan", clan);
         if (fence) tag.putBoolean("fence", true);
         if (hunting != null) tag.putUUID("hunting", hunting);
+        if (purse) tag.putBoolean("purse", true);
         tag.putString("familyName", familyName);
         tag.putBoolean("female", female);
         tag.putLong("birth", birthTick);
@@ -607,6 +618,7 @@ public class NpcRecord {
         r.clan = tag.getInt("clan");
         r.fence = tag.getBoolean("fence");
         if (tag.hasUUID("hunting")) r.hunting = tag.getUUID("hunting");
+        r.purse = tag.getBoolean("purse");
         if (tag.contains("class")) try {
             r.fightClass = fr.colonie.player.PlayerClass.valueOf(tag.getString("class"));
         } catch (IllegalArgumentException e) {

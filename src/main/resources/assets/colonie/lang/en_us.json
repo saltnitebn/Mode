@@ -840,7 +840,7 @@
   "talk.colonie.job.cook2": "A good stew, that's what warms the guards after a night outside.",
   "talk.colonie.job.smith0": "Iron is getting scarce. The caravans don't bring enough.",
   "talk.colonie.job.smith1": "One well-tempered sword is worth ten badly forged.",
-  "talk.colonie.job.smith2": "The bellows has a hole, again. Everyone wants tools, nobody pays.",
+  "talk.colonie.job.smith2": "The bellows has a hole, again. The lumberjack's wood and the miner's ore keep my forge going.",
   "talk.colonie.job.guard0": "Quiet night. Two zombies at the north gate, nothing more.",
   "talk.colonie.job.guard1": "Stay on the road after nightfall, traveller.",
   "talk.colonie.job.guard2": "They say brigands camp in the woods. The caravans travel under escort.",
@@ -861,5 +861,10 @@
   "talk.colonie.quarrel2.b": "That wasn't me, %s, it was the cat!",
   "talk.colonie.quarrel.guard": "Now, now! Calm down, or it's the cells for everyone.",
   "talk.colonie.gift0": "Here, take this: %s. I have enough for myself.",
-  "talk.colonie.gift1": "Thanks for stopping by: %s. My pleasure."
+  "talk.colonie.gift1": "Thanks for stopping by: %s. My pleasure.",
+  "block.colonie.hut_engineer": "Engineer's workshop",
+  "job.colonie.engineer": "Engineer",
+  "talk.colonie.job.engineer0": "Bring me the materials and I'll make what you need. Or pay me, that works too.",
+  "talk.colonie.job.engineer1": "A bucket, a chest, a cart… anything can be made, with a little patience.",
+  "talk.colonie.job.engineer2": "The smith makes the tools; I make everything else."
 }

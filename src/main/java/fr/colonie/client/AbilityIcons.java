@@ -82,6 +82,7 @@ public final class AbilityIcons {
             case COOK -> Items.BREAD;
             case GUARD -> Items.IRON_SWORD;
             case BUILDER -> Items.BRICKS;
+            case ENGINEER -> Items.CRAFTING_TABLE;
         });
     }
 }

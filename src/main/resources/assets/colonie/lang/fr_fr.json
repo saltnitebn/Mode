@@ -840,7 +840,7 @@
   "talk.colonie.job.cook2": "Un bon ragoût, voilà qui réchauffe la garde après une nuit dehors.",
   "talk.colonie.job.smith0": "Le fer se fait rare. Les caravanes n'en apportent plus assez.",
   "talk.colonie.job.smith1": "Une épée bien trempée vaut mieux que dix mal forgées.",
-  "talk.colonie.job.smith2": "Le soufflet est percé, encore. Tout le monde veut des outils, personne ne paie.",
+  "talk.colonie.job.smith2": "Le soufflet est percé, encore. Le bois du bûcheron et le minerai du mineur, voilà ce qui fait tourner ma forge.",
   "talk.colonie.job.guard0": "Nuit calme. Deux zombies à la porte nord, rien de plus.",
   "talk.colonie.job.guard1": "Restez sur la route après la tombée de la nuit, voyageur.",
   "talk.colonie.job.guard2": "On dit que des brigands campent dans les bois. Les caravanes passent sous escorte.",
@@ -861,5 +861,10 @@
   "talk.colonie.quarrel2.b": "Ce n'était pas moi, %s, c'était le chat !",
   "talk.colonie.quarrel.guard": "Allons, allons ! Du calme, ou c'est le cachot pour tout le monde.",
   "talk.colonie.gift0": "Tenez, prenez donc ça : %s. J'en ai assez pour moi.",
-  "talk.colonie.gift1": "Pour vous remercier d'être passé : %s. Ça me fait plaisir."
+  "talk.colonie.gift1": "Pour vous remercier d'être passé : %s. Ça me fait plaisir.",
+  "block.colonie.hut_engineer": "Atelier de l'ingénieur",
+  "job.colonie.engineer": "Ingénieur",
+  "talk.colonie.job.engineer0": "Apportez-moi les matériaux, je vous fabrique ce qu'il vous faut. Ou payez-moi, ça marche aussi.",
+  "talk.colonie.job.engineer1": "Un seau, un coffre, une charrette… tout se fabrique, avec un peu de patience.",
+  "talk.colonie.job.engineer2": "Le forgeron fait les outils ; moi, je fais tout le reste."
 }

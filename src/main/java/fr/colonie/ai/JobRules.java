@@ -37,7 +37,8 @@ public final class JobRules {
 
     /** Objets que le colon garde toujours (hors nourriture, gérée à part). */
     public static boolean keeps(@Nullable JobType job, ItemStack s) {
-        if (s.is(Items.CRAFTING_TABLE) || s.is(Items.CHEST) || s.is(Items.FURNACE)) return true;
+        // l'artisan vend coffres, établis et fourneaux (les siens sont déjà posés)
+        if (s.is(Items.CRAFTING_TABLE) || s.is(Items.CHEST) || s.is(Items.FURNACE)) return job != JobType.ENGINEER && job != JobType.SMITH;
         if (job == null) return false;
         if (job.tool() != ToolKind.NONE && job.tool().matches(s)) return true;
         return switch (job) {
@@ -48,6 +49,13 @@ public final class JobRules {
             case BUILDER -> s.getItem() instanceof net.minecraft.world.item.BlockItem || s.is(Items.IRON_INGOT) || s.is(Items.GOLD_INGOT);
             default -> false;
         };
+    }
+
+    /** Travail du forgeron : outils, armes, armures et lingots (le reste est pour l'ingénieur). */
+    public static boolean metalwork(net.minecraft.world.item.Item item) {
+        ItemStack s = new ItemStack(item);
+        for (ToolKind k : ToolKind.values()) if (k != ToolKind.NONE && k.matches(s)) return true;
+        return item instanceof net.minecraft.world.item.ArmorItem || s.is(Tags.Items.INGOTS) || s.is(Tags.Items.NUGGETS);
     }
 
     /** Fuel brûlé par le fourneau (pour ne pas y mettre n'importe quoi). */

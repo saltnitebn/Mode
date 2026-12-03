@@ -18,7 +18,9 @@ public enum JobType implements StringRepresentable {
     SMITH("smith", Skill.FORGE, ToolKind.NONE, true),
     COOK("cook", Skill.CUISINE, ToolKind.NONE, true),
     GUARD("guard", Skill.COMBAT, ToolKind.SWORD, true),
-    BUILDER("builder", Skill.CONSTRUCTION, ToolKind.NONE, false);
+    BUILDER("builder", Skill.CONSTRUCTION, ToolKind.NONE, false),
+    /** Fabrique à la demande, dans son atelier (établi et coffre), contre de l'argent ou du troc. */
+    ENGINEER("engineer", Skill.CONSTRUCTION, ToolKind.NONE, true);
 
     public static final Codec<JobType> CODEC = StringRepresentable.fromEnum(JobType::values);
 
