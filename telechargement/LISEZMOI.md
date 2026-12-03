@@ -126,4 +126,5 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
   femmes, enfants et anciens différents.
 
 Aperçus : dossier [apercu](apercu/) — par exemple le [camp de bandits](apercu/25-camp-de-bandits.png), les [brigands autour du feu](apercu/28-brigands-au-camp.png),
-une [embuscade repoussée](apercu/26-embuscade-repoussee.png) et une [ville pillée](apercu/27-ville-pillee-par-les-bandits.png).
+une [embuscade repoussée](apercu/26-embuscade-repoussee.png), une [ville pillée](apercu/27-ville-pillee-par-les-bandits.png)
+et un [marchand ambulant et son âne](apercu/29-marchand-ambulant-et-son-ane.png) en route vers Rougebois.
