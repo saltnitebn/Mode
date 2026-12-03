@@ -28,8 +28,9 @@ public final class Templates {
     public static final List<Piece> CITIES = List.of(
             // quartier alsacien à colombages, avec son couvent et son cloître : la grande ville, loin du départ
             new Piece("unterlinden", "unterlinden.schem", 0, 0, 236, 154, 120, 650),
-            // ville ronde fortifiée à quatre portes, donjon au centre
-            new Piece("ring_city", "ring_city.schematic+cathedrale.schem@0,4", 0, 0, 133, 133, 70, 300));
+            // ville ronde fortifiée à quatre portes, agrandie autour de sa cathédrale (tools/expand_ring_city.py) :
+            // la ville du pape
+            new Piece("ring_city", "ring_city_grande.schematic+cathedrale.schem@0,0", 0, 0, 249, 249, 128, 300));
 
     /** Les églises, à la place des abbayes : des prêtres y vivent. */
     public static final List<Piece> CHURCHES = List.of(
@@ -79,12 +80,9 @@ public final class Templates {
         };
     }
 
-    /** Rang d'une ville par sa taille (0 = la plus grande, où siège le roi ; 1 = la suivante, où siège le pape). */
+    /** Rang d'une ville dans {@link #CITIES} (0 = la grande ville du roi ; 1 = la ville du pape). */
     public static int cityRank(String id) {
-        Piece me = piece(id);
-        if (me == null) return -1;
-        int rank = 0;
-        for (Piece p : CITIES) if (p.width() * p.length() > me.width() * me.length()) rank++;
-        return rank;
+        for (int i = 0; i < CITIES.size(); i++) if (CITIES.get(i).id().equals(id)) return i;
+        return -1;
     }
 }

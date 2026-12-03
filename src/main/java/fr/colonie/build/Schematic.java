@@ -411,6 +411,8 @@ public final class Schematic {
         for (int z = 0; z < l; z++) for (int x = 0; x < w; x++) {
             int c = col.applyAsInt(x, z);
             if (built[c] || !(zone[c] || cleared[c])) continue;
+            BlockState here = pal.get(out[(g * l + z) * w + x]);
+            if (!cleared[c] && !here.is(Blocks.GRASS_BLOCK) && !here.is(Blocks.DIRT)) continue; // déjà pavé : on garde
             out[(g * l + z) * w + x] = paving;
         }
         // le monument (son air aussi, mais seulement sur ses propres colonnes et au-dessus de son sol)
