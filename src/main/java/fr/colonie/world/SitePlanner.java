@@ -91,12 +91,13 @@ public final class SitePlanner {
         if (startTown) {
             Candidate best = null;
             int bh = SiteKind.BOURG.radius + 4;
-            for (int attempt = 0; attempt < 36; attempt++) {
-                int range = 60 + attempt * 9;
+            for (int attempt = 0; attempt < 72 && (attempt < 36 || best == null); attempt++) {
+                boolean grass = attempt < 36; // d'abord sur l'herbe ; ailleurs seulement si la carte n'a rien d'autre
+                int range = 60 + attempt % 36 * 9;
                 int x = origin.getX() + (attempt == 0 ? 0 : random.nextInt(2 * range + 1) - range);
                 int z = origin.getZ() + (attempt == 0 ? 0 : random.nextInt(2 * range + 1) - range);
                 double dist = Math.hypot(x - origin.getX(), z - origin.getZ()) / 40;
-                Candidate c = probeArea(terrain, x, z, bh, bh, 40, best == null ? 1e9 : best.score - dist);
+                Candidate c = probeArea(terrain, x, z, bh, bh, 40, best == null ? 1e9 : best.score - dist, grass);
                 if (c == null) continue;
                 double score = c.score + dist;
                 if (best == null || score < best.score) best = new Candidate(c.x, c.y, c.z, score, null);
@@ -120,10 +121,13 @@ public final class SitePlanner {
                 Candidate best = null;
                 boolean nearSpawn = firstVillage && kind == SiteKind.VILLAGE;
                 int range = nearSpawn ? Math.min(half, 300) : half - radius;
-                for (int pass = 0; pass < 2 && best == null; pass++) {
+                // villes, villages, châteaux et ports sur l'herbe (les églises peuvent aller au désert) ;
+                // une troisième passe sans cette règle seulement si la carte n'offre rien d'autre
+                for (int pass = 0; pass < 3 && best == null; pass++) {
                     double relax = pass == 0 ? 1.0 : 1.8;
+                    boolean grass = pass < 2 && needsGrass(kind);
                     int attempts = piece != null ? 60 : pass == 0 ? (kind == SiteKind.PORT ? 60 : 45) : 45;
-                    if (pass == 1 && nearSpawn) range = half - radius;
+                    if (pass >= 1 && nearSpawn) range = half - radius;
                     for (int attempt = 0; attempt < attempts; attempt++) {
                         int x = origin.getX() + random.nextInt(2 * range + 1) - range;
                         int z = origin.getZ() + random.nextInt(2 * range + 1) - range;
@@ -133,8 +137,8 @@ public final class SitePlanner {
                         }
                         if (!farEnough(sites, radius, kind.populated, x, z)) continue;
                         Candidate c = piece != null
-                                ? probeArea(terrain, x, z, piece.width() / 2, piece.length() / 2, 20, best == null ? 1e9 : best.score)
-                                : probe(terrain, kind, radius, x, z, relax);
+                                ? probeArea(terrain, x, z, piece.width() / 2, piece.length() / 2, 20, best == null ? 1e9 : best.score, grass)
+                                : probe(terrain, kind, radius, x, z, relax, grass);
                         if (c == null) continue;
                         if (best == null || c.score < best.score) best = c;
                         if (c.score < (piece != null ? 5 : 7)) break;
@@ -176,7 +180,8 @@ public final class SitePlanner {
      * {@code bound} (le meilleur emplacement déjà trouvé). Une seule sonde du relief par point : c'est le coût.
      */
     @Nullable
-    private static Candidate probeArea(Terrain t, int x, int z, int hx, int hz, int margin, double bound) {
+    private static Candidate probeArea(Terrain t, int x, int z, int hx, int hz, int margin, double bound, boolean grass) {
+        if (grass && !grassy(t, x, z, hx, hz, false)) return null;
         int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE, wet = 0, n = 0;
         int step = Math.max(16, (hx + hz + 2 * margin) / 8);
         int sea = t.seaLevel();
@@ -219,12 +224,33 @@ public final class SitePlanner {
     /** Évalue un emplacement : null s'il est impossible, sinon un score (plus petit = meilleur). */
     @Nullable
     private static Candidate probe(Terrain t, SiteKind kind, int x, int z, double relax) {
-        return probe(t, kind, kind.radius, x, z, relax);
+        return probe(t, kind, kind.radius, x, z, relax, needsGrass(kind));
+    }
+
+    /** Les lieux habités par des gens de la campagne et des villes : sur l'herbe. Églises, mines, ruines : partout. */
+    private static boolean needsGrass(SiteKind kind) {
+        return kind == SiteKind.BOURG || kind == SiteKind.VILLE || kind == SiteKind.VILLAGE
+                || kind == SiteKind.CHATEAU || kind == SiteKind.PORT;
+    }
+
+    /** Ni désert, ni sable, ni neige, ni champignons sur l'emprise (centre, coins et milieux des côtés). */
+    private static boolean grassy(Terrain t, int x, int z, int hx, int hz, boolean beachOk) {
+        for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                var b = t.biome(x + i * hx, 64, z + j * hz);
+                if (b.is(net.minecraftforge.common.Tags.Biomes.IS_DESERT) || b.is(net.minecraftforge.common.Tags.Biomes.IS_SANDY)
+                        || b.is(net.minecraft.tags.BiomeTags.IS_BADLANDS) || b.is(net.minecraftforge.common.Tags.Biomes.IS_SNOWY)
+                        || b.is(net.minecraftforge.common.Tags.Biomes.IS_ICY) || b.is(net.minecraftforge.common.Tags.Biomes.IS_MUSHROOM)
+                        || !beachOk && b.is(net.minecraft.tags.BiomeTags.IS_BEACH)) return false;
+            }
+        }
+        return true;
     }
 
     @Nullable
-    private static Candidate probe(Terrain t, SiteKind kind, int radius, int x, int z, double relax) {
+    private static Candidate probe(Terrain t, SiteKind kind, int radius, int x, int z, double relax, boolean grass) {
         int r = (int) (radius * 0.65);
+        if (grass && !grassy(t, x, z, r, r, kind == SiteKind.PORT)) return null;
         boolean strict = kind != SiteKind.RUINE && kind != SiteKind.DONJON;
         // 1) biomes (peu coûteux) : pas d'océan ni de rivière sur la zone
         if (Terrain.isWetBiome(t.biome(x, 64, z))) return null;

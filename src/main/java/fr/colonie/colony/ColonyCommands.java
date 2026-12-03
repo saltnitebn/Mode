@@ -31,6 +31,10 @@ public final class ColonyCommands {
         return root
                 .then(Commands.literal("colonie").executes(ctx -> info(ctx.getSource())))
                 .then(Commands.literal("habitants").executes(ctx -> residents(ctx.getSource())))
+                .then(Commands.literal("guide").executes(ctx -> {
+                    fr.colonie.player.Guide.give(ctx.getSource().getPlayerOrException());
+                    return 1;
+                }))
                 .then(Commands.literal("population").requires(s -> s.hasPermission(2))
                         .then(Commands.literal("arrivee").executes(ctx -> {
                             ColonyData.Colony c = nearest(ctx.getSource());

@@ -163,6 +163,7 @@ public final class ProfileService {
     /** À la connexion : synchronise, et propose le choix de classe si le joueur n'en a pas. */
     public static void onLogin(ServerPlayer player) {
         refreshAttributes(player);
+        Guide.onLogin(player);
         sync(player);
         if (PlayerData.get(player).playerClass() == null) {
             fr.colonie.core.network.ColonieNetwork.toPlayer(player, new OpenClassChoicePayload());

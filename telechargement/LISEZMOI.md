@@ -25,7 +25,9 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 - Les villages, châteaux, abbayes, mines et ruines se construisent quand on s'en approche. La carte est
   limitée (2 048 blocs), centrée sur une grande terre.
 - Les mondes créés avec une version plus ancienne du mod gardent leurs défauts : en créer un nouveau.
-- Au début, on choisit sa **classe**.
+- Au début, on choisit sa **classe**, et on reçoit le **Guide du colon** : un livre qui explique comment
+  fonder une colonie et toutes les recettes du mod (commande `/colonie guide` pour le retrouver). Les recettes
+  sont aussi dans le livre de recettes de l'établi.
 - **Clic droit** sur un habitant : sa fiche, ses quêtes, et ce qu'on peut faire avec lui.
 - **K** : fiche de personnage et talents. **J** : journal de quêtes.
 - **R, G, V, B** : les 4 compétences de la classe (elles coûtent du mana, la barre bleue).
@@ -35,6 +37,9 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 - Marche sur **Forge 1.21.1** (TLauncher).
 - **Nouvelles interfaces** façon parchemin et bois : choix de classe, fiche de personnage (K), fiche des
   habitants avec leur portrait et des onglets, journal de quêtes (J) en forme de livre, ordres du bâtisseur.
+- **Guide du colon** au début de la partie, et recettes du mod dans le livre de recettes.
+- Les villes, villages, châteaux et ports se placent **sur l'herbe** (jamais dans le désert ni la neige) ;
+  les églises peuvent aller partout.
 - **Nouvelles constructions** : l'église blanche et la grande église (avec des prêtres dedans), et le
   village de Dolinni (un des villages de la carte).
 - **Les grands du royaume** : dans la plus grande ville (Unterlinden) vivent **le roi et la reine** avec

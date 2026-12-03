@@ -31,11 +31,21 @@ public class PlayerProfile {
     /** Points de guilde (marchande, aventuriers) et adhésions. */
     private final int[] guildPoints = new int[2];
     private final boolean[] guildMember = new boolean[2];
+    /** Le « Guide du colon » a déjà été donné (une seule fois par monde). */
+    private boolean guideGiven;
 
     // État temporaire (non sauvegardé)
     private long backstabUntil;
     private long eloquenceUntil;
     private boolean dirty = true;
+
+    public boolean guideGiven() {
+        return guideGiven;
+    }
+
+    public void setGuideGiven(boolean v) {
+        guideGiven = v;
+    }
 
     @Nullable
     public PlayerClass playerClass() {
@@ -229,6 +239,7 @@ public class PlayerProfile {
         tag.putIntArray("guildPoints", guildPoints.clone());
         tag.putBoolean("guildM0", guildMember[0]);
         tag.putBoolean("guildM1", guildMember[1]);
+        tag.putBoolean("guide", guideGiven);
         return tag;
     }
 
@@ -248,6 +259,7 @@ public class PlayerProfile {
         System.arraycopy(gp, 0, p.guildPoints, 0, Math.min(2, gp.length));
         p.guildMember[0] = tag.getBoolean("guildM0");
         p.guildMember[1] = tag.getBoolean("guildM1");
+        p.guideGiven = tag.getBoolean("guide");
         return p;
     }
 }
