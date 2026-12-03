@@ -117,6 +117,10 @@ public class Caravans extends SavedData {
         /** Arrivée en vue : le marchand entre en ville avant de disparaître. */
         transient boolean entering;
         transient int enterTicks;
+        /** Prochaine fois que le marchand dit quelque chose ; le feu du campement de ce soir. */
+        transient long nextTalk;
+        @Nullable
+        public transient BlockPos fire;
 
         public boolean resting() {
             return restUntil > 0;
@@ -401,11 +405,13 @@ public class Caravans extends SavedData {
             return;
         }
         if (c.contract == CONTRACT_PLAYER) watchContractor(level, c);
+        if (c.fire != null && !camping(level, c)) breakCamp(level, c); // au matin, on éteint le feu et on repart
         ColonistEntity m = Wanderers.body(level, c.merchant);
         if (m != null) {
             c.live = true;
             if (!c.entering) c.progress = c.project(m.getX(), m.getZ());
             followDonkey(level, c, m);
+            talk(level, c, m);
             if (!Wanderers.playerNear(level, m.getX(), m.getZ(), HIDE)) hide(level, c);
         } else {
             if (c.live) hide(level, c); // le marchand a disparu (chunk déchargé) : le reste de la caravane aussi
@@ -419,7 +425,8 @@ public class Caravans extends SavedData {
                     }
                 }
             } else if (!c.entering) {
-                c.progress += SPEED;
+                // la nuit, on campe au bord de la route ; sous la pluie, on avance moins vite
+                if (!camping(level, c)) c.progress += level.isRaining() ? SPEED * 0.6 : SPEED;
                 BlockPos p = c.at(c.progress);
                 Bandits.onCaravanPassing(level, c, p);
                 if (c.progress < c.total() - 4 && level.isPositionEntityTicking(p) && Wanderers.playerNear(level, p, SHOW)) {
@@ -730,6 +737,70 @@ public class Caravans extends SavedData {
         long walk = from == null || r.hall() == null ? 0 : (long) (Math.sqrt(from.distSqr(r.hall())) / SPEED * 20);
         homecomings.add(new Homecoming(r.id(), level.getGameTime() + walk));
         setDirty();
+    }
+
+    // ---------------------------------------------------------------- la vie en route
+
+    /** La nuit tombe : la caravane campe au bord de la route (sauf si la ville est toute proche). */
+    public static boolean camping(ServerLevel level, Caravan c) {
+        long t = level.getDayTime() % 24000L;
+        return t >= 13000 && t < 23000 && !c.entering && c.total() - c.progress > 120;
+    }
+
+    /** Le marchand allume un feu à côté de lui, une fois par soir. */
+    public static void lightCamp(ServerLevel level, Caravan c, ColonistEntity m) {
+        if (c.fire != null) return;
+        for (int i = 0; i < 8; i++) {
+            BlockPos p = Wanderers.surface(level, m.getBlockX() + (i % 2 == 0 ? 2 : -2), m.getBlockZ() + (i / 2) - 1);
+            if (!level.getBlockState(p).isAir() || !level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)) continue;
+            if (!Wanderers.dry(level, p) || Math.abs(p.getY() - m.getBlockY()) > 1) continue;
+            level.setBlock(p, net.minecraft.world.level.block.Blocks.CAMPFIRE.defaultBlockState(), 3);
+            c.fire = p;
+            Wanderers.tellNear(level, p, 48, Component.translatable("caravan.colonie.camp", describe(level, c)).withStyle(ChatFormatting.GRAY));
+            return;
+        }
+    }
+
+    /** Au matin, on éteint le feu (les cendres restent au bord de la route) et on repart. */
+    private static void breakCamp(ServerLevel level, Caravan c) {
+        BlockPos p = c.fire;
+        c.fire = null;
+        if (p == null || !level.isLoaded(p)) return;
+        var st = level.getBlockState(p);
+        if (st.is(net.minecraft.world.level.block.Blocks.CAMPFIRE)) {
+            level.setBlock(p, st.setValue(net.minecraft.world.level.block.CampfireBlock.LIT, false), 3);
+        }
+    }
+
+    /** De temps en temps, le marchand dit un mot à ceux qui marchent avec lui. */
+    private static void talk(ServerLevel level, Caravan c, ColonistEntity m) {
+        long now = level.getGameTime();
+        if (now < c.nextTalk) return;
+        c.nextTalk = now + 20 * (50 + level.random.nextInt(60));
+        if (!Wanderers.playerNear(level, m.getX(), m.getZ(), 20)) return;
+        String kind;
+        int n;
+        if (camping(level, c)) {
+            kind = "night";
+            n = 4;
+        } else if (level.isRaining()) {
+            kind = "rain";
+            n = 4;
+        } else if (c.total() - c.progress < 160) {
+            kind = "near";
+            n = 3;
+        } else if (c.contract == CONTRACT_PLAYER && c.contractor != null) {
+            kind = "escort";
+            n = 4;
+        } else {
+            kind = "road";
+            n = 6;
+        }
+        WorldPlan plan = WorldPlan.get(level);
+        Site dest = plan.byId(c.dest());
+        Component line = Component.translatable("caravan.colonie.talk." + kind + "." + level.random.nextInt(n), dest == null ? "?" : dest.name);
+        Wanderers.tellNear(level, m.blockPosition(), 20,
+                Component.translatable("caravan.colonie.says", m.record().fullName(), line).withStyle(ChatFormatting.YELLOW));
     }
 
     /** Quelqu'un qui n'est pas d'une caravane (un chasseur de primes…) rentre chez lui à pied. */

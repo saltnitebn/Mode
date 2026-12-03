@@ -65,11 +65,19 @@ public class TravelAction extends Action {
                 return Status.RUNNING;
             }
             if (!behind && !playerBehind) waited = 0;
+            if (Caravans.camping(sl, c)) {
+                // la nuit : on s'arrête au bord de la route, autour du feu
+                npc.getNavigation().stop();
+                Caravans.lightCamp(sl, c, npc);
+                if (c.fire != null) npc.getLookControl().setLookAt(c.fire.getX() + 0.5, c.fire.getY() + 0.5, c.fire.getZ() + 0.5);
+                return Status.RUNNING;
+            }
             // le point visé, quelques blocs plus loin sur la route, est remis à jour de temps en temps
             if (next == null || ticks % 60 == 0 || npc.distanceToSqr(next.getX() + 0.5, npc.getY(), next.getZ() + 0.5) < 9) {
                 next = data.nextStep(sl, c);
             }
             if (next != null && !moveNear(next, 2.0)) unstuck(next);
+            if (sl.isRaining()) npc.getNavigation().setSpeedModifier(0.7); // la boue, la pluie : on avance moins vite
             return ticks > 1200 ? Status.SUCCESS : Status.RUNNING;
         }
         // escorte : sur les talons du marchand

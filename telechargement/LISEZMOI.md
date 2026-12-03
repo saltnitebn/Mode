@@ -110,6 +110,10 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
   marchandise volée est saisie. Il sort quand sa peine est purgée (quelques minutes), ou tout de suite en
   **payant l'amende** (cliquez sur le message dans le chat). Une fois dehors, il n'a plus de dette envers
   la justice. On peut aussi **s'évader** (en creusant)… mais alors la justice vous cherche toujours.
+- **Des caravanes plus vivantes** : en route, le marchand parle à ceux qui marchent avec lui (de la route,
+  des brigands, de la ville où il va, de sa bourrique…). Le soir, la caravane **campe au bord de la
+  route** autour d'un feu, et repart à l'aube en laissant le feu éteint. **Sous la pluie**, elle avance
+  moins vite, dans la boue.
 - **Rejoindre un clan de bandits** : un brigand (petit ou grand) peut parler au **chef d'un clan** dans son
   camp et rejoindre la bande. Il a alors sa **part de chaque butin** (caravanes pillées, villes
   attaquées), à réclamer au chef, et peut **partir en embuscade avec la bande** : pendant dix minutes, dès
@@ -168,4 +172,5 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 Aperçus : dossier [apercu](apercu/) — par exemple le [camp de bandits](apercu/25-camp-de-bandits.png), les [brigands autour du feu](apercu/28-brigands-au-camp.png),
 une [embuscade repoussée](apercu/26-embuscade-repoussee.png), une [ville pillée](apercu/27-ville-pillee-par-les-bandits.png)
-et un [marchand ambulant et son âne](apercu/29-marchand-ambulant-et-son-ane.png) en route vers Rougebois.
+un [marchand ambulant et son âne](apercu/29-marchand-ambulant-et-son-ane.png) en route vers Rougebois,
+le [cachot sous l'hôtel de ville](apercu/30-cachot-sous-l-hotel-de-ville.png) et une [caravane qui campe pour la nuit](apercu/31-caravane-campe-pour-la-nuit.png).
