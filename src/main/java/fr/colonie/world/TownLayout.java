@@ -50,9 +50,9 @@ public final class TownLayout {
         /** Vitraux, cloches et cierges trouvés dans la pièce. */
         int glass, bells, candles;
 
-        /** Une église ou une cathédrale : des vitraux, une cloche, ou des cierges sous une haute nef. */
-        boolean church() {
-            return glass >= 6 || bells > 0 || candles >= 4 && ceiling > 8;
+        /** Peut-être une église : une cloche, ou une grande salle dont la nef monte haut (les vitraux ne suffisent pas : bien des maisons en ont). */
+        boolean nave() {
+            return bells > 0 || ceiling >= 9 && tall >= cells.size() / 2 && cells.size() >= 100;
         }
 
         boolean contains(BlockPos p) {
@@ -83,8 +83,10 @@ public final class TownLayout {
         ColonyData data = ColonyData.get(level);
         data.markDirty();
         if (rooms.isEmpty()) return;
+        // l'église : la plus haute et la plus grande des nefs (une seule par ville)
+        Room nave = church(rooms);
         List<Room> halls = new ArrayList<>(), churches = new ArrayList<>();
-        for (Room r : rooms) (r.church() ? churches : halls).add(r);
+        for (Room r : rooms) (r == nave ? churches : halls).add(r);
         // le plus grand bâtiment, de préférence vers le centre
         halls.sort(Comparator.comparingDouble((Room r) -> -r.cells.size() * (1 - Math.min(0.5, Math.sqrt(r.centre.distSqr(centre)) / (2.0 * half)))));
         if (halls.isEmpty()) return;
@@ -124,6 +126,11 @@ public final class TownLayout {
                 hall.toShortString(), town.cells.size(), churches.size(), System.currentTimeMillis() - t0);
     }
 
+    @Nullable
+    private static Room church(List<Room> rooms) {
+        return rooms.stream().filter(Room::nave).max(Comparator.comparingDouble(r -> r.ceiling * r.cells.size() + r.bells * 10000)).orElse(null);
+    }
+
     /** Pour les tests : les plus grandes pièces de la ville la plus proche. */
     public static List<String> describe(ServerLevel level, BlockPos at) {
         List<String> out = new ArrayList<>();
@@ -136,10 +143,11 @@ public final class TownLayout {
         int half = piece == null ? site.radius() : Math.max(piece.width(), piece.length()) / 2 + 2;
         List<Room> rooms = rooms(level, new BlockPos(site.center.getX(), c.hall.getY(), site.center.getZ()), half);
         out.add(c.name + " : hôtel de ville " + c.hall.toShortString() + ", " + rooms.size() + " pièces");
+        Room nave = church(rooms);
         for (int i = 0; i < Math.min(14, rooms.size()); i++) {
             Room r = rooms.get(i);
             out.add(r.cells.size() + " cases, plafond " + Math.round(r.ceiling * 10) / 10.0 + ", hauts " + r.tall
-                    + " vitraux " + r.glass + " cloches " + r.bells + " cierges " + r.candles + (r.church() ? " ÉGLISE" : "") + " centre " + r.centre.toShortString() + " porte " + (r.door == null ? "-" : r.door.toShortString()));
+                    + " vitraux " + r.glass + " cloches " + r.bells + " cierges " + r.candles + (r == nave ? " ÉGLISE" : "") + (r.contains(c.hall) ? " HÔTEL DE VILLE" : "") + " centre " + r.centre.toShortString() + " porte " + (r.door == null ? "-" : r.door.toShortString()));
         }
         return out;
     }

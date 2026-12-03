@@ -464,7 +464,7 @@
   "role.colonie.chef": "Maire",
   "role.colonie.lord": "Seigneur",
   "role.colonie.abbot": "Abbé",
-  "role.colonie.merchant_master": "Maître de la guilde marchande",
+  "role.colonie.merchant_master": "Maître de la guilde des marchands",
   "role.colonie.adventurer_master": "Maître de la guilde des aventuriers",
   "quest.colonie.obj.visit": "Se rendre dans un lieu : %s",
   "quest.colonie.obj.visit_any": "un lieu inconnu",
