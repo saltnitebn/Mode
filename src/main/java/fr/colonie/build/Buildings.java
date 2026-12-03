@@ -405,6 +405,92 @@ public final class Buildings {
         return b;
     }
 
+    /** Largeur et profondeur de la caserne, et rang de la cour où se tiennent les recrues devant les mannequins. */
+    public static final int CASERNE_W = 19, CASERNE_D = 20, CASERNE_DRILL_Z = 6;
+    /** Colonnes des mannequins d'entraînement dans la cour (z = 4). */
+    public static final int[] CASERNE_DUMMIES = {3, 6, 12, 15};
+
+    /**
+     * Caserne de la garde : un long dortoir de pierre (huit lits, armurerie, coffres, bannières) et, devant,
+     * une cour d'entraînement close avec ses mannequins de paille. La cour donne sur la rue (z = 0).
+     */
+    public static Blueprint caserne(RandomSource r) {
+        int w = CASERNE_W, d = CASERNE_D, z0 = 9; // le bâtiment occupe z ∈ [9, 19]
+        Blueprint b = new Blueprint("caserne", Blueprint.Use.BARRACKS, w, 13, d);
+        b.job = JobType.GUARD;
+        BlockState stone = Blocks.STONE_BRICKS.defaultBlockState();
+        BlockState log = Blocks.SPRUCE_LOG.defaultBlockState();
+        // la cour : terre battue, palissade, mannequins
+        for (int x = 0; x < w; x++) for (int z = 0; z < z0; z++) {
+            b.set(x, 0, z, r.nextInt(4) == 0 ? Blocks.GRAVEL : Blocks.COARSE_DIRT);
+        }
+        for (int x = 0; x < w; x++) if (x < w / 2 - 1 || x > w / 2 + 1) b.set(x, 1, 0, Blocks.SPRUCE_FENCE);
+        for (int z = 0; z < z0; z++) {
+            b.set(0, 1, z, Blocks.SPRUCE_FENCE);
+            b.set(w - 1, 1, z, Blocks.SPRUCE_FENCE);
+        }
+        b.set(0, 2, 0, lantern());
+        b.set(w - 1, 2, 0, lantern());
+        b.set(w / 2 - 2, 2, 0, lantern());
+        b.set(w / 2 + 2, 2, 0, lantern());
+        for (int x : CASERNE_DUMMIES) {
+            b.set(x, 1, 4, Blocks.SPRUCE_FENCE);
+            b.set(x, 2, 4, Blocks.HAY_BLOCK);
+            b.set(x, 3, 4, Blocks.CARVED_PUMPKIN.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
+        }
+        // cible de tir et râtelier d'armes contre la palissade
+        b.set(1, 1, 2, Blocks.HAY_BLOCK);
+        b.set(1, 2, 2, Blocks.TARGET);
+        b.set(w - 2, 1, 2, Blocks.BARREL);
+        b.set(w - 2, 1, 3, Blocks.GRINDSTONE.defaultBlockState().setValue(BlockStateProperties.ATTACH_FACE,
+                net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
+        // le bâtiment
+        int x1 = w - 1, z1 = d - 1, top = 5;
+        b.fill(0, 0, z0, x1, 0, z1, Blocks.SPRUCE_PLANKS);
+        b.air(1, 1, z0 + 1, x1 - 1, top, z1 - 1);
+        b.walls(0, z0, x1, z1, 1, 1, Blocks.COBBLESTONE.defaultBlockState());
+        b.walls(0, z0, x1, z1, 2, top, stone);
+        b.corners(0, z0, x1, z1, 1, top, log);
+        for (int x = 0; x < w; x++) {
+            b.set(x, top, z0, log.setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+            b.set(x, top, z1, log.setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        }
+        for (int x = 2; x < w - 2; x += 3) {
+            if (Math.abs(x - w / 2) > 1) {
+                b.set(x, 2, z0, Blocks.IRON_BARS);
+                b.set(x, 3, z0, Blocks.IRON_BARS);
+            }
+            b.set(x, 3, z1, Blocks.IRON_BARS);
+        }
+        for (int z = z0 + 3; z < z1 - 1; z += 3) {
+            b.set(0, 3, z, Blocks.IRON_BARS);
+            b.set(x1, 3, z, Blocks.IRON_BARS);
+        }
+        b.doorX = w / 2;
+        b.door(w / 2, 1, z0, Blocks.SPRUCE_DOOR, Direction.NORTH);
+        b.set(w / 2 - 1, 3, z0 - 1, Blocks.RED_WALL_BANNER.defaultBlockState().setValue(WallBannerBlock.FACING, Direction.NORTH));
+        b.set(w / 2 + 1, 3, z0 - 1, Blocks.RED_WALL_BANNER.defaultBlockState().setValue(WallBannerBlock.FACING, Direction.NORTH));
+        b.gableRoofX(0, z0, x1, z1, top + 1, Blocks.DARK_OAK_STAIRS.defaultBlockState(), Blocks.DARK_OAK_SLAB.defaultBlockState(), stone);
+        // dedans : huit lits contre le mur du fond, l'armurerie et les coffres devant
+        for (int i = 0; i < 8; i++) b.bed(2 + i * 2, 1, z1 - 1, Direction.NORTH, Blocks.RED_BED);
+        b.set(1, 1, z0 + 1, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+        b.set(1, 1, z0 + 2, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+        b.set(1, 1, z0 + 4, Blocks.ANVIL.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        b.set(1, 1, z0 + 5, Blocks.SMITHING_TABLE);
+        b.set(x1 - 1, 1, z0 + 1, Blocks.BARREL);
+        b.set(x1 - 1, 2, z0 + 1, Blocks.BARREL);
+        b.set(x1 - 1, 1, z0 + 2, Blocks.FLETCHING_TABLE);
+        b.set(x1 - 1, 1, z0 + 4, hut(JobType.GUARD).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+        b.marker(Blueprint.MarkerKind.WORKER, x1 - 2, 1, z0 + 4, JobType.GUARD.id());
+        b.marker(Blueprint.MarkerKind.WORKER, x1 - 3, 1, z0 + 4, JobType.GUARD.id());
+        b.set(w / 2, 1, z0 + 5, Blocks.CRAFTING_TABLE);
+        // poutre en travers, lanternes pendues dessous
+        for (int x = 1; x < x1; x++) b.set(x, top, z0 + 5, log.setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+        for (int x = 3; x < w - 3; x += 4) b.set(x, top - 1, z0 + 5, hanging());
+        b.foundationBlock = stone;
+        return b;
+    }
+
     /** Cloître : cour fermée par des arcades, puits et jardin. */
     public static Blueprint cloister(Palette p, RandomSource r) {
         int s = 13;

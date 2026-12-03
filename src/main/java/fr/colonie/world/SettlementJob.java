@@ -291,6 +291,15 @@ public final class SettlementJob {
         }
         town(level, 4, 1, 4, true, startQueue());
         tasks.add(wallTask());
+        // la garde du bourg : un garde de chaque côté des portes, une ronde le long des murs
+        tasks.add(l -> {
+            ColonyData.Colony c = hall == null ? null : ColonyData.get(l).colony(hall);
+            if (c != null) {
+                c.garrison = GarrisonService.bourg(l, center, S, gates);
+                ColonyData.get(l).markDirty();
+            }
+            return true;
+        });
     }
 
     /** Abat les arbres dans l'enceinte (avant les maisons) : un bourg, pas une forêt. */
@@ -522,6 +531,23 @@ public final class SettlementJob {
                 data.setRadius(c, site.radius() + 8);
             }
         }));
+        if (Templates.RING_CITY.equals(piece.id())) {
+            // ville du pape : la caserne (cour sur l'avenue de l'est), puis la garde (portes, rondes, recrues)
+            BlockPos bo = new BlockPos(origin.getX() + Templates.RING_CITY_BARRACKS[0], g, origin.getZ() + Templates.RING_CITY_BARRACKS[1]);
+            tasks.add(new Placer(Buildings.caserne(random), bo, Rotation.NONE, p -> {
+                placed.add(p);
+                onPlaced(level, p);
+            }));
+            BlockPos mid = new BlockPos(center.getX(), g, center.getZ());
+            tasks.add(l -> {
+                ColonyData.Colony c = hall == null ? null : ColonyData.get(l).colony(hall);
+                if (c != null) {
+                    c.garrison = GarrisonService.ringCity(l, mid, bo);
+                    ColonyData.get(l).markDirty();
+                }
+                return true;
+            });
+        }
     }
 
     // ================= terrassement =================

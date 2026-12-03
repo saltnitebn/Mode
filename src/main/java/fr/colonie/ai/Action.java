@@ -89,6 +89,19 @@ public abstract class Action {
         return false;
     }
 
+    /**
+     * Pour un colon qui doit absolument rejoindre sa place (un garde à son poste) : s'il n'y arrive pas à pied,
+     * il y est replacé — seulement quand aucun joueur ne regarde, ni lui ni sa place.
+     */
+    protected void unstuck(BlockPos target) {
+        if (moveTicks < 400 || npc.position().distanceToSqr(Vec3.atBottomCenterOf(target)) < 4) return;
+        Level level = npc.level();
+        if (level.hasNearbyAlivePlayer(npc.getX(), npc.getY(), npc.getZ(), 40)
+                || level.hasNearbyAlivePlayer(target.getX(), target.getY(), target.getZ(), 40)) return;
+        teleportNear(target);
+        moveTicks = 0;
+    }
+
     protected int moveTicks() {
         return moveTicks;
     }

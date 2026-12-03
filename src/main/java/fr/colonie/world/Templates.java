@@ -32,6 +32,10 @@ public final class Templates {
             // la ville du pape
             new Piece("ring_city", "ring_city_grande.schematic+cathedrale.schem@0,0", 0, 0, 249, 249, 128, 300));
 
+    /** La ville du pape, et le coin de sa caserne dans la schématique (réservé par tools/expand_ring_city.py). */
+    public static final String RING_CITY = "ring_city";
+    public static final int[] RING_CITY_BARRACKS = {211, 129};
+
     /** Les églises, à la place des abbayes : des prêtres y vivent. */
     public static final List<Piece> CHURCHES = List.of(
             // petite église blanche à clocher pointu

@@ -99,6 +99,9 @@ public class ColonyData extends SavedData {
         public fr.colonie.construction.Project project;
         /** Emprise des maisons du seigneur (leurs lits ne sont pas pris par les colons). */
         public final List<net.minecraft.world.level.levelgen.structure.BoundingBox> manors = new ArrayList<>();
+        /** La garde de la ville (portes, rondes, caserne), ou null. */
+        @Nullable
+        public Garrison garrison;
 
         /** Personne ne peut y agir en seigneur sauf son propriétaire (joueur) ; une colonie de PNJ n'en a pas. */
         public boolean isLord(UUID player) {
@@ -164,6 +167,7 @@ public class ColonyData extends SavedData {
                 man.add(new net.minecraft.nbt.IntArrayTag(new int[]{b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()}));
             }
             t.put("manors", man);
+            if (garrison != null) t.put("garrison", garrison.save());
             return t;
         }
 
@@ -206,6 +210,7 @@ public class ColonyData extends SavedData {
                 int[] a = ((net.minecraft.nbt.IntArrayTag) raw).getAsIntArray();
                 if (a.length == 6) c.manors.add(new net.minecraft.world.level.levelgen.structure.BoundingBox(a[0], a[1], a[2], a[3], a[4], a[5]));
             }
+            if (t.contains("garrison")) c.garrison = Garrison.load(t.getCompound("garrison"));
             return c;
         }
     }

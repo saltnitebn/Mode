@@ -156,7 +156,6 @@ def main():
     print('tassement :', rounds, 'tours')
     for u in units:
         rs=[math.hypot(x + u['dx'], z + u['dz']) for x, z in zip(u['xs'], u['zs'])]
-        print(len(u['xs']), 'r0=%d'%u['r'], 'min=%d max=%d'%(min(rs),max(rs)), 'bbox', u['xs'].min()+u['dx'], u['zs'].min()+u['dz'], u['xs'].max()+u['dx'], u['zs'].max()+u['dz'])
     reach = max(math.hypot(x + u['dx'], z + u['dz']) for u in units for x, z in zip(u['xs'], u['zs']))
 
     # ---- nouvelle enceinte : les portes débordent de 2,5 blocs vers l'intérieur ; rue de ronde de 4 blocs
@@ -245,6 +244,29 @@ def main():
     # ---- l'herbe qui reste : potagers clos, vergers, lampadaires le long des avenues
     grass = free & ~street & ~plaza
     used = np.zeros_like(grass)
+
+    # terrain de la caserne (posée par le mod) : au sud de l'avenue de l'est, sa cour donnant sur l'avenue
+    BW, BL = 19, 20
+    best = None
+    tx, tz = NC + 75, NC + AVENUE + 3
+    for z0 in range(NC + AVENUE + 1, NW - BL):
+        for x0 in range(NC, NW - BW):
+            if grass[z0:z0 + BL, x0:x0 + BW].all():
+                dd = math.hypot(x0 + BW / 2 - tx, z0 - tz)
+                if best is None or dd < best[0]:
+                    best = (dd, x0, z0)
+    if best is None:
+        raise SystemExit('pas de place pour la caserne')
+    _, bx, bz = best
+    used[bz - 1:bz + BL + 1, bx - 1:bx + BW + 1] = True
+    # chemin de la cour à l'avenue
+    for z in range(NC + AVENUE + 1, bz):
+        for x in range(bx + BW // 2 - 1, bx + BW // 2 + 2):
+            if owner[z, x] == 0:
+                nb[G, z, x], nd[G, z, x] = GRAVEL, 0
+                nb[G + 1:G + 6, z, x] = 0
+                used[z, x] = True
+    print(f'caserne : coin {bx}, {bz} (par rapport au centre {bx - NC}, {bz - NC}), {BW}×{BL}')
 
     def room(x0, z0, w, l, margin=1):
         if x0 - margin < 0 or z0 - margin < 0 or x0 + w + margin > NW or z0 + l + margin > NW:

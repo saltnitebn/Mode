@@ -4,15 +4,18 @@ import fr.colonie.ai.actions.ChopTreeAction;
 import fr.colonie.ai.actions.DepositAction;
 import fr.colonie.ai.actions.EatAction;
 import fr.colonie.ai.actions.FarmAction;
+import fr.colonie.ai.actions.GateWatchAction;
 import fr.colonie.ai.actions.GatherItemsAction;
 import fr.colonie.ai.actions.HuntAction;
 import fr.colonie.ai.actions.IdleAction;
 import fr.colonie.ai.actions.MineAction;
 import fr.colonie.ai.actions.ObtainAction;
 import fr.colonie.ai.actions.PatrolAction;
+import fr.colonie.ai.actions.PatrolRouteAction;
 import fr.colonie.ai.actions.PlantSaplingsAction;
 import fr.colonie.ai.actions.RestAction;
 import fr.colonie.ai.actions.SmeltAction;
+import fr.colonie.ai.actions.TrainAction;
 import fr.colonie.colony.ColonyData;
 import fr.colonie.colony.Economy;
 import fr.colonie.colony.JobType;
@@ -39,7 +42,7 @@ public final class Candidates {
         JobType job = r.job();
 
         list.add(new IdleAction(npc));
-        if (job != JobType.GUARD) list.add(new RestAction(npc));
+        if (job != JobType.GUARD || r.training() > 0) list.add(new RestAction(npc)); // les recrues dorment
         list.add(new EatAction(npc));
         if (npc.isChild()) return list; // les enfants jouent, mangent et dorment
         list.add(new DepositAction(npc));
@@ -74,6 +77,10 @@ public final class Candidates {
             case GUARD -> {
                 list.add(new PatrolAction(npc));
                 list.add(new HuntAction(npc));
+                // garde d'une ville : sa porte, sa ronde, ou l'entraînement des recrues
+                list.add(new GateWatchAction(npc));
+                list.add(new PatrolRouteAction(npc));
+                list.add(new TrainAction(npc));
             }
             case COOK -> addCook(npc, list);
             case SMITH -> addSmith(npc, list);

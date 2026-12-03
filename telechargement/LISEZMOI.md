@@ -45,6 +45,15 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
   ont été écartées autour d'elle (aucune n'est coupée), les murailles sont beaucoup plus larges, avec de grandes
   avenues des quatre portes jusqu'à la cathédrale, des potagers et des vergers. Le pape et ses prêtres sont
   dans la cathédrale.
+- **La garde des villes** :
+  - deux **gardes à chaque porte**, en armes (épée de fer, casque, cotte de mailles), tournés vers la campagne ;
+  - des **patrouilles** de deux gardes (un chef et son second) qui font leur ronde le long des remparts et
+    autour de la cathédrale ;
+  - une **caserne** dans la ville du pape, avec sa cour d'entraînement et ses mannequins de paille. Chaque
+    matin, elle prend de **nouvelles recrues** (un habitant sans travail, sinon un jeune venu de la campagne) ;
+    les recrues s'entraînent à l'épée de bois pendant **3 jours**, puis deviennent de vrais gardes ;
+  - le bourg de départ a lui aussi des gardes à ses portes et une ronde le long de ses murs ;
+  - la garde n'existe que dans les villes construites avec cette version (nouveau monde).
 - Les villes, villages, châteaux et ports se placent **sur l'herbe** (jamais dans le désert ni la neige) ;
   les églises peuvent aller partout.
 - **Nouvelles constructions** : l'église blanche et la grande église (avec des prêtres dedans), et le

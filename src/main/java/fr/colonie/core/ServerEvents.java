@@ -21,6 +21,7 @@ public final class ServerEvents {
         long t = server.overworld().getGameTime();
         if (t % 1200 == 600) ColonySimulation.run(server);
         if (t % 1200 == 0) fr.colonie.population.PopulationService.tick(server);
+        if (t % 100 == 50) fr.colonie.world.GarrisonService.tick(server.overworld());
     }
 
     @SubscribeEvent
