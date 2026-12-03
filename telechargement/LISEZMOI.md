@@ -41,13 +41,16 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
   habitants avec leur portrait et des onglets, journal de quêtes (J) en forme de livre, ordres du bâtisseur.
 - **Tutoriel « Premiers pas »** en haut à gauche (touche H) pour apprendre les fabrications, le **Guide du
   colon** au début de la partie, et les recettes du mod dans le livre de recettes.
-- **La cathédrale** se dresse au milieu de la ville du pape, avec le pape et ses prêtres dedans.
+- **La ville du pape agrandie** : la cathédrale se dresse au milieu, sur un grand parvis ; toutes les maisons
+  ont été écartées autour d'elle (aucune n'est coupée), les murailles sont beaucoup plus larges, avec de grandes
+  avenues des quatre portes jusqu'à la cathédrale, des potagers et des vergers. Le pape et ses prêtres sont
+  dans la cathédrale.
 - Les villes, villages, châteaux et ports se placent **sur l'herbe** (jamais dans le désert ni la neige) ;
   les églises peuvent aller partout.
 - **Nouvelles constructions** : l'église blanche et la grande église (avec des prêtres dedans), et le
   village de Dolinni (un des villages de la carte).
 - **Les grands du royaume** : dans la plus grande ville (Unterlinden) vivent **le roi et la reine** avec
-  leurs chevaliers ; dans la deuxième (la ville ronde), **le pape**, ses prêtres et deux chevaliers.
+  leurs chevaliers ; dans la ville ronde, **le pape**, ses prêtres et deux chevaliers.
   Dans chaque château, le seigneur ou la dame a des **barons** et des **chevaliers** autour de lui.
 - Ces personnages ont une **classe** (épéiste, archer, mage, prêtre…), écrite sur leur fiche
   (clic droit), et l'arme qui va avec.
