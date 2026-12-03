@@ -189,7 +189,7 @@ public final class WorldCommands {
             String[] contracts = {"", ", contrat affiché", ", escortée par un joueur", ", escortée par un habitant"};
             String line = "#" + c.id + (c.royal() ? " royale" : "") + " " + (m == null ? "?" : m.fullName()) + " " + (o == null ? "?" : o.name)
                     + " → " + (t == null ? "?" : t.name) + " : " + (int) c.progress + "/" + (int) c.total()
-                    + " blocs, " + c.goods + " ém. de marchandises, bourse " + c.purse + ", " + c.escorts.size() + " gardes ("
+                    + " blocs, " + c.goods() + " ém. de marchandises (" + c.cargo.size() + " piles), bourse " + c.purse + ", " + c.escorts.size() + " gardes ("
                     + c.sworn.size() + " à demeure)" + contracts[Math.max(0, Math.min(3, c.contract))]
                     + (c.resting() ? ", au marché" : "") + (c.live ? ", visible" : "") + " @" + p.getX() + " " + p.getZ();
             src.sendSuccess(() -> Component.literal(line), false);

@@ -54,6 +54,10 @@ public final class NpcEvents {
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();
+        // l'âne d'une caravane : son coffre tombe par terre, la caravane n'a plus rien à vendre
+        if (victim.getTags().contains("colonie.caravan") && victim.level() instanceof ServerLevel sl) {
+            fr.colonie.world.Caravans.donkeyDied(sl, victim.getUUID());
+        }
         boolean bandit = victim instanceof ColonistEntity c && c.isBandit();
         if (!(victim instanceof Enemy || bandit) || !(event.getSource().getEntity() instanceof ServerPlayer player)) return;
         if (bandit) fr.colonie.player.Outlaw.goodDeed(player, 10); // un brigand de moins sur les routes

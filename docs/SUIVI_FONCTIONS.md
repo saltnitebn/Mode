@@ -12,6 +12,7 @@ Ordre de travail : 5 → 1 → 7 → 3 → 4 → 6 → 8 → 9.
 | 6 | Escortes plus vivantes : phrases du marchand, campement du soir autour d'un feu, lenteur sous la pluie | fait, testé en jeu |
 | 8 | Économie visible : cours du marché par ville, baisse à l'arrivée d'une caravane, hausse quand elle est pillée | fait, testé en jeu (receleur) |
 | 9 | Caravanes vers châteaux, mines et ports (chemin muletier depuis la ville la plus proche) | fait, testé en jeu |
+| 10 | Vraies marchandises : le marchand achète au grenier de départ ce que la ville a en trop (hors argent, outils et réserve de nourriture), les porte dans le coffre de l'âne et les revend au grenier d'arrivée ; ce qu'on prend dans le coffre manque à la cargaison, l'âne tué lâche son coffre, le marchand mort laisse sa cargaison sur la route (ou à la ville la plus proche), sa bourse revient à sa ville | fait, pas encore compilé ni testé en jeu |
 
 Code : `player/Justice.java` (volé, receleur, amende, pèlerinage, prison), `player/Bounties.java` (primes, chasseurs).
 Commandes de test (op) : `/colonie joueur <j> meurtre | chasseur | vole | receleurs | approcher <rôle|fence> | action <id|liste>`,
