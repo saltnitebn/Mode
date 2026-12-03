@@ -36,7 +36,7 @@ public final class Site {
     }
 
     public int radius() {
-        Templates.Piece p = Templates.city(template);
+        Templates.Piece p = Templates.piece(template);
         return p != null ? p.radius() : kind.radius;
     }
 

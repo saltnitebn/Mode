@@ -13,7 +13,8 @@ public final class SkinPainter {
     // métiers et rôles (codes indépendants des énumérations du mod)
     public static final int JOB_NONE = -1, JOB_LUMBERJACK = 0, JOB_MINER = 1, JOB_FARMER = 2, JOB_SMITH = 3,
             JOB_COOK = 4, JOB_GUARD = 5, JOB_BUILDER = 6;
-    public static final int ROLE_NONE = 0, ROLE_CHEF = 1, ROLE_LORD = 2, ROLE_ABBOT = 3, ROLE_MERCHANT = 4, ROLE_ADVENTURER = 5;
+    public static final int ROLE_NONE = 0, ROLE_CHEF = 1, ROLE_LORD = 2, ROLE_ABBOT = 3, ROLE_MERCHANT = 4, ROLE_ADVENTURER = 5,
+            ROLE_KING = 6, ROLE_POPE = 7, ROLE_PRIEST = 8, ROLE_BARON = 9, ROLE_KNIGHT = 10;
     public static final int ATTIRE_MONK = 1, ATTIRE_NOBLE = 2;
     /** Tenues des classes de joueur (écran de choix de classe) : {@code CLASS_BASE + PlayerClass.ordinal()}. */
     public static final int CLASS_BASE = 100;
@@ -32,7 +33,7 @@ public final class SkinPainter {
     private static final int STEEL = 0xFF9AA0A8;
 
     private enum Kind { TUNIC, LUMBERJACK, MINER, FARMER, SMITH, COOK, GUARD, BUILDER, LORD, CHEF, ABBOT, MONK, MERCHANT, ADVENTURER, CHILD,
-        MAGE, THIEF, BARD }
+        MAGE, THIEF, BARD, KING, POPE, PRIEST, BARON, KNIGHT }
 
     private final int[] px = new int[64 * 64];
     private final int tone, style, beard, variant, colors;
@@ -59,7 +60,7 @@ public final class SkinPainter {
         int stage = look >> 16 & 3;
         this.child = stage == 0;
         this.elder = stage == 2;
-        int role = look >> 18 & 7;
+        int role = (look >> 18 & 7) | (look >> 26 & 3) << 3;
         int attire = look >> 21 & 3;
         this.colors = look >> 24 & 3;
         this.slim = female;
@@ -72,6 +73,11 @@ public final class SkinPainter {
 
         Kind k;
         if (child) k = Kind.CHILD;
+        else if (role == ROLE_KING) k = Kind.KING;
+        else if (role == ROLE_POPE) k = Kind.POPE;
+        else if (role == ROLE_PRIEST) k = Kind.PRIEST;
+        else if (role == ROLE_BARON) k = Kind.BARON;
+        else if (role == ROLE_KNIGHT) k = Kind.KNIGHT;
         else if (role == ROLE_LORD) k = Kind.LORD;
         else if (role == ROLE_ABBOT) k = Kind.ABBOT;
         else if (role == ROLE_CHEF) k = Kind.CHEF;
@@ -100,7 +106,8 @@ public final class SkinPainter {
                 default -> Kind.TUNIC;
             };
         this.kind = k;
-        this.skirt = (female && k != Kind.GUARD && k != Kind.ADVENTURER) || k == Kind.MONK || k == Kind.ABBOT || k == Kind.MAGE;
+        this.skirt = (female && k != Kind.GUARD && k != Kind.ADVENTURER) || k == Kind.MONK || k == Kind.ABBOT || k == Kind.MAGE
+                || k == Kind.KING || k == Kind.POPE || k == Kind.PRIEST;
         outfitColors();
     }
 
@@ -240,6 +247,43 @@ public final class SkinPainter {
                 belt = LEATHER;
                 bootTop = 9;
                 boots = 0xFF4A3220;
+            }
+            case KING -> {
+                shirt = 0xFF8E1A22; // pourpre
+                pants = shirt;
+                trim = GOLD;
+                belt = GOLD_DARK;
+                neckline = false;
+            }
+            case POPE -> {
+                shirt = 0xFFF4F1E8;
+                pants = shirt;
+                trim = GOLD;
+                belt = 0xFFE0C060;
+                neckline = false;
+            }
+            case PRIEST -> {
+                shirt = 0xFF1E1C20; // soutane noire
+                pants = shirt;
+                neckline = false;
+            }
+            case BARON -> {
+                shirt = pick(0xFF1E4A3A, 0xFF3A2A5A, 0xFF5A3A1E);
+                pants = 0xFF2A2420;
+                trim = 0xFFC8CCD4; // argent
+                belt = LEATHER_DARK;
+                neckline = false;
+                bootTop = 8;
+                boots = 0xFF1E1A18;
+            }
+            case KNIGHT -> {
+                shirt = STEEL;
+                pants = 0xFF6E7278;
+                trim = new int[]{0xFF9A2A22, 0xFF2A4A8E, 0xFF2E6A3A, 0xFF5A2A6A}[colors];
+                belt = LEATHER_DARK;
+                neckline = false;
+                bootTop = 6;
+                boots = mul(STEEL, 0.85);
             }
             case CHILD -> {
                 shirt = pick(0xFFC8B48C, 0xFF8AA0B4, 0xFFB48A7A);
@@ -465,6 +509,31 @@ public final class SkinPainter {
                 int row = female ? 2 : 1;
                 if (f != TOP && y == row) return (f == FRONT && (x == 3 || x == 4)) ? 0xFFC0242A : GOLD;
             }
+            case KING -> {
+                // couronne d'or à fleurons, pierres rouge et bleue sur le devant
+                if (f == TOP) return (x == 0 || x == 7 || y == 0 || y == 7) ? GOLD : 0;
+                if (y == 1) return f == FRONT && x == 3 ? 0xFFC0242A : f == FRONT && x == 4 ? 0xFF2A4AC0 : GOLD;
+                if (y == 0 && x % 2 == 0) return mul(GOLD, 1.1);
+            }
+            case POPE -> {
+                // mitre blanche à bandes d'or
+                int mitre = 0xFFF6F4EE;
+                if (f == TOP) return (x == 3 || x == 4) ? GOLD : mitre;
+                if (y <= 2) return (f == FRONT || f == BACK) && (x == 3 || x == 4) ? GOLD : y == 2 ? mul(GOLD, 0.9) : mitre;
+            }
+            case BARON -> {
+                int fur = (x + y) % 3 == 0 ? 0xFF3A2E22 : 0xFF54412E; // toque de fourrure
+                if (f == TOP) return fur;
+                if (y <= 1) return fur;
+            }
+            case KNIGHT -> {
+                // heaume fermé, fente des yeux
+                int steel = (x + y) % 3 == 0 ? mul(STEEL, 0.85) : STEEL;
+                if (f == TOP) return mul(STEEL, 1.1);
+                if (f == FRONT && y == 4 && x >= 1 && x <= 6) return 0xFF161616;
+                if (f == FRONT && y == 6 && (x == 2 || x == 5)) return 0xFF2A2A2A; // trous d'aération
+                return steel;
+            }
             case CHEF -> {
                 int felt = female ? 0xFF2A2A44 : 0xFF2A2420;
                 if (f == TOP) return felt;
@@ -548,7 +617,7 @@ public final class SkinPainter {
         if (skirt && y > beltRow) return mul(pants, (x + y) % 3 == 0 ? 0.9 : 1.0);
         // chemise rentrée dans le pantalon
         if (!skirt && y >= 10 && kind != Kind.LORD && kind != Kind.CHEF && kind != Kind.MERCHANT && kind != Kind.ADVENTURER
-                && kind != Kind.TUNIC && kind != Kind.CHILD) return pants;
+                && kind != Kind.TUNIC && kind != Kind.CHILD && kind != Kind.BARON && kind != Kind.KNIGHT) return pants;
         if (dp < 0) return c;
         return c;
     }
@@ -588,9 +657,31 @@ public final class SkinPainter {
                 if (female) return y >= 1 && y <= 6 && front && (x == 3 || x == 4) ? mul(0xFF6A4A3A, 1.0) : 0xFFE6DCC0;
                 return shirt;
             }
-            case GUARD -> {
+            case GUARD, KNIGHT -> {
                 int mail = ((x + y) % 2 == 0) ? STEEL : mul(STEEL, 0.78);
                 return mail;
+            }
+            case KING -> {
+                if (y <= 1) return ermine(x + f * 8, y); // col d'hermine
+                if (front && (x == 3 || x == 4)) return y % 2 == 0 ? GOLD : mul(shirt, 0.8);
+                return shirt;
+            }
+            case POPE -> {
+                // pallium : bande dorée en Y sur la robe blanche
+                if (front && y == 1 && x >= 1 && x <= 6) return GOLD;
+                if (front && (x == 3 || x == 4) && y >= 1) return (y == 5 && x == 3) || (y == 4 || y == 6) && x == 4 ? 0xFFC0242A : GOLD;
+                if (f == BACK && (x == 3 || x == 4)) return GOLD;
+                return shirt;
+            }
+            case PRIEST -> {
+                if (front && y == 0 && x >= 2 && x <= 5) return 0xFFF4F4F0; // col romain
+                if (front && (x == 3 || x == 4) && y >= 2 && y % 2 == 0) return 0xFF3A3640; // boutons
+                return shirt;
+            }
+            case BARON -> {
+                if (y == 0) return mul(trim, 0.9);
+                if (front && (x == 3 || x == 4) && y % 3 == 1) return trim;
+                return shirt;
             }
             case LORD -> {
                 if (!female && y <= 1) return ermine(x + f * 8, y);
@@ -684,7 +775,12 @@ public final class SkinPainter {
             case FARMER, TUNIC -> {
                 if (female && !child && front && y >= 6 && x >= 1 && x <= 6 && variant != 2) return 0xFFE8E0CC; // tablier
             }
-            case GUARD -> {
+            case KING, BARON -> {
+                if (back) return mul(shirt, kind == Kind.KING ? 0.7 : 0.6); // cape
+                if ((f == RIGHT || f == LEFT) && depth(f, x) >= 2) return mul(shirt, 0.65);
+                if (kind == Kind.KING && y == 0) return ermine(x + f * 4, 0);
+            }
+            case GUARD, KNIGHT -> {
                 // tabard aux couleurs du lieu, croix claire
                 if ((front || back) && x >= 1 && x <= 6 && y >= 1 && y <= 11) {
                     boolean cross = (x == 3 || x == 4) && y >= 3 && y <= 8 || y == 5 && x >= 2 && x <= 5;
@@ -721,7 +817,9 @@ public final class SkinPainter {
     private int arm(int f, int x, int y, boolean overlay) {
         if (overlay) {
             if (kind == Kind.LORD && !female && y == 9 && f != TOP && f != BOTTOM) return GOLD;
-            if ((kind == Kind.LORD && female || kind == Kind.ABBOT || kind == Kind.MONK || kind == Kind.MAGE) && y >= 7 && y <= 10 && f != TOP && f != BOTTOM)
+            if (kind == Kind.KING && y == 9 && f != TOP && f != BOTTOM) return ermine(x + f * 3, y);
+            if ((kind == Kind.LORD && female || kind == Kind.ABBOT || kind == Kind.MONK || kind == Kind.MAGE || kind == Kind.POPE || kind == Kind.PRIEST)
+                    && y >= 7 && y <= 10 && f != TOP && f != BOTTOM)
                 return mul(kind == Kind.ABBOT ? shirt : kind == Kind.MONK ? shirt : shirt, 0.92); // manches larges
             if (kind == Kind.ADVENTURER && y <= 2 && f != BOTTOM) return trim;
             return 0;
@@ -731,7 +829,8 @@ public final class SkinPainter {
         if (g != 0) return g;
         int rows = sleeveRows;
         if (kind == Kind.LORD || kind == Kind.ABBOT || kind == Kind.MONK || kind == Kind.CHEF || kind == Kind.MERCHANT
-                || kind == Kind.MAGE || kind == Kind.THIEF || kind == Kind.BARD) rows = 10;
+                || kind == Kind.MAGE || kind == Kind.THIEF || kind == Kind.BARD || kind == Kind.KING || kind == Kind.POPE
+                || kind == Kind.PRIEST || kind == Kind.BARON || kind == Kind.KNIGHT) rows = 10;
         if (female && (kind == Kind.TUNIC || kind == Kind.COOK) && variant == 1) rows = 10;
         if (y < rows || f == TOP) {
             int c = f == TOP ? shoulder() : armCloth(f, x, y);
@@ -744,7 +843,7 @@ public final class SkinPainter {
     private int armCloth(int f, int x, int y) {
         return switch (kind) {
             case LUMBERJACK -> shirtAt(FRONT, x + (f == FRONT ? 0 : 2), y);
-            case GUARD -> ((x + y) % 2 == 0) ? STEEL : mul(STEEL, 0.78);
+            case GUARD, KNIGHT -> ((x + y) % 2 == 0) ? STEEL : mul(STEEL, 0.78);
             case MINER -> noise(x * 13, y * 7 + f) > 0.7 ? mul(shirt, 0.7) : shirt;
             case LORD -> female ? shirt : (y <= 1 ? ermine(x + f * 3, y) : shirt);
             case ADVENTURER -> mul(0xFF8A6A44, 1.0);
@@ -757,6 +856,7 @@ public final class SkinPainter {
     private int glove(int y) {
         if (kind == Kind.SMITH && y >= 8) return LEATHER_DARK;
         if (kind == Kind.GUARD && y >= 9) return LEATHER;
+        if (kind == Kind.KNIGHT && y >= 9) return mul(STEEL, 0.7); // gantelets
         if ((kind == Kind.ADVENTURER || kind == Kind.THIEF) && y >= 9) return LEATHER_DARK;
         return 0;
     }
@@ -789,7 +889,7 @@ public final class SkinPainter {
             if (kind == Kind.LORD && y == bootTop && f == FRONT) return GOLD;
             return boots;
         }
-        if (kind == Kind.GUARD) return ((x + y) % 2 == 0) ? pants : mul(pants, 0.85);
+        if (kind == Kind.GUARD || kind == Kind.KNIGHT) return ((x + y) % 2 == 0) ? pants : mul(pants, 0.85);
         if (kind == Kind.LORD && !female && (x + y) % 6 == 0) return mul(pants, 1.3);
         return pants;
     }

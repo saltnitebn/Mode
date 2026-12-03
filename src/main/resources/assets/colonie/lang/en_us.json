@@ -638,5 +638,15 @@
   "screen.colonie.class_back": "Back",
   "screen.colonie.class_style": "Style: %s",
   "screen.colonie.class_mana": "Mana: %s",
-  "site.colonie.start_town": "Town"
+  "site.colonie.start_town": "Town",
+  "role.colonie.king": "King",
+  "role.colonie.king.female": "Queen",
+  "role.colonie.pope": "Pope",
+  "role.colonie.priest": "Priest",
+  "role.colonie.baron": "Baron",
+  "role.colonie.baron.female": "Baroness",
+  "role.colonie.knight": "Knight",
+  "role.colonie.knight.female": "Dame Knight",
+  "role.colonie.lord.female": "Lady",
+  "npc.colonie.class_line": "Class: %s"
 }

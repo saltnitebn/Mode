@@ -228,7 +228,10 @@ public final class NpcActions {
         List<Component> lines = new ArrayList<>();
         NpcRole role = npc.record().role();
         if (role == NpcRole.NONE) return lines;
-        lines.add(Component.translatable("npc.colonie.role_line", role.displayName()).withStyle(ChatFormatting.LIGHT_PURPLE));
+        lines.add(Component.translatable("npc.colonie.role_line", role.displayName(npc.record().female())).withStyle(ChatFormatting.LIGHT_PURPLE));
+        if (npc.record().fightClass() != null) {
+            lines.add(Component.translatable("npc.colonie.class_line", npc.record().fightClass().displayName()).withStyle(ChatFormatting.AQUA));
+        }
         int guild = Guilds.guildOf(role);
         PlayerProfile prof = PlayerData.get(p);
         if (guild >= 0) {

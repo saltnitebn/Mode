@@ -66,7 +66,7 @@ public final class ColonieWorld {
         // les schématiques des villes sont lues en arrière-plan (sinon une seconde de gel quand on approche)
         var blocks = level.holderLookup(Registries.BLOCK);
         java.util.concurrent.CompletableFuture.runAsync(() -> {
-            for (Templates.Piece p : Templates.CITIES) fr.colonie.build.Schematic.get(p.file(), blocks);
+            for (Templates.Piece p : Templates.all()) fr.colonie.build.Schematic.get(p.file(), blocks);
         });
         if (!plan.planned()) {
             // la carte (limitée) est centrée sur une grande terre proche du point de départ, pas sur l'océan
@@ -141,7 +141,7 @@ public final class ColonieWorld {
         List<int[]> towns = new java.util.ArrayList<>();
         for (Site s : plan.sites()) {
             if (s.kind != SiteKind.BOURG && s.kind != SiteKind.VILLE) continue;
-            Templates.Piece piece = s.kind == SiteKind.VILLE ? Templates.city(s.template) : null;
+            Templates.Piece piece = Templates.piece(s.template);
             int hx = piece == null ? s.radius() + 6 : piece.width() / 2 + 4, hz = piece == null ? s.radius() + 6 : piece.length() / 2 + 4;
             towns.add(new int[]{s.center.getX() - hx, s.center.getZ() - hz, s.center.getX() + hx, s.center.getZ() + hz});
         }
@@ -177,7 +177,7 @@ public final class ColonieWorld {
             return site.center.relative(axisToward(site.center, other.center), site.radius() + 4 + 14);
         }
         Direction d = axisToward(site.center, other.center);
-        Templates.Piece piece = Templates.city(site.template);
+        Templates.Piece piece = Templates.piece(site.template);
         int half = piece == null ? site.radius() : (d.getAxis() == Direction.Axis.X ? piece.width() : piece.length()) / 2;
         return site.center.relative(d, half + 2);
     }

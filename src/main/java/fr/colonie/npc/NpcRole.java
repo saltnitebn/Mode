@@ -11,7 +11,17 @@ public enum NpcRole {
     LORD("lord"),
     ABBOT("abbot"),
     MERCHANT_MASTER("merchant_master"),
-    ADVENTURER_MASTER("adventurer_master");
+    ADVENTURER_MASTER("adventurer_master"),
+    /** Le roi, dans la plus grande ville. */
+    KING("king"),
+    /** Le pape, dans la deuxième ville. */
+    POPE("pope"),
+    /** Prêtre d'une église. */
+    PRIEST("priest"),
+    /** Baron, vassal du seigneur d'un château. */
+    BARON("baron"),
+    /** Chevalier, au château ou à la garde du roi. */
+    KNIGHT("knight");
 
     public final String id;
 
@@ -21,6 +31,14 @@ public enum NpcRole {
 
     public Component displayName() {
         return Component.translatable("role.colonie." + id);
+    }
+
+    /** Au féminin quand il existe (reine, baronne, chevalière). */
+    public Component displayName(boolean female) {
+        if (female && (this == KING || this == BARON || this == KNIGHT || this == LORD)) {
+            return Component.translatable("role.colonie." + id + ".female");
+        }
+        return displayName();
     }
 
     public static NpcRole byId(String id) {

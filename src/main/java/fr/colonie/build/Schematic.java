@@ -239,6 +239,13 @@ public final class Schematic {
     /** Équivalents pour les familles de blocs plus récentes (étagères, cuivre, chêne pâle…). */
     private static String guess(String name) {
         String n = name.replace("minecraft:", "");
+        int pale = n.indexOf("pale_oak_");
+        if (pale >= 0) return "minecraft:" + paleOak(n.substring(pale + "pale_oak_".length()), n.startsWith("stripped_"));
+        java.util.regex.Matcher wool = WOOL_SHAPE.matcher(n);
+        if (wool.matches()) {
+            String base = WOOL_LOOK.getOrDefault(wool.group(1), "stone");
+            return "minecraft:" + base + "_" + wool.group(2);
+        }
         if (n.endsWith("_shelf")) {
             String wood = n.substring(0, n.length() - "_shelf".length());
             return BuiltInRegistries.BLOCK.containsKey(ResourceLocation.withDefaultNamespace(wood + "_trapdoor"))
@@ -251,9 +258,31 @@ public final class Schematic {
         if (n.contains("copper_lantern")) return "minecraft:lantern";
         if (n.contains("copper_torch")) return "minecraft:torch";
         if (n.contains("lightning_rod")) return "minecraft:lightning_rod";
-        if (n.contains("pale_oak")) return "minecraft:" + n.replace("pale_oak", "birch");
         return "minecraft:air";
     }
+
+    /** Le chêne pâle est presque blanc : quartz pour les pans de mur, bouleau pour les petites pièces de bois. */
+    private static String paleOak(String part, boolean stripped) {
+        return switch (part) {
+            case "planks" -> "smooth_quartz";
+            case "stairs" -> "smooth_quartz_stairs";
+            case "slab" -> "smooth_quartz_slab";
+            case "log", "wood" -> stripped ? "quartz_pillar" : "birch_" + part;
+            case "shelf" -> "birch_trapdoor";
+            default -> BuiltInRegistries.BLOCK.containsKey(ResourceLocation.withDefaultNamespace("birch_" + part))
+                    ? "birch_" + part : "birch_planks";
+        };
+    }
+
+    /** Escaliers et dalles de laine (versions récentes) : la famille d'escaliers la plus proche en couleur. */
+    private static final java.util.regex.Pattern WOOL_SHAPE = java.util.regex.Pattern.compile("([a-z_]+)_wool_(stairs|slab)");
+    private static final Map<String, String> WOOL_LOOK = Map.ofEntries(
+            Map.entry("white", "smooth_quartz"), Map.entry("light_gray", "polished_andesite"),
+            Map.entry("gray", "stone"), Map.entry("black", "blackstone"), Map.entry("brown", "spruce"),
+            Map.entry("red", "mangrove"), Map.entry("orange", "acacia"), Map.entry("yellow", "bamboo"),
+            Map.entry("lime", "mossy_cobblestone"), Map.entry("green", "mossy_stone_brick"),
+            Map.entry("cyan", "warped"), Map.entry("light_blue", "prismarine"), Map.entry("blue", "dark_prismarine"),
+            Map.entry("purple", "purpur"), Map.entry("magenta", "purpur"), Map.entry("pink", "cherry"));
 
     /** Pas de poissons d'argent cachés dans les murs. */
     private static BlockState uninfest(BlockState st) {

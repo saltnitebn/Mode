@@ -112,8 +112,9 @@ public final class SitePlanner {
                     (int) Math.round(kind.countFor2048 * scale));
             // les villes sont des constructions faites à la main : une de chaque
             if (kind == SiteKind.VILLE) count = Templates.CITIES.size();
+            if (kind == SiteKind.ABBAYE) count = Math.max(count, Templates.CHURCHES.size());
             for (int n = 0; n < count; n++) {
-                Templates.Piece piece = kind == SiteKind.VILLE ? Templates.CITIES.get(n) : null;
+                Templates.Piece piece = Templates.forKind(kind, n);
                 int radius = piece != null ? piece.radius() : kind.radius;
                 int minDist = piece != null ? piece.minSpawnDistance() : 0;
                 Candidate best = null;

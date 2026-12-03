@@ -68,8 +68,9 @@ public final class Appearance {
 
     /** {@code colors} : couleurs de la colonie (tabards des gardes), 0 à 3. */
     public static int sync(int look, boolean female, int stage, int role, int attire, int colors) {
+        // rôle sur 5 bits : 3 bits bas en 18, 2 bits hauts en 26
         return (look & 0x7FFF) | (female ? 1 << 15 : 0) | (stage & 3) << 16 | (role & 7) << 18 | (attire & 3) << 21 | VALID
-                | (colors & 3) << 24;
+                | (colors & 3) << 24 | (role >> 3 & 3) << 26;
     }
 
     /** Couleurs d'une colonie, tirées de la position de son hôtel de ville. */
@@ -87,7 +88,7 @@ public final class Appearance {
     }
 
     public static int role(int synced) {
-        return synced >> 18 & 7;
+        return (synced >> 18 & 7) | (synced >> 26 & 3) << 3;
     }
 
     public static int attire(int synced) {

@@ -33,7 +33,7 @@ case "${1:-}" in
 start)
     prepare
     : > "$LOG"
-    nohup ./gradlew --no-configuration-cache runServer --console=plain > "$LOG" 2>&1 &
+    setsid nohup ./gradlew --no-configuration-cache runServer --console=plain > "$LOG" 2>&1 &
     echo $! > "$PIDFILE"
     for _ in $(seq 1 600); do
         if grep -q 'Done (' "$LOG"; then echo "serveur prêt"; exit 0; fi

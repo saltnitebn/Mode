@@ -31,16 +31,60 @@ public final class Templates {
             // ville ronde fortifiée à quatre portes, donjon au centre
             new Piece("ring_city", "ring_city.schematic", 0, 0, 133, 133, 70, 300));
 
+    /** Les églises, à la place des abbayes : des prêtres y vivent. */
+    public static final List<Piece> CHURCHES = List.of(
+            // petite église blanche à clocher pointu
+            new Piece("eglise_blanche", "eglise_blanche.schem", 0, 0, 29, 38, 24, 250),
+            // grande église de pierre (« church », par dieuxconcombre)
+            new Piece("eglise", "eglise.schem", 0, 0, 62, 90, 52, 350));
+
+    /** Villages faits à la main (un seul village de chaque ; les autres sont construits par le mod). */
+    public static final List<Piece> VILLAGES = List.of(
+            // Dolinni : village rond derrière une palissade, rues pavées, échoppes et champs
+            new Piece("dolinni", "dolinni.schem", 0, 0, 189, 180, 96, 400));
+
     /** Les trois maisons sombres du bourg de départ (une même schématique, découpée). */
     public static final List<Piece> START_HOUSES = List.of(
             new Piece("maison_sombre_1", "maisons_sombres.schem", 0, 0, 39, 50, 25, 0),
             new Piece("maison_sombre_2", "maisons_sombres.schem", 0, 50, 39, 99, 25, 0),
             new Piece("maison_sombre_3", "maisons_sombres.schem", 0, 99, 39, 150, 25, 0));
 
+    /** Une construction, quelle que soit sa liste. */
     @Nullable
-    public static Piece city(@Nullable String id) {
+    public static Piece piece(@Nullable String id) {
         if (id == null) return null;
-        for (Piece p : CITIES) if (p.id().equals(id)) return p;
+        for (List<Piece> l : List.of(CITIES, CHURCHES, VILLAGES)) for (Piece p : l) if (p.id().equals(id)) return p;
         return null;
+    }
+
+    /** Toutes les constructions placées sur la carte (pour les lire d'avance). */
+    public static List<Piece> all() {
+        List<Piece> out = new java.util.ArrayList<>(CITIES);
+        out.addAll(CHURCHES);
+        out.addAll(VILLAGES);
+        return out;
+    }
+
+    /**
+     * La construction du {@code n}-ième lieu de ce genre, ou null s'il est construit par le mod : chaque ville,
+     * les premières abbayes (des églises), le deuxième village (le premier, près du départ, reste modeste).
+     */
+    @Nullable
+    public static Piece forKind(SiteKind kind, int n) {
+        return switch (kind) {
+            case VILLE -> n < CITIES.size() ? CITIES.get(n) : null;
+            case ABBAYE -> n < CHURCHES.size() ? CHURCHES.get(n) : null;
+            case VILLAGE -> n >= 1 && n - 1 < VILLAGES.size() ? VILLAGES.get(n - 1) : null;
+            default -> null;
+        };
+    }
+
+    /** Rang d'une ville par sa taille (0 = la plus grande, où siège le roi ; 1 = la suivante, où siège le pape). */
+    public static int cityRank(String id) {
+        Piece me = piece(id);
+        if (me == null) return -1;
+        int rank = 0;
+        for (Piece p : CITIES) if (p.width() * p.length() > me.width() * me.length()) rank++;
+        return rank;
     }
 }

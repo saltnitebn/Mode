@@ -220,7 +220,7 @@ public class ColonistEntity extends PathfinderMob {
         if (!(level() instanceof ServerLevel)) return;
         JobType job = record().job();
         Component name = Component.literal(record().fullName());
-        if (record().role() != NpcRole.NONE) name = name.copy().append(Component.literal(" – ")).append(record().role().displayName());
+        if (record().role() != NpcRole.NONE) name = name.copy().append(Component.literal(" – ")).append(record().role().displayName(record().female()));
         else if (job != null) name = name.copy().append(Component.literal(" – ")).append(job.displayName());
         setCustomName(name);
         setCustomNameVisible(false);

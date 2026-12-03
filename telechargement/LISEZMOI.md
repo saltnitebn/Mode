@@ -35,6 +35,13 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 - Marche sur **Forge 1.21.1** (TLauncher).
 - **Nouvelles interfaces** façon parchemin et bois : choix de classe, fiche de personnage (K), fiche des
   habitants avec leur portrait et des onglets, journal de quêtes (J) en forme de livre, ordres du bâtisseur.
+- **Nouvelles constructions** : l'église blanche et la grande église (avec des prêtres dedans), et le
+  village de Dolinni (un des villages de la carte).
+- **Les grands du royaume** : dans la plus grande ville (Unterlinden) vivent **le roi et la reine** avec
+  leurs chevaliers ; dans la deuxième (la ville ronde), **le pape**, ses prêtres et deux chevaliers.
+  Dans chaque château, le seigneur ou la dame a des **barons** et des **chevaliers** autour de lui.
+- Ces personnages ont une **classe** (épéiste, archer, mage, prêtre…), écrite sur leur fiche
+  (clic droit), et l'arme qui va avec.
 - **Chaque habitant a son apparence** : tenue de son métier ou de son rang (seigneur, dame, prévôt, abbé,
   moines…), teint selon sa région (plus pâle au nord, plus mat au sud), cheveux, barbe et yeux variés,
   femmes, enfants et anciens différents.

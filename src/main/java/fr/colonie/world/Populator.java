@@ -14,6 +14,7 @@ import fr.colonie.npc.ColonistEntity;
 import fr.colonie.npc.NpcNames;
 import fr.colonie.npc.NpcRecord;
 import fr.colonie.npc.NpcRole;
+import fr.colonie.player.PlayerClass;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -70,6 +71,8 @@ final class Populator implements BuildTask {
                             if (role == NpcRole.LORD) {
                                 c.lordNpc = npc.getUUID();
                                 c.lordTitle = Nobility.Title.BARON.ordinal() + random.nextInt(3);
+                                arm(npc, pick(PlayerClass.SWORDSMAN, PlayerClass.SWORDSMAN, PlayerClass.ARCHER, PlayerClass.MAGE));
+                                lordAt = at;
                             }
                         }
                     }
@@ -132,9 +135,21 @@ final class Populator implements BuildTask {
         }
         // constructions importées (schématiques) : un foyer par paire de lits ; à défaut de lits, dans les rues
         for (fr.colonie.build.SchematicPlacer pl : job.schematicHomes) {
-            boolean city = site.template != null;
-            List<BlockPos> beds = new java.util.ArrayList<>(SettlementJob.beds(pl, city ? 48 : 4));
-            int want = city ? 24 : 2;
+            if (site.kind == SiteKind.ABBAYE) {
+                // église : des prêtres, dedans
+                List<BlockPos> inside = insideSpots(level, pl, 3);
+                for (int i = 0; i < inside.size(); i++) {
+                    ColonistEntity pr = spawn(level, hall, inside.get(i), false, null, NpcRole.PRIEST, null);
+                    if (pr != null) {
+                        arm(pr, PlayerClass.PRIEST);
+                        people++;
+                    }
+                }
+                continue;
+            }
+            boolean city = site.kind == SiteKind.VILLE;
+            List<BlockPos> beds = new java.util.ArrayList<>(SettlementJob.beds(pl, city ? 48 : site.template != null ? 32 : 4));
+            int want = city ? 24 : site.template != null ? 16 : 2;
             for (int tries = 0; beds.size() < want && tries < 400; tries++) {
                 int x = pl.x0() + random.nextInt(Math.max(1, pl.x1() - pl.x0()));
                 int z = pl.z0() + random.nextInt(Math.max(1, pl.z1() - pl.z0()));
@@ -152,13 +167,80 @@ final class Populator implements BuildTask {
                 if (spawn(level, hall, beds.get(i), i % 2 == 1, family, NpcRole.NONE, j) != null) people++;
             }
         }
-        if (site.template != null) {
-            // grande ville : prévôt et maîtres des deux guildes autour de l'hôtel de ville
-            NpcRole[] roles = {NpcRole.CHEF, NpcRole.MERCHANT_MASTER, NpcRole.ADVENTURER_MASTER};
+        if (site.template != null && site.kind != SiteKind.ABBAYE) {
+            // ville : prévôt et maîtres des deux guildes autour de l'hôtel de ville ; village : le prévôt seul
+            NpcRole[] roles = site.kind == SiteKind.VILLE
+                    ? new NpcRole[]{NpcRole.CHEF, NpcRole.MERCHANT_MASTER, NpcRole.ADVENTURER_MASTER} : new NpcRole[]{NpcRole.CHEF};
             for (int i = 0; i < roles.length; i++) {
-                BlockPos at = hall.relative(net.minecraft.core.Direction.from2DDataValue(i), 2);
-                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ());
-                if (spawn(level, hall, new BlockPos(at.getX(), y, at.getZ()), null, null, roles[i], null) != null) people++;
+                if (spawn(level, hall, near(level, hall, 2, i), null, null, roles[i], null) != null) people++;
+            }
+        }
+        if (site.kind == SiteKind.VILLE && site.template != null) {
+            int rank = Templates.cityRank(site.template);
+            String family = NpcNames.familyName(random);
+            if (rank == 0) {
+                // la plus grande ville : le roi, la reine et la garde royale
+                ColonistEntity king = spawn(level, hall, near(level, hall, 4, 0), false, family, NpcRole.KING, null);
+                if (king != null) {
+                    arm(king, PlayerClass.SWORDSMAN);
+                    people++;
+                }
+                ColonistEntity queen = spawn(level, hall, near(level, hall, 4, 1), true, family, NpcRole.KING, null);
+                if (queen != null) {
+                    arm(queen, pick(PlayerClass.MAGE, PlayerClass.PRIEST, PlayerClass.BARD));
+                    if (king != null) {
+                        king.record().addAffinity(queen.getUUID(), 100);
+                        queen.record().addAffinity(king.getUUID(), 100);
+                    }
+                    people++;
+                }
+                for (int i = 0; i < 4; i++) {
+                    ColonistEntity k = spawn(level, hall, near(level, hall, 6, i), false, null, NpcRole.KNIGHT, null);
+                    if (k != null) {
+                        arm(k, i == 3 ? PlayerClass.ARCHER : PlayerClass.SWORDSMAN);
+                        people++;
+                    }
+                }
+            } else if (rank == 1) {
+                // la deuxième ville : le pape, ses prêtres et deux chevaliers
+                ColonistEntity pope = spawn(level, hall, near(level, hall, 4, 0), false, null, NpcRole.POPE, null);
+                if (pope != null) {
+                    arm(pope, PlayerClass.PRIEST);
+                    people++;
+                }
+                for (int i = 0; i < 3; i++) {
+                    ColonistEntity pr = spawn(level, hall, near(level, hall, 5, i + 1), false, null, NpcRole.PRIEST, null);
+                    if (pr != null) {
+                        arm(pr, PlayerClass.PRIEST);
+                        people++;
+                    }
+                }
+                for (int i = 0; i < 2; i++) {
+                    ColonistEntity k = spawn(level, hall, near(level, hall, 7, i * 2), false, null, NpcRole.KNIGHT, null);
+                    if (k != null) {
+                        arm(k, PlayerClass.SWORDSMAN);
+                        people++;
+                    }
+                }
+            }
+        }
+        if (site.kind == SiteKind.CHATEAU) {
+            // les vassaux du seigneur : deux barons, et des chevaliers
+            BlockPos base = lordAt != null ? lordAt : hall;
+            for (int i = 0; i < 2; i++) {
+                ColonistEntity b = spawn(level, hall, near(level, base, 3, i), random.nextInt(4) == 0, null, NpcRole.BARON, null);
+                if (b != null) {
+                    arm(b, pick(PlayerClass.SWORDSMAN, PlayerClass.ARCHER, PlayerClass.MAGE, PlayerClass.THIEF));
+                    people++;
+                }
+            }
+            int knights = 2 + random.nextInt(2);
+            for (int i = 0; i < knights; i++) {
+                ColonistEntity k = spawn(level, hall, near(level, base, 5, i + 2), random.nextInt(6) == 0, null, NpcRole.KNIGHT, null);
+                if (k != null) {
+                    arm(k, random.nextInt(4) == 0 ? PlayerClass.ARCHER : PlayerClass.SWORDSMAN);
+                    people++;
+                }
             }
         }
         // provisions et trésor
@@ -174,6 +256,70 @@ final class Populator implements BuildTask {
         ColonieMod.LOGGER.info("{} ({}) peuplé : {} habitants", site.name, site.kind.id, people);
         finish(level, hall);
         return true;
+    }
+
+    @Nullable
+    private BlockPos lordAt;
+
+    @SafeVarargs
+    private <T> T pick(T... options) {
+        return options[random.nextInt(options.length)];
+    }
+
+    /** Donne une classe à un PNJ et l'arme qui va avec (il la garde en main). */
+    static void arm(ColonistEntity npc, PlayerClass cls) {
+        npc.record().setFightClass(cls);
+        ItemStack weapon = switch (cls) {
+            case SWORDSMAN -> new ItemStack(Items.IRON_SWORD);
+            case ARCHER -> new ItemStack(Items.BOW);
+            case MAGE -> new ItemStack(Items.BLAZE_ROD);
+            case PRIEST -> new ItemStack(Items.BOOK);
+            case THIEF -> new ItemStack(Items.IRON_SWORD);
+            case BARD -> new ItemStack(Items.GOAT_HORN);
+            default -> ItemStack.EMPTY;
+        };
+        if (npc.record().role() == NpcRole.KING && cls == PlayerClass.SWORDSMAN) weapon = new ItemStack(Items.GOLDEN_SWORD);
+        if (!weapon.isEmpty()) {
+            npc.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, weapon);
+            npc.setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0f);
+        }
+    }
+
+    /** Une place libre à environ {@code r} blocs de {@code c}, dans la direction n° {@code i} (tour d'horizon). */
+    private BlockPos near(ServerLevel level, BlockPos c, int r, int i) {
+        for (int k = 0; k < 16; k++) {
+            double a = (i * 2.4 + k * 0.7);
+            int rr = r + k / 4;
+            int x = c.getX() + (int) Math.round(Math.cos(a) * rr), z = c.getZ() + (int) Math.round(Math.sin(a) * rr);
+            for (int dy = 4; dy >= -6; dy--) {
+                BlockPos p = new BlockPos(x, c.getY() + dy, z);
+                if (level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir()
+                        && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)) return p;
+            }
+        }
+        return c.above();
+    }
+
+    /** Des places à l'intérieur d'une construction (sol solide, toit au-dessus). */
+    private List<BlockPos> insideSpots(ServerLevel level, fr.colonie.build.SchematicPlacer pl, int n) {
+        List<BlockPos> out = new ArrayList<>();
+        int top = pl.schematic().h;
+        for (int tries = 0; out.size() < n && tries < 600; tries++) {
+            int x = pl.x0() + 2 + random.nextInt(Math.max(1, pl.x1() - pl.x0() - 4));
+            int z = pl.z0() + 2 + random.nextInt(Math.max(1, pl.z1() - pl.z0() - 4));
+            for (int y = 1; y < Math.min(top, 24); y++) {
+                BlockPos p = pl.world(x, y, z);
+                if (!level.getBlockState(p).isAir() || !level.getBlockState(p.above()).isAir()) continue;
+                if (!level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)) continue;
+                boolean roof = false;
+                for (int k = 2; k < 30 && !roof; k++) roof = !level.getBlockState(p.above(k)).isAir();
+                if (roof) {
+                    out.add(p);
+                    break;
+                }
+            }
+        }
+        return out;
     }
 
     private String lordFamily() {

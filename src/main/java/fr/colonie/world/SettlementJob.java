@@ -186,12 +186,16 @@ public final class SettlementJob {
         }
         palette = Palette.forBiome(level.getBiome(center), site.kind == SiteKind.VILLE);
         if (site.kind == SiteKind.BOURG) palette = gloomyPalette(palette);
+        if (site.template != null) schematicCity(level); // construction faite à la main (ville, église, village)
+        else byKind(level);
+        if (site.kind.populated) tasks.add(new Populator(this, site));
+    }
+
+    /** Lieu construit par le mod lui-même, selon son genre. */
+    private void byKind(ServerLevel level) {
         switch (site.kind) {
             case BOURG -> startTown(level);
-            case VILLE -> {
-                if (site.template != null) schematicCity(level);
-                else town(level, 8, 2, 4, true, cityQueue());
-            }
+            case VILLE -> town(level, 8, 2, 4, true, cityQueue());
             case VILLAGE -> town(level, 4, 1, 2 + random.nextInt(3), false, villageQueue());
             case PORT -> town(level, 4, 1, 3, false, portQueue());
             case MINE -> town(level, 3, 1, 2, false, mineQueue());
@@ -200,7 +204,6 @@ public final class SettlementJob {
             case RUINE -> ruins(level);
             case DONJON -> dungeon(level);
         }
-        if (site.kind.populated) tasks.add(new Populator(this, site));
     }
 
     // ================= bourg de départ =================
@@ -485,10 +488,11 @@ public final class SettlementJob {
      * du centre, des habitants dans les lits, le prévôt et les maîtres des guildes.
      */
     private void schematicCity(ServerLevel level) {
-        Templates.Piece piece = Templates.city(site.template);
+        Templates.Piece piece = Templates.piece(site.template);
         Schematic s = piece == null ? null : Schematic.get(piece.file(), level.holderLookup(net.minecraft.core.registries.Registries.BLOCK));
         if (s == null) {
-            town(level, 8, 2, 4, true, cityQueue());
+            site.template = null; // fichier manquant : le mod construit le lieu lui-même
+            byKind(level);
             return;
         }
         int gy = s.groundLevel(piece.x0(), piece.z0(), piece.x1(), piece.z1());

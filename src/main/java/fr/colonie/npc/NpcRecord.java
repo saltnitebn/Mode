@@ -97,6 +97,9 @@ public class NpcRecord {
     private int look = -1;
     /** Tenue imposée par le lieu ({@link Appearance#ATTIRE_MONK}…). */
     private int attire;
+    /** Classe de combat d'un noble ou d'un religieux ({@code PlayerClass}), null pour le commun. */
+    @javax.annotation.Nullable
+    private fr.colonie.player.PlayerClass fightClass;
 
     public NpcRecord(UUID id) {
         this.id = id;
@@ -121,6 +124,15 @@ public class NpcRecord {
 
     public void setAttire(int attire) {
         this.attire = attire;
+    }
+
+    @javax.annotation.Nullable
+    public fr.colonie.player.PlayerClass fightClass() {
+        return fightClass;
+    }
+
+    public void setFightClass(@javax.annotation.Nullable fr.colonie.player.PlayerClass c) {
+        this.fightClass = c;
     }
 
     public void setRole(NpcRole role) {
@@ -487,6 +499,7 @@ public class NpcRecord {
         tag.putString("role", role.id);
         tag.putInt("look", look);
         tag.putInt("attire", attire);
+        if (fightClass != null) tag.putString("class", fightClass.name());
         tag.putString("familyName", familyName);
         tag.putBoolean("female", female);
         tag.putLong("birth", birthTick);
@@ -532,6 +545,11 @@ public class NpcRecord {
         r.role = NpcRole.byId(tag.getString("role"));
         r.look = tag.contains("look") ? tag.getInt("look") : -1;
         r.attire = tag.getInt("attire");
+        if (tag.contains("class")) try {
+            r.fightClass = fr.colonie.player.PlayerClass.valueOf(tag.getString("class"));
+        } catch (IllegalArgumentException e) {
+            r.fightClass = null;
+        }
         r.familyName = tag.getString("familyName");
         r.female = tag.getBoolean("female");
         r.birthTick = tag.getLong("birth");
