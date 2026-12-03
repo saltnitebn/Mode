@@ -146,6 +146,10 @@ public final class Candidates {
             list.add(new ObtainAction(npc, kind.craftTargets(), 1, false, 0.35, "forge", null));
             return;
         }
+        // les armures seulement s'il y a du fer à portée (le sien, ou à acheter)
+        java.util.function.Predicate<net.minecraft.world.item.ItemStack> iron =
+                s -> s.is(Items.IRON_INGOT) || s.is(Items.RAW_IRON) || s.is(Items.IRON_ORE) || s.is(Items.DEEPSLATE_IRON_ORE);
+        if (!onMarket(npc, iron)) return;
         for (Item armor : new Item[]{Items.IRON_HELMET, Items.IRON_BOOTS, Items.IRON_LEGGINGS, Items.IRON_CHESTPLATE}) {
             if (onMarket(npc, s -> s.is(armor))) continue;
             list.add(new ObtainAction(npc, List.of(armor), 1, false, 0.3, "forge", null));

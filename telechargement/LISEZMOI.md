@@ -43,10 +43,15 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
   le mineur creuse sa mine à l'écart des rues.
 - **Une vraie économie, rien n'est donné** : chaque habitant commence avec **64 pièces**. Au début, le
   bûcheron coupe à la main ; avec son bois il se fait un établi et une hache. Ensuite tout s'échange :
-  le forgeron achète le bois du bûcheron et le minerai du mineur, fond les lingots, fabrique haches,
-  pioches, houes et épées et les met en vente à son étal (son coffre) ; le mineur lui achète sa pioche,
-  le fermier sa houe, et le fermier achète des lingots pour se faire un seau. Chacun peut fabriquer
-  lui-même ce qu'il sait faire. On paie en pièces, ou **en troc** (avec ses propres marchandises).
+  le forgeron achète le bois du bûcheron et le minerai du mineur, **fond les lingots, forge les outils
+  (haches, pioches, houes), les épées et les armures** ; le mineur lui achète sa pioche, le fermier sa
+  houe, et le fermier achète des lingots pour se faire un seau. Chacun peut fabriquer lui-même ce qu'il
+  sait faire. On paie en pièces, ou **en troc** (avec ses propres marchandises).
+- **Nouveau métier : le marchand**, avec son **échoppe** (coffre surmonté d'un panneau « Échoppe »).
+  Le forgeron n'est pas un marchand : c'est le marchand qui fait le commerce. Il **achète** ce que les
+  habitants veulent vendre (bois, minerai, récoltes…) au prix du marché, et le **revend un peu plus cher**
+  à ceux qui en ont besoin. Chaque ville a des échoppes selon sa taille : 1 dans un village, 2 dans un
+  bourg, 3 dans une ville. Nouvelle hutte : « Hutte du marchand » (émeraude au milieu de la recette).
 - **Nouveau métier : l'ingénieur** (atelier : établi au milieu de la recette, comme les autres huttes).
   Il a son établi et son coffre ; quand un habitant ne peut ni acheter ni fabriquer quelque chose
   (un coffre, un fourneau, un objet compliqué), il va le voir à son atelier et lui passe commande ;

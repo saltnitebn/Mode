@@ -370,30 +370,34 @@ public final class TownLife {
                     .withStyle(ChatFormatting.YELLOW));
         }
         if (!daily) return;
-        // 2) un métier vital manque encore : on prend quelqu'un du métier le plus nombreux
+        // 2) un métier vital manque encore : on prend quelqu'un du métier le plus nombreux (3 ordres par jour au plus)
+        int orders = 0;
         for (JobType need : VITAL) {
-            if (byJob.getOrDefault(need, List.of()).size() >= want(need, kind)) continue;
-            JobType crowded = null;
-            int most = 2; // on ne prend pas le dernier d'un métier
-            for (Map.Entry<JobType, List<NpcRecord>> e : byJob.entrySet()) {
-                if (e.getKey() == JobType.GUARD || e.getKey() == JobType.BUILDER || e.getKey() == need) continue;
-                if (e.getValue().size() - want(e.getKey(), kind) + 1 >= most) {
-                    most = e.getValue().size() - want(e.getKey(), kind) + 1;
-                    crowded = e.getKey();
+            while (orders < 3 && byJob.getOrDefault(need, List.of()).size() < want(need, kind)) {
+                JobType crowded = null;
+                int most = 2; // on ne prend pas le dernier d'un métier
+                for (Map.Entry<JobType, List<NpcRecord>> e : byJob.entrySet()) {
+                    if (e.getKey() == JobType.GUARD || e.getKey() == JobType.BUILDER || e.getKey() == need) continue;
+                    if (e.getValue().size() - want(e.getKey(), kind) + 1 >= most) {
+                        most = e.getValue().size() - want(e.getKey(), kind) + 1;
+                        crowded = e.getKey();
+                    }
                 }
+                if (crowded == null) return;
+                NpcRecord pick = null;
+                for (NpcRecord r : byJob.get(crowded)) {
+                    if (!(sl.getEntity(r.id()) instanceof ColonistEntity)) continue;
+                    if (pick == null || r.skills().level(need.skill()) > pick.skills().level(need.skill())) pick = r;
+                }
+                if (pick == null || !(sl.getEntity(pick.id()) instanceof ColonistEntity e)) return;
+                e.assignJob(need);
+                forget(pick.id());
+                byJob.get(crowded).remove(pick);
+                byJob.computeIfAbsent(need, k -> new ArrayList<>()).add(pick);
+                tell(sl, c, Component.translatable("town.colonie.mayor_order", mayor.fullName(), pick.fullName(), need.displayName())
+                        .withStyle(ChatFormatting.YELLOW));
+                orders++;
             }
-            if (crowded == null) return;
-            NpcRecord pick = null;
-            for (NpcRecord r : byJob.get(crowded)) {
-                if (!(sl.getEntity(r.id()) instanceof ColonistEntity)) continue;
-                if (pick == null || r.skills().level(need.skill()) > pick.skills().level(need.skill())) pick = r;
-            }
-            if (pick == null || !(sl.getEntity(pick.id()) instanceof ColonistEntity e)) return;
-            e.assignJob(need);
-            forget(pick.id());
-            tell(sl, c, Component.translatable("town.colonie.mayor_order", mayor.fullName(), pick.fullName(), need.displayName())
-                    .withStyle(ChatFormatting.YELLOW));
-            return; // un ordre par jour
         }
     }
 
