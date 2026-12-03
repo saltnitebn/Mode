@@ -140,9 +140,9 @@ public class ColonistEntity extends PathfinderMob {
                 return isGuard() && super.canUse();
             }
         });
-        // les bandits s'en prennent aux voyageurs qui passent trop près de leur camp
+        // les bandits s'en prennent aux voyageurs qui passent trop près de leur camp (pas à un brigand : il est des leurs)
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-                e -> e.distanceToSqr(this) < 12 * 12) {
+                e -> e.distanceToSqr(this) < 12 * 12 && !fr.colonie.player.PlayerData.isBrigand(e)) {
             @Override
             public boolean canUse() {
                 return isBandit() && super.canUse();

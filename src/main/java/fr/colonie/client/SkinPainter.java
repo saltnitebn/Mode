@@ -45,6 +45,8 @@ public final class SkinPainter {
     private final boolean skirt;
     /** Chef de clan de bandits : liseré rouge sang. */
     private final boolean chiefBandit;
+    /** Classe de joueur « brigand » : cuir brun des bois plutôt que noir. */
+    private final boolean brigand;
 
     // couleurs de la tenue
     private int shirt, pants, boots, belt = 0, trim = 0;
@@ -107,10 +109,12 @@ public final class SkinPainter {
                 case CLASS_BASE + 6 -> Kind.SMITH;
                 case CLASS_BASE + 7 -> Kind.FARMER;
                 case CLASS_BASE + 8 -> Kind.BARD;
+                case CLASS_BASE + 9 -> Kind.THIEF; // brigand : cuir brun et foulard rouge
                 default -> Kind.TUNIC;
             };
         this.kind = k;
-        this.chiefBandit = role == ROLE_BANDIT_CHIEF;
+        this.chiefBandit = role == ROLE_BANDIT_CHIEF || job == CLASS_BASE + 9;
+        this.brigand = job == CLASS_BASE + 9;
         this.skirt = (female && k != Kind.GUARD && k != Kind.ADVENTURER) || k == Kind.MONK || k == Kind.ABBOT || k == Kind.MAGE
                 || k == Kind.KING || k == Kind.POPE || k == Kind.PRIEST;
         outfitColors();
@@ -237,8 +241,8 @@ public final class SkinPainter {
                 neckline = false;
             }
             case THIEF -> {
-                shirt = 0xFF2C2A2A;
-                pants = 0xFF1E1D1E;
+                shirt = brigand ? 0xFF5A3E26 : 0xFF2C2A2A;
+                pants = brigand ? 0xFF3A3024 : 0xFF1E1D1E;
                 trim = chiefBandit ? 0xFF8E1A22 : 0xFF161616;
                 belt = LEATHER_DARK;
                 neckline = false;

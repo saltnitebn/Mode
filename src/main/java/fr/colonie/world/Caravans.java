@@ -889,6 +889,68 @@ public class Caravans extends SavedData {
         return g;
     }
 
+    /**
+     * Un brigand (joueur) arrête la caravane : « Halte-là ! ». Si l'escorte ne fait pas le poids, le marchand se rend
+     * et donne la moitié de sa bourse et ses marchandises ; sinon l'escorte attaque. Le marchand et l'escorte s'en
+     * souviendront, et la nouvelle court jusqu'à la ville d'arrivée.
+     */
+    public static boolean holdUp(ServerPlayer p, ColonistEntity merchant, double strength) {
+        ServerLevel level = p.serverLevel();
+        Caravans data = get(level);
+        Caravan c = data.byId(merchant.record().caravan());
+        if (c == null || c.merchant == null || !c.merchant.equals(merchant.getUUID())) return false;
+        if (c.contract == CONTRACT_PLAYER && p.getUUID().equals(c.contractor)) {
+            p.displayClientMessage(Component.translatable("msg.colonie.holdup_own"), true);
+            return false;
+        }
+        if (c.goods <= 0 && c.purse < 10) {
+            p.displayClientMessage(Component.translatable("msg.colonie.holdup_empty", describe(level, c)), true);
+            return false;
+        }
+        NpcRegistry reg = NpcRegistry.get(level.getServer());
+        // l'escorte présente (debout), et les brigands des clans qui vous prêtent main-forte
+        List<ColonistEntity> guards = new ArrayList<>();
+        double defence = 0;
+        for (UUID u : c.escorts) {
+            ColonistEntity e = Wanderers.body(level, u);
+            NpcRecord r = reg.find(u);
+            if (e == null || r == null || e.isDowned() || e.distanceToSqr(merchant) > 16 * 16) continue;
+            guards.add(e);
+            defence += Math.max(3, Ranks.level(r)) * 1.5;
+        }
+        for (ColonistEntity b : level.getEntitiesOfClass(ColonistEntity.class, p.getBoundingBox().inflate(16),
+                e -> e.isBandit() && !e.isDowned())) {
+            strength += Math.max(3, Ranks.level(b.record()));
+        }
+        boolean yields = defence <= 0 || level.random.nextDouble() < strength / (strength + defence);
+        fr.colonie.npc.NpcInteractions.witness(p, merchant, merchant.record(), fr.colonie.npc.TrustEvent.VOL);
+        for (ColonistEntity g : guards) fr.colonie.npc.NpcInteractions.witness(p, g, g.record(), fr.colonie.npc.TrustEvent.VOL_TEMOIN);
+        if (!yields) {
+            for (ColonistEntity g : guards) g.setTarget(p);
+            p.sendSystemMessage(Component.translatable("msg.colonie.holdup_refused", describe(level, c)).withStyle(ChatFormatting.RED));
+            return true;
+        }
+        // le marchand se rend : la moitié de la bourse et les marchandises de l'âne
+        long coins = c.purse / 2;
+        int goods = c.goods;
+        rob(level, c);
+        int em = (int) (coins / 10);
+        List<ItemStack> loot = new ArrayList<>();
+        if (em > 0) loot.add(new ItemStack(Items.EMERALD, Math.min(64, em)));
+        Item[] wares = {Items.WHITE_WOOL, Items.WHEAT, Items.LEATHER, Items.IRON_INGOT, Items.BREAD, Items.PAPER, Items.HONEY_BOTTLE, Items.SALMON};
+        for (int i = 0; i < 1 + goods / 8; i++) loot.add(new ItemStack(wares[level.random.nextInt(wares.length)], 4 + level.random.nextInt(12)));
+        for (ItemStack it : loot) if (!p.getInventory().add(it)) p.drop(it, false);
+        for (ColonistEntity g : guards) g.setTarget(null);
+        merchant.getNavigation().stop();
+        level.playSound(null, merchant.blockPosition(), net.minecraft.sounds.SoundEvents.VILLAGER_NO, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 0.9f);
+        p.sendSystemMessage(Component.translatable("msg.colonie.holdup_ok", describe(level, c), em).withStyle(ChatFormatting.GOLD));
+        Site dest = WorldPlan.get(level).byId(c.dest());
+        Component news = Component.translatable("caravan.colonie.held_up", describe(level, c), p.getDisplayName());
+        tellTown(level, dest, news);
+        ColonieMod.LOGGER.info("Caravane {} détroussée par {} ({} ém.)", c.id, p.getName().getString(), em);
+        return true;
+    }
+
     /** Nom pour les nouvelles : « la caravane de Pierre Lefort (Fonroche → Unterlinden) », « la caravane royale (…) ». */
     public static Component describe(ServerLevel level, Caravan c) {
         WorldPlan plan = WorldPlan.get(level);

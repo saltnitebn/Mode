@@ -575,4 +575,72 @@ public final class AbilityEffects {
         say(p, "msg.colonie.rumors", people.size());
         return true;
     }
+
+    // ================= Brigand =================
+
+    /** Fin de l'embuscade en cours (temps de jeu), par joueur : le premier coup porté la déclenche. */
+    private static final java.util.Map<java.util.UUID, Long> AMBUSH_UNTIL = new java.util.HashMap<>();
+
+    static boolean ambush(ServerPlayer p, PlayerProfile prof, double power) {
+        int t = (int) (160 * power);
+        effect(p, MobEffects.INVISIBILITY, t, 0);
+        AMBUSH_UNTIL.put(p.getUUID(), p.level().getGameTime() + t);
+        fx(p, ParticleTypes.SMOKE, 12, 0.4, SoundEvents.SWEET_BERRY_BUSH_PLACE);
+        say(p, "msg.colonie.ambush_ready");
+        return true;
+    }
+
+    /** Le coup qui sort de l'embuscade : dégâts doublés, la victime reste sonnée ; le brigand se montre. */
+    public static float ambushStrike(ServerPlayer p, LivingEntity target, float amount) {
+        Long until = AMBUSH_UNTIL.get(p.getUUID());
+        if (until == null) return amount;
+        AMBUSH_UNTIL.remove(p.getUUID());
+        if (p.level().getGameTime() > until) return amount;
+        p.removeEffect(MobEffects.INVISIBILITY);
+        effect(target, MobEffects.MOVEMENT_SLOWDOWN, 60, 2);
+        effect(target, MobEffects.CONFUSION, 80, 0);
+        p.serverLevel().playSound(null, target.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, 0.8f);
+        return amount * 2;
+    }
+
+    static boolean holdUp(ServerPlayer p, PlayerProfile prof, double power) {
+        Entity t = lookTarget(p, 10, e -> e instanceof ColonistEntity c && c.record().role() == fr.colonie.npc.NpcRole.TRADER);
+        if (!(t instanceof ColonistEntity merchant)) {
+            say(p, "msg.colonie.holdup_no_target");
+            return false;
+        }
+        double strength = prof.level(Skill.COMBAT) * power;
+        fx(p, ParticleTypes.ANGRY_VILLAGER, 6, 0.6, SoundEvents.VINDICATOR_CELEBRATE);
+        return fr.colonie.world.Caravans.holdUp(p, merchant, strength);
+    }
+
+    static boolean knockout(ServerPlayer p, PlayerProfile prof, double power) {
+        Entity t = lookTarget(p, 3.5, e -> e instanceof LivingEntity && e.isAlive());
+        if (!(t instanceof LivingEntity target)) {
+            say(p, "msg.colonie.no_target");
+            return false;
+        }
+        hurt(p, target, 3 * power);
+        int d = (int) (60 * power);
+        effect(target, MobEffects.MOVEMENT_SLOWDOWN, d, 3);
+        effect(target, MobEffects.WEAKNESS, d, 1);
+        effect(target, MobEffects.BLINDNESS, d, 0);
+        if (target instanceof Mob m) m.setTarget(null);
+        p.serverLevel().sendParticles(ParticleTypes.CRIT, target.getX(), target.getEyeY(), target.getZ(), 12, 0.3, 0.2, 0.3, 0.1);
+        p.serverLevel().playSound(null, target.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.5f, 1.6f);
+        return true;
+    }
+
+    static boolean terror(ServerPlayer p, PlayerProfile prof, double power) {
+        int t = (int) (160 * power);
+        // monstres, et tous ceux qui pourraient vous tenir tête (gardes, escortes) ; les brigands sont de votre bord
+        for (LivingEntity e : around(p, 8, e -> isEnemy(p, e)
+                || (e instanceof ColonistEntity c && c.isAlive() && !c.isBandit() && !c.isChild()))) {
+            effect(e, MobEffects.WEAKNESS, t, 1);
+            effect(e, MobEffects.MOVEMENT_SLOWDOWN, t, 0);
+        }
+        effect(p, MobEffects.DAMAGE_BOOST, t, 0);
+        fx(p, ParticleTypes.ANGRY_VILLAGER, 10, 1.2, SoundEvents.RAVAGER_ROAR);
+        return true;
+    }
 }

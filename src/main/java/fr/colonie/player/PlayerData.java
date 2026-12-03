@@ -25,6 +25,11 @@ public final class PlayerData {
     private static final Map<UUID, PlayerProfile> SERVER = new HashMap<>();
     private static final Map<UUID, PlayerProfile> CLIENT = new HashMap<>();
 
+    /** Ce joueur est-il de la classe des brigands ? (les clans de bandits le laissent en paix) */
+    public static boolean isBrigand(net.minecraft.world.entity.LivingEntity e) {
+        return e instanceof Player pl && get(pl).playerClass() == PlayerClass.BRIGAND;
+    }
+
     public static PlayerProfile get(Player player) {
         if (player.level().isClientSide) return CLIENT.computeIfAbsent(player.getUUID(), u -> new PlayerProfile());
         return SERVER.computeIfAbsent(player.getUUID(), u -> PlayerProfile.load(player.getPersistentData().getCompound(KEY)));

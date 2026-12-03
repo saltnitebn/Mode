@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * Les 9 classes. Une classe = un style de jeu : kit de départ, compétences de départ,
+ * Les 10 classes. Une classe = un style de jeu : kit de départ, compétences de départ,
  * 4 compétences actives, 3 branches de talents, bonus de mana. Choix définitif.
  */
 public enum PlayerClass {
@@ -71,7 +71,14 @@ public enum PlayerClass {
             List.of(Ability.CHARM, Ability.INSPIRATION, Ability.LULLABY, Ability.RUMORS),
             List.of(TalentEffect.TRUST_GAIN, TalentEffect.SPELL_POWER, TalentEffect.COOLDOWN),
             () -> List.of(named(Items.GOAT_HORN, "lute"), new ItemStack(Items.NOTE_BLOCK), new ItemStack(Items.MUSIC_DISC_CAT),
-                    new ItemStack(Items.GOLD_NUGGET, 16), new ItemStack(Items.BREAD, 8)));
+                    new ItemStack(Items.GOLD_NUGGET, 16), new ItemStack(Items.BREAD, 8))),
+    BRIGAND("brigand", 0,
+            Map.of(Skill.COMBAT, 10, Skill.FURTIVITE, 5),
+            List.of(Ability.AMBUSH, Ability.HOLDUP, Ability.KNOCKOUT, Ability.TERROR),
+            List.of(TalentEffect.MELEE_DAMAGE, TalentEffect.MAX_HEALTH, TalentEffect.LUCK),
+            () -> List.of(named(Items.IRON_AXE, "hatchet"), dyed(Items.LEATHER_HELMET, DyeColor.BROWN),
+                    dyed(Items.LEATHER_CHESTPLATE, DyeColor.BROWN), new ItemStack(Items.LEAD, 2),
+                    new ItemStack(Items.GOLD_NUGGET, 4), new ItemStack(Items.BREAD, 8)));
 
     private final String id;
     private final int manaBonus;

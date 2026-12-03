@@ -75,7 +75,7 @@ public final class ColonieTheme {
      * épéiste, archer, mage, prêtre, voleur, marchand, forgeron, paysan, barde.
      */
     public static final int[] CLASS_COLORS = {
-            0xFFA8312A, 0xFF3E7A36, 0xFF6A3E9E, 0xFFE8DCC0, 0xFF3A3A36, OLD_GOLD, 0xFF6E6E70, 0xFF4E8A3A, XP,
+            0xFFA8312A, 0xFF3E7A36, 0xFF6A3E9E, 0xFFE8DCC0, 0xFF3A3A36, OLD_GOLD, 0xFF6E6E70, 0xFF4E8A3A, XP, 0xFF7A4A26,
     };
 
     /** Texte lisible sur une couleur de classe (sombre sur les couleurs claires). */
