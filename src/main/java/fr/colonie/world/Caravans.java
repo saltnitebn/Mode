@@ -276,11 +276,14 @@ public class Caravans extends SavedData {
     private void ensure(ServerLevel level, WorldPlan plan) {
         long day = level.getDayTime() / 24000L;
         Site capital = capital(level, plan);
-        for (Site[] link : ColonieWorld.roadLinks(plan)) {
+        List<Site[]> roads = ColonieWorld.roadLinks(plan);
+        List<Site[]> links = new ArrayList<>(roads);
+        links.addAll(tracks(plan));
+        for (Site[] link : links) {
             Site a = link[0], b = link[1];
             if (!a.built || !b.built || a.hall == null || b.hall == null) continue;
             for (int kind : new int[]{MERCHANT, ROYAL}) {
-                if (kind == ROYAL && capital != a && capital != b) continue;
+                if (kind == ROYAL && ((capital != a && capital != b) || !roads.contains(link))) continue;
                 String key = routeKey(kind, a.id, b.id);
                 boolean exists = false;
                 for (Caravan c : caravans) exists |= c.kind == kind && routeKey(kind, c.from, c.to).equals(key);
@@ -295,6 +298,29 @@ public class Caravans extends SavedData {
                 }
             }
         }
+    }
+
+    /**
+     * Les chemins muletiers : chaque château, mine et port commerce avec la ville la plus proche (à moins de mille
+     * blocs). Il n'y a pas de route pavée : la caravane va au plus court, à travers champs.
+     */
+    static List<Site[]> tracks(WorldPlan plan) {
+        List<Site[]> out = new ArrayList<>();
+        for (Site s : plan.sites()) {
+            if (s.kind != SiteKind.CHATEAU && s.kind != SiteKind.MINE && s.kind != SiteKind.PORT) continue;
+            Site best = null;
+            double bd = 1000.0 * 1000.0;
+            for (Site t : plan.sites()) {
+                if (t.kind != SiteKind.VILLE && t.kind != SiteKind.BOURG) continue;
+                double d = t.center.distSqr(s.center);
+                if (d < bd) {
+                    bd = d;
+                    best = t;
+                }
+            }
+            if (best != null) out.add(new Site[]{best, s});
+        }
+        return out;
     }
 
     /** La ville où vit le roi, ou null. */

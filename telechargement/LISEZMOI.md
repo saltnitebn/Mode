@@ -114,6 +114,9 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
   des brigands, de la ville où il va, de sa bourrique…). Le soir, la caravane **campe au bord de la
   route** autour d'un feu, et repart à l'aube en laissant le feu éteint. **Sous la pluie**, elle avance
   moins vite, dans la boue.
+- **Le commerce va plus loin** : chaque château, mine et port construit est relié à la ville la plus proche
+  par une caravane de marchand, qui va au plus court à travers champs (il n'y a pas de route pavée).
+  Elle porte des vivres au château ou à la mine, et peut être escortée… ou détroussée, comme les autres.
 - **Des prix qui bougent** : quand une caravane arrive au marché d'une ville, les étals se remplissent et
   les prix baissent ; quand une caravane attendue est pillée (par les bandits… ou par vous), la marchandise
   manque et les prix montent. Le cours s'affiche dans la fiche du maître de la guilde marchande, les
