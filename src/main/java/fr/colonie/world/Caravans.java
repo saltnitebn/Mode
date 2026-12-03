@@ -924,12 +924,12 @@ public class Caravans extends SavedData {
             strength += Math.max(3, Ranks.level(b.record()));
         }
         boolean yields = defence <= 0 || level.random.nextDouble() < strength / (strength + defence);
-        fr.colonie.player.Outlaw.theft(p, fr.colonie.player.Outlaw.HOLDUP); // qu'il se rende ou non, c'est un vol à main armée
         fr.colonie.npc.NpcInteractions.witness(p, merchant, merchant.record(), fr.colonie.npc.TrustEvent.VOL);
         for (ColonistEntity g : guards) fr.colonie.npc.NpcInteractions.witness(p, g, g.record(), fr.colonie.npc.TrustEvent.VOL_TEMOIN);
         if (!yields) {
             for (ColonistEntity g : guards) g.setTarget(p);
             p.sendSystemMessage(Component.translatable("msg.colonie.holdup_refused", describe(level, c)).withStyle(ChatFormatting.RED));
+            fr.colonie.player.Outlaw.theft(p, fr.colonie.player.Outlaw.HOLDUP); // c'est tout de même un vol à main armée
             return true;
         }
         // le marchand se rend : la moitié de la bourse et les marchandises de l'âne
@@ -950,6 +950,7 @@ public class Caravans extends SavedData {
         Component news = Component.translatable("caravan.colonie.held_up", describe(level, c), p.getDisplayName());
         tellTown(level, dest, news);
         ColonieMod.LOGGER.info("Caravane {} détroussée par {} ({} ém.)", c.id, p.getName().getString(), em);
+        fr.colonie.player.Outlaw.theft(p, fr.colonie.player.Outlaw.HOLDUP);
         return true;
     }
 

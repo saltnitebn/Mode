@@ -81,6 +81,19 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
   - **La caravane royale** part de la ville du roi, avec deux des **meilleurs gardes du roi** (l'un
     porte l'étendard rouge) ; c'est le trésor du roi qui la finance. Il n'y en a que si le roi vit
     dans une ville construite, et seulement si la ville garde assez de soldats.
+- **Devenir brigand** (quelle que soit votre classe) :
+  - **« Halte-là ! »** : accroupi, une épée ou une hache à la main, faites clic droit sur un marchand
+    ambulant. Si son escorte ne fait pas le poids, il se rend et vous donne la moitié de sa bourse et ses
+    marchandises ; sinon l'escorte vous tombe dessus. La nouvelle court jusqu'à la ville d'arrivée ;
+  - **un vol** (caravane arrêtée, vol à la tire) fait de vous un **petit brigand** (écrit sur votre fiche,
+    touche K). Les clans de bandits vous tiennent alors pour l'un des leurs et ne vous attaquent plus.
+    Cela s'efface en quelques jours, ou plus vite avec de **bonnes actions** (tuer des bandits, mener une
+    escorte à bon port, rendre une quête) ;
+  - **tuer un innocent** (un habitant qui ne vous attaquait pas, que vous avez mis à terre et qui en meurt)
+    fait de vous un **brigand, hors-la-loi** : la nouvelle se répand, et les **gardes des villes vous
+    attaquent à vue**. Il faut environ un mois de jeu, ou beaucoup de bonnes actions, pour qu'on l'oublie.
+- **Le Barde a disparu** : il reste 8 classes. Si vous jouiez Barde, l'écran de choix de classe revient à
+  la connexion (vos compétences sont gardées).
 - **Personne n'apparaît sous vos yeux** : les gens des caravanes, les escortes et les brigands viennent
   de vraies villes et apparaissent ou disparaissent seulement quand aucun joueur ne les voit (derrière un
   mur, une colline, ou loin). Les nouvelles recrues des bandits sont des habitants pauvres (des

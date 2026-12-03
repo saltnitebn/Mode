@@ -709,5 +709,5 @@
   "outlaw.colonie.became1": "You were seen stealing: you are now a petty brigand. Bandits count you as one of their own; time or good deeds will wash this reputation away.",
   "outlaw.colonie.became2": "You killed an innocent: you are now a brigand, an outlaw. Town guards will attack you on sight.",
   "outlaw.colonie.became0": "Your misdeeds are forgotten: you are an honest traveller again.",
-  "outlaw.colonie.murder_news": "%s was murdered by %s!"
+  "outlaw.colonie.murder_news": "%s has been murdered! The culprit: %s."
 }

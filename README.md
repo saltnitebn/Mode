@@ -20,7 +20,7 @@ La vision, les décisions et la feuille de route sont dans [`docs/CONCEPTION.md`
 | Confiance et souvenirs envers chaque joueur | ✅ phase 1 |
 | Fiche du PNJ (écran) | ✅ phase 1 |
 | Les monstres s'en prennent aux PNJ, qui fuient | ✅ phase 1 |
-| 9 classes, choix au premier lancement, kit de départ | ✅ phase 2 |
+| 8 classes, choix au premier lancement, kit de départ | ✅ phase 2 |
 | Mana, 4 compétences actives par classe (touches R, G, V, B) | ✅ phase 2 |
 | Talents (3 branches × 5 rangs), fiche de personnage (touche K) | ✅ phase 2 |
 | Compétences du joueur qui montent à l'usage, avec effet réel | ✅ phase 2 |
@@ -251,14 +251,20 @@ coincés).
 
 ### Classes et compétences du joueur
 
-À la première connexion, un écran propose les **9 classes** (épéiste, archer, mage, prêtre, voleur,
-marchand, forgeron, paysan, barde). Le choix est **définitif** et donne un kit de départ, des
+À la première connexion, un écran propose les **8 classes** (épéiste, archer, mage, prêtre, voleur,
+marchand, forgeron, paysan). Le choix est **définitif** et donne un kit de départ, des
 compétences de départ et **4 compétences actives** (touches R, G, V, B, modifiables dans les options),
 qui coûtent du mana et ont un temps de recharge. Touche **K** : fiche de personnage.
 
 - **Mana** : 20 + bonus de classe + 2 par niveau de Magie ; régénération selon la Magie.
 - **Puissance** des compétences actives : selon la compétence associée (×1 au niveau 1, ×2 au niveau 100) et les talents.
 - **Talents** : 1 point tous les 5 niveaux de compétence gagnés, à placer dans 3 branches propres à la classe (5 rangs chacune).
+- **Brigand** : ce n'est pas une classe, c'est une réputation (`player/Outlaw.java`). Un vol (vol à la tire,
+  caravane arrêtée) fait de vous un *petit brigand* (larcin, −5 par jour) ; laisser mourir un innocent qu'on a
+  mis à terre fait de vous un *brigand, hors-la-loi* (sang, −1 par jour). Les bonnes actions (bandit tué,
+  escorte menée à bien, quête rendue) effacent plus vite. Brigand : les clans de bandits vous laissent passer ;
+  hors-la-loi : les gardes des villes des PNJ vous attaquent à vue. « Halte-là ! » : accroupi, épée ou hache en
+  main, clic droit sur un marchand ambulant.
 
 | Compétence | Elle monte en… | Effet |
 |---|---|---|

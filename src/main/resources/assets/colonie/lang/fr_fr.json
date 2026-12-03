@@ -709,5 +709,5 @@
   "outlaw.colonie.became1": "On vous a vu voler : vous voilà petit brigand. Les bandits vous tiennent pour l'un des leurs ; le temps ou de bonnes actions effaceront cette réputation.",
   "outlaw.colonie.became2": "Vous avez tué un innocent : vous êtes désormais un brigand, un hors-la-loi. Les gardes des villes vous attaqueront à vue.",
   "outlaw.colonie.became0": "On a oublié vos méfaits : vous êtes de nouveau un honnête voyageur.",
-  "outlaw.colonie.murder_news": "%s a été assassiné par %s !"
+  "outlaw.colonie.murder_news": "On a assassiné %s ! Le coupable : %s."
 }
