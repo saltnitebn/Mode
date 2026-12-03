@@ -33,11 +33,22 @@ public class PlayerProfile {
     private final boolean[] guildMember = new boolean[2];
     /** Le « Guide du colon » a déjà été donné (une seule fois par monde). */
     private boolean guideGiven;
+    /** Étape du tutoriel « Premiers pas » ({@link Tutorial#DONE} quand il est fini). */
+    private int tutorialStep;
 
     // État temporaire (non sauvegardé)
     private long backstabUntil;
     private long eloquenceUntil;
     private boolean dirty = true;
+
+    public int tutorialStep() {
+        return tutorialStep;
+    }
+
+    public void setTutorialStep(int v) {
+        tutorialStep = v;
+        markDirty();
+    }
 
     public boolean guideGiven() {
         return guideGiven;
@@ -240,6 +251,7 @@ public class PlayerProfile {
         tag.putBoolean("guildM0", guildMember[0]);
         tag.putBoolean("guildM1", guildMember[1]);
         tag.putBoolean("guide", guideGiven);
+        tag.putInt("tuto", tutorialStep);
         return tag;
     }
 
@@ -260,6 +272,7 @@ public class PlayerProfile {
         p.guildMember[0] = tag.getBoolean("guildM0");
         p.guildMember[1] = tag.getBoolean("guildM1");
         p.guideGiven = tag.getBoolean("guide");
+        p.tutorialStep = tag.getInt("tuto");
         return p;
     }
 }

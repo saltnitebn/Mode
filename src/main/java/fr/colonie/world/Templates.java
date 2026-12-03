@@ -29,7 +29,7 @@ public final class Templates {
             // quartier alsacien à colombages, avec son couvent et son cloître : la grande ville, loin du départ
             new Piece("unterlinden", "unterlinden.schem", 0, 0, 236, 154, 120, 650),
             // ville ronde fortifiée à quatre portes, donjon au centre
-            new Piece("ring_city", "ring_city.schematic", 0, 0, 133, 133, 70, 300));
+            new Piece("ring_city", "ring_city.schematic+cathedrale.schem@0,4", 0, 0, 133, 133, 70, 300));
 
     /** Les églises, à la place des abbayes : des prêtres y vivent. */
     public static final List<Piece> CHURCHES = List.of(

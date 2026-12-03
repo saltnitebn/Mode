@@ -60,6 +60,7 @@ public final class PlayerEvents {
         p.tickCooldowns();
         long t = sp.level().getGameTime();
         if (t % 20 == 0) {
+            Tutorial.update(sp, p);
             if (p.mana() < p.maxMana()) p.setMana(p.mana() + p.manaRegen());
             stealthPractice(sp);
         }

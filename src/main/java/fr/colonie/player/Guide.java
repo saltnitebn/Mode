@@ -15,20 +15,20 @@ import java.util.List;
 
 /**
  * Le « Guide du colon » : un livre donné à la première arrivée dans un monde (et sur demande avec
- * {@code /colonie guide}), qui explique les recettes des blocs du mod et comment fonder une colonie.
+ * {@code /colonie guide}), qui explique comment fonder une colonie (les recettes : tutoriel et livre de recettes).
  * Les pages sont des clés de traduction : chacun le lit dans sa langue.
  */
 public final class Guide {
     private Guide() {}
 
-    static final int PAGES = 12;
+    static final int PAGES = 9;
 
     public static ItemStack book() {
         List<Filterable<Component>> pages = new ArrayList<>();
         for (int i = 1; i <= PAGES; i++) {
             Object[] args = switch (i) {
-                case 4 -> new Object[]{ColonieConfig.FOUNDING_MIN_MEMBERS.get(), ColonieConfig.FOUNDING_PROVISIONS.get()};
-                case 6 -> new Object[]{ColonieConfig.COLONY_RADIUS.get()};
+                case 3 -> new Object[]{ColonieConfig.FOUNDING_MIN_MEMBERS.get(), ColonieConfig.FOUNDING_PROVISIONS.get()};
+                case 5 -> new Object[]{ColonieConfig.COLONY_RADIUS.get()};
                 default -> new Object[0];
             };
             pages.add(Filterable.passThrough(Component.translatable("guide.colonie.page." + i, args)));

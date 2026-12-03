@@ -34,6 +34,8 @@ public final class ClientSetup {
                         if (mc.options.hideGui || mc.player == null) return;
                         AbilityHud.render(g, delta.getGameTimeDeltaPartialTick(false));
                     });
+            event.getLayeredDraw().add(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(ColonieMod.MODID, "tutorial"),
+                    (g, delta) -> TutorialHud.render(g));
         }
 
         @SubscribeEvent
@@ -41,6 +43,7 @@ public final class ClientSetup {
             for (KeyMapping k : ColonieKeys.ABILITIES) event.register(k);
             event.register(ColonieKeys.CHARACTER);
             event.register(ColonieKeys.JOURNAL);
+            event.register(ColonieKeys.TUTORIAL);
         }
     }
 

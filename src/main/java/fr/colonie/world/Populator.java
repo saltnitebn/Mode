@@ -202,14 +202,19 @@ final class Populator implements BuildTask {
                     }
                 }
             } else if (rank == 1) {
-                // la deuxième ville : le pape, ses prêtres et deux chevaliers
-                ColonistEntity pope = spawn(level, hall, near(level, hall, 4, 0), false, null, NpcRole.POPE, null);
+                // la deuxième ville : le pape et ses prêtres (dans la cathédrale s'il y en a une), deux chevaliers
+                List<BlockPos> nave = new ArrayList<>();
+                for (fr.colonie.build.SchematicPlacer pl : job.schematicHomes) {
+                    int[] cp = pl.schematic().centrePiece;
+                    if (cp != null) nave = insideSpots(level, pl, cp[0], cp[1], cp[2], cp[3], 4);
+                }
+                ColonistEntity pope = spawn(level, hall, nave.size() > 0 ? nave.get(0) : near(level, hall, 4, 0), false, null, NpcRole.POPE, null);
                 if (pope != null) {
                     arm(pope, PlayerClass.PRIEST);
                     people++;
                 }
                 for (int i = 0; i < 3; i++) {
-                    ColonistEntity pr = spawn(level, hall, near(level, hall, 5, i + 1), false, null, NpcRole.PRIEST, null);
+                    ColonistEntity pr = spawn(level, hall, nave.size() > i + 1 ? nave.get(i + 1) : near(level, hall, 5, i + 1), false, null, NpcRole.PRIEST, null);
                     if (pr != null) {
                         arm(pr, PlayerClass.PRIEST);
                         people++;
@@ -302,12 +307,18 @@ final class Populator implements BuildTask {
 
     /** Des places à l'intérieur d'une construction (sol solide, toit au-dessus). */
     private List<BlockPos> insideSpots(ServerLevel level, fr.colonie.build.SchematicPlacer pl, int n) {
+        return insideSpots(level, pl, pl.x0(), pl.z0(), pl.x1(), pl.z1(), n);
+    }
+
+    /** Des places à l'intérieur, dans la partie x0..x1, z0..z1 (coordonnées de la schématique). */
+    private List<BlockPos> insideSpots(ServerLevel level, fr.colonie.build.SchematicPlacer pl, int x0, int z0, int x1, int z1, int n) {
         List<BlockPos> out = new ArrayList<>();
         int top = pl.schematic().h;
+        int ground = pl.schematic().groundLevel(0, 0, pl.schematic().w, pl.schematic().l); // pas dans les caves
         for (int tries = 0; out.size() < n && tries < 600; tries++) {
-            int x = pl.x0() + 2 + random.nextInt(Math.max(1, pl.x1() - pl.x0() - 4));
-            int z = pl.z0() + 2 + random.nextInt(Math.max(1, pl.z1() - pl.z0() - 4));
-            for (int y = 1; y < Math.min(top, 24); y++) {
+            int x = x0 + 2 + random.nextInt(Math.max(1, x1 - x0 - 4));
+            int z = z0 + 2 + random.nextInt(Math.max(1, z1 - z0 - 4));
+            for (int y = Math.max(1, ground); y < Math.min(top, ground + 40); y++) {
                 BlockPos p = pl.world(x, y, z);
                 if (!level.getBlockState(p).isAir() || !level.getBlockState(p.above()).isAir()) continue;
                 if (!level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)) continue;
