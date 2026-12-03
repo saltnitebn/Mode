@@ -47,14 +47,6 @@ public final class AbilityIcons {
         put(Ability.HARVEST, Items.WHEAT);
         put(Ability.ENDURANCE, Items.BREAD);
         put(Ability.COMPANION, Items.BONE);
-        put(Ability.CHARM, Items.POPPY);
-        put(Ability.INSPIRATION, Items.NOTE_BLOCK);
-        put(Ability.LULLABY, Items.MUSIC_DISC_CAT);
-        put(Ability.RUMORS, Items.PAPER);
-        put(Ability.AMBUSH, Items.SWEET_BERRIES);
-        put(Ability.HOLDUP, Items.EMERALD);
-        put(Ability.KNOCKOUT, Items.STICK);
-        put(Ability.TERROR, Items.SKELETON_SKULL);
     }
 
     private static void put(Ability a, Item item) {
@@ -76,8 +68,6 @@ public final class AbilityIcons {
             case MERCHANT -> Items.EMERALD;
             case SMITH -> Items.ANVIL;
             case FARMER -> Items.WHEAT;
-            case BARD -> Items.NOTE_BLOCK;
-            case BRIGAND -> Items.IRON_AXE;
         });
     }
 

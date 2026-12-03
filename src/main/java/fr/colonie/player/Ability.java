@@ -48,17 +48,7 @@ public enum Ability {
     GREEN_THUMB("green_thumb", 15, 15, Skill.AGRICULTURE, AbilityEffects::greenThumb),
     HARVEST("harvest", 15, 20, Skill.AGRICULTURE, AbilityEffects::harvest),
     ENDURANCE("endurance", 10, 30, Skill.AGRICULTURE, AbilityEffects::endurance),
-    COMPANION("companion", 15, 30, Skill.AGRICULTURE, AbilityEffects::companion),
-    // Barde
-    CHARM("charm", 15, 20, Skill.PERSUASION, AbilityEffects::charm),
-    INSPIRATION("inspiration", 25, 30, Skill.PERSUASION, AbilityEffects::inspiration),
-    LULLABY("lullaby", 20, 20, Skill.PERSUASION, AbilityEffects::lullaby),
-    RUMORS("rumors", 10, 30, Skill.PERSUASION, AbilityEffects::rumors),
-    // Brigand
-    AMBUSH("ambush", 15, 25, Skill.FURTIVITE, AbilityEffects::ambush),
-    HOLDUP("holdup", 20, 60, Skill.COMBAT, AbilityEffects::holdUp),
-    KNOCKOUT("knockout", 15, 12, Skill.COMBAT, AbilityEffects::knockout),
-    TERROR("terror", 20, 30, Skill.COMBAT, AbilityEffects::terror);
+    COMPANION("companion", 15, 30, Skill.AGRICULTURE, AbilityEffects::companion);
 
     /** Effet d'une compétence active. Retourne {@code false} si elle n'a rien pu faire (pas de mana dépensé). */
     @FunctionalInterface

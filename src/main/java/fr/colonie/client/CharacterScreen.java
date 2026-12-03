@@ -73,6 +73,12 @@ public class CharacterScreen extends ColonieScreen {
         PlayerClass c = p.playerClass();
         if (c == null) return;
         ColonieGui.ribbon(g, font, c.displayName(), width / 2, y0 - 6, 150);
+        // réputation de brigand, s'il y en a une
+        int outlaw = fr.colonie.player.Outlaw.status(p);
+        if (outlaw != fr.colonie.player.Outlaw.HONEST) {
+            Component t = fr.colonie.player.Outlaw.title(outlaw);
+            g.drawString(font, t, x0 + w - 14 - font.width(t), y0 + 9, outlaw == fr.colonie.player.Outlaw.BRIGAND ? 0xFF8E1A1A : 0xFFA0601A, false);
+        }
 
         // mana
         int y = top;

@@ -187,7 +187,7 @@ final class Populator implements BuildTask {
                 }
                 ColonistEntity queen = spawn(level, hall, near(level, hall, 4, 1), true, family, NpcRole.KING, null);
                 if (queen != null) {
-                    arm(queen, pick(PlayerClass.MAGE, PlayerClass.PRIEST, PlayerClass.BARD));
+                    arm(queen, pick(PlayerClass.MAGE, PlayerClass.PRIEST));
                     if (king != null) {
                         king.record().addAffinity(queen.getUUID(), 100);
                         queen.record().addAffinity(king.getUUID(), 100);
@@ -280,7 +280,6 @@ final class Populator implements BuildTask {
             case MAGE -> new ItemStack(Items.BLAZE_ROD);
             case PRIEST -> new ItemStack(Items.BOOK);
             case THIEF -> new ItemStack(Items.IRON_SWORD);
-            case BARD -> new ItemStack(Items.GOAT_HORN);
             default -> ItemStack.EMPTY;
         };
         if (npc.record().role() == NpcRole.KING && cls == PlayerClass.SWORDSMAN) weapon = new ItemStack(Items.GOLDEN_SWORD);

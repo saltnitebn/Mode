@@ -263,6 +263,7 @@ public final class QuestService {
         ServerLevel level = player.serverLevel();
         log(player).complete(def.id(), today(level));
         save(player);
+        fr.colonie.player.Outlaw.goodDeed(player, 10); // service rendu
         QuestDef.Rewards rw = def.rewards();
         ColonyData.Colony mine = Recruitment.colonyOf(level, player);
         int guild = def.giver().guild();

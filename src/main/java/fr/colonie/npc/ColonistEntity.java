@@ -68,6 +68,10 @@ public class ColonistEntity extends PathfinderMob {
     private int chaseTicks;
     /** Ticks restants « à terre » avant de mourir (0 = debout). */
     private int downedTicks;
+    /** Qui l'a mis à terre (un joueur), et s'il était innocent : s'il meurt, c'est un meurtre. */
+    @javax.annotation.Nullable
+    private java.util.UUID downedBy;
+    private boolean downedInnocent;
     /** Cause de la mort à graver (clé de traduction). */
     private String deathCause = "death.colonie.accident";
     private final NpcBrain brain = new NpcBrain(this);
@@ -130,6 +134,15 @@ public class ColonistEntity extends PathfinderMob {
             @Override
             public boolean canUse() {
                 return isGuard() && super.canUse();
+            }
+        });
+        // … et les hors-la-loi (meurtriers) qui s'approchent, dans les villes des PNJ
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
+                e -> e.distanceToSqr(this) < 16 * 16 && fr.colonie.player.PlayerData.isOutlaw(e)) {
+            @Override
+            public boolean canUse() {
+                ColonyData.Colony c = isGuard() ? colony() : null;
+                return c != null && c.npcOwned && super.canUse();
             }
         });
         // les gardes chassent les bandits
@@ -416,6 +429,13 @@ public class ColonistEntity extends PathfinderMob {
         if (amount >= getHealth() && !isBandit()) { // un brigand, lui, tombe pour de bon
             if (isInvulnerableTo(source)) return false;
             downedTicks = fr.colonie.core.ColonieConfig.DOWNED_SECONDS.get() * 20;
+            // innocent : il ne s'en prenait pas à son agresseur (un garde qui poursuit un hors-la-loi ne l'est pas)
+            if (source.getEntity() instanceof ServerPlayer killer) {
+                downedBy = killer.getUUID();
+                downedInnocent = getTarget() != killer;
+            } else {
+                downedBy = null;
+            }
             deathCause = source.getEntity() != null ? "death.colonie.killed" : "death.colonie.accident";
             setHealth(1.0f);
             setTarget(null);
@@ -447,6 +467,7 @@ public class ColonistEntity extends PathfinderMob {
     public void revive() {
         if (!isDowned()) return;
         downedTicks = 0;
+        downedBy = null;
         setPose(net.minecraft.world.entity.Pose.STANDING);
         refreshDimensions();
         setHealth(Math.max(getHealth(), 6.0f));
@@ -576,7 +597,17 @@ public class ColonistEntity extends PathfinderMob {
         if (isDowned()) {
             getNavigation().stop();
             if (getPose() != net.minecraft.world.entity.Pose.SLEEPING) setPose(net.minecraft.world.entity.Pose.SLEEPING);
-            if (--downedTicks <= 0) dieOf("death.colonie.wounds");
+            if (--downedTicks <= 0) {
+                if (downedBy != null && downedInnocent && level() instanceof ServerLevel sl
+                        && sl.getServer().getPlayerList().getPlayer(downedBy) instanceof ServerPlayer killer) {
+                    fr.colonie.player.Outlaw.murder(killer);
+                    // la nouvelle se répand dans sa ville
+                    fr.colonie.world.Wanderers.tellNear(sl, blockPosition(), 128,
+                            Component.translatable("outlaw.colonie.murder_news", record().fullName(), killer.getDisplayName())
+                                    .withStyle(net.minecraft.ChatFormatting.DARK_RED));
+                }
+                dieOf("death.colonie.wounds");
+            }
             return; // à terre : plus d'IA
         }
         super.customServerAiStep();
@@ -689,7 +720,14 @@ public class ColonistEntity extends PathfinderMob {
                 }
                 return InteractionResult.sidedSuccess(level().isClientSide);
             }
-            if (player.isShiftKeyDown() && !held.isEmpty()) {
+            if (player.isShiftKeyDown() && r.role() == NpcRole.TRADER && r.caravan() != 0
+                    && (held.is(net.minecraft.tags.ItemTags.SWORDS) || held.is(net.minecraft.tags.ItemTags.AXES))) {
+                // « Halte-là ! » : on arrête la caravane, l'arme à la main
+                double strength = fr.colonie.player.PlayerData.get(sp).level(fr.colonie.skills.Skill.COMBAT);
+                if (!sp.getCooldowns().isOnCooldown(held.getItem()) && fr.colonie.world.Caravans.holdUp(sp, this, strength)) {
+                    sp.getCooldowns().addCooldown(held.getItem(), 100);
+                }
+            } else if (player.isShiftKeyDown() && !held.isEmpty()) {
                 NpcInteractions.giveGift(sp, this, r, held);
             } else if (player.isShiftKeyDown() && fr.colonie.colony.Recruitment.canTryRecruit(sp, this)) {
                 fr.colonie.colony.Recruitment.recruitColonist(sp, this);

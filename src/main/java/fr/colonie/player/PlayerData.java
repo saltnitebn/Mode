@@ -25,9 +25,14 @@ public final class PlayerData {
     private static final Map<UUID, PlayerProfile> SERVER = new HashMap<>();
     private static final Map<UUID, PlayerProfile> CLIENT = new HashMap<>();
 
-    /** Ce joueur est-il de la classe des brigands ? (les clans de bandits le laissent en paix) */
+    /** Ce joueur a-t-il une réputation de brigand (petit ou grand) ? Les clans de bandits le laissent en paix. */
     public static boolean isBrigand(net.minecraft.world.entity.LivingEntity e) {
-        return e instanceof Player pl && get(pl).playerClass() == PlayerClass.BRIGAND;
+        return e instanceof Player pl && Outlaw.status(get(pl)) != Outlaw.HONEST;
+    }
+
+    /** Un hors-la-loi (meurtrier) : les gardes des villes l'attaquent à vue. */
+    public static boolean isOutlaw(net.minecraft.world.entity.LivingEntity e) {
+        return e instanceof Player pl && Outlaw.status(get(pl)) == Outlaw.BRIGAND;
     }
 
     public static PlayerProfile get(Player player) {

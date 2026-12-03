@@ -35,6 +35,35 @@ public class PlayerProfile {
     private boolean guideGiven;
     /** Étape du tutoriel « Premiers pas » ({@link Tutorial#DONE} quand il est fini). */
     private int tutorialStep;
+    /** Réputation de brigand ({@link Outlaw}) : larcins, sang versé, dernier jour compté. */
+    private int larceny, blood;
+    private long outlawDay;
+
+    public int larceny() {
+        return larceny;
+    }
+
+    public void setLarceny(int v) {
+        larceny = v;
+        markDirty();
+    }
+
+    public int blood() {
+        return blood;
+    }
+
+    public void setBlood(int v) {
+        blood = v;
+        markDirty();
+    }
+
+    public long outlawDay() {
+        return outlawDay;
+    }
+
+    public void setOutlawDay(long v) {
+        outlawDay = v;
+    }
 
     // État temporaire (non sauvegardé)
     private long backstabUntil;
@@ -252,6 +281,9 @@ public class PlayerProfile {
         tag.putBoolean("guildM1", guildMember[1]);
         tag.putBoolean("guide", guideGiven);
         tag.putInt("tuto", tutorialStep);
+        tag.putInt("larceny", larceny);
+        tag.putInt("blood", blood);
+        tag.putLong("outlawDay", outlawDay);
         return tag;
     }
 
@@ -273,6 +305,9 @@ public class PlayerProfile {
         p.guildMember[1] = tag.getBoolean("guildM1");
         p.guideGiven = tag.getBoolean("guide");
         p.tutorialStep = tag.getInt("tuto");
+        p.larceny = tag.getInt("larceny");
+        p.blood = tag.getInt("blood");
+        p.outlawDay = tag.getLong("outlawDay");
         return p;
     }
 }

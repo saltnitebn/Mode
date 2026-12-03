@@ -588,6 +588,7 @@ public class Caravans extends SavedData {
                 if (em > 0 && !p.getInventory().add(new ItemStack(Items.EMERALD, em))) p.drop(new ItemStack(Items.EMERALD, em), false);
                 p.sendSystemMessage(Component.translatable("caravan.colonie.contract_done", describe(level, c), em).withStyle(ChatFormatting.GREEN));
                 fr.colonie.social.Guilds.addPoints(p, fr.colonie.social.Guilds.ADVENTURER, 3);
+                fr.colonie.player.Outlaw.goodDeed(p, 15);
             } else if (p != null) {
                 p.sendSystemMessage(Component.translatable("caravan.colonie.contract_failed", describe(level, c)).withStyle(ChatFormatting.RED));
             }
@@ -923,6 +924,7 @@ public class Caravans extends SavedData {
             strength += Math.max(3, Ranks.level(b.record()));
         }
         boolean yields = defence <= 0 || level.random.nextDouble() < strength / (strength + defence);
+        fr.colonie.player.Outlaw.theft(p, fr.colonie.player.Outlaw.HOLDUP); // qu'il se rende ou non, c'est un vol à main armée
         fr.colonie.npc.NpcInteractions.witness(p, merchant, merchant.record(), fr.colonie.npc.TrustEvent.VOL);
         for (ColonistEntity g : guards) fr.colonie.npc.NpcInteractions.witness(p, g, g.record(), fr.colonie.npc.TrustEvent.VOL_TEMOIN);
         if (!yields) {

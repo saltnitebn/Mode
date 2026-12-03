@@ -64,6 +64,7 @@ public final class PlayerEvents {
             if (p.mana() < p.maxMana()) p.setMana(p.mana() + p.manaRegen());
             stealthPractice(sp);
         }
+        if (t % 200 == 0) Outlaw.tick(sp, p);
         if (t % 10 == 0 && p.consumeDirty()) ProfileService.sync(sp);
     }
 
@@ -72,9 +73,6 @@ public final class PlayerEvents {
     @SubscribeEvent
     public static void onDamage(LivingHurtEvent event) {
         Entity src = event.getSource().getEntity();
-        if (src instanceof ServerPlayer brigand && event.getSource().getDirectEntity() == brigand) {
-            event.setAmount(AbilityEffects.ambushStrike(brigand, event.getEntity(), event.getAmount()));
-        }
         if (!(src instanceof ServerPlayer sp) || event.getEntity() instanceof ColonistEntity) return;
         PlayerProfile p = PlayerData.get(sp);
         Entity direct = event.getSource().getDirectEntity();

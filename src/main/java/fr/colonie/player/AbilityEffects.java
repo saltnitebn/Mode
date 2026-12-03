@@ -347,6 +347,7 @@ public final class AbilityEffects {
                 if (!p.getInventory().add(loot)) p.drop(loot, false);
             }
             say(p, "msg.colonie.pickpocket_ok", amount, r.firstName());
+            Outlaw.theft(p, Outlaw.THEFT);
         } else {
             NpcInteractions.witness(p, npc, r, TrustEvent.VOL);
             for (LivingEntity w : around(p, 16, e -> e instanceof ColonistEntity && e != npc)) {
@@ -354,6 +355,7 @@ public final class AbilityEffects {
                 if (other.hasLineOfSight(p)) NpcInteractions.witness(p, other, other.record(), TrustEvent.VOL_TEMOIN);
             }
             p.sendSystemMessage(Component.translatable("msg.colonie.pickpocket_caught", r.firstName()).withStyle(ChatFormatting.RED));
+            Outlaw.theft(p, Outlaw.THEFT);
         }
         return true;
     }
@@ -534,113 +536,6 @@ public final class AbilityEffects {
             effect(a, MobEffects.REGENERATION, 200, 0);
         }
         fx(p, ParticleTypes.HEART, 10, 1.0, SoundEvents.WOLF_AMBIENT);
-        return true;
-    }
-
-    // ================= Barde =================
-
-    static boolean charm(ServerPlayer p, PlayerProfile prof, double power) {
-        Entity t = lookTarget(p, 8, e -> e instanceof ColonistEntity);
-        if (!(t instanceof ColonistEntity npc)) {
-            say(p, "msg.colonie.no_target");
-            return false;
-        }
-        NpcInteractions.witness(p, npc, npc.record(), TrustEvent.CHARME);
-        return true;
-    }
-
-    static boolean inspiration(ServerPlayer p, PlayerProfile prof, double power) {
-        int t = (int) (400 * power);
-        for (LivingEntity e : selfAndAllies(p, 10)) {
-            effect(e, MobEffects.MOVEMENT_SPEED, t, 0);
-            effect(e, MobEffects.DIG_SPEED, t, 0);
-            effect(e, MobEffects.DAMAGE_BOOST, t, 0);
-        }
-        fx(p, ParticleTypes.NOTE, 20, 2.0, SoundEvents.NOTE_BLOCK_HARP.value());
-        return true;
-    }
-
-    static boolean lullaby(ServerPlayer p, PlayerProfile prof, double power) {
-        for (LivingEntity e : enemies(p, 6)) {
-            effect(e, MobEffects.MOVEMENT_SLOWDOWN, (int) (120 * power), 4);
-            effect(e, MobEffects.WEAKNESS, (int) (120 * power), 1);
-        }
-        fx(p, ParticleTypes.NOTE, 20, 3.0, SoundEvents.NOTE_BLOCK_FLUTE.value());
-        return true;
-    }
-
-    static boolean rumors(ServerPlayer p, PlayerProfile prof, double power) {
-        List<LivingEntity> people = around(p, 64, e -> e instanceof ColonistEntity || e instanceof AbstractVillager);
-        for (LivingEntity e : people) effect(e, MobEffects.GLOWING, (int) (200 * power), 0);
-        say(p, "msg.colonie.rumors", people.size());
-        return true;
-    }
-
-    // ================= Brigand =================
-
-    /** Fin de l'embuscade en cours (temps de jeu), par joueur : le premier coup porté la déclenche. */
-    private static final java.util.Map<java.util.UUID, Long> AMBUSH_UNTIL = new java.util.HashMap<>();
-
-    static boolean ambush(ServerPlayer p, PlayerProfile prof, double power) {
-        int t = (int) (160 * power);
-        effect(p, MobEffects.INVISIBILITY, t, 0);
-        AMBUSH_UNTIL.put(p.getUUID(), p.level().getGameTime() + t);
-        fx(p, ParticleTypes.SMOKE, 12, 0.4, SoundEvents.SWEET_BERRY_BUSH_PLACE);
-        say(p, "msg.colonie.ambush_ready");
-        return true;
-    }
-
-    /** Le coup qui sort de l'embuscade : dégâts doublés, la victime reste sonnée ; le brigand se montre. */
-    public static float ambushStrike(ServerPlayer p, LivingEntity target, float amount) {
-        Long until = AMBUSH_UNTIL.get(p.getUUID());
-        if (until == null) return amount;
-        AMBUSH_UNTIL.remove(p.getUUID());
-        if (p.level().getGameTime() > until) return amount;
-        p.removeEffect(MobEffects.INVISIBILITY);
-        effect(target, MobEffects.MOVEMENT_SLOWDOWN, 60, 2);
-        effect(target, MobEffects.CONFUSION, 80, 0);
-        p.serverLevel().playSound(null, target.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, 0.8f);
-        return amount * 2;
-    }
-
-    static boolean holdUp(ServerPlayer p, PlayerProfile prof, double power) {
-        Entity t = lookTarget(p, 10, e -> e instanceof ColonistEntity c && c.record().role() == fr.colonie.npc.NpcRole.TRADER);
-        if (!(t instanceof ColonistEntity merchant)) {
-            say(p, "msg.colonie.holdup_no_target");
-            return false;
-        }
-        double strength = prof.level(Skill.COMBAT) * power;
-        fx(p, ParticleTypes.ANGRY_VILLAGER, 6, 0.6, SoundEvents.VINDICATOR_CELEBRATE);
-        return fr.colonie.world.Caravans.holdUp(p, merchant, strength);
-    }
-
-    static boolean knockout(ServerPlayer p, PlayerProfile prof, double power) {
-        Entity t = lookTarget(p, 3.5, e -> e instanceof LivingEntity && e.isAlive());
-        if (!(t instanceof LivingEntity target)) {
-            say(p, "msg.colonie.no_target");
-            return false;
-        }
-        hurt(p, target, 3 * power);
-        int d = (int) (60 * power);
-        effect(target, MobEffects.MOVEMENT_SLOWDOWN, d, 3);
-        effect(target, MobEffects.WEAKNESS, d, 1);
-        effect(target, MobEffects.BLINDNESS, d, 0);
-        if (target instanceof Mob m) m.setTarget(null);
-        p.serverLevel().sendParticles(ParticleTypes.CRIT, target.getX(), target.getEyeY(), target.getZ(), 12, 0.3, 0.2, 0.3, 0.1);
-        p.serverLevel().playSound(null, target.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.5f, 1.6f);
-        return true;
-    }
-
-    static boolean terror(ServerPlayer p, PlayerProfile prof, double power) {
-        int t = (int) (160 * power);
-        // monstres, et tous ceux qui pourraient vous tenir tête (gardes, escortes) ; les brigands sont de votre bord
-        for (LivingEntity e : around(p, 8, e -> isEnemy(p, e)
-                || (e instanceof ColonistEntity c && c.isAlive() && !c.isBandit() && !c.isChild()))) {
-            effect(e, MobEffects.WEAKNESS, t, 1);
-            effect(e, MobEffects.MOVEMENT_SLOWDOWN, t, 0);
-        }
-        effect(p, MobEffects.DAMAGE_BOOST, t, 0);
-        fx(p, ParticleTypes.ANGRY_VILLAGER, 10, 1.2, SoundEvents.RAVAGER_ROAR);
         return true;
     }
 }

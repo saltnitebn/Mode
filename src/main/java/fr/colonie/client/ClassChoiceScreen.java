@@ -39,7 +39,7 @@ import java.util.Map;
  */
 public class ClassChoiceScreen extends ColonieScreen {
     private static final int VW = 960, VH = 540;
-    private static final int CW = 88, CH = 292, GAP = 5, CARD_Y = 118;
+    private static final int CW = 96, CH = 292, GAP = 6, CARD_Y = 118;
     private static final ResourceLocation BACKGROUND =
             ResourceLocation.fromNamespaceAndPath(fr.colonie.ColonieMod.MODID, "textures/gui/class_choice_bg.png");
     private static final ResourceLocation FRAME_OPEN = sprite("frame_open");
@@ -53,7 +53,7 @@ public class ClassChoiceScreen extends ColonieScreen {
     /** Apparence des personnages d'aperçu : teint, cheveux, coupe, barbe, yeux. */
     private static final int[][] LOOKS = {
             {2, 1, 0, 2, 1}, {1, 2, 1, 0, 2}, {1, 6, 2, 2, 3}, {2, 2, 1, 0, 1}, {3, 0, 1, 0, 0},
-            {4, 0, 0, 3, 0}, {1, 3, 1, 2, 4}, {3, 1, 0, 1, 1}, {2, 4, 2, 0, 2}, {3, 0, 2, 3, 1},
+            {4, 0, 0, 3, 0}, {1, 3, 1, 2, 4}, {3, 1, 0, 1, 1},
     };
 
     private final PlayerClass[] classes = PlayerClass.values();
@@ -108,8 +108,6 @@ public class ClassChoiceScreen extends ColonieScreen {
             case MERCHANT -> Items.EMERALD;
             case SMITH -> Items.MACE;
             case FARMER -> Items.IRON_HOE;
-            case BARD -> Items.GOAT_HORN;
-            case BRIGAND -> Items.IRON_AXE;
         });
         e.setItemSlot(EquipmentSlot.MAINHAND, hand);
         if (classes[i] == PlayerClass.SWORDSMAN) e.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));

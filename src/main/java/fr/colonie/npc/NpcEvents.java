@@ -56,6 +56,7 @@ public final class NpcEvents {
         LivingEntity victim = event.getEntity();
         boolean bandit = victim instanceof ColonistEntity c && c.isBandit();
         if (!(victim instanceof Enemy || bandit) || !(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+        if (bandit) fr.colonie.player.Outlaw.goodDeed(player, 10); // un brigand de moins sur les routes
         LivingEntity target = victim instanceof Mob mob ? mob.getTarget() : null;
         for (ColonistEntity npc : witnesses(player.serverLevel(), victim)) {
             TrustEvent e = npc == target ? TrustEvent.DEFENSE : TrustEvent.DEFENSE_TEMOIN;
