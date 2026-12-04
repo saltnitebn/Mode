@@ -24,7 +24,8 @@ public class CartItem extends Item {
         BlockPos at = ctx.getClickedPos().relative(ctx.getClickedFace());
         CartEntity cart = new CartEntity(Reg.CART_ENTITY.get(), sl);
         cart.setKind(kind);
-        cart.setChests(1); // la charrette est faite avec un coffre (voir sa recette) ; le carrosse n'en a pas
+        if (ctx.getPlayer() != null) cart.setOwner(ctx.getPlayer().getUUID());
+        cart.setChests(1); // la charrette est faite avec un coffre (voir sa recette), qui la suit quand on l'agrandit ; le carrosse n'en a pas
         cart.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, ctx.getPlayer() == null ? 0f : ctx.getPlayer().getYRot(), 0f);
         if (!sl.noCollision(cart, cart.getBoundingBox())) return InteractionResult.FAIL;
         sl.addFreshEntity(cart);

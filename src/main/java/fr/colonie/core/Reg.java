@@ -91,6 +91,13 @@ public final class Reg {
     public static final RegistryObject<Item> WHEEL = ITEMS.register("wheel", () -> new Item(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> CART = ITEMS.register("cart",
             () -> new fr.colonie.transport.CartItem(fr.colonie.transport.CartEntity.CART, new Item.Properties().stacksTo(1)));
+    /** Des voitures de plus en plus grandes (et chères) : deux coffres doubles, quatre, puis huit. */
+    public static final RegistryObject<Item> WAGON = ITEMS.register("wagon",
+            () -> new fr.colonie.transport.CartItem(fr.colonie.transport.CartEntity.WAGON, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> CHARIOT = ITEMS.register("chariot",
+            () -> new fr.colonie.transport.CartItem(fr.colonie.transport.CartEntity.CHARIOT, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> FOURGON = ITEMS.register("fourgon",
+            () -> new fr.colonie.transport.CartItem(fr.colonie.transport.CartEntity.FOURGON, new Item.Properties().stacksTo(1)));
     /** Le carrosse : une charrette couverte, avec deux roues de plus, pour voyager à quatre. */
     public static final RegistryObject<Item> COACH = ITEMS.register("coach",
             () -> new fr.colonie.transport.CartItem(fr.colonie.transport.CartEntity.COACH, new Item.Properties().stacksTo(1)));
@@ -142,6 +149,9 @@ public final class Reg {
                         output.accept(HUT_ARTISAN_ITEM.get());
                         output.accept(WHEEL.get());
                         output.accept(CART.get());
+                        output.accept(WAGON.get());
+                        output.accept(CHARIOT.get());
+                        output.accept(FOURGON.get());
                         output.accept(COACH.get());
                         output.accept(CEMETERY_ITEM.get());
                         output.accept(COLONIST_SPAWN_EGG.get());

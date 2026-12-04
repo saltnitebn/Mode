@@ -40,6 +40,11 @@ public final class NpcEvents {
             event.setCanceled(true);
             return;
         }
+        // une voiture de compagnie (ou son cheval) revenue d'une vieille sauvegarde : elle est rentrée à la remise
+        if (e.getTags().contains("colonie.company") && !fr.colonie.transport.Coaches.isLive(e.getUUID())) {
+            event.setCanceled(true);
+            return;
+        }
         // l'ancien corps d'un habitant parti (en caravane, au maquis) : il est ailleurs maintenant
         if (e instanceof ColonistEntity c && event.loadedFromDisk() && c.ephemeral()) {
             event.setCanceled(true);

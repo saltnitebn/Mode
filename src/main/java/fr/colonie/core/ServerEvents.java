@@ -27,6 +27,7 @@ public final class ServerEvents {
         if (t % 1200 == 300) fr.colonie.player.Justice.tickFences(server.overworld());
         if (t % 20 == 7) {
             fr.colonie.world.Caravans.tick(server.overworld());
+            fr.colonie.transport.Coaches.tick(server.overworld());
             fr.colonie.world.Bandits.tick(server.overworld());
             fr.colonie.player.Bounties.tick(server.overworld());
         }

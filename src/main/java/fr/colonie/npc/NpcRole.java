@@ -27,7 +27,9 @@ public enum NpcRole {
     /** Chef d'un clan de bandits. */
     BANDIT_CHIEF("bandit_chief"),
     /** Marchand ambulant d'une caravane. */
-    TRADER("trader");
+    TRADER("trader"),
+    /** Cocher : conduit le carrosse d'un joueur ou d'une compagnie de transport. */
+    COACHMAN("coachman");
 
     public final String id;
 

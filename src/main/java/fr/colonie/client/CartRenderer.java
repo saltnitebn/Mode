@@ -86,17 +86,27 @@ public class CartRenderer extends EntityRenderer<CartEntity> {
     public void render(CartEntity cart, float yaw, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(180f - yaw));
+        float size = CartEntity.scale(cart.kind());
+        pose.scale(size, size, size);
         pose.pushPose();
         pose.scale(-1f, -1f, 1f);
         pose.translate(0f, -1.5f, 0f);
         cabin.visible = cart.coach();
         root.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, OverlayTexture.NO_OVERLAY);
         pose.popPose();
-        // les coffres posés sur le plateau (l'un derrière l'autre)
+        // les coffres posés sur le plateau : l'un derrière l'autre sur la charrette ; sur les grandes voitures, en
+        // rangées de six (deux de front, trois de long), empilées
+        boolean big = cart.chests() > 2;
         for (int i = 0; i < cart.chests(); i++) {
             pose.pushPose();
-            pose.translate(-0.4f, 0.65f, i == 0 ? -0.75f : 0.05f);
-            pose.scale(0.8f, 0.8f, 0.8f);
+            if (big) {
+                int layer = i / 6, k = i % 6;
+                pose.translate(k % 2 == 0 ? -0.6f : 0.05f, 0.65f + layer * 0.55f, -0.85f + (k / 2) * 0.57f);
+                pose.scale(0.55f, 0.55f, 0.55f);
+            } else {
+                pose.translate(-0.4f, 0.65f, i == 0 ? -0.75f : 0.05f);
+                pose.scale(0.8f, 0.8f, 0.8f);
+            }
             blocks.renderSingleBlock(Blocks.CHEST.defaultBlockState(), pose, buffers, light, OverlayTexture.NO_OVERLAY);
             pose.popPose();
         }
