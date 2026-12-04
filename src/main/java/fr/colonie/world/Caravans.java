@@ -1436,15 +1436,16 @@ public class Caravans extends SavedData {
     }
 
     /**
-     * Les bandits ont pillé la caravane : marchandises et moitié de la bourse. Retourne la valeur du butin en
-     * émeraudes, que le clan garde (son butin n'est encore qu'un compte, pas des objets).
+     * Les bandits ont pillé la caravane : toutes les marchandises (les vraies piles, versées dans {@code into}, que le
+     * clan rangera dans le coffre de son camp) et la moitié de la bourse. Retourne cette moitié en émeraudes (10
+     * pièces l'une) : exactement ce qui sort de la bourse, rien de plus.
      */
-    static int rob(ServerLevel level, Caravan c) {
-        int g = c.goods();
-        unload(level, c);
-        g += (int) (c.purse / 20); // la moitié de la bourse y passe aussi
-        c.purse -= c.purse / 2;
-        return g;
+    static int rob(ServerLevel level, Caravan c, List<ItemStack> into) {
+        for (ItemStack it : unload(level, c)) into.add(fr.colonie.player.Justice.markStolen(it));
+        int em = (int) (c.purse / 2 / 10);
+        c.purse -= em * 10L;
+        get(level).setDirty();
+        return em;
     }
 
     /**

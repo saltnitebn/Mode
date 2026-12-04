@@ -281,11 +281,17 @@ public final class QuestService {
             fr.colonie.social.Guilds.addPoints(player, guild, rw.guildPoints());
         }
         if (coins > 0) {
-            if (mine != null) {
-                mine.treasury += coins;
+            // la récompense sort de la caisse de celui qui donne la quête (sa ville, sinon sa bourse)
+            ColonyData.Colony payerTown = npc != null ? npc.colony() : null;
+            long paid = fr.colonie.colony.Funds.withdraw(level, payerTown, npc != null ? npc.record() : null, coins);
+            if (paid < coins) {
+                player.sendSystemMessage(Component.translatable("msg.colonie.quest_short_pay", paid, coins).withStyle(ChatFormatting.GRAY));
+            }
+            if (paid > 0 && mine != null) {
+                mine.treasury += paid; // versé au trésor de votre colonie
                 ColonyData.get(level).markDirty();
-            } else {
-                give(player, new ItemStack(Items.GOLD_NUGGET, Math.min(64 * 9, coins)));
+            } else if (paid > 0) {
+                fr.colonie.colony.Funds.giveCoins(player, paid);
             }
         }
         for (ItemStack s : rw.items()) give(player, s.copy());
