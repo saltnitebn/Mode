@@ -785,6 +785,12 @@ public class Caravans extends SavedData {
         return s.get(DataComponents.FOOD) != null ? Math.max(16, people * 5) : 16;
     }
 
+    /** La réserve, selon la saison : à l'automne et l'hiver, la ville garde davantage de nourriture pour elle. */
+    private static int reserve(ServerLevel level, ItemStack s, int people) {
+        int base = reserve(s, people);
+        return s.get(DataComponents.FOOD) != null ? (int) Math.ceil(base * fr.colonie.colony.Seasons.reserveFactor(level.getServer())) : base;
+    }
+
     /**
      * Au départ : le marchand achète au grenier ce que la ville a en trop (la moitié du surplus de chaque sorte, les
      * plus abondantes d'abord), au cours du marché de la ville, et paie le trésor. Ni argent (émeraudes, pépites)
@@ -804,13 +810,13 @@ public class Caravans extends SavedData {
             sample.putIfAbsent(s.getItem(), s.copyWithCount(1));
         }
         List<Item> kinds = new ArrayList<>(stock.keySet());
-        kinds.sort(Comparator.comparingInt((Item it) -> stock.get(it) - reserve(sample.get(it), people)).reversed());
+        kinds.sort(Comparator.comparingInt((Item it) -> stock.get(it) - reserve(level, sample.get(it), people)).reversed());
         double factor = 1.0 + pressure.getOrDefault(here.id, 0.0);
         for (Item it : kinds) {
             ItemStack like = sample.get(it);
-            int surplus = stock.get(it) - reserve(like, people);
+            int surplus = stock.get(it) - reserve(level, like, people);
             if (surplus < 2) break; // triées : les suivantes n'en ont pas plus
-            long unit = Math.max(1, Math.round(Economy.price(like) * factor));
+            long unit = Math.max(1, Math.round(Economy.price(like) * factor * fr.colonie.colony.Seasons.factor(level, town.hall, like)));
             long budget = c.purse - RESERVE;
             int want = (int) Math.min(Math.min(surplus / 2, budget / unit), c.room(like));
             if (want <= 0) continue;
@@ -838,7 +844,7 @@ public class Caravans extends SavedData {
         long earned = 0;
         for (ItemStack s : c.cargo) {
             if (s.isEmpty()) continue;
-            long unit = Math.max(1, Math.round(Economy.price(s) * factor));
+            long unit = Math.max(1, Math.round(Economy.price(s) * factor * fr.colonie.colony.Seasons.factor(level, town.hall, s)));
             int afford = (int) Math.min(s.getCount(), town.treasury / unit);
             if (afford <= 0) continue;
             ItemStack rest = hall.insert(s.copyWithCount(afford));
@@ -1439,15 +1445,16 @@ public class Caravans extends SavedData {
     }
 
     /**
-     * Les bandits ont pillé la caravane : marchandises et moitié de la bourse. Retourne la valeur du butin en
-     * émeraudes, que le clan garde (son butin n'est encore qu'un compte, pas des objets).
+     * Les bandits ont pillé la caravane : toutes les marchandises (les vraies piles, versées dans {@code into}, que le
+     * clan rangera dans le coffre de son camp) et la moitié de la bourse. Retourne cette moitié en émeraudes (10
+     * pièces l'une) : exactement ce qui sort de la bourse, rien de plus.
      */
-    static int rob(ServerLevel level, Caravan c) {
-        int g = c.goods();
-        unload(level, c);
-        g += (int) (c.purse / 20); // la moitié de la bourse y passe aussi
-        c.purse -= c.purse / 2;
-        return g;
+    static int rob(ServerLevel level, Caravan c, List<ItemStack> into) {
+        for (ItemStack it : unload(level, c)) into.add(fr.colonie.player.Justice.markStolen(it));
+        int em = (int) (c.purse / 2 / 10);
+        c.purse -= em * 10L;
+        get(level).setDirty();
+        return em;
     }
 
     /**

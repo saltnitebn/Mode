@@ -126,7 +126,10 @@ public final class Justice {
 
     /** Lignes ajoutées à la fiche : le cours du marché chez la guilde marchande ; seul un brigand reconnaît le receleur. */
     public static void infoLines(ServerPlayer p, ColonistEntity npc, List<Component> lines) {
-        if (npc.record().role() == NpcRole.MERCHANT_MASTER) lines.add(fr.colonie.world.Caravans.marketLine(p.serverLevel(), npc.getTownHall()));
+        if (npc.record().role() == NpcRole.MERCHANT_MASTER) {
+            lines.add(fr.colonie.world.Caravans.marketLine(p.serverLevel(), npc.getTownHall()));
+            lines.add(fr.colonie.colony.Seasons.stockLine(p.serverLevel(), npc.getTownHall()));
+        }
         if (npc.record().fence() && PlayerData.isBrigand(p)) {
             lines.add(Component.translatable("npc.colonie.fence_line").withStyle(ChatFormatting.DARK_PURPLE));
         }

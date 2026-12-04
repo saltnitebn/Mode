@@ -89,8 +89,13 @@ public final class WorldCommands {
                                 ctx.getSource().sendFailure(Component.literal("pas de caravane"));
                                 return 0;
                             }
-                            int g = Caravans.rob(level, c);
-                            ctx.getSource().sendSuccess(() -> Component.literal("pillée : " + g), false);
+                            java.util.List<net.minecraft.world.item.ItemStack> got = new java.util.ArrayList<>();
+                            int g = Caravans.rob(level, c, got);
+                            // test d'admin : le butin tombe aux pieds de celui qui lance la commande
+                            net.minecraft.core.BlockPos here = net.minecraft.core.BlockPos.containing(ctx.getSource().getPosition());
+                            for (net.minecraft.world.item.ItemStack it : got) net.minecraft.world.level.block.Block.popResource(level, here, it);
+                            for (int left = g; left > 0; left -= 64) net.minecraft.world.level.block.Block.popResource(level, here, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, Math.min(64, left)));
+                            ctx.getSource().sendSuccess(() -> Component.literal("pillée : " + g + " ém. et " + got.size() + " piles"), false);
                             return 1;
                         })))
                         .then(Commands.literal("escorter").then(Commands.argument("id", IntegerArgumentType.integer(1)).executes(ctx -> {

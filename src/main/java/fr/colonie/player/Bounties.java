@@ -76,11 +76,17 @@ public final class Bounties {
         if (npc.record().role() != NpcRole.ADVENTURER_MASTER) return false;
         if (a.equals("bounty_claim")) {
             PlayerProfile prof = PlayerData.get(p);
-            int em = prof.bountyClaim();
-            if (em <= 0) return true;
-            prof.setBountyClaim(0);
-            ItemStack pay = new ItemStack(Items.EMERALD, Math.min(64, em));
-            if (!p.getInventory().add(pay)) p.drop(pay, false);
+            int claim = prof.bountyClaim();
+            if (claim <= 0) return true;
+            // la guilde paie de sa caisse (le trésor de sa ville, puis la bourse du maître) ; le reste attend
+            long paid = fr.colonie.colony.Funds.withdraw(p.serverLevel(), npc.colony(), npc.record(), claim * 10L);
+            if (paid <= 0) {
+                p.sendSystemMessage(Component.translatable("msg.colonie.bounty_unpaid", npc.record().firstName()).withStyle(ChatFormatting.GRAY));
+                return true;
+            }
+            int em = (int) (paid / 10);
+            prof.setBountyClaim(Math.max(0, claim - em));
+            fr.colonie.colony.Funds.giveCoins(p, paid);
             p.sendSystemMessage(Component.translatable("msg.colonie.bounty_paid", em, npc.record().firstName()).withStyle(ChatFormatting.GOLD));
             fr.colonie.social.Guilds.addPoints(p, fr.colonie.social.Guilds.ADVENTURER, 3);
             p.serverLevel().playSound(null, npc.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1f, 1f);
@@ -248,7 +254,11 @@ public final class Bounties {
         ColonistEntity body = Wanderers.body(level, r.id());
         if (body != null && body.isDowned()) return; // à terre : il s'en remettra, ou pas
         boolean caught = tp != null && tp.jailed();
-        if (caught) r.addCoins(10L * Math.max(HUNT_MIN, 5));
+        if (caught) {
+            // payé par sa ville (ou rien si le trésor est vide)
+            ColonyData.Colony town = r.hall() == null ? null : ColonyData.get(level).colony(r.hall());
+            r.addCoins(fr.colonie.colony.Funds.withdraw(level, town, null, 10L * Math.max(HUNT_MIN, 5)));
+        }
         r.setHunting(null);
         READY_AT.remove(r.id());
         NpcRegistry.get(level.getServer()).setDirty();

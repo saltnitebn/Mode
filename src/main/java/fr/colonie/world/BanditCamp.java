@@ -159,22 +159,13 @@ final class BanditCamp {
     }
 
     /** Ajoute des émeraudes au coffre du butin (s'il est là). */
-    static void stash(ServerLevel level, BlockPos chest, int emeralds) {
-        if (emeralds <= 0 || !level.isLoaded(chest) || !(level.getBlockEntity(chest) instanceof Container box)) return;
-        ItemStack add = new ItemStack(Items.EMERALD, Math.min(64, emeralds));
-        for (int i = 0; i < box.getContainerSize() && !add.isEmpty(); i++) {
-            ItemStack s = box.getItem(i);
-            if (s.isEmpty()) {
-                box.setItem(i, add);
-                return;
-            }
-            if (s.is(Items.EMERALD) && s.getCount() < 64) {
-                int k = Math.min(64 - s.getCount(), add.getCount());
-                s.grow(k);
-                add.shrink(k);
-            }
-        }
+    /** Range des émeraudes du butin dans le coffre du camp ; retourne combien y sont vraiment entrées. */
+    static int stash(ServerLevel level, BlockPos chest, int emeralds) {
+        if (emeralds <= 0 || !level.isLoaded(chest) || !(level.getBlockEntity(chest) instanceof Container box)) return 0;
+        int want = Math.min(64, emeralds);
+        ItemStack rest = fr.colonie.population.Inheritance.insert(box, new ItemStack(Items.EMERALD, want));
         box.setChanged();
+        return want - rest.getCount();
     }
 
     private static int ground(ServerLevel level, int x, int z) {
