@@ -32,6 +32,7 @@ public final class ServerEvents {
             fr.colonie.transport.Coaches.tick(server.overworld());
             fr.colonie.world.Bandits.tick(server.overworld());
             fr.colonie.player.Bounties.tick(server.overworld());
+            fr.colonie.social.Contracts.tick(server.overworld()); // contrats de la guilde des aventuriers
         }
     }
 
