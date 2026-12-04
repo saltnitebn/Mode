@@ -58,6 +58,7 @@ public final class Candidates {
         if (job != JobType.GUARD || r.training() > 0) list.add(new RestAction(npc)); // les recrues dorment
         list.add(new EatAction(npc));
         if (npc.isChild()) return list; // les enfants jouent, mangent et dorment
+        list.add(new fr.colonie.ai.actions.ProvisionAction(npc)); // à l'automne : les réserves pour l'hiver
         list.add(new DepositAction(npc));
         list.add(new GatherItemsAction(npc));
         // la journée de travail : à son poste, même quand il n'y a rien de pressé

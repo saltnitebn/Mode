@@ -201,6 +201,7 @@ public class FarmAction extends Action {
         if (!(npc.level() instanceof ServerLevel sl)) return;
         BlockState st = sl.getBlockState(p);
         if (!(st.getBlock() instanceof CropBlock cb) || cb.isMaxAge(st)) return;
+        if (!fr.colonie.colony.Seasons.growingSeason(sl, p)) return; // l'hiver, soigner ne fait rien pousser dehors
         if (npc.getRandom().nextFloat() >= 0.35f * npc.workEfficiency()) return;
         sl.setBlock(p, cb.getStateForAge(cb.getAge(st) + 1), 2);
         sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
@@ -211,7 +212,9 @@ public class FarmAction extends Action {
     private Target find() {
         Level level = npc.level();
         BlockPos c = fieldCenter();
-        boolean seeds = hasSeeds();
+        // l'hiver, on ne sème ni ne laboure un champ à ciel ouvert : les graines y gèleraient (une serre, oui)
+        boolean sow = !(level instanceof ServerLevel sl) || fr.colonie.colony.Seasons.growingSeason(sl, c.above());
+        boolean seeds = sow && hasSeeds();
         boolean hoe = npc.count(ToolKind.HOE::matches) > 0;
         Target plant = null;
         Target till = null;

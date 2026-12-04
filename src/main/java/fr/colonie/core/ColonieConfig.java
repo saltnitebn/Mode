@@ -14,6 +14,7 @@ public final class ColonieConfig {
     // ---- temps ----
     public static final ForgeConfigSpec.IntValue DAYS_PER_MONTH;
     public static final ForgeConfigSpec.IntValue MONTHS_PER_YEAR;
+    public static final ForgeConfigSpec.BooleanValue SEASONS;
 
     // ---- population ----
     public static final ForgeConfigSpec.IntValue PREGNANCY_MINUTES;
@@ -46,6 +47,8 @@ public final class ColonieConfig {
         b.comment("Calendrier").push("temps");
         DAYS_PER_MONTH = b.comment("Jours Minecraft par mois").defineInRange("joursParMois", 5, 1, 120);
         MONTHS_PER_YEAR = b.comment("Mois par an").defineInRange("moisParAn", 12, 1, 24);
+        SEASONS = b.comment("Saisons : en hiver les cultures à ciel ouvert ne poussent plus, les prix de la nourriture suivent les stocks")
+                .define("saisons", true);
         b.pop();
 
         b.comment("Population (durées en minutes de jeu ; 1 jour Minecraft = 20 minutes)").push("population");

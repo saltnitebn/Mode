@@ -59,7 +59,8 @@ public class ColonieCalendar extends SavedData {
             int daysPerMonth = ColonieConfig.DAYS_PER_MONTH.get();
             int monthsPerYear = ColonieConfig.MONTHS_PER_YEAR.get();
             long days = ticks / TICKS_PER_DAY;
-            long months = days / daysPerMonth;
+            // le monde commence au printemps (1er avril pour une année de 12 mois) : de quoi semer avant l'hiver
+            long months = days / daysPerMonth + Season.startMonth(monthsPerYear);
             // heure : le tick 0 d'un jour Minecraft correspond à 6 h du matin
             long inDay = ticks % TICKS_PER_DAY;
             int minutesOfDay = (int) ((inDay * 1440 / TICKS_PER_DAY + 360) % 1440);
@@ -73,9 +74,14 @@ public class ColonieCalendar extends SavedData {
                     : Component.translatable("calendar.colonie.month.generic", month + 1);
         }
 
+        public Season season() {
+            return Season.of(month, ColonieConfig.MONTHS_PER_YEAR.get());
+        }
+
         public Component describe() {
-            return Component.translatable("calendar.colonie.date", day, monthName(), year,
+            Component date = Component.translatable("calendar.colonie.date", day, monthName(), year,
                     String.format("%02d:%02d", hour, minute));
+            return Component.translatable("calendar.colonie.date_season", date, season().displayName());
         }
     }
 

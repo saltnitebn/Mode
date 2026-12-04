@@ -116,3 +116,16 @@ Débogage : `/colonie habitants` montre le poste de chacun, sa distance et les p
 
 Code : `social/Peddlers.java` (bête, postes, marchandage, règlement), `ai/actions/PeddleAction.java` (la tournée),
 `ai/actions/PackAnimalAction.java` (apprivoiser l'âne), `ai/actions/DepositAction.java` (production gardée au poste).
+
+## Suivi : les saisons
+
+| Fonction | État |
+|---|---|
+| Quatre saisons tirées du calendrier du mod (3 mois chacune, 15 jours Minecraft par défaut) ; le monde commence le 1er avril ; la saison s'affiche avec la date et chaque changement est annoncé | fait, pas encore compilé ni testé en jeu |
+| Cultures : l'hiver plus rien ne pousse à ciel ouvert, l'automne 40 % de pousse en moins ; sous un toit (serre en verre), sous l'eau ou hors de la surface, rien ne change ; le fermier ne sème ni ne laboure dehors l'hiver ; la production hors chargement suit la même règle | fait, pas encore compilé ni testé en jeu |
+| Prix de la nourriture selon l'offre et la demande : stocks réels de la ville (grenier + échoppes) comparés aux rations voulues pour la saison (6 par habitant, 12 à l'automne, 10 l'hiver) ; de -30 % (abondance) à +60 % (disette) ; s'applique aux achats entre habitants, aux échoppes du joueur et aux caravanes ; ligne « Saison » sur la fiche du marchand et du maître de guilde | fait, pas encore compilé ni testé en jeu |
+| Vie des habitants : à l'automne et l'hiver, après le travail, les familles achètent (comptant) de la nourriture et la rangent au garde-manger, jusqu'à 6 rations par habitant ; l'hiver on a un quart de faim en plus ; la ville garde 2× plus de nourriture (1,6× l'hiver) au lieu de la vendre aux caravanes | fait, pas encore compilé ni testé en jeu |
+
+Rien n'est créé ni détruit par les saisons : elles changent le rythme de la nature, et les prix suivent les stocks.
+Réglage : `saisons = false` dans `config/colonie-server.toml` (section `temps`) les désactive.
+Code : `time/Season.java`, `colony/Seasons.java`, `ai/actions/ProvisionAction.java`.
