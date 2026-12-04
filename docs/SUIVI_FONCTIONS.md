@@ -219,3 +219,26 @@ Code : `social/Religion.java`, `ai/actions/MassAction.java`, `ai/actions/Pilgrim
 Code : `npc/Ambition.java` (le rêve, l'épargne, le paquetage, les aides), `social/Ambitions.java` (tout le reste),
 appelé chaque jour depuis `social/SocialLife.java`, et toutes les 5 secondes pour un habitant chargé (`ColonistEntity`).
 À vérifier en jeu : l'équipement du nouveau chevalier (épée en main, cotte portée) et sa garde.
+# Suivi : la politique entre les villes (décembre 2026)
+
+| # | Demande | État |
+|---|---------|------|
+| 1 | Les puissances : chaque château, ville (celle du roi comprise), le bourg, et la colonie libre d'un joueur. Leurs terres : elles-mêmes et tous leurs vassaux. Abbayes et villages libres ne font pas la guerre | fait, non compilé |
+| 2 | Les humeurs entre puissances (-100 à 100) bougent pour de vraies raisons : chaque caravane entre deux puissances rapproche (+1 par jour, +2 avec un pacte de commerce), convoiter la même mine ou le même port, ou la mine d'un voisin, éloigne (-1 par jour), le temps apaise | fait, non compilé |
+| 3 | Les traités : pacte de commerce (humeur 30), alliance (humeur 60 et un ennemi commun), trêve de 40 jours après chaque guerre. Ils durent 60 jours et se renouvellent si l'humeur tient | fait, non compilé |
+| 4 | Les guerres pour une ressource rare : une puissance qui hait sa voisine (humeur -60), convoite une de ses mines ou un de ses ports (ou une mine libre que l'autre convoite aussi), a 150 pièces au trésor et une armée au moins aussi forte, lui déclare la guerre. Deux guerres au plus en même temps (option `guerresMax`). Les alliés de chacun envoient la moitié de leurs hommes | fait, non compilé |
+| 5 | L'armée : les gardes formés, chevaliers et barons de toutes les terres (deux gardes restent aux portes de chaque ville). Solde de 1 pièce par soldat et par jour, du trésor à leur bourse ; sans solde 5 jours, l'armée se débande | fait, non compilé |
+| 6 | Les batailles, tous les 3 jours, à un endroit annoncé d'avance (aux deux tiers du chemin vers la mine disputée). Le vaincu perd environ 22 % de ses hommes, le vainqueur 8 % : ils meurent pour de bon (héritage, tombe). Les survivants gagnent de l'expérience | fait, non compilé |
+| 7 | Les sièges : après deux victoires d'avance, l'attaquant assiège la mine ou le port (ou la ville ennemie). La ville assiégée ne reçoit plus ni caravane ni livraison des fermes : elle vit sur son grenier et se rend quand il ne nourrit plus ses gens. Sinon, assaut tous les 3 jours, les défenseurs comptent une fois et demie | fait, non compilé |
+| 8 | La fin : le vainqueur prend la ville disputée (elle lui verse désormais son tribut) et pille un quart de son trésor ; un attaquant repoussé paie des réparations (un quart de son trésor, 150 au plus) ; au bout de 45 jours, paix blanche. Tout passe d'un trésor à l'autre | fait, non compilé |
+| 9 | Les mercenaires : le camp le plus faible engage des habitants sans atelier des villes à guilde des aventuriers (jamais chez l'ennemi), prime d'avance et 3 pièces par jour ; sans solde ils rentrent chez eux. Le joueur en guerre en engage aussi, à la guilde des aventuriers | fait, non compilé |
+| 10 | Le joueur chez un seigneur, le roi ou un bourgmestre : « Affaires du royaume », « Offrir son épée » à un camp (présent à moins de 128 blocs du champ de bataille le jour venu, il compte dans la bataille et touche sa part au trésor de son camp ; réputation en plus chez eux, en moins chez l'ennemi) | fait, non compilé |
+| 11 | La diplomatie du joueur qui tient une colonie libre : présent (20 pièces, +5 d'humeur), pacte de commerce, alliance, rompre un traité, acheter la paix, déclarer la guerre (3 soldats et 50 pièces au trésor). L'argent va au trésor de l'autre | fait, non compilé |
+| 12 | Les PNJ ne déclarent pas la guerre aux colonies des joueurs, sauf avec l'option `guerresContreJoueurs` | fait, non compilé |
+
+Les nouvelles (déclarations, batailles, sièges, traités) naissent sur place et voyagent comme les rumeurs.
+`/colonie politique` : les affaires de sa colonie libre (tout le monde pour un opérateur). Option `guerres` pour tout couper.
+Code : `politics/Realms.java` (puissances, terres, armées), `politics/Diplomacy.java` (humeurs, traités, guerres, sauvegarde),
+`politics/Wars.java` (chaque jour), `politics/Politics.java` (joueur, commande, liens avec les caravanes et les fermes).
+Reste : les armées se battent sur le papier (les soldats restent visibles chez eux entre deux batailles) ; pas encore de
+bataille jouée en vrai sous les yeux du joueur.

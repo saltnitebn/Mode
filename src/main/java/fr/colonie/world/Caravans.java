@@ -474,6 +474,8 @@ public class Caravans extends SavedData {
         ColonyData data = ColonyData.get(level);
         ColonyData.Colony town = data.colony(home.hall);
         if (town == null || !town.npcOwned) return null;
+        // pas de commerce avec l'ennemi, ni vers ou depuis une ville assiégée
+        if (fr.colonie.politics.Politics.blocksTrade(level, home.hall, other.hall)) return null;
         NpcRegistry reg = NpcRegistry.get(level.getServer());
         // la caravane royale : deux des meilleurs gardes du roi (s'il en reste assez pour tenir la ville)
         List<NpcRecord> guards = new ArrayList<>();
@@ -1029,7 +1031,7 @@ public class Caravans extends SavedData {
     // ---------------------------------------------------------------- guilde et contrats
 
     /** La ville a-t-elle une maison de la guilde des aventuriers (un maître de guilde y vit) ? */
-    static boolean hasGuild(ServerLevel level, Site s) {
+    public static boolean hasGuild(ServerLevel level, Site s) {
         if (s.hall == null) return false;
         for (NpcRecord r : NpcRegistry.get(level.getServer()).all()) {
             if (r.role() == NpcRole.ADVENTURER_MASTER && r.status() == NpcRecord.Status.VIVANT && s.hall.equals(r.hall())) return true;
