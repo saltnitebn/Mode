@@ -160,3 +160,17 @@ Prix : âne 30 pièces, mule 45, cheval 60.
 Code : `social/Breeders.java` (enclos, écurie, vente), `ai/actions/BreedAction.java` (attraper, marier),
 `ai/actions/PackAnimalAction.java`, `transport/Coaches.java`, `world/Caravans.java`.
 Reste : les ânes « de louage » des caravanes et les chevaux prêtés des compagnies sans éleveur viennent encore de rien.
+
+## Contrats de la guilde des aventuriers (décembre 2026)
+
+| # | Demande | État |
+|---|---------|------|
+| 1 | Les contrats pour le joueur ne se prennent et ne se rendent qu'à la guilde des aventuriers (chez le maître de guilde, membres seulement) | fait, non compilé |
+| 2 | De vrais habitants (de la ville de la guilde et des villages PNJ à moins de 900 blocs) affichent leurs besoins : 5 contrats au plus par guilde, 3 en cours au plus par joueur | fait, non compilé |
+| 3 | Livrer : ce dont le métier de l'habitant a besoin (charbon au forgeron, blé au cuisinier, os en poudre au fermier, pain à une famille…). Les objets vont à l'habitant, qui les range chez lui | fait, non compilé |
+| 4 | Chasser un loup : un loup affamé rôde à 60-140 blocs de la ville ; un loup sauvage du coin s'il y en a, sinon il sort du bois quand l'aventurier approche. Seul celui qui a pris le contrat le remplit en l'abattant | fait, non compilé |
+| 5 | Retrouver un enfant perdu : un vrai enfant de la ville disparaît, il attend dans la campagne ; quand l'aventurier s'en approche, il rentre à pied chez ses parents | fait, non compilé |
+| 6 | Rien ne naît de rien : la paie sort de la bourse de l'habitant à l'affichage et la guilde la garde ; elle revient à l'habitant si personne ne réussit à temps (4 jours pour prendre, 2 jours pour faire), ou à la caisse de sa ville s'il est mort | fait, non compilé |
+
+Les escortes de caravanes et les primes restent affichées à la guilde, comme avant.
+Code : `social/Contracts.java` (tableau, paie gardée, loup, enfant perdu), branché dans `social/NpcActions.java` et `core/ServerEvents.java`.
