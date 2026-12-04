@@ -125,8 +125,13 @@ public final class Commerce {
      * du joueur marchand se fait en revendant ailleurs, là où le cours est plus haut.
      */
     public static int buyPrice(ServerPlayer p, ColonistEntity merchant, ItemStack sample) {
-        double base = Economy.price(sample) * fr.colonie.world.Caravans.priceFactor(p.serverLevel(), merchant.getTownHall());
-        double price = Math.max(base, base * 1.25 * (1 - discount(p, merchant.record())));
+        return buyPrice(p, merchant.record(), merchant.getTownHall(), sample);
+    }
+
+    /** Le même prix, sans avoir le marchand sous la main (il peut être loin de son échoppe). */
+    public static int buyPrice(ServerPlayer p, NpcRecord merchant, @Nullable net.minecraft.core.BlockPos hall, ItemStack sample) {
+        double base = Economy.price(sample) * fr.colonie.world.Caravans.priceFactor(p.serverLevel(), hall);
+        double price = Math.max(base, base * 1.25 * (1 - discount(p, merchant)));
         return Math.max(1, (int) Math.ceil(price - 1e-9));
     }
 
