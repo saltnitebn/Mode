@@ -1,9 +1,0 @@
--d
-/tmp/claude-0/jc
--proc:none
-fr/colonie/core/Reg.java
-fr/colonie/core/ServerEvents.java
-fr/colonie/npc/NpcEvents.java
-fr/colonie/social/NpcActions.java
-fr/colonie/colony/Economy.java
-fr/colonie/npc/NpcRole.java

@@ -103,3 +103,16 @@ Demande : « la journée, chaque PNJ est au travail (hors SDF) ».
 Code : `ai/WorkDay.java` (horaire), `ai/actions/WorkShiftAction.java` (au poste), `ai/actions/FarmAction.java` (champs, soins),
 `ai/actions/IdleAction.java` (soirée, enfants), `colony/TownLife.java` (postes des villes), `ai/actions/ChopTreeAction.java`.
 Débogage : `/colonie habitants` montre le poste de chacun, sa distance et les parents des enfants.
+
+# Suivi : le marchand démarche les travailleurs (décembre 2026)
+
+| # | Demande | État |
+|---|---------|------|
+| 1 | Les travailleurs dont le poste est hors de la ville (bûcheron aux bois, mineur, fermier aux champs, et tout autre métier dont le coffre est au-delà des dernières maisons) rangent leur production dans le coffre de leur poste et rentrent dormir en ville | fait, non compilé |
+| 2 | Le marchand apprivoise un âne ou une mule sauvage des alentours et le bâte avec un vrai coffre (aucune bête n'apparaît de rien) | fait, non compilé |
+| 3 | Avec son âne, il va au poste le plus garni, attend le travailleur, lui propose un prix ; ils marchandent tour par tour (le travailleur cède selon son goût de l'argent, sa bourse, son coffre plein ; un bon marchand cède moins vite) | fait, non compilé |
+| 4 | Marché conclu : le marchand charge son âne, paie le travailleur (qui paie l'impôt de la ville en pièces), rentre et range la marchandise dans son échoppe | fait, non compilé |
+| 5 | Sans marchand à âne, ou coffre du poste plein : le travailleur vend à l'échoppe comme avant | fait, non compilé |
+
+Code : `social/Peddlers.java` (bête, postes, marchandage, règlement), `ai/actions/PeddleAction.java` (la tournée),
+`ai/actions/PackAnimalAction.java` (apprivoiser l'âne), `ai/actions/DepositAction.java` (production gardée au poste).
