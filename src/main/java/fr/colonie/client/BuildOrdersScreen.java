@@ -50,6 +50,7 @@ public class BuildOrdersScreen extends ColonieScreen {
     static ItemStack icon(BuildingType t, JobType job) {
         return switch (t) {
             case HOUSE -> new ItemStack(Items.OAK_DOOR);
+            case REFUGE -> new ItemStack(Items.RED_BED);
             case MANOR -> new ItemStack(Items.RED_BANNER);
             case WORKSHOP -> AbilityIcons.ofJob(job);
             case FARM -> new ItemStack(Items.WHEAT);

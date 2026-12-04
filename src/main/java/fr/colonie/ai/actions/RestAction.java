@@ -7,8 +7,8 @@ import net.minecraft.core.BlockPos;
 
 /**
  * La nuit (d'après l'horloge, voir {@link fr.colonie.ai.WorkDay}) : ceux qui ont un lit rentrent s'y coucher ;
- * les sans-abri se reposent près de leur lieu de travail.
- * Les gardes, eux, veillent.
+ * ceux qui ont un foyer sans lit libre (un enfant dans une maison pleine, un réfugié quand le refuge est plein)
+ * dorment chez eux, par terre ; les autres près de leur lieu de travail. Les gardes, eux, veillent.
  */
 public class RestAction extends Action {
     public RestAction(ColonistEntity npc) {
@@ -35,7 +35,13 @@ public class RestAction extends Action {
             npc.startSleeping(bed);
             return Status.RUNNING;
         }
-        // sans lit : il dort près de son lieu de travail (pas tous en tas devant l'hôtel de ville)
+        BlockPos house = npc.record().house();
+        if (house != null && npc.level().isLoaded(house)) {
+            if (!moveNear(house, 2.5)) return ticks > 1200 ? Status.FAILURE : Status.RUNNING;
+            npc.getNavigation().stop();
+            return Status.RUNNING;
+        }
+        // sans foyer : il dort près de son lieu de travail (pas tous en tas devant l'hôtel de ville)
         BlockPos spot = npc.record().workplace() != null ? npc.record().workplace() : npc.getTownHall();
         if (spot != null && !moveNear(spot, 5.0)) return Status.RUNNING;
         npc.getNavigation().stop();

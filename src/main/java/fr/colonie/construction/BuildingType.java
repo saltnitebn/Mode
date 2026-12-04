@@ -12,6 +12,8 @@ import javax.annotation.Nullable;
 /** Ce qu'on peut commander au bâtisseur. */
 public enum BuildingType {
     HOUSE("house", false),
+    /** Grande maison commune : on y loge et nourrit ceux qui n'ont pas de maison de famille. */
+    REFUGE("refuge", false),
     MANOR("manor", false),
     WORKSHOP("workshop", true),
     FARM("farm", false),
@@ -49,6 +51,7 @@ public enum BuildingType {
         RandomSource r = RandomSource.create(seed);
         return switch (this) {
             case HOUSE -> Buildings.house(p, r);
+            case REFUGE -> Buildings.refuge(p, r);
             case MANOR -> Buildings.manor(p, r);
             case WORKSHOP -> job == null ? null : Buildings.workshop(p, r, job);
             case FARM -> Buildings.farm(p, r);

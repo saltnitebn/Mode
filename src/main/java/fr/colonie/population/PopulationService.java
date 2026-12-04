@@ -39,7 +39,11 @@ public final class PopulationService {
 
     // ================= logement =================
 
-    /** Le lit du colon s'il existe encore ; sinon il en réclame un libre dans la colonie (null : sans-abri). */
+    /**
+     * Le lit du colon s'il existe encore (null : il n'en a pas). L'attribution des logements, une famille par
+     * maison et le refuge pour les autres, est faite par {@link Households#settle} chaque minute ; ici on vérifie
+     * seulement que le lit est toujours là, et on case tout de suite un colon qui n'a encore rien.
+     */
     @Nullable
     public static BlockPos ensureHome(ColonistEntity npc) {
         if (!(npc.level() instanceof ServerLevel sl) || npc.getTownHall() == null) return null;
@@ -50,16 +54,14 @@ public final class PopulationService {
             BlockState st = sl.getBlockState(home);
             if (st.getBlock() instanceof BedBlock && st.getValue(BedBlock.PART) == BedPart.HEAD) return home;
             sl.getPoiManager().release(home);
+            Households.forget(home);
             r.setHome(null);
         }
-        BlockPos hall = npc.getTownHall();
-        var taken = sl.getPoiManager().take(h -> h.is(PoiTypes.HOME),
-                (h, p) -> ColonyData.inColony(hall, p) && !inManor(sl, hall, p), npc.blockPosition(), ColonyData.radius(hall) + 16);
-        taken.ifPresent(p -> r.setHome(p.immutable()));
+        if (r.house() == null && (npc.tickCount + npc.getId()) % 200 == 0) Households.settle(sl, npc.getTownHall(), npc);
         return r.home();
     }
 
-    private static boolean inManor(ServerLevel level, BlockPos hall, BlockPos p) {
+    static boolean inManor(ServerLevel level, BlockPos hall, BlockPos p) {
         ColonyData.Colony c = ColonyData.get(level).colony(hall);
         if (c == null) return false;
         for (var b : c.manors) if (b.isInside(p)) return true;
@@ -72,6 +74,7 @@ public final class PopulationService {
             level.getPoiManager().release(r.home());
             r.setHome(null);
         }
+        r.setHouse(null);
     }
 
     // ================= mort et enterrement =================
@@ -151,6 +154,7 @@ public final class PopulationService {
             int r = ColonyData.radius(hall) + 32;
             List<ColonistEntity> people = level.getEntitiesOfClass(ColonistEntity.class, new AABB(hall).inflate(r, 96, r),
                     n -> hall.equals(n.getTownHall()) && n.isAlive());
+            for (ColonistEntity n : people) Households.settle(level, hall, n); // une maison par famille, le refuge pour les autres
             socialize(level, people, now);
             if (c.founded) conceive(level, people, now);
             births(level, hall, people, now);
