@@ -24,6 +24,12 @@ public final class ClientSetup {
         @SubscribeEvent
         public static void onRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(Reg.COLONIST.get(), ColonistRenderer::new);
+            event.registerEntityRenderer(Reg.CART_ENTITY.get(), CartRenderer::new);
+        }
+
+        @SubscribeEvent
+        public static void onLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+            event.registerLayerDefinition(CartRenderer.LAYER, CartRenderer::createLayer);
         }
 
         @SubscribeEvent

@@ -24,6 +24,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
+import fr.colonie.transport.CartEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -71,7 +72,7 @@ public class Caravans extends SavedData {
     private static final long REST = 6000, CONTRACT_WAIT = 6000;
     /** Une bourse de cette taille (en pièces) fait un marchand renommé, qui a sa propre garde. */
     public static final long RENOWN = 400;
-    /** Places dans le coffre d'une bête de bât (l'âne, ou la mule de la charrette). */
+    /** Places dans le coffre de l'âne bâté (la charrette en ajoute {@link CartEntity#CHEST_SLOTS}). */
     public static final int SLOTS = 15;
     /** Le marchand garde toujours de quoi payer une escorte (en pièces). */
     private static final long RESERVE = 40;
@@ -109,7 +110,7 @@ public class Caravans extends SavedData {
          * les suivantes celui de la charrette (places vides : {@link ItemStack#EMPTY}).
          */
         public final List<ItemStack> cargo = new ArrayList<>();
-        /** Marchand riche : sa charrette (l'objet, acheté à l'artisan), tirée par une mule, double ce qu'il peut porter. */
+        /** Marchand riche : sa charrette (l'objet, acheté à l'artisan), attelée à l'âne, avec un coffre de plus. */
         public ItemStack cartItem = ItemStack.EMPTY;
 
         public boolean cart() {
@@ -133,9 +134,9 @@ public class Caravans extends SavedData {
         transient double[] lengths;
         @Nullable
         public transient UUID donkey;
-        /** La mule de la charrette, quand la caravane est visible. */
+        /** La charrette (l'entité), quand la caravane est visible. */
         @Nullable
-        public transient UUID mule;
+        public transient UUID wagon;
         public transient boolean live;
         /** Déjà payé et vendu à l'arrivée (le reste attend que personne ne regarde). */
         transient boolean settled;
@@ -157,7 +158,7 @@ public class Caravans extends SavedData {
 
         /** Places de la caravane : un coffre, deux avec la charrette. */
         public int capacity() {
-            return cart() ? 2 * SLOTS : SLOTS;
+            return cart() ? SLOTS + CartEntity.CHEST_SLOTS : SLOTS;
         }
 
         /** Une place par case de coffre (les vides sont {@link ItemStack#EMPTY}). */
@@ -622,7 +623,7 @@ public class Caravans extends SavedData {
             ColonistEntity e = Wanderers.body(level, u);
             if (e != null && !Wanderers.unseen(level, e)) return false;
         }
-        for (UUID a : new UUID[]{c.donkey, c.mule}) {
+        for (UUID a : new UUID[]{c.donkey, c.wagon}) {
             Entity d = a == null ? null : level.getEntity(a);
             if (d != null && !Wanderers.unseen(level, d.blockPosition())) return false;
         }
@@ -1242,26 +1243,23 @@ public class Caravans extends SavedData {
             }
             k++;
         }
-        c.donkey = spawnDonkey(level, c, at, 0);
-        if (c.cart()) c.mule = spawnDonkey(level, c, at, 1);
+        c.donkey = spawnDonkey(level, c, at);
+        if (c.cart()) c.wagon = spawnWagon(level, c);
         c.live = true;
     }
 
-    /**
-     * Une bête de bât : l'âne ({@code k = 0}), ou la mule qui tire la charrette ({@code k = 1}). Son coffre porte sa
-     * part de la cargaison, objet pour objet.
-     */
+    /** L'âne bâté : son coffre porte la première part de la cargaison, objet pour objet. */
     @Nullable
-    private static UUID spawnDonkey(ServerLevel level, Caravan c, BlockPos at, int k) {
+    private static UUID spawnDonkey(ServerLevel level, Caravan c, BlockPos at) {
         CompoundTag t = new CompoundTag();
-        t.putString("id", k == 0 ? "minecraft:donkey" : "minecraft:mule");
+        t.putString("id", "minecraft:donkey");
         t.putBoolean("ChestedHorse", true);
         t.putBoolean("Tame", true);
         UUID id = UUID.randomUUID();
         t.putUUID("UUID", id);
         LIVE_DONKEYS.add(id);
         Entity e = EntityType.loadEntityRecursive(t, level, en -> {
-            BlockPos dp = Wanderers.surface(level, at.getX(), at.getZ() - 2 - 3 * k);
+            BlockPos dp = Wanderers.surface(level, at.getX(), at.getZ() - 2);
             boolean free = Math.abs(dp.getY() - at.getY()) <= 2 && Wanderers.dry(level, dp)
                     && level.getBlockState(dp).getCollisionShape(level, dp).isEmpty()
                     && level.getBlockState(dp.above()).getCollisionShape(level, dp.above()).isEmpty();
@@ -1275,9 +1273,8 @@ public class Caravans extends SavedData {
         }
         e.addTag("colonie.caravan");
         // la bourse reste à la ceinture du marchand : le coffre ne porte que les marchandises
-        if (e instanceof AbstractChestedHorse d) fill(d, c, k);
-        e.setCustomName(Component.translatable(k == 1 ? "entity.colonie.caravan_cart"
-                : c.royal() ? "entity.colonie.royal_donkey" : "entity.colonie.caravan_donkey"));
+        fill(e, c, 0);
+        e.setCustomName(Component.translatable(c.royal() ? "entity.colonie.royal_donkey" : "entity.colonie.caravan_donkey"));
         if (!level.addFreshEntity(e)) {
             LIVE_DONKEYS.remove(id);
             return null;
@@ -1285,11 +1282,30 @@ public class Caravans extends SavedData {
         return id;
     }
 
-    private static void followDonkey(ServerLevel level, Caravan c, ColonistEntity m) {
-        for (int k = 0; k < 2; k++) {
-            AbstractChestedHorse d = animal(level, c, k);
-            if (d != null) follow(level, d, m);
+    /** La charrette du marchand riche, attelée à l'âne, avec un coffre : la seconde part de la cargaison. */
+    @Nullable
+    private static UUID spawnWagon(ServerLevel level, Caravan c) {
+        Entity d = c.donkey == null ? null : level.getEntity(c.donkey);
+        if (d == null) return null;
+        CartEntity w = new CartEntity(fr.colonie.core.Reg.CART_ENTITY.get(), level);
+        w.setKind(CartEntity.CART);
+        w.setChests(1);
+        w.moveTo(d.getX(), d.getY(), d.getZ() - 2.8, d.getYRot(), 0f);
+        w.hitch(d);
+        w.addTag("colonie.caravan");
+        w.setCustomName(Component.translatable("entity.colonie.caravan_cart"));
+        fill(w, c, 1);
+        LIVE_DONKEYS.add(w.getUUID());
+        if (!level.addFreshEntity(w)) {
+            LIVE_DONKEYS.remove(w.getUUID());
+            return null;
         }
+        return w.getUUID();
+    }
+
+    private static void followDonkey(ServerLevel level, Caravan c, ColonistEntity m) {
+        // l'âne suit le marchand ; la charrette, attelée, suit l'âne toute seule
+        if (carrier(level, c, 0) instanceof AbstractChestedHorse d) follow(level, d, m);
     }
 
     private static void follow(ServerLevel level, AbstractChestedHorse d, ColonistEntity m) {
@@ -1313,19 +1329,39 @@ public class Caravans extends SavedData {
         c.live = false;
     }
 
-    /** Le coffre de l'âne ({@code k = 0}) ou de la mule de la charrette ({@code k = 1}), si la bête est là. */
-    @Nullable
-    private static AbstractChestedHorse animal(ServerLevel level, Caravan c, int k) {
-        UUID id = k == 0 ? c.donkey : c.mule;
-        return id != null && level.getEntity(id) instanceof AbstractChestedHorse d && d.isAlive() && d.hasChest() ? d : null;
+    /** Première place de la cargaison portée par l'âne ({@code k = 0}) ou la charrette ({@code k = 1}), et leur nombre. */
+    private static int base(int k) {
+        return k == 0 ? 0 : SLOTS;
     }
 
-    /** Remplit le coffre de cette bête avec sa part de la cargaison. */
-    private static void fill(AbstractChestedHorse d, Caravan c, int k) {
+    private static int size(int k) {
+        return k == 0 ? SLOTS : CartEntity.CHEST_SLOTS;
+    }
+
+    /** L'âne ({@code k = 0}) ou la charrette ({@code k = 1}), s'ils sont là. */
+    @Nullable
+    private static Entity carrier(ServerLevel level, Caravan c, int k) {
+        UUID id = k == 0 ? c.donkey : c.wagon;
+        Entity e = id == null ? null : level.getEntity(id);
+        if (e instanceof AbstractChestedHorse d) return d.isAlive() && d.hasChest() ? d : null;
+        return e instanceof CartEntity w && !w.isRemoved() ? w : null;
+    }
+
+    private static ItemStack slot(Entity e, int i) {
+        return e instanceof CartEntity w ? w.cargo.getItem(i) : ((AbstractChestedHorse) e).getSlot(500 + i).get();
+    }
+
+    private static void setSlot(Entity e, int i, ItemStack s) {
+        if (e instanceof CartEntity w) w.cargo.setItem(i, s);
+        else if (e instanceof AbstractChestedHorse d) d.getSlot(500 + i).set(s);
+    }
+
+    /** Remplit le coffre de l'âne ou de la charrette avec sa part de la cargaison. */
+    private static void fill(Entity e, Caravan c, int k) {
         c.fit();
-        for (int i = 0; i < SLOTS; i++) {
-            int at = k * SLOTS + i;
-            d.getSlot(500 + i).set(at < c.cargo.size() ? c.cargo.get(at).copy() : ItemStack.EMPTY);
+        for (int i = 0; i < size(k); i++) {
+            int at = base(k) + i;
+            setSlot(e, i, at < c.cargo.size() ? c.cargo.get(at).copy() : ItemStack.EMPTY);
         }
     }
 
@@ -1333,11 +1369,11 @@ public class Caravans extends SavedData {
     private static void pull(ServerLevel level, Caravan c) {
         c.fit();
         for (int k = 0; k < 2; k++) {
-            AbstractChestedHorse d = animal(level, c, k);
-            if (d == null) continue;
-            for (int i = 0; i < SLOTS && k * SLOTS + i < c.cargo.size(); i++) {
-                ItemStack s = d.getSlot(500 + i).get();
-                c.cargo.set(k * SLOTS + i, s.isEmpty() ? ItemStack.EMPTY : s.copy());
+            Entity e = carrier(level, c, k);
+            if (e == null) continue;
+            for (int i = 0; i < size(k) && base(k) + i < c.cargo.size(); i++) {
+                ItemStack s = slot(e, i);
+                c.cargo.set(base(k) + i, s.isEmpty() ? ItemStack.EMPTY : s.copy());
             }
         }
     }
@@ -1345,41 +1381,48 @@ public class Caravans extends SavedData {
     /** Les coffres suivent la cargaison (après une vente, un achat, un pillage). */
     private static void push(ServerLevel level, Caravan c) {
         for (int k = 0; k < 2; k++) {
-            AbstractChestedHorse d = animal(level, c, k);
-            if (d != null) fill(d, c, k);
+            Entity e = carrier(level, c, k);
+            if (e != null) fill(e, c, k);
         }
     }
 
-    /** Une bête de bât est morte : son coffre est tombé par terre (le jeu s'en charge), sa part de la cargaison avec. */
+    /**
+     * L'âne est mort, ou la charrette a été démontée : son coffre est tombé par terre (le jeu, ou la charrette, s'en
+     * charge), sa part de la cargaison avec. Une charrette démontée tombe en objet : le marchand n'en a plus.
+     */
     public static void donkeyDied(ServerLevel level, UUID id) {
         Caravans data = get(level);
         for (Caravan c : data.caravans) {
-            int k = id.equals(c.donkey) ? 0 : id.equals(c.mule) ? 1 : -1;
+            int k = id.equals(c.donkey) ? 0 : id.equals(c.wagon) ? 1 : -1;
             if (k < 0) continue;
             c.fit();
             boolean lost = false;
-            for (int i = k * SLOTS; i < (k + 1) * SLOTS && i < c.cargo.size(); i++) {
+            for (int i = base(k); i < base(k) + size(k) && i < c.cargo.size(); i++) {
                 lost |= !c.cargo.get(i).isEmpty();
                 c.cargo.set(i, ItemStack.EMPTY);
             }
             if (lost) data.market(level, WorldPlan.get(level).byId(c.dest()), 0.1, CAUSE_ROBBED);
             LIVE_DONKEYS.remove(id);
             if (k == 0) c.donkey = null;
-            else c.mule = null;
+            else {
+                c.wagon = null;
+                c.cartItem = ItemStack.EMPTY;
+                c.fit();
+            }
             data.setDirty();
             return;
         }
     }
 
     private static void hideDonkey(ServerLevel level, Caravan c) {
-        for (UUID a : new UUID[]{c.donkey, c.mule}) {
+        for (UUID a : new UUID[]{c.donkey, c.wagon}) {
             if (a == null) continue;
             Entity d = level.getEntity(a);
             if (d != null) d.discard();
             LIVE_DONKEYS.remove(a);
         }
         c.donkey = null;
-        c.mule = null;
+        c.wagon = null;
     }
 
     /** On vide l'âne et la charrette : toute la cargaison est emportée (les coffres sont vidés). */
