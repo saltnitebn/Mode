@@ -32,7 +32,7 @@ public final class TutorialHud {
     private static final int CELL = 20;
 
     /** Les autres blocs du mod, montrés tour à tour à l'étape « autres huttes ». */
-    private static final String[] OTHERS = {"hut_lumberjack", "hut_miner", "hut_farmer", "hut_smith", "hut_cook", "hut_guard", "hut_engineer", "cemetery"};
+    private static final String[] OTHERS = {"hut_lumberjack", "hut_miner", "hut_farmer", "hut_smith", "hut_cook", "hut_guard", "hut_engineer", "hut_artisan", "cemetery"};
 
     public static void render(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();

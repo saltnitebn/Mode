@@ -868,5 +868,12 @@
   "job.colonie.engineer": "Ingénieur",
   "talk.colonie.job.engineer0": "Apportez-moi les matériaux, je vous fabrique ce qu'il vous faut. Ou payez-moi, ça marche aussi.",
   "talk.colonie.job.engineer1": "Un seau, un coffre, une charrette… tout se fabrique, avec un peu de patience.",
-  "talk.colonie.job.engineer2": "Le forgeron fait les outils ; moi, je fais tout le reste."
+  "talk.colonie.job.engineer2": "Le forgeron fait les outils ; moi, je fais tout le reste.",
+  "block.colonie.hut_artisan": "Atelier de l'artisan",
+  "job.colonie.artisan": "Artisan",
+  "item.colonie.cart": "Charrette",
+  "item.colonie.wheel": "Roue de charrette",
+  "talk.colonie.job.artisan0": "Une charrette, une roue, un atelier… je fabrique ce dont la ville a besoin, avec le bois qu'on m'apporte.",
+  "talk.colonie.job.artisan1": "Les marchands qui ont fait fortune viennent me commander leur charrette.",
+  "talk.colonie.job.artisan2": "Rien ne sort de mon atelier sans être payé : le bois, le fer, et mon travail."
 }

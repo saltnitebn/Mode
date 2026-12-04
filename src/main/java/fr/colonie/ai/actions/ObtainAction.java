@@ -310,15 +310,15 @@ public class ObtainAction extends Action {
         Item wanted = wanted();
         if (c == null) return null;
         for (ColonyData.Request r : c.requests) if (r.item() == wanted && r.requester().equals(npc.getUUID())) return null;
-        boolean metal = fr.colonie.ai.JobRules.metalwork(wanted);
-        BlockPos best = null, fallback = null;
-        for (fr.colonie.npc.NpcRecord r : WorkSite.members(sl, npc.getTownHall())) {
-            BlockPos at = r.chest() != null ? r.chest() : r.workplace();
-            if (at == null || r.id().equals(npc.getUUID())) continue;
-            if (r.job() == (metal ? fr.colonie.colony.JobType.SMITH : fr.colonie.colony.JobType.ENGINEER)) best = at;
-            else if (r.job() == fr.colonie.colony.JobType.SMITH || r.job() == fr.colonie.colony.JobType.ENGINEER) fallback = at;
+        List<fr.colonie.npc.NpcRecord> people = WorkSite.members(sl, npc.getTownHall());
+        java.util.Set<fr.colonie.colony.JobType> present = java.util.EnumSet.noneOf(fr.colonie.colony.JobType.class);
+        for (fr.colonie.npc.NpcRecord r : people) if (r.job() != null && !r.id().equals(npc.getUUID())) present.add(r.job());
+        fr.colonie.colony.JobType maker = fr.colonie.ai.JobRules.maker(wanted, present);
+        BlockPos at = null;
+        for (fr.colonie.npc.NpcRecord r : people) {
+            BlockPos where = r.chest() != null ? r.chest() : r.workplace();
+            if (where != null && !r.id().equals(npc.getUUID()) && r.job() == maker) at = where;
         }
-        BlockPos at = best != null ? best : fallback;
         return at != null && at.distSqr(npc.blockPosition()) < 160 * 160 ? at : null;
     }
 

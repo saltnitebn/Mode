@@ -868,5 +868,12 @@
   "job.colonie.engineer": "Engineer",
   "talk.colonie.job.engineer0": "Bring me the materials and I'll make what you need. Or pay me, that works too.",
   "talk.colonie.job.engineer1": "A bucket, a chest, a cart… anything can be made, with a little patience.",
-  "talk.colonie.job.engineer2": "The smith makes the tools; I make everything else."
+  "talk.colonie.job.engineer2": "The smith makes the tools; I make everything else.",
+  "block.colonie.hut_artisan": "Artisan's workshop",
+  "job.colonie.artisan": "Artisan",
+  "item.colonie.cart": "Cart",
+  "item.colonie.wheel": "Cart wheel",
+  "talk.colonie.job.artisan0": "A cart, a wheel, a workshop… I make what the town needs, from the wood people bring me.",
+  "talk.colonie.job.artisan1": "Merchants who made their fortune come to order their cart from me.",
+  "talk.colonie.job.artisan2": "Nothing leaves my workshop unpaid: the wood, the iron, and my work."
 }

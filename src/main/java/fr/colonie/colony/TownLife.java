@@ -44,7 +44,7 @@ public final class TownLife {
     /** Habitants dont le lieu de travail a été choisi depuis le démarrage du serveur. */
     private static final Set<UUID> PLACED = new HashSet<>();
     /** Métiers sans lesquels une ville ne tourne pas, du plus urgent au moins urgent. */
-    private static final JobType[] VITAL = {JobType.FARMER, JobType.LUMBERJACK, JobType.SMITH, JobType.ENGINEER, JobType.COOK, JobType.MINER};
+    private static final JobType[] VITAL = {JobType.FARMER, JobType.LUMBERJACK, JobType.SMITH, JobType.ENGINEER, JobType.COOK, JobType.MINER, JobType.ARTISAN};
 
     // ---------- lieux de travail ----------
 
@@ -308,7 +308,8 @@ public final class TownLife {
         }
         boolean city = site(sl, c) == SiteKind.VILLE;
         for (JobType need : VITAL) {
-            int want = need == JobType.ENGINEER && city ? 2 : 1; // un ou deux ingénieurs selon la taille
+            // un ou deux ingénieurs selon la taille ; un artisan dans les villes seulement (charrettes des marchands)
+            int want = need == JobType.ARTISAN ? (city ? 1 : 0) : need == JobType.ENGINEER && city ? 2 : 1;
             if (byJob.getOrDefault(need, List.of()).size() >= want) continue;
             JobType crowded = null;
             int most = 2; // on ne prend pas le dernier d'un métier

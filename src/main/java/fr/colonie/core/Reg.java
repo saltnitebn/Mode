@@ -61,6 +61,7 @@ public final class Reg {
     public static final RegistryObject<HutBlock> HUT_GUARD = registerHut("hut_guard", JobType.GUARD);
     public static final RegistryObject<HutBlock> HUT_BUILDER = registerHut("hut_builder", JobType.BUILDER);
     public static final RegistryObject<HutBlock> HUT_ENGINEER = registerHut("hut_engineer", JobType.ENGINEER);
+    public static final RegistryObject<HutBlock> HUT_ARTISAN = registerHut("hut_artisan", JobType.ARTISAN);
 
     private static RegistryObject<HutBlock> registerHut(String name, JobType job) {
         return block(name, props -> new HutBlock(props, job),
@@ -82,6 +83,11 @@ public final class Reg {
     public static final RegistryObject<BlockItem> HUT_GUARD_ITEM = blockItem("hut_guard", HUT_GUARD);
     public static final RegistryObject<BlockItem> HUT_BUILDER_ITEM = blockItem("hut_builder", HUT_BUILDER);
     public static final RegistryObject<BlockItem> HUT_ENGINEER_ITEM = blockItem("hut_engineer", HUT_ENGINEER);
+    public static final RegistryObject<BlockItem> HUT_ARTISAN_ITEM = blockItem("hut_artisan", HUT_ARTISAN);
+
+    /** La roue de charrette (bois et un clou de fer) et la charrette, faites par l'artisan ou par le joueur. */
+    public static final RegistryObject<Item> WHEEL = ITEMS.register("wheel", () -> new Item(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> CART = ITEMS.register("cart", () -> new Item(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<BlockItem> CEMETERY_ITEM = blockItem("cemetery", CEMETERY);
     public static final RegistryObject<BlockItem> GRAVE_ITEM = blockItem("grave", GRAVE);
@@ -118,6 +124,9 @@ public final class Reg {
                         output.accept(HUT_GUARD_ITEM.get());
                         output.accept(HUT_BUILDER_ITEM.get());
                         output.accept(HUT_ENGINEER_ITEM.get());
+                        output.accept(HUT_ARTISAN_ITEM.get());
+                        output.accept(WHEEL.get());
+                        output.accept(CART.get());
                         output.accept(CEMETERY_ITEM.get());
                         output.accept(COLONIST_SPAWN_EGG.get());
                     })

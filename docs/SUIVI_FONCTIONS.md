@@ -13,6 +13,8 @@ Ordre de travail : 5 → 1 → 7 → 3 → 4 → 6 → 8 → 9.
 | 8 | Économie visible : cours du marché par ville, baisse à l'arrivée d'une caravane, hausse quand elle est pillée | fait, testé en jeu (receleur) |
 | 9 | Caravanes vers châteaux, mines et ports (chemin muletier depuis la ville la plus proche) | fait, testé en jeu |
 | 10 | Vraies marchandises : le marchand achète au grenier de départ ce que la ville a en trop (hors argent, outils et réserve de nourriture), les porte dans le coffre de l'âne et les revend au grenier d'arrivée ; ce qu'on prend dans le coffre manque à la cargaison, l'âne tué lâche son coffre, le marchand mort laisse sa cargaison sur la route (ou à la ville la plus proche), sa bourse revient à sa ville | fait, pas encore compilé ni testé en jeu |
+| 11 | Charrette des marchands riches : achetée (ou commandée) à l'artisan de la ville, deux coffres (30 places) portés par l'âne et la mule de la charrette, un peu plus lente ; rendue au grenier si le marchand renonce ou meurt | fait, pas encore compilé ni testé en jeu |
+| 12 | Objets « Roue de charrette » (bâtons, planches, pépite de fer → 2 roues) et « Charrette » (planches, coffre, 2 roues), craftables ; métier d'artisan (atelier : planches + roue) qui fabrique sur commande les objets du mod pour les habitants, un artisan par ville | fait, pas encore compilé ni testé en jeu |
 
 Code : `player/Justice.java` (volé, receleur, amende, pèlerinage, prison), `player/Bounties.java` (primes, chasseurs).
 Commandes de test (op) : `/colonie joueur <j> meurtre | chasseur | vole | receleurs | approcher <rôle|fence> | action <id|liste>`,

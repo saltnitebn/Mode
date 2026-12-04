@@ -73,9 +73,6 @@ public class Caravans extends SavedData {
     public static final long RENOWN = 400;
     /** Places dans le coffre d'une bête de bât (l'âne, ou la mule de la charrette). */
     public static final int SLOTS = 15;
-    /** La charrette d'un marchand riche : son prix (payé au charron de sa ville, en pièces) et le bois qu'elle prend. */
-    public static final long CART_PRICE = 120;
-    public static final int CART_WOOD = 8;
     /** Le marchand garde toujours de quoi payer une escorte (en pièces). */
     private static final long RESERVE = 40;
     /** À l'arrivée, il vend au grenier de la ville un peu plus cher qu'il n'a acheté : c'est son gagne-pain. */
@@ -112,10 +109,12 @@ public class Caravans extends SavedData {
          * les suivantes celui de la charrette (places vides : {@link ItemStack#EMPTY}).
          */
         public final List<ItemStack> cargo = new ArrayList<>();
-        /** Marchand riche : une charrette (tirée par une mule) double ce qu'il peut porter. */
-        public boolean cart;
-        /** Le bois dont la charrette est faite (rendu à la ville si elle est abandonnée). */
-        public ItemStack cartWood = ItemStack.EMPTY;
+        /** Marchand riche : sa charrette (l'objet, acheté à l'artisan), tirée par une mule, double ce qu'il peut porter. */
+        public ItemStack cartItem = ItemStack.EMPTY;
+
+        public boolean cart() {
+            return !cartItem.isEmpty();
+        }
         /** La bourse du marchand (en pièces). */
         public long purse;
         /** Repos au marché, jusqu'à ce moment (temps de jeu), ou 0 en route. */
@@ -158,7 +157,7 @@ public class Caravans extends SavedData {
 
         /** Places de la caravane : un coffre, deux avec la charrette. */
         public int capacity() {
-            return cart ? 2 * SLOTS : SLOTS;
+            return cart() ? 2 * SLOTS : SLOTS;
         }
 
         /** Une place par case de coffre (les vides sont {@link ItemStack#EMPTY}). */
@@ -301,8 +300,7 @@ public class Caravans extends SavedData {
                 wares.add(w);
             }
             t.put("cargo", wares);
-            t.putBoolean("cart", cart);
-            if (!cartWood.isEmpty()) t.put("cartWood", cartWood.save(registries));
+            if (!cartItem.isEmpty()) t.put("cartItem", cartItem.save(registries));
             t.putLong("purse", purse);
             t.putLong("rest", restUntil);
             t.putBoolean("ambushed", ambushed);
@@ -327,8 +325,7 @@ public class Caravans extends SavedData {
                 c.escorts.add(e.getUUID("id"));
                 if (e.getBoolean("sworn")) c.sworn.add(e.getUUID("id"));
             }
-            c.cart = t.getBoolean("cart");
-            if (t.contains("cartWood")) c.cartWood = ItemStack.parse(registries, t.get("cartWood")).orElse(ItemStack.EMPTY);
+            if (t.contains("cartItem")) c.cartItem = ItemStack.parse(registries, t.get("cartItem")).orElse(ItemStack.EMPTY);
             c.fit();
             for (Tag raw : t.getList("cargo", Tag.TAG_COMPOUND)) {
                 CompoundTag w = (CompoundTag) raw;
@@ -591,7 +588,7 @@ public class Caravans extends SavedData {
             } else if (!c.entering) {
                 // la nuit, on campe au bord de la route ; sous la pluie, on avance moins vite
                 // sous la pluie, on avance moins vite ; une charrette aussi
-                if (!camping(level, c)) c.progress += (level.isRaining() ? SPEED * 0.6 : SPEED) * (c.cart ? 0.85 : 1.0);
+                if (!camping(level, c)) c.progress += (level.isRaining() ? SPEED * 0.6 : SPEED) * (c.cart() ? 0.85 : 1.0);
                 BlockPos p = c.at(c.progress);
                 Bandits.onCaravanPassing(level, c, p);
                 if (c.progress < c.total() - 4 && level.isPositionEntityTicking(p) && Wanderers.playerNear(level, p, SHOW)) {
@@ -668,8 +665,8 @@ public class Caravans extends SavedData {
             town.treasury -= more;
             c.purse += more;
         }
-        // devenu riche, il se fait construire une charrette par le charron de sa ville
-        if (!c.cart && here != null && here.id == c.from && (c.royal() || c.purse >= RENOWN + CART_PRICE)) buildCart(level, here, town, c);
+        // devenu riche, il achète une charrette à l'artisan de sa ville (ou la lui commande)
+        if (!c.cart() && here != null && here.id == c.from) buyCart(level, here, town, c);
         // achats : ce que la ville a en trop, de quoi remplir l'âne, en gardant de quoi payer une escorte
         buy(level, here, town, c);
         data.markDirty();
@@ -855,33 +852,42 @@ public class Caravans extends SavedData {
     }
 
     /**
-     * La charrette : le charron de la ville la fait avec le bois du grenier ({@link #CART_WOOD} bûches d'une même
-     * essence), et le marchand la lui paie ({@link #CART_PRICE} pièces, au trésor). Pour la caravane du roi, c'est
-     * la ville qui la fait faire pour son roi : seulement le bois. Pas de bois au grenier : pas de charrette.
+     * La charrette : le marchand riche l'achète, toute faite, à l'artisan de sa ville (à son étal) ou au grenier,
+     * au prix de l'artisan. S'il n'y en a pas, il la commande : l'artisan la fabriquera (bois, fer, coffre, roues)
+     * et elle l'attendra à son prochain passage. Pour la caravane du roi, c'est le trésor qui paie.
      */
-    private void buildCart(ServerLevel level, Site here, @Nullable ColonyData.Colony town, Caravan c) {
+    private void buyCart(ServerLevel level, Site here, @Nullable ColonyData.Colony town, Caravan c) {
         if (town == null || !town.npcOwned) return;
-        TownHallBlockEntity hall = granary(level, here);
-        if (hall == null) return;
-        ItemStack wood = ItemStack.EMPTY;
-        for (int i = 0; i < hall.getContainerSize() && wood.isEmpty(); i++) {
-            ItemStack s = hall.getItem(i);
-            if (s.is(net.minecraft.tags.ItemTags.LOGS) && Economy.count(hall, st -> st.is(s.getItem())) >= CART_WOOD) {
-                Item kind = s.getItem();
-                wood = Economy.take(hall, st -> st.is(kind), CART_WOOD);
+        Item cart = fr.colonie.core.Reg.CART.get();
+        long price = Economy.price(new ItemStack(cart));
+        if (c.royal() ? town.treasury < price : c.purse < RENOWN + price) return;
+        // à l'étal d'un artisan (son coffre), sinon au grenier
+        ItemStack got = ItemStack.EMPTY;
+        NpcRecord seller = null;
+        for (NpcRecord r : fr.colonie.ai.WorkSite.members(level, town.hall)) {
+            if (r.chest() == null || r.status() != NpcRecord.Status.VIVANT) continue;
+            if (!(level.getBlockEntity(r.chest()) instanceof net.minecraft.world.Container box)) continue;
+            got = Economy.take(box, st -> st.is(cart), 1);
+            if (!got.isEmpty()) {
+                seller = r;
+                break;
             }
         }
-        if (wood.isEmpty()) return;
-        if (wood.getCount() < CART_WOOD) {
-            hall.insert(wood);
+        TownHallBlockEntity hall = got.isEmpty() ? granary(level, here) : null;
+        if (hall != null) got = Economy.take(hall, st -> st.is(cart), 1);
+        ColonyData data = ColonyData.get(level);
+        if (got.isEmpty()) {
+            // rien de prêt : il passe commande, à son nom ; l'artisan s'y mettra
+            data.request(town.hall, cart, c.merchant, level.getGameTime());
             return;
         }
-        if (!c.royal()) {
-            c.purse -= CART_PRICE;
-            town.treasury += CART_PRICE;
-        }
-        c.cart = true;
-        c.cartWood = wood;
+        if (c.royal()) town.treasury -= price;
+        else c.purse -= price;
+        if (seller != null) seller.addCoins(price);
+        else town.treasury += price;
+        data.clearRequests(town.hall, c.merchant, cart);
+        data.markDirty();
+        c.cartItem = got;
         c.fit();
         setDirty();
         tellTown(level, here, Component.translatable("caravan.colonie.cart", describe(level, c)));
@@ -925,8 +931,8 @@ public class Caravans extends SavedData {
             if (r != null) sendHome(level, r, at, false);
         }
         refund(level, plan, c);
-        // la charrette est démontée : son bois retourne au grenier
-        if (!c.cartWood.isEmpty()) deposit(level, here, List.of(c.cartWood));
+        // il revend sa charrette à la ville (elle va au grenier)
+        if (c.cart()) deposit(level, here, List.of(c.cartItem));
         caravans.remove(c);
         lostUntil.put(routeKey(c.kind, c.from, c.to), level.getDayTime() / 24000L + 1);
         setDirty();
@@ -957,8 +963,8 @@ public class Caravans extends SavedData {
                 deposit(level, plan.byId(c.progress < c.total() / 2 ? c.origin() : c.dest()), c.takeAll());
             }
         }
-        // la charrette abandonnée : son bois revient à la ville la plus proche
-        if (!c.cartWood.isEmpty()) deposit(level, plan.byId(c.progress < c.total() / 2 ? c.origin() : c.dest()), List.of(c.cartWood));
+        // la charrette abandonnée est ramenée à la ville la plus proche
+        if (c.cart()) deposit(level, plan.byId(c.progress < c.total() / 2 ? c.origin() : c.dest()), List.of(c.cartItem));
         refund(level, plan, c);
         hideDonkey(level, c);
         caravans.remove(c);
@@ -1237,7 +1243,7 @@ public class Caravans extends SavedData {
             k++;
         }
         c.donkey = spawnDonkey(level, c, at, 0);
-        if (c.cart) c.mule = spawnDonkey(level, c, at, 1);
+        if (c.cart()) c.mule = spawnDonkey(level, c, at, 1);
         c.live = true;
     }
 
