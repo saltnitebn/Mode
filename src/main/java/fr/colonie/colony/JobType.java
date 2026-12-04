@@ -27,7 +27,12 @@ public enum JobType implements StringRepresentable {
     /** Fabrique pour les habitants les objets du mod (charrettes, roues, ateliers…), sur commande, à son établi. */
     ARTISAN("artisan", Skill.CONSTRUCTION, ToolKind.NONE, true),
     /** Élève ânes, mules et chevaux dans son enclos, et les vend aux marchands, aux caravanes et aux compagnies. */
-    BREEDER("breeder", Skill.AGRICULTURE, ToolKind.NONE, true);
+    BREEDER("breeder", Skill.AGRICULTURE, ToolKind.NONE, true),
+    /**
+     * Soigne les malades avec de vraies herbes (cueillies autour de la ville ou achetées au marché), dans son
+     * officine ou au chevet des malades confinés. Voir {@link fr.colonie.health.Epidemics}.
+     */
+    HEALER("healer", Skill.SOIN, ToolKind.NONE, true);
 
     public static final Codec<JobType> CODEC = StringRepresentable.fromEnum(JobType::values);
 

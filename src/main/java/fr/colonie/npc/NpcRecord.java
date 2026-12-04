@@ -126,6 +126,17 @@ public class NpcRecord {
     @javax.annotation.Nullable
     private BlockPos packSeen;
 
+    /** La maladie qu'il couve (id de {@link fr.colonie.health.Disease}), "" : en bonne santé. */
+    private String illness = "";
+    /** Le jour où il est tombé malade. */
+    private long sickSince = -1;
+    /** Soigné par un guérisseur (le remède est pris) : il guérit plus vite et risque moins. */
+    private boolean treated;
+    /** Guéri récemment : il ne peut pas rattraper cette maladie avant ce jour. */
+    private long immuneUntil = -1;
+    /** La maladie dont il est immunisé jusqu'à {@link #immuneUntil}. */
+    private String immuneTo = "";
+
     public NpcRecord(UUID id) {
         this.id = id;
     }
@@ -672,6 +683,15 @@ public class NpcRecord {
         CompoundTag aff = new CompoundTag();
         affinity.forEach((k, v) -> aff.putInt(k.toString(), v));
         tag.put("affinity", aff);
+        if (!illness.isEmpty()) {
+            tag.putString("illness", illness);
+            tag.putLong("sickSince", sickSince);
+            if (treated) tag.putBoolean("treated", true);
+        }
+        if (!immuneTo.isEmpty()) {
+            tag.putString("immuneTo", immuneTo);
+            tag.putLong("immuneUntil", immuneUntil);
+        }
         tag.putString("cause", causeOfDeath);
         tag.putBoolean("buried", buried);
         if (!pending.isEmpty() && registries != null) {
@@ -746,6 +766,11 @@ public class NpcRecord {
                 // clé invalide
             }
         }
+        r.illness = tag.getString("illness");
+        r.sickSince = tag.contains("sickSince") ? tag.getLong("sickSince") : -1;
+        r.treated = tag.getBoolean("treated");
+        r.immuneTo = tag.getString("immuneTo");
+        r.immuneUntil = tag.contains("immuneUntil") ? tag.getLong("immuneUntil") : -1;
         r.causeOfDeath = tag.getString("cause");
         r.buried = tag.getBoolean("buried");
         if (registries != null) {
@@ -754,6 +779,48 @@ public class NpcRecord {
             }
         }
         return r;
+    }
+
+    // ---------- santé ----------
+
+    public String illness() {
+        return illness;
+    }
+
+    public boolean sick() {
+        return !illness.isEmpty();
+    }
+
+    public long sickSince() {
+        return sickSince;
+    }
+
+    public boolean treated() {
+        return treated;
+    }
+
+    public void setTreated(boolean treated) {
+        this.treated = treated;
+    }
+
+    /** Tombe malade ce jour-là. */
+    public void fallSick(String disease, long day) {
+        illness = disease;
+        sickSince = day;
+        treated = false;
+    }
+
+    /** Guéri : immunisé contre cette maladie jusqu'au jour {@code until}. */
+    public void recover(long until) {
+        immuneTo = illness;
+        immuneUntil = until;
+        illness = "";
+        sickSince = -1;
+        treated = false;
+    }
+
+    public boolean immune(String disease, long day) {
+        return disease.equals(immuneTo) && day < immuneUntil;
     }
 
     /** Raccourci : niveau d'une compétence. */
