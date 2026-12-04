@@ -105,6 +105,9 @@ public final class Candidates {
             case ARTISAN -> addArtisan(npc, list);
             case MERCHANT -> addMerchant(npc, list);
             case BUILDER -> {
+                // réparer la ville (explosion, porte enfoncée…) passe avant les chantiers neufs
+                list.add(new fr.colonie.construction.RepairAction(npc));
+                addRepairMaterial(npc, list);
                 list.add(new fr.colonie.construction.BuildAction(npc));
                 // un matériau manque : le fabriquer, l'acheter, ou le commander
                 ColonyData.Colony colony = npc.colony();
@@ -134,6 +137,22 @@ public final class Candidates {
         if (npc.count(s -> s.is(Items.CHEST)) == 0 && fr.colonie.ai.actions.PackAnimalAction.spotted(npc) != null) {
             list.add(new ObtainAction(npc, List.of(Items.CHEST), 1, true, 0.3, "pack_saddle", null));
         }
+    }
+
+    /** Il manque un matériau pour réparer la ville, qui se fabrique (planches, vitres…) : le fabriquer ou l'acheter. */
+    private static void addRepairMaterial(ColonistEntity npc, List<Action> list) {
+        ColonyData.Colony colony = npc.colony();
+        if (colony == null || !(npc.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        fr.colonie.construction.Repairs.Town town = fr.colonie.construction.Repairs.get(sl).town(colony.hall);
+        if (town == null || town.missing == null) return;
+        Item m = town.missing;
+        if (npc.count(fr.colonie.construction.ConstructionService.accepts(m)) > 0) {
+            town.missing = null; // il l'a : retour aux réparations
+            return;
+        }
+        int n = m.getDefaultMaxStackSize() == 1 ? 1 : Math.max(1, Math.min(64, town.missingCount));
+        list.add(new ObtainAction(npc, fr.colonie.construction.ConstructionService.alternatives(m), n, true, 0.6,
+                "repair_material", null));
     }
 
     private static void addCook(ColonistEntity npc, List<Action> list) {

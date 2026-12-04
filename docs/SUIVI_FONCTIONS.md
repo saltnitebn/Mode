@@ -116,3 +116,21 @@ Débogage : `/colonie habitants` montre le poste de chacun, sa distance et les p
 
 Code : `social/Peddlers.java` (bête, postes, marchandage, règlement), `ai/actions/PeddleAction.java` (la tournée),
 `ai/actions/PackAnimalAction.java` (apprivoiser l'âne), `ai/actions/DepositAction.java` (production gardée au poste).
+
+# Suivi : les bâtisseurs réparent les dégâts (décembre 2026)
+
+Demande : « il faut que les bâtisseurs réparent les dégâts : un creeper pète, ils réparent (payés par le maire / seigneur / roi) ».
+
+| Point | État |
+|---|---|
+| Les blocs détruits dans une ville sont notés avec ce qu'ils étaient (explosions : creeper, TNT, boule de feu, Wither ; monstres : enderman, zombie qui enfonce une porte, Wither qui creuse) | fait, testé en jeu (TNT au bourg : 108 blocs notés) |
+| Ce que le seigneur fait sauter lui-même dans sa colonie n'est pas noté ; la végétation non plus (elle repousse) | fait |
+| Hôtel de ville, ateliers, cimetière et tombes ne sautent plus | fait, testé en jeu |
+| Le bâtisseur remet les blocs par le bas, tels qu'ils étaient (portes et lits en deux moitiés, texte des panneaux) ; réparer passe avant les chantiers neufs | fait, testé en jeu |
+| Rien ne se crée : débris ramassés, puis coffre du bâtisseur et grenier de l'hôtel de ville, puis achat à l'échoppe sur le trésor ; ce qui se fabrique est fabriqué | fait, testé en jeu (débris, grenier) |
+| Payé une pièce par bloc sur le trésor ; message de fin : qui a réparé, combien de blocs, qui a payé (roi, seigneur ou maire) | fait, testé en jeu |
+| Ville de PNJ sans bâtisseur : le maire / seigneur / roi en nomme un | fait |
+| Colonie du joueur : message s'il n'y a pas de bâtisseur, ou s'il manque un matériau qu'on ne fabrique pas | fait |
+
+Code : `construction/Repairs.java` (dégâts notés, sauvegarde, nomination), `construction/RepairAction.java` (la réparation),
+`ai/Candidates.java` (le bâtisseur répare, fabrique le matériau manquant). Débogage : `/colonie degats`.

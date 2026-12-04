@@ -1153,5 +1153,19 @@
   "action.colonie.coach_dismiss": "Dismiss the coachman",
   "action.colonie.coach_dismiss.tip": "They leave the seat and walk home; what's paid stays paid.",
   "action.colonie.coach_hire": "Hire as coachman (%s emeralds)",
-  "action.colonie.coach_hire.tip": "%s emeralds a day, %s days paid up front. They will drive your coach."
+  "action.colonie.coach_hire.tip": "%s emeralds a day, %s days paid up front. They will drive your coach.",
+  "action.colonie.repair": "repairing the town",
+  "work.colonie.repair": "putting back: %s",
+  "msg.colonie.repair.damaged": "%1$s was damaged: %2$s blocks lost. The builder will repair it.",
+  "msg.colonie.repair.damaged_nobuilder": "%1$s was damaged: %2$s blocks lost. A builder is needed to repair it (place a builder's hut).",
+  "msg.colonie.repair.missing": "To repair %1$s, %2$s is missing. Put some in the town hall granary (or sell some at the stall).",
+  "msg.colonie.repair.done": "%1$s is repaired: %2$s put back %3$s blocks, and %4$s paid %5$s coins.",
+  "msg.colonie.repair.done_unpaid": "%1$s is repaired: %2$s put back %3$s blocks. The treasury was almost empty: %4$s could only pay %5$s coins.",
+  "msg.colonie.repair.appointed": "%1$s appoints %2$s as builder: they will repair the damage in %3$s.",
+  "repair.colonie.payer.king": "King %s",
+  "repair.colonie.payer.lord": "Lord %s",
+  "repair.colonie.payer.mayor": "Mayor %s",
+  "repair.colonie.payer.town": "the town treasury",
+  "cmd.colonie.damage.line": "%1$s: %2$s blocks to repair (already put back: %3$s, paid %4$s coins) — builder: %5$s",
+  "cmd.colonie.damage.none": "No town has damage to repair."
 }

@@ -23,6 +23,7 @@ public final class ColonySimulation {
         NpcRegistry reg = NpcRegistry.get(server);
         RandomSource rnd = level.random;
         data.expireRequests(level.getGameTime());
+        fr.colonie.construction.Repairs.tick(level);
         data.releaseMissing(id -> {
             NpcRecord r = reg.find(id);
             return r != null && r.status() == NpcRecord.Status.VIVANT;
