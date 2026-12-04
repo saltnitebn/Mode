@@ -47,15 +47,16 @@ Un creeper explose au milieu de la ville ? Un zombie enfonce une porte ? La vill
   avant (les portes et les lits avec leurs deux moitiés, les panneaux avec leur texte). Sa fiche indique
   « répare la ville ». Réparer passe avant les chantiers neufs. La nuit, il dort comme tout le monde.
 - **Rien ne se crée** : il ramasse d'abord les débris tombés autour, puis prend ce qu'il faut dans son coffre ou
-  au grenier de l'hôtel de ville, et sinon l'achète à l'échoppe. Ce qui se fabrique (planches, vitres,
-  escaliers, portes…), il le fabrique. La terre arrachée est remise en terre (l'herbe repousse), la roche
+  au grenier de l'hôtel de ville, et sinon l'achète à l'échoppe ou à un habitant (des pavés au mineur…). Ce qui
+  se fabrique (planches, vitres, escaliers, portes…), il le fabrique. S'il ne trouve pas un matériau, il passe
+  au suivant et revient au premier plus tard. La terre arrachée est remise en terre (l'herbe repousse), la roche
   est rebouchée avec des pavés.
 - **Il est payé par le maire, le seigneur ou le roi** : une pièce par bloc remis, prise sur le trésor de la ville.
   À la fin, un message dit qui a réparé, combien de blocs, et qui a payé combien.
 - **Les villes de PNJ** sans bâtisseur en nomment un (le plus doué en construction d'un métier où l'on est
   plusieurs, ou un habitant sans travail).
 - **Dans votre colonie**, c'est votre bâtisseur qui répare, payé sur le trésor de la colonie. Sans bâtisseur, un
-  message vous prévient qu'il en faut un. S'il manque un matériau qu'on ne peut pas fabriquer (de la terre, des
+  message vous prévient qu'il en faut un. S'il est bloqué faute d'un matériau que personne n'a (de la terre, des
   pavés…), un message vous dit lequel : mettez-en au grenier de l'hôtel de ville.
   Ce que **vous** faites sauter vous-même dans votre colonie n'est pas « réparé » : c'est voulu.
 - **L'hôtel de ville, les ateliers, le cimetière et les tombes ne sautent plus** : une explosion ne peut plus

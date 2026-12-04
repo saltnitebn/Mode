@@ -177,7 +177,7 @@ public class RepairAction extends Action {
         Repairs.Damage best = null;
         double bestScore = Double.MAX_VALUE;
         int lowest = Integer.MAX_VALUE;
-        Item lacking = null;
+        java.util.LinkedHashSet<Item> lacking = new java.util.LinkedHashSet<>();
         for (Repairs.Damage d : rep.pending(c.hall)) {
             if (best != null && d.pos().getY() > lowest + 1) break; // on reconstruit couche par couche
             if (!level.isLoaded(d.pos())) continue;
@@ -196,7 +196,7 @@ public class RepairAction extends Action {
             if (!(place.getBlock() instanceof BedBlock) && !place.canSurvive(level, d.pos())) continue; // le support d'abord
             Item m = Repairs.material(d.state());
             if (m != null && !can.computeIfAbsent(m, it -> obtainable(level, c, it))) {
-                if (lacking == null) lacking = m;
+                lacking.add(m);
                 continue;
             }
             double score = d.pos().distSqr(npc.blockPosition());
@@ -215,12 +215,23 @@ public class RepairAction extends Action {
      * (planches, vitres, escaliers…), comme pour un chantier (voir {@link fr.colonie.ai.Candidates}) ; s'il reste
      * bloqué, le seigneur est prévenu.
      */
-    private void lacking(ServerLevel level, ColonyData.Colony c, @Nullable Item m, boolean stuck) {
+    private void lacking(ServerLevel level, ColonyData.Colony c, java.util.LinkedHashSet<Item> lacking, boolean stuck) {
         Repairs.Town t = Repairs.get(level).town(c.hall);
         if (t == null) return;
-        if (m == null) {
+        if (lacking.isEmpty()) {
             t.missing = null;
             return;
+        }
+        long now = level.getGameTime();
+        // on cherche un matériau à la fois ; si personne n'en a (ex. terre), on passe au suivant après un moment
+        Item m = t.missing;
+        if (m == null || !lacking.contains(m) || now - t.missingSince > 1800) {
+            java.util.List<Item> all = new java.util.ArrayList<>(lacking);
+            int i = m == null ? -1 : all.indexOf(m);
+            Item pick = all.get((i + 1) % all.size());
+            if (pick != m) t.missingSince = now;
+            else if (now - t.missingSince > 1800) t.missingSince = now;
+            m = pick;
         }
         t.missing = m;
         t.missingCount = demand(level, c, m);

@@ -87,6 +87,8 @@ public final class Repairs extends SavedData {
         @Nullable
         public Item missing;
         public int missingCount;
+        /** Depuis quand on cherche ce matériau. */
+        public long missingSince;
     }
 
     private final Map<BlockPos, Town> towns = new HashMap<>();
