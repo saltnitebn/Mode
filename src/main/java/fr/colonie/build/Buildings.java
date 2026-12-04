@@ -57,6 +57,7 @@ public final class Buildings {
             case ENGINEER -> Reg.HUT_ENGINEER.get();
             case MERCHANT -> Reg.HUT_MERCHANT.get();
             case ARTISAN -> Reg.HUT_ARTISAN.get();
+            case BREEDER -> Reg.HUT_BREEDER.get();
         };
     }
 
@@ -252,6 +253,13 @@ public final class Buildings {
                 b.set(w - 2, 1, d - 3, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
                 b.set(w - 2, 1, 2, Blocks.FLETCHING_TABLE);
                 b.set(2, 1, 1, Blocks.GRINDSTONE);
+            }
+            case BREEDER -> {
+                b.set(w - 2, 1, d - 2, Blocks.HAY_BLOCK);
+                b.set(w - 2, 1, d - 3, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+                b.set(w - 2, 1, 2, Blocks.HAY_BLOCK);
+                b.set(w - 2, 2, 2, Blocks.HAY_BLOCK);
+                b.set(2, 1, 1, Blocks.COMPOSTER);
             }
         }
         return b;

@@ -112,6 +112,12 @@ public class Caravans extends SavedData {
         public final List<ItemStack> cargo = new ArrayList<>();
         /** Marchand riche : sa charrette (l'objet, acheté à l'artisan), attelée à l'âne, avec un coffre de plus. */
         public ItemStack cartItem = ItemStack.EMPTY;
+        /**
+         * L'âne de bât du marchand, acheté à un éleveur, sauvegardé tel quel quand la caravane voyage sur le papier.
+         * Sans âne à lui (pas d'éleveur sur sa route), il en loue un, comme avant.
+         */
+        @Nullable
+        public CompoundTag beast;
 
         public boolean cart() {
             return !cartItem.isEmpty();
@@ -302,6 +308,7 @@ public class Caravans extends SavedData {
             }
             t.put("cargo", wares);
             if (!cartItem.isEmpty()) t.put("cartItem", cartItem.save(registries));
+            if (beast != null) t.put("beast", beast);
             t.putLong("purse", purse);
             t.putLong("rest", restUntil);
             t.putBoolean("ambushed", ambushed);
@@ -341,6 +348,7 @@ public class Caravans extends SavedData {
                 });
             }
             c.purse = t.getLong("purse");
+            if (t.contains("beast", Tag.TAG_COMPOUND)) c.beast = t.getCompound("beast");
             // ancienne sauvegarde : des marchandises « sur le papier », sans objets ; le marchand les avait payées
             // dix pièces l'unité, il retrouve cet argent (rien ne se perd)
             if (t.contains("goods")) c.purse += t.getInt("goods") * 10L;
@@ -668,6 +676,8 @@ public class Caravans extends SavedData {
         }
         // devenu riche, il achète une charrette à l'artisan de sa ville (ou la lui commande)
         if (!c.cart() && here != null && here.id == c.from) buyCart(level, here, town, c);
+        // sans âne à lui : il en achète un à l'éleveur de la ville où il se trouve
+        if (c.beast == null && here != null) buyBeast(level, here, town, c);
         // achats : ce que la ville a en trop, de quoi remplir l'âne, en gardant de quoi payer une escorte
         buy(level, here, town, c);
         data.markDirty();
@@ -903,6 +913,27 @@ public class Caravans extends SavedData {
         tellTown(level, here, Component.translatable("caravan.colonie.cart", describe(level, c)));
     }
 
+    /** L'âne (ou la mule) de bât, acheté à l'éleveur de la ville ; pour la caravane du roi, le trésor paie. */
+    private void buyBeast(ServerLevel level, Site here, @Nullable ColonyData.Colony town, Caravan c) {
+        long budget = c.royal() ? (town == null ? 0 : town.treasury) : c.purse - 20;
+        fr.colonie.social.Breeders.Offer o = fr.colonie.social.Breeders.find(level, here.hall, fr.colonie.social.Breeders.Kind::pack, budget);
+        if (o == null) return;
+        CompoundTag t = fr.colonie.social.Breeders.buyTag(level, o, c.merchant, price -> {
+            if (c.royal()) {
+                if (town == null || town.treasury < price) return false;
+                town.treasury -= price;
+            } else {
+                if (c.purse < price) return false;
+                c.purse -= price;
+            }
+            return true;
+        });
+        if (t == null) return;
+        t.putBoolean("ChestedHorse", true); // bâté pour la route (le coffre de bât vient avec la bête)
+        c.beast = t;
+        setDirty();
+    }
+
     /** Des marchandises qui reviennent à une ville (marchand mort en route) : au grenier, et le reste devant la porte. */
     private static void deposit(ServerLevel level, @Nullable Site s, List<ItemStack> wares) {
         TownHallBlockEntity hall = granary(level, s);
@@ -943,6 +974,12 @@ public class Caravans extends SavedData {
         refund(level, plan, c);
         // il revend sa charrette à la ville (elle va au grenier)
         if (c.cart()) deposit(level, here, List.of(c.cartItem));
+        // son âne rentre avec lui : à l'écurie de l'éleveur de la ville (ou lâché en ville)
+        if (c.beast != null) {
+            hideDonkey(level, c);
+            fr.colonie.social.Breeders.giveBack(level, here == null ? null : here.hall, c.beast);
+            c.beast = null;
+        }
         caravans.remove(c);
         lostUntil.put(routeKey(c.kind, c.from, c.to), level.getDayTime() / 24000L + 1);
         setDirty();
@@ -977,6 +1014,12 @@ public class Caravans extends SavedData {
         if (c.cart()) deposit(level, plan.byId(c.progress < c.total() / 2 ? c.origin() : c.dest()), List.of(c.cartItem));
         refund(level, plan, c);
         hideDonkey(level, c);
+        // son âne, s'il vit encore, est ramené à la ville la plus proche
+        if (c.beast != null) {
+            Site near = plan.byId(c.progress < c.total() / 2 ? c.origin() : c.dest());
+            fr.colonie.social.Breeders.giveBack(level, near == null ? null : near.hall, c.beast);
+            c.beast = null;
+        }
         caravans.remove(c);
         lostUntil.put(routeKey(c.kind, c.from, c.to), level.getDayTime() / 24000L + 2);
         setDirty();
@@ -1260,8 +1303,16 @@ public class Caravans extends SavedData {
     /** L'âne bâté : son coffre porte la première part de la cargaison, objet pour objet. */
     @Nullable
     private static UUID spawnDonkey(ServerLevel level, Caravan c, BlockPos at) {
-        CompoundTag t = new CompoundTag();
-        t.putString("id", "minecraft:donkey");
+        CompoundTag t;
+        if (c.beast != null) {
+            // son âne à lui, tel qu'on l'a laissé
+            t = c.beast.copy();
+            t.remove("Items"); // le coffre est rempli d'après la cargaison
+        } else {
+            // pas d'âne à lui : un âne de louage, comme avant
+            t = new CompoundTag();
+            t.putString("id", "minecraft:donkey");
+        }
         t.putBoolean("ChestedHorse", true);
         t.putBoolean("Tame", true);
         UUID id = UUID.randomUUID();
@@ -1412,7 +1463,10 @@ public class Caravans extends SavedData {
             }
             if (lost) data.market(level, WorldPlan.get(level).byId(c.dest()), 0.1, CAUSE_ROBBED);
             LIVE_DONKEYS.remove(id);
-            if (k == 0) c.donkey = null;
+            if (k == 0) {
+                c.donkey = null;
+                c.beast = null; // son âne est mort : il faudra en racheter un
+            }
             else {
                 c.wagon = null;
                 c.cartItem = ItemStack.EMPTY;
@@ -1427,6 +1481,15 @@ public class Caravans extends SavedData {
         for (UUID a : new UUID[]{c.donkey, c.wagon}) {
             if (a == null) continue;
             Entity d = level.getEntity(a);
+            if (d != null && a.equals(c.donkey) && c.beast != null && d.isAlive()) {
+                // son âne à lui : on le garde tel qu'il est (santé, robe), le coffre suit la cargaison
+                d.ejectPassengers();
+                CompoundTag t = new CompoundTag();
+                if (d.save(t)) {
+                    t.remove("Items");
+                    c.beast = t;
+                }
+            }
             if (d != null) d.discard();
             LIVE_DONKEYS.remove(a);
         }

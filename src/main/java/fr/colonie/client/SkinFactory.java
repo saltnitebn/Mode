@@ -53,7 +53,7 @@ public final class SkinFactory {
         return switch (job) {
             case LUMBERJACK -> SkinPainter.JOB_LUMBERJACK;
             case MINER -> SkinPainter.JOB_MINER;
-            case FARMER -> SkinPainter.JOB_FARMER;
+            case FARMER, BREEDER -> SkinPainter.JOB_FARMER; // l'éleveur porte la tenue des champs
             case SMITH -> SkinPainter.JOB_SMITH;
             case COOK, MERCHANT -> SkinPainter.JOB_COOK; // le marchand porte le tablier, comme le cuisinier
             case GUARD -> SkinPainter.JOB_GUARD;

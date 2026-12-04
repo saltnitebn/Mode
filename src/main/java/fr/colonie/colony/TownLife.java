@@ -47,7 +47,7 @@ public final class TownLife {
     private static final Map<UUID, Long> RETRY = new java.util.HashMap<>();
     /** Métiers sans lesquels une ville ne tourne pas, du plus urgent au moins urgent. */
     private static final JobType[] VITAL = {JobType.FARMER, JobType.LUMBERJACK, JobType.MERCHANT, JobType.SMITH,
-            JobType.COOK, JobType.MINER, JobType.ARTISAN};
+            JobType.COOK, JobType.MINER, JobType.ARTISAN, JobType.BREEDER};
 
     // ---------- lieux de travail ----------
 
@@ -153,6 +153,13 @@ public final class TownLife {
         Site site = WorldPlan.get(sl).byId(home.siteId);
         if (site != null) max = Math.max(max, site.kind.radius * 0.6);
         return (int) Math.min(max, 90);
+    }
+
+    /** Un pré dégagé à la sortie de la ville, pour l'enclos de l'éleveur (null : environs pas encore chargés). */
+    @Nullable
+    public static BlockPos pasture(ServerLevel sl, ColonyData.Colony home) {
+        int extent = extent(sl, home);
+        return ring(sl, home.hall, extent + 6, extent + 50, p -> meadow(sl, p));
     }
 
     /** Le premier endroit (en s'éloignant) qui convient, parmi les terrains chargés. */
@@ -424,6 +431,7 @@ public final class TownLife {
             case MERCHANT -> city ? 3 : bourg ? 2 : 1;
             case ENGINEER -> 0; // métier retiré
             case ARTISAN -> city ? 1 : 0; // un artisan dans les villes (charrettes des marchands, objets du mod)
+            case BREEDER -> 1; // un éleveur partout : les ânes des marchands, les chevaux des carrosses
             default -> 1;
         };
     }

@@ -710,7 +710,7 @@ public final class SettlementJob {
         q.add(Buildings.church(p, random, false));
         q.add(Buildings.tavern(p, random));
         for (JobType j : new JobType[]{JobType.SMITH, JobType.COOK, JobType.COOK, JobType.FARMER, JobType.FARMER,
-                JobType.LUMBERJACK, JobType.MINER, JobType.BUILDER}) {
+                JobType.LUMBERJACK, JobType.MINER, JobType.BUILDER, JobType.BREEDER}) {
             q.add(Buildings.workshop(p, random, j));
         }
         q.add(Buildings.dormitory(p, random, 4, Blocks.RED_BED, JobType.GUARD));

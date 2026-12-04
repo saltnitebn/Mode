@@ -142,3 +142,21 @@ Code : `time/Season.java`, `colony/Seasons.java`, `ai/actions/ProvisionAction.ja
 Code : `social/SocialLife.java` (rumeurs, fêtes prévues, tick quotidien), `social/Taverns.java`, `social/Festivals.java`,
 `social/Marriages.java`, `ai/actions/EveningAction.java` (la soirée : taverne ou fête).
 Les brigands attaquaient déjà les caravanes avant ce travail (`world/Bandits.java` : embuscades sur le papier et en vrai).
+
+# Suivi : l'éleveur d'ânes, de mules et de chevaux (décembre 2026)
+
+| # | Demande | État |
+|---|---------|------|
+| 1 | Nouveau métier : l'éleveur (atelier « Écurie de l'éleveur », recette : planches, ballot de foin, laisse). Un par ville ; il tient un enclos dans un pré à la sortie de la ville | fait, non compilé |
+| 2 | Il se fait un couple d'ânes et un couple de chevaux en apprivoisant des bêtes sauvages du pays (rayon 128 blocs autour de l'hôtel de ville), qu'il ramène à l'enclos | fait, non compilé |
+| 3 | Vraie reproduction : il nourrit un couple d'un ballot de foin par bête (foin acheté au marché ou fait de blé), le couple est en chaleur et le jeu fait naître le petit. Âne + âne = âne, cheval + cheval = cheval, cheval + ânesse = mule (stérile). Il fait naître ce qui manque le plus à vendre | fait, non compilé |
+| 4 | Les petits grandissent dans l'enclos ; les reproducteurs ne sont jamais vendus. Les bêtes à vendre en trop vont à l'écurie (6 places, vraies bêtes sauvegardées) pour être vendues même quand personne n'est là | fait, non compilé |
+| 5 | Le marchand achète son âne (ou sa mule) de bât à l'éleveur ; faute d'éleveur ou de bête à vendre, il apprivoise une bête sauvage comme avant | fait, non compilé |
+| 6 | Les caravanes achètent leur âne à l'éleveur de la ville où elles font halte, le gardent d'un voyage à l'autre, le perdent s'il meurt ; sans éleveur sur leur route, elles louent un âne comme avant | fait, non compilé |
+| 7 | Les compagnies de transport achètent leur cheval de trait à l'éleveur et le gardent à la remise ; s'il meurt, elles en rachètent un. Sans éleveur en ville (ou après une demi-heure sans cheval à vendre), la ville prête un cheval comme avant | fait, non compilé |
+| 8 | L'argent de chaque vente va à l'éleveur, qui paie l'impôt de la ville. Une bête rendue (compagnie fermée, caravane finie) revient à l'écurie d'un éleveur, ou est lâchée en ville : elle ne disparaît pas | fait, non compilé |
+
+Prix : âne 30 pièces, mule 45, cheval 60.
+Code : `social/Breeders.java` (enclos, écurie, vente), `ai/actions/BreedAction.java` (attraper, marier),
+`ai/actions/PackAnimalAction.java`, `transport/Coaches.java`, `world/Caravans.java`.
+Reste : les ânes « de louage » des caravanes et les chevaux prêtés des compagnies sans éleveur viennent encore de rien.

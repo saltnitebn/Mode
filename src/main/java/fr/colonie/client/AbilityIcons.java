@@ -85,6 +85,7 @@ public final class AbilityIcons {
             case ENGINEER -> Items.CRAFTING_TABLE;
             case MERCHANT -> Items.EMERALD;
             case ARTISAN -> fr.colonie.core.Reg.WHEEL.get();
+            case BREEDER -> Items.SADDLE;
         });
     }
 }
