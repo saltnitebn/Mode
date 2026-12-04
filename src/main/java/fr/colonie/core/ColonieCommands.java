@@ -46,6 +46,7 @@ public final class ColonieCommands {
     public static void register(CommandDispatcher<CommandSourceStack> d) {
         d.register(fr.colonie.world.WorldCommands.extend(ColonyCommands.extend(Commands.literal("colonie")))
                 .then(Commands.literal("date").executes(ctx -> showDate(ctx.getSource())))
+                .then(Commands.literal("politique").executes(ctx -> fr.colonie.politics.Politics.command(ctx.getSource())))
                 .then(Commands.literal("activite").requires(s -> s.hasPermission(2)).executes(ctx -> {
                     var src = ctx.getSource();
                     var level = src.getLevel();

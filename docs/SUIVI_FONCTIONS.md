@@ -184,3 +184,95 @@ Code : `construction/Repairs.java` (dégâts notés, sauvegarde, nomination), `c
 Limites connues : le bois est remis avec les planches qu'a le bâtisseur (toit de chêne refait en sapin s'il n'a que du
 sapin) ; les vitres ne tombent pas quand elles explosent, il faut en fabriquer ou en acheter ; un dégât non réparé en
 dix jours est oublié.
+## Contrats de la guilde des aventuriers (décembre 2026)
+
+| # | Demande | État |
+|---|---------|------|
+| 1 | Les contrats pour le joueur ne se prennent et ne se rendent qu'à la guilde des aventuriers (chez le maître de guilde, membres seulement) | fait, non compilé |
+| 2 | De vrais habitants (de la ville de la guilde et des villages PNJ à moins de 900 blocs) affichent leurs besoins : 5 contrats au plus par guilde, 3 en cours au plus par joueur | fait, non compilé |
+| 3 | Livrer : ce dont le métier de l'habitant a besoin (charbon au forgeron, blé au cuisinier, os en poudre au fermier, pain à une famille…). Les objets vont à l'habitant, qui les range chez lui | fait, non compilé |
+| 4 | Chasser un loup : un loup affamé rôde à 60-140 blocs de la ville ; un loup sauvage du coin s'il y en a, sinon il sort du bois quand l'aventurier approche. Seul celui qui a pris le contrat le remplit en l'abattant | fait, non compilé |
+| 5 | Retrouver un enfant perdu : un vrai enfant de la ville disparaît, il attend dans la campagne ; quand l'aventurier s'en approche, il rentre à pied chez ses parents | fait, non compilé |
+| 6 | Rien ne naît de rien : la paie sort de la bourse de l'habitant à l'affichage et la guilde la garde ; elle revient à l'habitant si personne ne réussit à temps (4 jours pour prendre, 2 jours pour faire), ou à la caisse de sa ville s'il est mort | fait, non compilé |
+
+Les escortes de caravanes et les primes restent affichées à la guilde, comme avant.
+Code : `social/Contracts.java` (tableau, paie gardée, loup, enfant perdu), branché dans `social/NpcActions.java` et `core/ServerEvents.java`.
+
+# Suivi : mémoire et réputation des habitants (décembre 2026)
+
+| # | Demande | État |
+|---|---------|------|
+| 1 | Les habitants se souviennent de ce que le joueur a fait devant eux : aide (défendre un habitant contre un monstre), soin, agression, vol pris sur le fait, meurtre (nouveau souvenir « M'a vu tuer quelqu'un », −40) | fait, non compilé |
+| 2 | Sans témoin, rien : un vol réussi ou un meurtre que personne n'a vu ne coûte aucune réputation | fait, non compilé |
+| 3 | Ils en parlent : l'acte devient une rumeur qui naît dans la ville de la victime (ou la plus proche). Toute la ville l'apprend (réputation de la ville, souvenir « on m'a raconté » chez chaque habitant qui n'a pas vu), puis la rumeur voyage par caravanes et bouche-à-oreille ; une ville qui l'apprend plus tard réagit à moitié | fait, non compilé |
+| 4 | On en parle longtemps selon la gravité : aide et soin 20 jours, agression 30, vol 45, meurtre 120. Une bonne action ne fait parler qu'une fois par jour et par ville, et ne monte pas la réputation d'une ville au-delà de 40 (la suite se gagne par les quêtes) | fait, non compilé |
+| 5 | Les prix changent : la réputation de la ville donne jusqu'à ±12 % ; un vendeur méfiant fait payer 10 % de plus | fait, non compilé |
+| 6 | L'accueil change : un habitant qui vous hait refuse de parler et de commercer ; une ville où votre réputation est ≤ −60 ne commerce plus avec vous ; à ≤ −30 le maire ne vous souhaite pas la bienvenue. Un ami vous accueille chaleureusement, une ville où vous êtes connu vous reconnaît | fait, non compilé |
+
+Code : `social/Reputation.java` (actes, réputation, prix, accueil), `social/SocialLife.java` (rumeurs qui parlent
+d'un joueur), `npc/TrustEvent.java`, `npc/NpcEvents.java`, `npc/ColonistEntity.java`, `player/AbilityEffects.java`,
+`world/Caravans.java`, `social/Commerce.java`, `world/TownEvents.java`.
+Reste : la réputation ne s'efface pas avec le temps ; le pardon de la justice (amende, pèlerinage) n'efface pas
+encore la réputation des villes, seulement le statut de hors-la-loi.
+
+## Religion, calendrier et pèlerinages (décembre 2026)
+
+| # | Demande | État |
+|---|---------|------|
+| 1 | Messe le dimanche (un jour sur sept) et les jours saints, 9 h – 10 h 30 : le prêtre (ou le pape) célèbre à son église, les cloches sonnent, les habitants y vont selon leur foi (les gardes restent à leur poste) | fait, non compilé |
+| 2 | La quête : chaque fidèle donne 1 à 3 pièces selon sa bourse, de sa bourse à celle du prêtre ; le pauvre ne donne rien. Le lendemain, l'aumône : ce que le prêtre a au-delà de 120 pièces va, 2 par 2, aux habitants qui ont moins de 10 pièces | fait, non compilé |
+| 3 | Un jour saint au milieu de chaque saison : Pâques, la Saint-Jean, la fête des Moissons, Noël. Messe le matin, banquet le soir (le banquet du grenier des fêtes, au-delà de la réserve ; pas de banquet si le grenier est maigre) | fait, non compilé |
+| 4 | Pèlerinages : chaque jour saint, jusqu'à 2 habitants pieux par ville partent à pied vers la ville du pape (moins de 3000 blocs), sinon l'église voisine (moins de 1200 blocs). Ils laissent 5 pièces d'offrande au clergé du sanctuaire, échangent les nouvelles, prient à l'église si un joueur est là, puis rentrent à pied | fait, non compilé |
+
+Rien ne se crée : la quête, l'aumône et l'offrande passent d'une bourse à une autre ; sans clergé au sanctuaire, l'offrande va au trésor de la ville.
+Option de configuration : `religion` (section monde).
+Code : `social/Religion.java`, `ai/actions/MassAction.java`, `ai/actions/PilgrimAction.java`.
+
+# Suivi : les ambitions des habitants (décembre 2026)
+
+| # | Demande | État |
+|---|---------|------|
+| 1 | Chaque adulte peut avoir un rêve, choisi selon sa personnalité, son métier, ses compétences, sa famille et sa ville : ouvrir sa boutique, sa forge, sa taverne ou son élevage (un journalier, dans le métier où il est le meilleur) ; devenir chevalier (un garde aguerri, combat 12 ou plus, dans une ville qui a un seigneur ou dans la colonie d'un joueur) ; quitter sa ville pour une ville voisine plus prospère (un célibataire libre d'une ville de PNJ) ; doter son enfant | fait, non compilé |
+| 2 | Il économise avec ses vraies pièces : chaque jour, une part de ce qu'il a au-delà de 20 pièces (80 pour un marchand), plus s'il aime l'argent. En cas de coup dur (moins de 5 pièces), il reprend de quoi vivre dans son épargne | fait, non compilé |
+| 3 | Le rêve se réalise avec de vrais échanges : le droit d'établissement va au trésor de la ville et il prend un atelier libre de ce métier ; le futur chevalier achète son épée et sa cotte de fer au forgeron ou à l'échoppe (objets réels du coffre, payés au vendeur), puis paie l'adoubement au seigneur ; celui qui part emporte son épargne et fait le chemin à pied ; la dot va dans la bourse de l'enfant devenu grand | fait, non compilé |
+| 4 | Rien ne se perd : s'il renonce (rien n'avance pendant 120 jours, ou il devient autre chose), s'il part ou s'il meurt, l'épargne retourne dans sa bourse (donc à ses héritiers) et l'équipement réuni rejoint ses affaires | fait, non compilé |
+| 5 | Le joueur peut aider : le rêve s'affiche sur la fiche ; l'habitant en parle au joueur qu'il connaît (confiance 10 ou plus) quand il passe tout près, une fois par jour au plus ; boutons « donner 10 pièces » et « donner ce qui manque » ; un don d'argent (Maj + clic) va dans l'épargne, l'épée ou la cotte offerte au futur chevalier rejoint son paquetage. Quand le rêve se réalise, ceux qui l'ont aidé gagnent beaucoup de confiance | fait, non compilé |
+| 6 | Dans une colonie de joueur : le seigneur adoube lui-même le garde prêt (bouton « Adouber », le prix va au trésor), et on le prévient quand il manque un atelier à celui qui veut ouvrir le sien | fait, non compilé |
+
+Code : `npc/Ambition.java` (le rêve, l'épargne, le paquetage, les aides), `social/Ambitions.java` (tout le reste),
+appelé chaque jour depuis `social/SocialLife.java`, et toutes les 5 secondes pour un habitant chargé (`ColonistEntity`).
+À vérifier en jeu : l'équipement du nouveau chevalier (épée en main, cotte portée) et sa garde.
+# Suivi : la politique entre les villes (décembre 2026)
+
+| # | Demande | État |
+|---|---------|------|
+| 1 | Les puissances : chaque château, ville (celle du roi comprise), le bourg, et la colonie libre d'un joueur. Leurs terres : elles-mêmes et tous leurs vassaux. Abbayes et villages libres ne font pas la guerre | fait, non compilé |
+| 2 | Les humeurs entre puissances (-100 à 100) bougent pour de vraies raisons : chaque caravane entre deux puissances rapproche (+1 par jour, +2 avec un pacte de commerce), convoiter la même mine ou le même port, ou la mine d'un voisin, éloigne (-1 par jour), le temps apaise | fait, non compilé |
+| 3 | Les traités : pacte de commerce (humeur 30), alliance (humeur 60 et un ennemi commun), trêve de 40 jours après chaque guerre. Ils durent 60 jours et se renouvellent si l'humeur tient | fait, non compilé |
+| 4 | Les guerres pour une ressource rare : une puissance qui hait sa voisine (humeur -60), convoite une de ses mines ou un de ses ports (ou une mine libre que l'autre convoite aussi), a 150 pièces au trésor et une armée au moins aussi forte, lui déclare la guerre. Deux guerres au plus en même temps (option `guerresMax`). Les alliés de chacun envoient la moitié de leurs hommes | fait, non compilé |
+| 5 | L'armée : les gardes formés, chevaliers et barons de toutes les terres (deux gardes restent aux portes de chaque ville). Solde de 1 pièce par soldat et par jour, du trésor à leur bourse ; sans solde 5 jours, l'armée se débande | fait, non compilé |
+| 6 | Les batailles, tous les 3 jours, à un endroit annoncé d'avance (aux deux tiers du chemin vers la mine disputée). Le vaincu perd environ 22 % de ses hommes, le vainqueur 8 % : ils meurent pour de bon (héritage, tombe). Les survivants gagnent de l'expérience | fait, non compilé |
+| 7 | Les sièges : après deux victoires d'avance, l'attaquant assiège la mine ou le port (ou la ville ennemie). La ville assiégée ne reçoit plus ni caravane ni livraison des fermes : elle vit sur son grenier et se rend quand il ne nourrit plus ses gens. Sinon, assaut tous les 3 jours, les défenseurs comptent une fois et demie | fait, non compilé |
+| 8 | La fin : le vainqueur prend la ville disputée (elle lui verse désormais son tribut) et pille un quart de son trésor ; un attaquant repoussé paie des réparations (un quart de son trésor, 150 au plus) ; au bout de 45 jours, paix blanche. Tout passe d'un trésor à l'autre | fait, non compilé |
+| 9 | Les mercenaires : le camp le plus faible engage des habitants sans atelier des villes à guilde des aventuriers (jamais chez l'ennemi), prime d'avance et 3 pièces par jour ; sans solde ils rentrent chez eux. Le joueur en guerre en engage aussi, à la guilde des aventuriers | fait, non compilé |
+| 10 | Le joueur chez un seigneur, le roi ou un bourgmestre : « Affaires du royaume », « Offrir son épée » à un camp (présent à moins de 128 blocs du champ de bataille le jour venu, il compte dans la bataille et touche sa part au trésor de son camp ; réputation en plus chez eux, en moins chez l'ennemi) | fait, non compilé |
+| 11 | La diplomatie du joueur qui tient une colonie libre : présent (20 pièces, +5 d'humeur), pacte de commerce, alliance, rompre un traité, acheter la paix, déclarer la guerre (3 soldats et 50 pièces au trésor). L'argent va au trésor de l'autre | fait, non compilé |
+| 12 | Les PNJ ne déclarent pas la guerre aux colonies des joueurs, sauf avec l'option `guerresContreJoueurs` | fait, non compilé |
+
+Les nouvelles (déclarations, batailles, sièges, traités) naissent sur place et voyagent comme les rumeurs.
+`/colonie politique` : les affaires de sa colonie libre (tout le monde pour un opérateur). Option `guerres` pour tout couper.
+Code : `politics/Realms.java` (puissances, terres, armées), `politics/Diplomacy.java` (humeurs, traités, guerres, sauvegarde),
+`politics/Wars.java` (chaque jour), `politics/Politics.java` (joueur, commande, liens avec les caravanes et les fermes).
+Reste : les armées se battent sur le papier (les soldats restent visibles chez eux entre deux batailles) ; pas encore de
+bataille jouée en vrai sous les yeux du joueur.
+
+## Guilde des bâtisseurs (décembre 2026, non compilé)
+
+| Fonction | Où | État |
+|---|---|---|
+| Table des plans (clic droit sur la hutte du bâtisseur), 3 commandes max, paiement bloqué en séquestre | construction/Guild, client/GuildPlansScreen | à tester en jeu |
+| Parchemin de chantier + hologramme vert/rouge, rotation shift + molette | construction/SiteScrollItem, client/Hologram | à tester en jeu |
+| Requêtes des habitants (sans-abri, refuge plein, gardes, atelier trop petit), acceptées +5 / refusées −3 | Guild.needs/dailyRequests, hôtel de ville shift + clic droit | à tester en jeu |
+| Villes PNJ : le chef commande seul tous les 5 jours (ColonieConfig.DAYS_PER_MONTH) | Guild.chiefReview, TownLife.run | à tester en jeu |
+| Chantier vivant : palissade, panneau, échafaudage, pause faute de matériaux, badauds | construction/SiteLife, BuildAction, WatchSiteAction | à tester en jeu |
+| Inauguration : cloche, feux d'artifice du grenier, confiance +5 | SiteLife.inaugurate | à tester en jeu |

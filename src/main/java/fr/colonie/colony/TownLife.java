@@ -295,7 +295,8 @@ public final class TownLife {
                 if (r.caravan() == 0 && r.clan() == 0 && r.hunting() == null && r.givePurse()) data.markDirty();
             }
             if (c.lastSupplyDay != day) {
-                supply(sl, c, people);
+                // une ville assiégée ne reçoit plus rien des fermes des alentours : elle vit sur son grenier
+                if (!fr.colonie.politics.Politics.besieged(sl, c.hall)) supply(sl, c, people);
                 c.lastSupplyDay = day;
                 data.markDirty();
             }

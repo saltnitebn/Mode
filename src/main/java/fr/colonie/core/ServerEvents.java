@@ -22,6 +22,7 @@ public final class ServerEvents {
         if (t % 1200 == 600) ColonySimulation.run(server);
         if (t % 1200 == 900) fr.colonie.colony.TownLife.run(server);
         if (t % 1200 == 1000) fr.colonie.colony.Seasons.tick(server);
+        if (t % 1200 == 1100) fr.colonie.politics.Politics.tick(server); // relations, traités et guerres entre villes
         if (t % 100 == 55) fr.colonie.world.TownEvents.tick(server);
         if (t % 1200 == 0) fr.colonie.population.PopulationService.tick(server);
         if (t % 100 == 50) fr.colonie.world.GarrisonService.tick(server.overworld());
@@ -32,6 +33,7 @@ public final class ServerEvents {
             fr.colonie.transport.Coaches.tick(server.overworld());
             fr.colonie.world.Bandits.tick(server.overworld());
             fr.colonie.player.Bounties.tick(server.overworld());
+            fr.colonie.social.Contracts.tick(server.overworld()); // contrats de la guilde des aventuriers
         }
     }
 

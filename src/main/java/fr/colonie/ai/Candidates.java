@@ -43,6 +43,11 @@ public final class Candidates {
         JobType job = r.job();
 
         // les gens de passage : caravanes et bandits ne vivent que leur vie de voyageurs ou de brigands
+        if (r.caravan() == fr.colonie.social.Religion.PILGRIM) { // un pèlerin au sanctuaire : il prie à l'église
+            list.add(new fr.colonie.ai.actions.PilgrimAction(npc));
+            list.add(new IdleAction(npc));
+            return list;
+        }
         if (r.caravan() != 0) {
             list.add(new fr.colonie.ai.actions.TravelAction(npc));
             return list;
@@ -64,6 +69,8 @@ public final class Candidates {
         list.add(new EatAction(npc));
         // la soirée : la taverne, ou la fête de la ville (enfants compris)
         list.add(new fr.colonie.ai.actions.EveningAction(npc));
+        // le dimanche et les jours saints : la messe à l'église (le prêtre la célèbre)
+        list.add(new fr.colonie.ai.actions.MassAction(npc));
         if (npc.isChild()) return list; // les enfants jouent, mangent et dorment
         list.add(new fr.colonie.ai.actions.ProvisionAction(npc)); // à l'automne : les réserves pour l'hiver
         list.add(new DepositAction(npc));

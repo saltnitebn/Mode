@@ -474,6 +474,8 @@ public class Caravans extends SavedData {
         ColonyData data = ColonyData.get(level);
         ColonyData.Colony town = data.colony(home.hall);
         if (town == null || !town.npcOwned) return null;
+        // pas de commerce avec l'ennemi, ni vers ou depuis une ville assiégée
+        if (fr.colonie.politics.Politics.blocksTrade(level, home.hall, other.hall)) return null;
         NpcRegistry reg = NpcRegistry.get(level.getServer());
         // la caravane royale : deux des meilleurs gardes du roi (s'il en reste assez pour tenir la ville)
         List<NpcRecord> guards = new ArrayList<>();
@@ -1029,7 +1031,7 @@ public class Caravans extends SavedData {
     // ---------------------------------------------------------------- guilde et contrats
 
     /** La ville a-t-elle une maison de la guilde des aventuriers (un maître de guilde y vit) ? */
-    static boolean hasGuild(ServerLevel level, Site s) {
+    public static boolean hasGuild(ServerLevel level, Site s) {
         if (s.hall == null) return false;
         for (NpcRecord r : NpcRegistry.get(level.getServer()).all()) {
             if (r.role() == NpcRole.ADVENTURER_MASTER && r.status() == NpcRecord.Status.VIVANT && s.hall.equals(r.hall())) return true;
@@ -1556,6 +1558,11 @@ public class Caravans extends SavedData {
         boolean yields = defence <= 0 || level.random.nextDouble() < strength / (strength + defence);
         fr.colonie.npc.NpcInteractions.witness(p, merchant, merchant.record(), fr.colonie.npc.TrustEvent.VOL);
         for (ColonistEntity g : guards) fr.colonie.npc.NpcInteractions.witness(p, g, g.record(), fr.colonie.npc.TrustEvent.VOL_TEMOIN);
+        // le marchand et ses gardes raconteront l'attaque dans leur ville
+        java.util.Set<UUID> seen = fr.colonie.social.Reputation.ids(guards);
+        seen.add(merchant.getUUID());
+        fr.colonie.social.Reputation.deed(p, merchant.blockPosition(), merchant.getTownHall(), fr.colonie.social.Reputation.Deed.VOL,
+                Component.literal(merchant.record().fullName()), seen);
         if (!yields) {
             for (ColonistEntity g : guards) g.setTarget(p);
             p.sendSystemMessage(Component.translatable("msg.colonie.holdup_refused", describe(level, c)).withStyle(ChatFormatting.RED));

@@ -36,6 +36,9 @@ public final class NpcInteractions {
      */
     public static TrustEvent giveGift(ServerPlayer player, LivingEntity npc, NpcRecord record, ItemStack held) {
         ServerLevel level = player.serverLevel();
+        // un don pour son rêve : l'argent va dans son épargne, l'épée ou la cotte dans le paquetage du futur chevalier
+        TrustEvent forDream = npc instanceof ColonistEntity ce ? fr.colonie.social.Ambitions.gift(player, ce, record, held) : null;
+        if (forDream != null) return forDream;
         long day = today(level);
         ItemStack gift = held.copyWithCount(1);
         int money = moneyValue(gift);
