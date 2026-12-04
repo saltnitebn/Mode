@@ -59,13 +59,14 @@ public final class TownEvents {
                 welcome(level, p, prof, c);
                 continue;
             }
+            guide(level, p, prof, c);
             long next = NEXT.computeIfAbsent(p.getUUID(), k -> now + 1200);
             if (now < next) continue;
             RandomSource rnd = level.random;
             NEXT.put(p.getUUID(), now + 2400 + rnd.nextInt(3600)); // toutes les 2 à 5 minutes
             List<ColonistEntity> near = near(level, p, c, 14);
             if (near.isEmpty()) continue;
-            boolean done = false;
+            boolean done = fame(p, prof, near, rnd);
             for (int tries = 0; tries < 4 && !done; tries++) {
                 done = switch (rnd.nextInt(10)) {
                     case 0, 1, 2, 3 -> rumor(level, p, c, near.get(rnd.nextInt(near.size())), rnd);
@@ -126,6 +127,32 @@ public final class TownEvents {
         NEXT.put(p.getUUID(), level.getGameTime() + 1800);
     }
 
+    /** Villes déjà montrées au marchand (une fois par ville et par partie). */
+    private static final Map<UUID, java.util.Set<BlockPos>> GUIDED = new HashMap<>();
+
+    /**
+     * Un marchand qui arrive dans une grande ville apprend où se tient la guilde des marchands : on lui dit qui
+     * en est le maître, à quelle distance et dans quelle direction, et le maître brille un moment pour qu'il le voie.
+     */
+    private static void guide(ServerLevel level, ServerPlayer p, PlayerProfile prof, ColonyData.Colony c) {
+        if (prof.playerClass() != fr.colonie.player.PlayerClass.MERCHANT) return;
+        if (!GUIDED.computeIfAbsent(p.getUUID(), k -> new java.util.HashSet<>()).add(c.hall)) return;
+        ColonistEntity master = null;
+        for (ColonistEntity e : level.getEntitiesOfClass(ColonistEntity.class, new AABB(c.hall).inflate(160, 40, 160),
+                e -> e.isAlive() && c.hall.equals(e.getTownHall()) && e.record().role() == NpcRole.MERCHANT_MASTER)) {
+            master = e;
+        }
+        if (master == null) return;
+        int dx = (int) Math.round(master.getX() - p.getX()), dz = (int) Math.round(master.getZ() - p.getZ());
+        int dist = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
+        String dir = Math.abs(dx) > Math.abs(dz) * 2 ? (dx > 0 ? "east" : "west")
+                : Math.abs(dz) > Math.abs(dx) * 2 ? (dz > 0 ? "south" : "north")
+                : (dz > 0 ? "south" : "north") + "_" + (dx > 0 ? "east" : "west");
+        p.sendSystemMessage(Component.translatable("talk.colonie.guild_here", ColonyData.displayName(c), master.record().fullName(),
+                dist, Component.translatable("dir.colonie." + dir)).withStyle(ChatFormatting.GOLD));
+        master.addEffect(new MobEffectInstance(MobEffects.GLOWING, 1200, 0, false, false));
+    }
+
     // ---------- les événements ----------
 
     /** Une nouvelle : le marché, le maire, ou un souci du métier. */
@@ -149,6 +176,24 @@ public final class TownEvents {
         JobType job = npc.record().job();
         String id = job == null ? "none" : job.name().toLowerCase(java.util.Locale.ROOT);
         say(p, npc, Component.translatable("talk.colonie.job." + id + rnd.nextInt(JOB_LINES)));
+        return true;
+    }
+
+    /**
+     * La renommée : un aventurier de rang C ou plus se fait remarquer (plus son rang est haut, plus on en parle),
+     * un noble aussi.
+     */
+    private static boolean fame(ServerPlayer p, PlayerProfile prof, List<ColonistEntity> near, RandomSource rnd) {
+        int rank = prof.guildMember(fr.colonie.social.Guilds.ADVENTURER) ? prof.advRank() : 0;
+        boolean noble = prof.hasTitle(fr.colonie.player.Title.NOBLE);
+        if (rank < 3 && !noble) return false;
+        if (rnd.nextFloat() >= (rank >= 3 ? 0.15f * (rank - 2) : 0) + (noble ? 0.25f : 0)) return false;
+        ColonistEntity npc = near.get(rnd.nextInt(near.size()));
+        String key = rank >= 3 && (!noble || rnd.nextBoolean())
+                ? "talk.colonie.fame." + fr.colonie.social.Guilds.letter(rank).toLowerCase(java.util.Locale.ROOT) + rnd.nextInt(3)
+                : "talk.colonie.fame.noble" + rnd.nextInt(3);
+        say(p, npc, Component.translatable(key, p.getGameProfile().getName()));
+        if (rank >= 5) npc.getLookControl().setLookAt(p, 30f, 30f);
         return true;
     }
 

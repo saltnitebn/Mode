@@ -1,0 +1,23 @@
+{
+  "title": "Les gardiens du temple marin",
+  "description": "Abattez des gardiens autour d'un monument sous-marin.",
+  "giver": "adventurer_guild",
+  "min_rank": 4,
+  "repeatable": true,
+  "cooldown_days": 3,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:guardian",
+      "count": 10
+    }
+  ],
+  "rewards": {
+    "treasury": 380,
+    "guild_points": 12,
+    "xp": {
+      "skill": "combat",
+      "amount": 500
+    }
+  }
+}

@@ -68,7 +68,9 @@ public final class ColonieCommands {
                             if (r.job() != null && r.job() != fr.colonie.colony.JobType.GUARD && r.workplace() != null) {
                                 var tk = r.job().tool();
                                 acts.merge("~" + job + " wp" + (int) Math.sqrt(r.workplace().distSqr(hall)) + " outil"
-                                        + (tk == fr.colonie.colony.ToolKind.NONE ? "-" : String.valueOf(e.count(tk::matches))), 1, Integer::sum);
+                                        + (tk == fr.colonie.colony.ToolKind.NONE ? "-" : String.valueOf(e.count(tk::matches)))
+                                        + (r.chest() == null ? " sanscoffre" : " pieces" + r.coins()
+                                                + (r.job() == fr.colonie.colony.JobType.MERCHANT ? " echoppe " + r.chest().toShortString() : "")), 1, Integer::sum);
                             }
                             String f = e.brain().lastFailure();
                             if (f != null && !f.isEmpty()) fails.merge(job + ":" + f, 1, Integer::sum);
@@ -96,6 +98,10 @@ public final class ColonieCommands {
                     src.sendSuccess(() -> Component.literal("plan refait"), false);
                     return 1;
                 })))
+                .then(Commands.literal("cercle").executes(ctx -> {
+                    fr.colonie.social.Commerce.showCircle(ctx.getSource().getPlayerOrException());
+                    return 1;
+                }))
                 .then(Commands.literal("prison").then(Commands.literal("payer")
                         .executes(ctx -> fr.colonie.player.Justice.payJail(ctx.getSource().getPlayerOrException()))))
                 .then(Commands.literal("temps").requires(s -> s.hasPermission(2))
@@ -144,7 +150,8 @@ public final class ColonieCommands {
                                             + (level.getEntity(r.id()) != null ? level.getEntity(r.id()).distanceToSqr(pl) : r.hall() == null ? 1e11 : r.hall().distSqr(pl.blockPosition()))));
                                     for (var r : cands) {
                                         if (r.status() != fr.colonie.npc.NpcRecord.Status.VIVANT || (r.hall() == null && level.getEntity(r.id()) == null)) continue;
-                                        if (!(qui.equals("fence") ? r.fence() : r.role().id.equals(qui))) continue;
+                                        if (!(qui.equals("fence") ? r.fence() : r.role().id.equals(qui)
+                                                || (r.job() != null && r.job().name().equalsIgnoreCase(qui)))) continue;
                                         if (r.hall() != null) {
                                             level.getChunk(r.hall().getX() >> 4, r.hall().getZ() >> 4);
                                             pl.teleportTo(level, r.hall().getX() + 0.5, r.hall().getY() + 1, r.hall().getZ() + 0.5, 0, 0);
@@ -159,6 +166,21 @@ public final class ColonieCommands {
                                     ctx.getSource().sendFailure(net.minecraft.network.chat.Component.literal("introuvable"));
                                     return 0;
                                 })))
+                                .then(Commands.literal("guilde").then(Commands.argument("points", IntegerArgumentType.integer(1)).executes(ctx -> {
+                                    var pl = EntityArgument.getPlayer(ctx, "joueur");
+                                    fr.colonie.social.Guilds.addPoints(pl, fr.colonie.social.Guilds.ADVENTURER, IntegerArgumentType.getInteger(ctx, "points"));
+                                    return 1;
+                                })))
+                                .then(Commands.literal("exploits").then(Commands.argument("rang", IntegerArgumentType.integer(0, 6))
+                                        .then(Commands.argument("boss", IntegerArgumentType.integer(0)).then(Commands.argument("quetes", IntegerArgumentType.integer(0)).executes(ctx -> {
+                                    var pl = EntityArgument.getPlayer(ctx, "joueur");
+                                    var prof = fr.colonie.player.PlayerData.get(pl);
+                                    prof.setAdvRank(IntegerArgumentType.getInteger(ctx, "rang"));
+                                    for (int i = prof.bossKills(); i < IntegerArgumentType.getInteger(ctx, "boss"); i++) prof.addBossKill();
+                                    for (int i = prof.questsDone(); i < IntegerArgumentType.getInteger(ctx, "quetes"); i++) prof.addQuestDone();
+                                    fr.colonie.player.ProfileService.sync(pl);
+                                    return 1;
+                                })))))
                                 .then(Commands.literal("action").then(Commands.argument("id", StringArgumentType.greedyString()).executes(ctx -> {
                                     var pl = EntityArgument.getPlayer(ctx, "joueur");
                                     var list = pl.serverLevel().getEntitiesOfClass(fr.colonie.npc.ColonistEntity.class, pl.getBoundingBox().inflate(6));

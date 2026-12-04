@@ -20,8 +20,25 @@ public final class Guilds {
 
     public static final int MERCHANT = 0;
     public static final int ADVENTURER = 1;
-    /** Points nécessaires pour chaque rang (0 à 3). */
+    /** Points nécessaires pour chaque rang de la guilde marchande (0 à 3). */
     public static final int[] THRESHOLDS = {0, 10, 30, 60};
+    /**
+     * Guilde des aventuriers : 7 rangs, de F (0) à S (6). Les points ouvrent le droit de passer l'examen du rang
+     * suivant ({@link GuildExam}) ; c'est l'examen réussi qui fait monter.
+     */
+    public static final int[] ADV_THRESHOLDS = {0, 10, 30, 60, 110, 180, 280};
+    public static final int ADV_MAX = 6;
+    private static final String LETTERS = "FEDCBAS";
+
+    public static String letter(int rank) {
+        return String.valueOf(LETTERS.charAt(Math.max(0, Math.min(ADV_MAX, rank))));
+    }
+
+    /** L'aventurier a-t-il assez de points pour l'examen du rang suivant ? */
+    public static boolean examReady(PlayerProfile p) {
+        int r = p.advRank();
+        return p.guildMember(ADVENTURER) && r < ADV_MAX && p.guildPoints(ADVENTURER) >= ADV_THRESHOLDS[r + 1];
+    }
     public static final int JOIN_COST = 5;
 
     public static int guildOf(NpcRole role) {
@@ -37,6 +54,7 @@ public final class Guilds {
     }
 
     public static int rank(PlayerProfile p, int guild) {
+        if (guild == ADVENTURER) return p.advRank();
         int pts = p.guildPoints(guild), r = 0;
         for (int i = 0; i < THRESHOLDS.length; i++) if (pts >= THRESHOLDS[i]) r = i;
         return r;
@@ -50,9 +68,15 @@ public final class Guilds {
         if (points <= 0 || guild < 0) return;
         PlayerProfile p = PlayerData.get(player);
         int before = rank(p, guild);
+        boolean examBefore = examReady(p);
         p.addGuildPoints(guild, points);
         p.markDirty();
         int after = rank(p, guild);
+        if (guild == ADVENTURER && !examBefore && examReady(p)) {
+            player.sendSystemMessage(Component.translatable("msg.colonie.exam_ready", letter(p.advRank() + 1))
+                    .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+            fr.colonie.player.Status.notice(player, Component.translatable("status.colonie.exam_ready", letter(p.advRank() + 1)), false);
+        }
         player.sendSystemMessage(Component.translatable("msg.colonie.guild_points", points, name(guild), p.guildPoints(guild))
                 .withStyle(ChatFormatting.AQUA));
         if (after > before) {

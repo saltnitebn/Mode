@@ -83,6 +83,7 @@ public final class AbilityIcons {
             case GUARD -> Items.IRON_SWORD;
             case BUILDER -> Items.BRICKS;
             case ENGINEER -> Items.CRAFTING_TABLE;
+            case MERCHANT -> Items.EMERALD;
             case ARTISAN -> fr.colonie.core.Reg.WHEEL.get();
         });
     }

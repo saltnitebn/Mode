@@ -1,0 +1,23 @@
+{
+  "title": "Le fléau à trois têtes",
+  "description": "Vainquez le Wither. Une affaire de rang S.",
+  "giver": "adventurer_guild",
+  "min_rank": 6,
+  "repeatable": true,
+  "cooldown_days": 10,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:wither",
+      "count": 1
+    }
+  ],
+  "rewards": {
+    "treasury": 2000,
+    "guild_points": 50,
+    "xp": {
+      "skill": "combat",
+      "amount": 700
+    }
+  }
+}

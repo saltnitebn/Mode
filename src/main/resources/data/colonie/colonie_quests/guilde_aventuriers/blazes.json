@@ -1,0 +1,23 @@
+{
+  "title": "Les esprits de feu",
+  "description": "Abattez des blazes dans le Nether.",
+  "giver": "adventurer_guild",
+  "min_rank": 3,
+  "repeatable": true,
+  "cooldown_days": 3,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:blaze",
+      "count": 8
+    }
+  ],
+  "rewards": {
+    "treasury": 260,
+    "guild_points": 8,
+    "xp": {
+      "skill": "combat",
+      "amount": 400
+    }
+  }
+}

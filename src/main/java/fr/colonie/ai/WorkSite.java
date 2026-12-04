@@ -209,18 +209,26 @@ public final class WorkSite {
     /** Un vendeur : le coffre d'un autre colon (propriétaire) ou l'hôtel de ville (owner == null). */
     public record Seller(BlockPos pos, Container container, @Nullable UUID owner) {}
 
-    /** Le vendeur le plus proche qui a l'objet voulu (hors le colon lui-même). */
+    /**
+     * Le vendeur le plus proche qui a l'objet voulu (hors le colon lui-même). Dans une ville qui a des échoppes,
+     * tout passe par elles : on achète chez le marchand, ni chez le voisin, ni à l'hôtel de ville (le maire
+     * y travaille, ce n'est pas un magasin). Sans échoppe (une colonie qui n'a pas encore de marchand),
+     * on achète au coffre d'un autre habitant ou au grenier de l'hôtel de ville, comme avant.
+     */
     @Nullable
     public static Seller findSeller(ColonistEntity npc, Predicate<ItemStack> wanted) {
         if (!(npc.level() instanceof ServerLevel level) || npc.getTownHall() == null) return null;
         BlockPos hall = npc.getTownHall();
+        boolean stalls = hasStalls(level, hall);
         Seller best = null;
         double bestD = Double.MAX_VALUE;
         for (NpcRecord r : members(level, hall)) {
             if (r.id().equals(npc.getUUID()) || r.chest() == null) continue;
+            if (stalls && r.job() != JobType.MERCHANT) continue;
             Container c = container(level, r.chest());
             if (c == null || Economy.count(c, wanted) == 0) continue;
-            if (!canAfford(npc, c, wanted)) continue; // trop cher pour lui : il ira au grenier
+            // trop cher pour lui : sans échoppe il ira au grenier ; à l'échoppe, le marchand fait crédit pour manger
+            if (!canAfford(npc, c, wanted, r.job() == JobType.MERCHANT) && !(stalls && wantsFood(c, wanted))) continue;
 
             double d = r.chest().distSqr(npc.blockPosition());
             if (d < bestD) {
@@ -228,29 +236,65 @@ public final class WorkSite {
                 best = new Seller(r.chest(), c, r.id());
             }
         }
-        if (best == null) {
+        if (best == null && !stalls) {
             Container c = container(level, hall);
             if (c != null && Economy.count(c, wanted) > 0) best = new Seller(hall, c, null);
         }
         return best;
     }
 
-    private static boolean canAfford(ColonistEntity npc, Container c, Predicate<ItemStack> wanted) {
-        for (int i = 0; i < c.getContainerSize(); i++) {
-            ItemStack s = c.getItem(i);
-            if (wanted.test(s)) return npc.record().coins() >= Economy.price(s) || goods(npc, wanted) >= Economy.price(s);
+    /** La ville a-t-elle au moins une échoppe tenue (un marchand avec son coffre) ? */
+    public static boolean hasStalls(ServerLevel level, BlockPos hall) {
+        for (NpcRecord r : members(level, hall)) {
+            if (r.job() == JobType.MERCHANT && r.chest() != null && container(level, r.chest()) != null) return true;
         }
         return false;
     }
 
-    /**
-     * Achète jusqu'à {@code max} objets au vendeur : le colon paie le propriétaire du coffre
-     * (ou le trésor de la colonie). Retourne le nombre acheté.
-     */
-    /**
-     * Troc : le colon laisse dans le coffre du vendeur des marchandises (ni ses outils, ni sa nourriture)
-     * qui valent au moins le prix d'un objet, et prend l'objet. Retourne 1, ou 0 s'il n'a rien d'assez précieux.
-     */
+    private static boolean wantsFood(Container c, Predicate<ItemStack> wanted) {
+        for (int i = 0; i < c.getContainerSize(); i++) {
+            ItemStack s = c.getItem(i);
+            if (wanted.test(s)) return JobRules.isFood(s);
+        }
+        return false;
+    }
+
+    private static boolean canAfford(ColonistEntity npc, Container c, Predicate<ItemStack> wanted, boolean merchant) {
+        for (int i = 0; i < c.getContainerSize(); i++) {
+            ItemStack s = c.getItem(i);
+            if (!wanted.test(s)) continue;
+            int price = Economy.price(s);
+            if (merchant) price += Math.max(1, price / 4);
+            return npc.record().coins() >= price || goods(npc, wanted) >= price;
+        }
+        return false;
+    }
+
+    /** L'échoppe (le coffre) du marchand le plus proche de la ville, s'il a de quoi acheter ; null sinon. */
+    @Nullable
+    public static Seller stall(ColonistEntity npc) {
+        if (!(npc.level() instanceof ServerLevel level) || npc.getTownHall() == null) return null;
+        Seller best = null;
+        double bestD = 128 * 128;
+        for (NpcRecord r : members(level, npc.getTownHall())) {
+            if (r.job() != JobType.MERCHANT || r.chest() == null || r.coins() <= 0 || r.id().equals(npc.getUUID())) continue;
+            Container c = container(level, r.chest());
+            double d = r.chest().distSqr(npc.blockPosition());
+            if (c == null || d >= bestD) continue;
+            bestD = d;
+            best = new Seller(r.chest(), c, r.id());
+        }
+        return best;
+    }
+
+    /** Prix demandé : le marchand revend un quart plus cher qu'il n'a acheté. */
+    public static int askingPrice(ServerLevel level, Seller seller, ItemStack sample) {
+        int price = Economy.price(sample);
+        if (seller.owner() == null) return price;
+        NpcRecord owner = NpcRegistry.get(level.getServer()).find(seller.owner());
+        return owner != null && owner.job() == JobType.MERCHANT ? price + Math.max(1, price / 4) : price;
+    }
+
     /** Valeur de ce que le colon peut troquer (ni outils, ni nourriture). */
     private static int goods(ColonistEntity npc, Predicate<ItemStack> wanted) {
         int value = 0;
@@ -262,6 +306,10 @@ public final class WorkSite {
         return value;
     }
 
+    /**
+     * Troc : le colon laisse dans le coffre du vendeur des marchandises (ni ses outils, ni sa nourriture)
+     * qui valent au moins le prix d'un objet, et prend l'objet. Retourne 1, ou 0 s'il n'a rien d'assez précieux.
+     */
     private static int barter(ColonistEntity npc, Seller seller, Predicate<ItemStack> wanted, int price) {
         JobType job = npc.record().job();
         List<Integer> slots = new ArrayList<>();
@@ -289,6 +337,10 @@ public final class WorkSite {
         return 1;
     }
 
+    /**
+     * Achète jusqu'à {@code max} objets au vendeur : le colon paie le propriétaire du coffre
+     * (ou le trésor de la colonie). Retourne le nombre acheté.
+     */
     public static int buy(ColonistEntity npc, Seller seller, Predicate<ItemStack> wanted, int max) {
         if (!(npc.level() instanceof ServerLevel level)) return 0;
         NpcRecord me = npc.record();
@@ -302,11 +354,15 @@ public final class WorkSite {
             }
         }
         if (sample.isEmpty()) return 0;
-        int price = Economy.price(sample);
+        int price = askingPrice(level, seller, sample);
         int affordable = price <= 0 ? max : (int) Math.min(max, me.coins() / price);
         if (affordable <= 0) {
             // chez un habitant : pas d'argent, on paie en marchandises (troc)
-            if (seller.owner() != null) return barter(npc, seller, wanted, price);
+            if (seller.owner() != null) {
+                int b = barter(npc, seller, wanted, price);
+                if (b > 0 || !JobRules.isFood(sample)) return b;
+                return charity(level, npc, seller, wanted, Math.min(max, PUBLIC_AID), price);
+            }
             // grenier du seigneur : qui ne peut pas payer reçoit un peu d'aide (gratuitement)
             ItemStack aid = Economy.take(seller.container(), wanted, Math.min(max, PUBLIC_AID));
             if (aid.isEmpty()) return 0;
@@ -331,5 +387,25 @@ public final class WorkSite {
         int n = got.getCount();
         npc.storeItem(got);
         return n;
+    }
+
+    /**
+     * Un pauvre qui a faim, à l'échoppe : le maire paie le marchand sur le trésor de la ville (l'aide aux
+     * pauvres) ; si le trésor est vide, le marchand lui fait crédit. Personne ne meurt de faim devant une échoppe.
+     */
+    private static int charity(ServerLevel level, ColonistEntity npc, Seller seller, Predicate<ItemStack> wanted, int n, int price) {
+        ItemStack aid = Economy.take(seller.container(), wanted, n);
+        if (aid.isEmpty()) return 0;
+        ColonyData.Colony c = npc.colony();
+        long cost = (long) price * aid.getCount();
+        if (c != null && c.treasury >= cost) {
+            c.treasury -= cost;
+            NpcRecord owner = NpcRegistry.get(level.getServer()).find(seller.owner());
+            if (owner != null) owner.addCoins(cost);
+            ColonyData.get(level).markDirty();
+        }
+        int got = aid.getCount();
+        npc.storeItem(aid);
+        return got;
     }
 }

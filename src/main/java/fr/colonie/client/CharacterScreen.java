@@ -23,6 +23,9 @@ public class CharacterScreen extends ColonieScreen {
     private final ColonieButton[] plus = new ColonieButton[3];
 
     private int w, h, x0, y0, lx, lw, rx, rw, top;
+    /** Hauteur de la bande « statut » (niveau, don, titre) sous le ruban. */
+    private static final int STRIP = 28;
+    private int titleX, titleW;
 
     public CharacterScreen() {
         super(Component.translatable("screen.colonie.character"));
@@ -31,10 +34,10 @@ public class CharacterScreen extends ColonieScreen {
     @Override
     protected void init() {
         w = Math.min(width - 12, 440);
-        h = Math.min(height - 10, 232);
+        h = Math.min(height - 10, 232 + STRIP);
         x0 = (width - w) / 2;
         y0 = (height - h) / 2 + 3;
-        top = y0 + 22;
+        top = y0 + 22 + STRIP;
         lx = x0 + 14;
         lw = (int) ((w - 28) * 0.58);
         rx = lx + lw + 10;
@@ -80,6 +83,39 @@ public class CharacterScreen extends ColonieScreen {
             g.drawString(font, t, x0 + w - 14 - font.width(t), y0 + 9, outlaw == fr.colonie.player.Outlaw.BRIGAND ? 0xFF8E1A1A : 0xFFA0601A, false);
         }
 
+        // statut : niveau du personnage, don, titre
+        List<FormattedCharSequence> tip = null;
+        int sy = y0 + 19;
+        Component heroLv = Component.translatable("status.colonie.level", p.heroLevel());
+        g.drawString(font, heroLv, lx, sy, ColonieGui.INK_TITLE, false);
+        int lvW = font.width(heroLv);
+        ColonieGui.thinBar(g, lx + lvW + 6, sy + 3, 60, 3,
+                (p.earnedLevels() % PlayerProfile.LEVELS_PER_HERO_LEVEL) / (double) PlayerProfile.LEVELS_PER_HERO_LEVEL,
+                ColonieTheme.XP_TOP, ColonieTheme.XP_BOTTOM);
+        fr.colonie.player.Gift gift = p.gift();
+        Component gl = Component.translatable("status.colonie.gift", gift == null ? Component.literal("—") : gift.displayName());
+        int gx = lx + lvW + 76;
+        g.drawString(font, gl, gx, sy, ColonieTheme.INK_XP, false);
+        if (gift != null && mouseX >= gx && mouseX < gx + font.width(gl) && mouseY >= sy - 1 && mouseY < sy + 10) {
+            tip = new ArrayList<>(font.split(gift.displayName().copy().withStyle(ChatFormatting.AQUA), 220));
+            tip.addAll(font.split(gift.description(), 220));
+        }
+        fr.colonie.player.Title shown = p.shownTitle();
+        Component tl = Component.translatable("status.colonie.title", shown == null ? Component.translatable("status.colonie.no_title")
+                : shown.displayName());
+        titleW = font.width(tl);
+        titleX = x0 + w - 14 - titleW;
+        boolean overTitle = mouseX >= titleX && mouseX < titleX + titleW && mouseY >= sy - 1 && mouseY < sy + 10;
+        g.drawString(font, tl, titleX, sy, overTitle ? ColonieGui.INK_GOLD : 0xFF7A3E8E, false);
+        if (overTitle) {
+            tip = new ArrayList<>();
+            if (shown != null) tip.addAll(font.split(shown.bonus(), 220));
+            tip.addAll(font.split(Component.translatable("status.colonie.title_click", p.titles().size()).withStyle(ChatFormatting.GRAY), 220));
+        }
+        Component deeds = Component.translatable("status.colonie.deeds", p.kills(), p.dungeons(), p.questsDone());
+        g.drawString(font, deeds, lx, sy + 11, ColonieGui.INK_SOFT, false);
+        ColonieGui.divider(g, lx, sy + 22, w - 28);
+
         // mana
         int y = top;
         ColonieGui.icon(g, ColonieGui.ICON_MANA, lx, y);
@@ -110,7 +146,6 @@ public class CharacterScreen extends ColonieScreen {
         g.drawString(font, Component.translatable("screen.colonie.abilities"), lx, ay, ColonieGui.INK_TITLE, false);
         ay += 11;
         int cellW = lw / 2;
-        List<FormattedCharSequence> tip = null;
         for (int i = 0; i < 4; i++) {
             Ability a = c.abilities().get(i);
             int ax = lx + (i % 2) * cellW;
@@ -151,6 +186,23 @@ public class CharacterScreen extends ColonieScreen {
             ColonieGui.thinBar(g, sx, ly + 9, sw, 2, ratio, ColonieTheme.XP_TOP, ColonieTheme.XP_BOTTOM);
         }
         if (tip != null) setTooltipForNextRenderPass(tip);
+    }
+
+    /** Clic sur le titre : on passe au suivant parmi ceux obtenus (puis « aucun »). */
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        int sy = y0 + 19;
+        if (mouseX >= titleX && mouseX < titleX + titleW && mouseY >= sy - 1 && mouseY < sy + 10) {
+            PlayerProfile p = ClientHooks.profile();
+            List<fr.colonie.player.Title> owned = new ArrayList<>(p.titles());
+            if (!owned.isEmpty()) {
+                int i = owned.indexOf(p.shownTitle());
+                String next = i + 1 < owned.size() ? owned.get(i + 1).id() : "";
+                fr.colonie.core.network.ColonieNetwork.toServer(new fr.colonie.core.network.PlayerChoicePayload("title", next));
+            }
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override

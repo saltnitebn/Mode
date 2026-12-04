@@ -130,7 +130,27 @@ public final class Recruitment {
                     r.firstName(), trust.displayName(), needed.displayName()));
             return;
         }
-        if (full(level, c, player)) return;
+        join(player, npc);
+    }
+
+    /**
+     * L'habitant rejoint la colonie du joueur (la confiance a déjà été vérifiée, ou sa prime payée) : il quitte tout,
+     * métier, atelier, logement, installations. Faux si le joueur n'a pas de colonie ou si elle est pleine.
+     */
+    public static boolean join(ServerPlayer player, ColonistEntity npc) {
+        ServerLevel level = (ServerLevel) player.level();
+        ColonyData.Colony c = colonyOf(level, player);
+        if (c == null) {
+            player.sendSystemMessage(Component.translatable("msg.colonie.recruit_no_colony"));
+            return false;
+        }
+        long now = fr.colonie.time.ColonieCalendar.get(level.getServer()).totalTicks();
+        if (npc.record().stage(now) == NpcRecord.LifeStage.ENFANT) {
+            player.displayClientMessage(Component.translatable("msg.colonie.recruit_child"), true);
+            return false;
+        }
+        if (full(level, c, player)) return false;
+        NpcRecord r = npc.record();
         // il quitte tout : métier, atelier, logement, installations
         npc.assignJob(null);
         r.setHome(null);
@@ -143,6 +163,7 @@ public final class Recruitment {
         BlockPos dest = c.hall;
         npc.teleportTo(dest.getX() + 0.5, dest.getY() + 1, dest.getZ() + 1.5);
         announce(player, npc);
+        return true;
     }
 
     @Nullable

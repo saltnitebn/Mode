@@ -217,6 +217,7 @@ public final class PlayerEvents {
             return;
         }
         chance += p.talentValue(TalentEffect.GATHER_YIELD);
+        if (p.hasGift(Gift.FORTUNE)) chance += 0.25;
         if (sp.getRandom().nextDouble() >= chance) return;
         // un deuxième butin, comme si le bloc était cassé deux fois
         var pos = event.getPos();

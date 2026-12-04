@@ -36,6 +36,8 @@ public final class ClientSetup {
                     });
             event.getLayeredDraw().add(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(ColonieMod.MODID, "tutorial"),
                     (g, delta) -> TutorialHud.render(g));
+            event.getLayeredDraw().add(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(ColonieMod.MODID, "status"),
+                    (g, delta) -> StatusHud.render(g));
         }
 
         @SubscribeEvent
@@ -44,6 +46,7 @@ public final class ClientSetup {
             event.register(ColonieKeys.CHARACTER);
             event.register(ColonieKeys.JOURNAL);
             event.register(ColonieKeys.TUTORIAL);
+            event.register(ColonieKeys.BAG);
         }
     }
 
@@ -59,6 +62,19 @@ public final class ClientSetup {
             event.setBackground(ColonieTheme.alpha(ColonieTheme.DEEP, 0xF0));
             event.setBorderStart(ColonieTheme.OLD_GOLD);
             event.setBorderEnd(ColonieTheme.shade(ColonieTheme.OLD_GOLD, 0.55));
+        }
+
+        /** Œil du Sage : la valeur des objets dans leur infobulle. */
+        @SubscribeEvent
+        public static void onTooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
+            if (event.getEntity() == null || !ClientHooks.profile().hasGift(fr.colonie.player.Gift.SAGE_EYE)) return;
+            var stack = event.getItemStack();
+            if (stack.isEmpty()) return;
+            int unit = fr.colonie.colony.Economy.price(stack);
+            event.getToolTip().add(stack.getCount() > 1
+                    ? net.minecraft.network.chat.Component.translatable("status.colonie.eye.value_stack", unit, unit * stack.getCount())
+                            .withStyle(net.minecraft.ChatFormatting.AQUA)
+                    : net.minecraft.network.chat.Component.translatable("status.colonie.eye.value", unit).withStyle(net.minecraft.ChatFormatting.AQUA));
         }
 
         @SubscribeEvent

@@ -20,7 +20,7 @@ import java.util.List;
 /** Un modèle de donjon, lu depuis {@code data/<espace>/colonie_dungeons/<nom>.json}. */
 public record DungeonDef(ResourceLocation id, String name, int rooms, Block wall, Block wallAlt, Block floor, Block light,
                          List<EntityType<?>> mobs, Boss boss, ResourceKey<LootTable> loot, ResourceKey<LootTable> bossLoot,
-                         int depth, int minDistance, int maxDistance, int renown) {
+                         int depth, int minDistance, int maxDistance, int renown, int floors) {
 
     public record Boss(EntityType<?> entity, String name, double health, double damage, double armor, double speed,
                        @Nullable EntityType<?> minions, int minionCount, @Nullable Item weapon) {}
@@ -45,7 +45,8 @@ public record DungeonDef(ResourceLocation id, String name, int rooms, Block wall
                 block(GsonHelper.getAsString(json, "light", "minecraft:lantern")),
                 mobs, boss, loot(GsonHelper.getAsString(json, "loot", "minecraft:chests/simple_dungeon")),
                 loot(GsonHelper.getAsString(json, "boss_loot", "minecraft:chests/ruined_portal")),
-                GsonHelper.getAsInt(json, "depth", 16), min, Math.max(min, max), GsonHelper.getAsInt(json, "renown", 40));
+                GsonHelper.getAsInt(json, "depth", 16), min, Math.max(min, max), GsonHelper.getAsInt(json, "renown", 40),
+                Math.max(1, GsonHelper.getAsInt(json, "floors", 10)));
     }
 
     private static EntityType<?> entity(String s) {

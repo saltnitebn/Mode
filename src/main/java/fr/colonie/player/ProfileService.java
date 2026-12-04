@@ -26,6 +26,9 @@ import java.util.Map;
 public final class ProfileService {
     private ProfileService() {}
 
+    private static final ResourceLocation GIFT_HP = ResourceLocation.fromNamespaceAndPath(ColonieMod.MODID, "gift_health");
+    private static final ResourceLocation GIFT_DMG = ResourceLocation.fromNamespaceAndPath(ColonieMod.MODID, "gift_damage");
+    private static final ResourceLocation GIFT_ARMOR = ResourceLocation.fromNamespaceAndPath(ColonieMod.MODID, "gift_armor");
     private static final ResourceLocation REACH_ID = ResourceLocation.fromNamespaceAndPath(ColonieMod.MODID, "skill_building_reach");
 
     // ---------- classe ----------
@@ -48,6 +51,7 @@ public final class ProfileService {
         player.sendSystemMessage(Component.translatable("msg.colonie.class_chosen", chosen.displayName()).withStyle(ChatFormatting.GOLD));
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1f, 1f);
         sync(player);
+        Status.offerGift(player); // puis le don unique, s'il n'en a pas encore
         return true;
     }
 
@@ -112,6 +116,17 @@ public final class ProfileService {
             setModifier(player, t.attribute(), ResourceLocation.fromNamespaceAndPath(ColonieMod.MODID, "talent_" + t.id()),
                     e.getValue(), t.operation());
         }
+        // Don « corps de héros » : +6 PV, +15 % de dégâts, +2 armure
+        boolean hero = p.hasGift(Gift.HERO_BODY);
+        setModifier(player, Attributes.MAX_HEALTH, GIFT_HP, hero ? 6 : 0, AttributeModifier.Operation.ADD_VALUE);
+        setModifier(player, Attributes.ATTACK_DAMAGE, GIFT_DMG, hero ? 0.15 : 0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        setModifier(player, Attributes.ARMOR, GIFT_ARMOR, hero ? 2 : 0, AttributeModifier.Operation.ADD_VALUE);
+        // Titres : chacun son petit bonus
+        for (Title t : Title.values()) {
+            if (t.attribute() == null) continue;
+            setModifier(player, t.attribute(), ResourceLocation.fromNamespaceAndPath(ColonieMod.MODID, "title_" + t.id()),
+                    p.hasTitle(t) ? t.amount() : 0, t.operation());
+        }
         // Construction : portée pour poser/casser les blocs
         setModifier(player, Attributes.BLOCK_INTERACTION_RANGE, REACH_ID, 0.03 * (p.level(Skill.CONSTRUCTION) - 1),
                 AttributeModifier.Operation.ADD_VALUE);
@@ -133,9 +148,13 @@ public final class ProfileService {
         if (xp <= 0) return;
         PlayerProfile p = PlayerData.get(player);
         int before = p.talentPoints();
+        int heroBefore = p.heroLevel();
         int up = p.addXp(skill, xp);
         if (up > 0) {
             player.sendSystemMessage(Component.translatable("msg.colonie.skill_up", skill.displayName(), up).withStyle(ChatFormatting.AQUA));
+            Status.notice(player, Component.translatable("status.colonie.skill_up", skill.displayName(), up), false);
+            if (p.heroLevel() > heroBefore) Status.heroLevelUp(player, p.heroLevel());
+            Status.checkTitles(player);
             if (p.talentPoints() > before) {
                 player.sendSystemMessage(Component.translatable("msg.colonie.talent_point").withStyle(ChatFormatting.LIGHT_PURPLE));
             }
@@ -147,6 +166,7 @@ public final class ProfileService {
     public static double trustMultiplier(ServerPlayer player) {
         PlayerProfile p = PlayerData.get(player);
         double m = 1.0 + 0.01 * (p.level(Skill.PERSUASION) - 1) + p.talentValue(TalentEffect.TRUST_GAIN);
+        if (p.hasTitle(Title.PEOPLE_HERO)) m += 0.10;
         if (player.level().getGameTime() < p.eloquenceUntil()) m *= 2;
         return m;
     }
@@ -167,6 +187,9 @@ public final class ProfileService {
         sync(player);
         if (PlayerData.get(player).playerClass() == null) {
             fr.colonie.core.network.ColonieNetwork.toPlayer(player, new OpenClassChoicePayload());
+        } else {
+            Status.checkTitles(player);
+            Status.offerGift(player); // joueurs arrivés avant les dons : ils en choisissent un
         }
     }
 }

@@ -11,11 +11,11 @@
       "tag": "minecraft:planks"
     },
     "T": {
-      "item": "minecraft:crafting_table"
+      "item": "minecraft:emerald"
     }
   },
   "result": {
-    "id": "colonie:hut_engineer",
+    "id": "colonie:hut_merchant",
     "count": 1
   }
 }

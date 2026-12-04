@@ -36,26 +36,116 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 ## Nouveautés de cette version
 
+### Le monde « isekai » : vous venez d'ailleurs (dernière mise à jour)
+
+- **Le réveil** : dans un nouveau monde, l'écran est noir et quelques lignes apparaissent (vous vous réveillez
+  dans un monde qui n'est pas le vôtre). Cliquez pour avancer, puis choisissez votre classe.
+- **Votre don** : juste après la classe, vous choisissez **un don unique** parmi six. Tous servent vraiment :
+  - **Œil du Sage** : en visant une créature, une petite fiche montre son niveau, sa vie, son attaque et son
+    armure (couleur rouge = danger). La valeur des objets s'affiche aussi dans leur description ;
+  - **Sac sans fond** : touche **Y**, un coffre de 54 cases qui vous suit partout (même après la mort) ;
+  - **Croissance rapide** : toute l'expérience compte double ;
+  - **Corps de héros** : +3 cœurs, +15 % de dégâts, +2 d'armure ;
+  - **Fortune** : les monstres lâchent parfois deux fois plus, et on récolte plus de minerai ;
+  - **Seconde vie** : une fois par jour, un coup mortel vous laisse à demi-vie au lieu de vous tuer.
+  Si vous aviez déjà une classe, la touche **K** propose le choix du don.
+- **Fenêtres « système »** : des cadres bleus en haut de l'écran annoncent les progrès (compétence
+  améliorée, **niveau** supérieur, titre obtenu, étage atteint…). La fiche **K** montre votre niveau, votre
+  don, votre titre et vos exploits (monstres tués, donjons, quêtes).
+- **Titres** : on les gagne par ses exploits (Chasseur de monstres, Tueur de boss, Explorateur des
+  profondeurs, Voyageur, Ami des marchands, Héros du peuple, Expert, Légende, Noble). Chacun donne un petit
+  bonus (vie, dégâts, armure, vitesse, prix, amitié). Dans la fiche **K**, cliquez sur le titre pour changer
+  celui qui est affiché.
+- **Évaluation** : la compétence Estimation marche aussi sur les monstres (niveau, danger).
+- **Rangs d'aventurier de F à S** : en entrant dans la guilde des aventuriers, on reçoit sa **carte de
+  guilde** (clic droit pour la montrer aux gens autour). Les quêtes donnent des points ; quand il y en a
+  assez, le maître de la guilde propose l'**examen de rang** : une épreuve de combat seul, hors de la ville,
+  en 10 minutes. Réussie, on monte d'un rang (F, E, D, C, B, A puis S). Le **tableau de la guilde** montre
+  aussi les contrats des rangs au-dessus, qu'on ne peut pas encore prendre. Les habitants **reconnaissent**
+  les aventuriers de haut rang et les nobles.
+- **Pierres magiques** : les monstres laissent parfois une pierre (petite, moyenne, grande, selon leur
+  force). Clic droit : du mana. Accroupi avec un objet dans l'autre main : la pierre l'**enchante**. La
+  guilde des aventuriers les rachète (la ville paie).
+- **Donjons à étages** : un donjon descend sur plusieurs étages ; un **boss tous les 5 étages** (de plus en
+  plus fort), l'étage suivant s'ouvre quand il tombe. Une fenêtre annonce l'étage où l'on est.
+  **Attention** : un donjon que personne ne visite pendant 10 jours **déborde** : une horde de monstres et
+  son chef sortent et attaquent la ville la plus proche (un avertissement arrive 3 jours avant). Si personne
+  n'est là pour la défendre, la ville perd une partie de son trésor.
+- **Votre groupe d'aventuriers (jusqu'à 3 compagnons)** : ouvrez la fiche d'un habitant adulte et
+  choisissez « Proposer de rejoindre votre groupe » (il faut sa confiance ; l'amitié suffit pour un
+  sans-travail ou un habitant de votre colonie). Ou, à la guilde des aventuriers, « **Engager un
+  aventurier** » : la guilde vous présente l'habitant le plus aguerri, contre sa prime (20 pièces + 2 par
+  niveau). Les compagnons vous suivent partout (ils vous rattrapent si vous allez trop vite), se battent
+  contre ce qui vous attaque et contre les monstres autour de vous, **gagnent des niveaux** et de
+  meilleures armes, et tombent à terre s'ils sont trop blessés : relevez-les vite avec une **pomme dorée**
+  (clic droit). Ils ne vous blessent jamais et vous ne pouvez pas les blesser. Pour finir l'aventure,
+  ouvrez leur fiche : ils rentrent chez eux.
+- **Votre boutique, ferme ou auberge** : posez un coffre ou un tonneau à moins de 128 blocs d'une ville,
+  puis **accroupi, une émeraude en main, clic droit dessus**. Rangez-y ce que vous voulez vendre (pain,
+  légumes, outils, minerais…). Les habitants des villes proches viennent acheter avec leur propre argent :
+  **les pièces tombent dans le coffre**. Plus votre **réputation** dans la ville est bonne, plus il y a de
+  clients (la guilde des marchands aide aussi). Mettez des **lits** à côté (6 blocs) : c'est une **auberge**
+  et des voyageurs paient leur nuit. Même geste pour fermer la boutique. Au plus 3 boutiques ; la
+  boutique ne tourne que si vous êtes dans les environs. Le maître de la guilde des marchands explique
+  tout (« Ouvrir sa propre boutique ») et donne le bilan de vos boutiques.
+- **Noblesse pour vos exploits** : même sans colonie, un seigneur de château peut vous anoblir. Dans sa
+  fiche : « Demander l'adoubement pour vos exploits » (rang C, 2 boss, 10 quêtes, sa confiance à 40) :
+  vous devenez **chevalier**, avec une épée d'honneur et le titre « Noble ». Puis « Demander une baronnie
+  et une terre » (rang A, 5 boss, 25 quêtes, confiance 70) : vous devenez **baron** et recevez une terre :
+  un village du domaine si vous avez une colonie, sinon un **hôtel de ville** et 150 pièces pour bâtir
+  votre fief (votre colonie portera votre titre). La fiche montre ce qui manque, avec des ✔ et des ✘.
+- Pour les curieux (commandes d'administrateur) : `/colonie donjon liste`, `/colonie donjon deborder <n°>`,
+  `/colonie joueur <j> guilde <points>`, `/colonie joueur <j> exploits <rang 0-6> <boss> <quêtes>`.
+
+### La classe Marchand, revue
+
+- **Acheter et vendre aux échoppes** : parlez à un marchand (clic droit) ; sa fiche liste ce qu'il a en
+  échoppe (« Acheter 8 × Pain (9 pièces) »…) et propose de lui **vendre ce que vous tenez en main**. On paie
+  avec ses pépites d'or (1 pièce), lingots d'or (9) et émeraudes (10) ; la monnaie est rendue en pépites. Le
+  marchand vous paie avec sa propre bourse : s'il est à court, il en prend moins.
+- **Le Marchand a de meilleurs prix** que les autres classes ; la remise grandit avec le rang dans la guilde
+  des marchands, le **Marchandage** (une minute de prix cassés), l'amitié du vendeur et la compétence
+  Commerce (jusqu'à 40 %). Le marchand ne vend jamais sous le cours de la ville et ne rachète jamais plus
+  de 90 % de ce cours : **le bénéfice se fait en revendant dans une autre ville**, là où les prix sont plus
+  hauts (le cours de chaque ville est indiqué dans la fiche).
+- **S'acheter des amis** : l'argent offert à un habitant (accroupi + clic droit avec des pépites, un lingot
+  d'or ou une émeraude) compte **double** pour un Marchand. Et si vous avez une colonie, vous pouvez
+  **engager à prix d'or** un habitant d'une autre ville, même s'il n'est pas encore votre ami (il suffit
+  qu'il ne se méfie pas de vous) : la prime est pour lui, et elle baisse s'il vous apprécie.
+- **Votre cercle** : la compétence **Estimation** sans personne en vue (ou la commande `/colonie cercle`)
+  liste les gens qui vous apprécient, leurs métiers, leurs villes et leur niveau d'amitié. Sur quelqu'un,
+  l'Estimation donne aussi sa prime d'embauche.
+- **La guilde des marchands se trouve** : en arrivant dans une grande ville, un Marchand apprend où est le
+  maître de la guilde (distance et direction) et le maître brille un moment. Si le maître est mort, le plus
+  doué des habitants (un marchand de préférence) prend sa suite, et la guilde est de nouveau signalée. Membre
+  de la guilde (5 émeraudes) : remise aux échoppes qui grandit avec le rang, **un point de guilde pour
+  40 pièces échangées**, caravanes vers les autres villes.
+
 ### Des villes vivantes (dernière mise à jour, valable aussi pour les mondes déjà commencés)
 
 - **Chacun fait son métier** dans les villes et villages des PNJ : le bûcheron part couper du bois dans la
   forêt la plus proche (et replante), le fermier cultive les champs de la ville ou ouvre un champ dans un pré,
   le mineur creuse sa mine à l'écart des rues.
 - **Une vraie économie, rien n'est donné** : chaque habitant commence avec **64 pièces**. Au début, le
-  bûcheron coupe à la main ; avec son bois il se fait un établi et une hache. Ensuite tout s'échange :
-  le forgeron achète le bois du bûcheron et le minerai du mineur, fond les lingots, fabrique haches,
-  pioches, houes et épées et les met en vente à son étal (son coffre) ; le mineur lui achète sa pioche,
-  le fermier sa houe, et le fermier achète des lingots pour se faire un seau. Chacun peut fabriquer
-  lui-même ce qu'il sait faire. On paie en pièces, ou **en troc** (avec ses propres marchandises).
-- **Nouveau métier : l'ingénieur** (atelier : établi au milieu de la recette, comme les autres huttes).
-  Il a son établi et son coffre ; quand un habitant ne peut ni acheter ni fabriquer quelque chose
-  (un coffre, un fourneau, un objet compliqué), il va le voir à son atelier et lui passe commande ;
-  l'ingénieur le fabrique et le met en vente à son étal. Le forgeron s'occupe du métal (outils, armes,
-  armures, lingots), l'ingénieur de tout le reste. Le maire veille à ce qu'il y ait un ingénieur par
-  village, deux par ville.
-- **Le grenier de l'hôtel de ville** : chacun y porte sa production, et les fermes des alentours y livrent du
-  pain chaque jour, d'autant plus qu'il y a de fermiers et de cuisiniers. Les habitants y mangent :
-  plus personne ne meurt de faim. Une ville qui perd ses fermiers finit par avoir faim.
+  bûcheron coupe à la main ; avec son bois il se fait un établi et une hache. **Tout le monde sait fabriquer
+  à l'établi** ce dont il a besoin (coffre, outils, seau…), mais chacun garde son savoir-faire : seul le
+  forgeron fond le minerai, seul le fermier sème. On paie en pièces, ou **en troc**.
+- **Tout passe par les échoppes** : les habitants ne se vendent rien entre eux, ils vont chez le marchand.
+  Le mineur vend son fer brut au marchand, qui le revend un peu plus cher au forgeron ; le forgeron en fait
+  des lingots, des outils, des épées et des armures, qu'il garde pour lui ou revend au marchand. Pour avoir
+  un lingot, le forgeron fait ses comptes : l'acheter tout fait, ou acheter le fer brut **et le charbon**
+  et le fondre lui-même (il prend le moins cher). L'impôt de la ville se paie en pièces sur chaque vente.
+- **Le marchand et son échoppe** (coffre surmonté d'un panneau « Échoppe de … », tourné vers l'allée).
+  Il **achète** ce que les habitants veulent vendre au prix du marché et le **revend un quart plus cher**.
+  1 échoppe dans un village, 2 dans un bourg, 3 dans une ville ; le maire nomme les marchands.
+  Nouvelle hutte : « Hutte du marchand » (émeraude au milieu de la recette).
+- **Personne ne meurt de faim** : les fermes des alentours livrent chaque jour du pain (et des graines) aux
+  échoppes, d'autant plus que la ville a de fermiers et de cuisiniers. Un habitant sans le sou qui a faim
+  est servi quand même : le maire paie le marchand sur le trésor de la ville, ou le marchand fait crédit.
+- **L'hôtel de ville, c'est le bureau du maire** : les habitants n'y vont plus pour acheter, vendre ou dormir.
+  (Une colonie qui n'a pas encore de marchand garde l'ancien fonctionnement avec le grenier.)
+- **L'ingénieur a été retiré** : puisque tout le monde sait fabriquer, il ne servait plus à rien. Les
+  ingénieurs déjà présents prennent un autre métier ; leur hutte ne se fabrique plus.
 - **Un maire** dans chaque ville et village : le plus avisé des habitants (éloquence, sens des affaires,
   âge). Chaque jour, s'il manque un métier vital (fermier, cuisinier, bûcheron, mineur), il y affecte
   quelqu'un. S'il meurt, le plus avisé des autres le remplace (un message l'annonce).

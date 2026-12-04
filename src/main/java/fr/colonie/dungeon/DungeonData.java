@@ -23,8 +23,16 @@ public class DungeonData extends SavedData {
         public final ResourceLocation def;
         public final String name;
         public final BlockPos entrance;
-        public final BlockPos bossCenter;
+        /** Bout de l'étage en cours : salle du boss (étages 5, 10…) ou salle de l'escalier, au niveau des pieds. */
+        public BlockPos bossCenter;
         public boolean cleared;
+        /** Étage le plus profond déjà ouvert, et nombre d'étages (1 : ancien donjon d'un seul étage). */
+        public int floor = 1, floors = 1;
+        /** Hauteur du sol de chaque étage ouvert (du premier au plus profond). */
+        public final List<Integer> floorYs = new ArrayList<>();
+        /** Dernier jour où quelqu'un est descendu dedans (ou créé ce jour-là) : sans visite, il déborde. */
+        public long lastVisitDay = -1;
+        public boolean warned;
         public boolean bossSpawned;
         @Nullable
         public UUID boss;
@@ -50,6 +58,11 @@ public class DungeonData extends SavedData {
             t.putBoolean("spawned", bossSpawned);
             if (boss != null) t.putUUID("boss", boss);
             if (owner != null) t.putUUID("owner", owner);
+            t.putInt("floor", floor);
+            t.putInt("floors", floors);
+            t.putIntArray("floorYs", floorYs.stream().mapToInt(Integer::intValue).toArray());
+            t.putLong("lastVisit", lastVisitDay);
+            t.putBoolean("warned", warned);
             return t;
         }
 
@@ -60,6 +73,11 @@ public class DungeonData extends SavedData {
             i.bossSpawned = t.getBoolean("spawned");
             if (t.hasUUID("boss")) i.boss = t.getUUID("boss");
             if (t.hasUUID("owner")) i.owner = t.getUUID("owner");
+            i.floor = Math.max(1, t.getInt("floor"));
+            i.floors = Math.max(1, t.getInt("floors"));
+            for (int y : t.getIntArray("floorYs")) i.floorYs.add(y);
+            i.lastVisitDay = t.contains("lastVisit") ? t.getLong("lastVisit") : -1;
+            i.warned = t.getBoolean("warned");
             return i;
         }
     }

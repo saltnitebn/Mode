@@ -34,7 +34,49 @@ et ne sont pas remplacés — comportement déjà présent avant ces ajouts, à 
 | 5 | Amitié et recrutement plus faciles ; quêtes selon le métier (donjons : gardes et mineurs seulement) | fait |
 | 6 | Début plus vivant : accueil par le maire, habitants qui parlent, appels à l'aide, disputes, cadeaux | fait |
 | 7 | Économie sans cadeau : bourse de 64 pièces, bûcheron à la main au départ, forgeron qui achète bois et minerai et vend les outils, troc, nouveau métier ingénieur (commandes à son atelier) | fait |
+| 8 | Marchand et échoppe : il achète à qui veut vendre et revend plus cher ; 1 à 3 échoppes selon la taille de la ville ; le forgeron ne fait que fondre et forger (outils, armes, armures) | fait |
+| 9 | Tout passe par les échoppes (plus de grenier ni de vente entre habitants dans les villes à marchand), pain livré aux échoppes, aide aux pauvres payée par le maire, impôt en pièces ; le forgeron compare lingot et minerai + charbon | fait |
+| 10 | Ingénieur retiré (tout le monde fabrique à l'établi ; fondre et semer restent réservés au forgeron et au fermier) | fait |
 
 Code : `colony/TownLife.java` (lieux de travail, grenier, maire), `world/GarrisonService.java` (garde des villages),
 `world/TownLayout.java` (bâtiments, déménagement de l'hôtel de ville, panneaux), `world/TownEvents.java` (vie de tous les jours).
 Commandes de test (op) : `/colonie activite` (ce que font les habitants), `/colonie plan` et `/colonie plan refaire`.
+
+# Suivi : classe Marchand (troisième série)
+
+| # | Demande | État |
+|---|---|---|
+| 1 | Acheter / vendre aux échoppes depuis la fiche du marchand, payé en pépites, lingots d'or et émeraudes | fait, testé en jeu (achat d'une pioche, vente de blé et de fer) |
+| 2 | Meilleurs prix pour le Marchand (classe, rang de guilde, Marchandage, amitié, Commerce), sans boucle d'achat-revente au même endroit | fait, testé (remise 12 % → 17 % en entrant dans la guilde) |
+| 3 | S'acheter des amis : dons d'argent doublés, embauche à prix d'or | fait (embauche : il faut une colonie, non testée en jeu) |
+| 4 | Le cercle : Estimation sans cible ou `/colonie cercle` | fait |
+| 5 | Guilde des marchands : maîtres remplacés, guilde indiquée au Marchand qui arrive en ville | fait, testé (Odile Barbier, « à 35 blocs vers le nord ») |
+| 6 | Écran « Marché » de la maquette | pas fait : la fiche du marchand sert d'écran d'achat pour l'instant |
+
+Code : `social/Commerce.java`. Remarque : des habitants de Pierrenoue sont mis à terre par des zombies et des
+creepers en ville (journal « X à terre (…, par Y) ») : les monstres apparaissent dans les grands bâtiments sombres.
+
+
+# Suivi : monde « isekai » (quatrième série, sans 12, 14 et 16)
+
+| # | Demande | État |
+|---|---|---|
+| 1 | Le réveil (écran noir, lignes qui apparaissent) avant le choix de classe | fait, testé en jeu |
+| 2 | Un don unique utile au départ (Œil du Sage, Sac sans fond, Croissance rapide, Corps de héros, Fortune, Seconde vie) | fait, testé en jeu |
+| 3 | Fenêtres « système », niveau de héros, fiche K (niveau, don, titre, exploits) | fait, testé en jeu |
+| 4 | Titres avec bonus, au choix dans la fiche K | fait, testé en jeu (Tueur de boss, Noble) |
+| 5 | Évaluation des créatures (Œil du Sage, Estimation) | fait, testé en jeu |
+| 6 | Rangs F → S et carte de guilde | fait, testé en jeu |
+| 7 | Tableau de la guilde : contrats des rangs au-dessus visibles mais verrouillés | fait, testé en jeu |
+| 8 | Examen de rang (épreuve de combat hors de la ville, 10 minutes) | fait, testé en jeu (rang E obtenu) |
+| 9 | Les habitants réagissent au rang et à la noblesse | fait |
+| 10 | Pierres magiques : mana, enchantement, rachat par la guilde | fait, testé en jeu |
+| 11 | Donjons à étages, boss tous les 5 étages, débordement sur la ville voisine | fait, testé en jeu (étage 5, horde à Pierrenoue) |
+| 13 | Groupe d'aventuriers : 3 compagnons qui suivent, se battent, montent en niveau, rentrent chez eux | fait, testé en jeu (engagement à la guilde, suivi, combat, retour après redémarrage, renvoi) |
+| 15 | Boutique / ferme / auberge du joueur, clients selon la réputation | fait, testé en jeu (vente de carottes à Pierrenoue) |
+| 17 | Anoblissement par un seigneur pour ses exploits : chevalier, puis baron avec une terre | fait, testé en jeu (Chênebois) |
+
+Code : `player/Gift.java`, `player/GiftEffects.java`, `player/Title.java`, `player/Status.java`, `player/ManaStones.java`,
+`player/Party.java`, `social/GuildExam.java`, `social/GuildCard.java`, `social/PlayerShops.java`, `social/Vassalage.java`
+(anoblissement), `dungeon/DungeonLife.java` (étages, débordement), `client/AwakeningScreen.java`, `client/GiftChoiceScreen.java`,
+`client/StatusHud.java`.

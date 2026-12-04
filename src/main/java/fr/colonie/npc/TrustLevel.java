@@ -31,6 +31,11 @@ public enum TrustLevel {
         return result;
     }
 
+    /** Confiance minimale pour ce niveau. */
+    public int min() {
+        return min;
+    }
+
     public Component displayName() {
         return Component.translatable("trust.colonie." + id).withStyle(color);
     }

@@ -3,6 +3,7 @@ package fr.colonie.player;
 import fr.colonie.skills.Skill;
 import fr.colonie.skills.SkillSet;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 
 import javax.annotation.Nullable;
 
@@ -40,6 +41,152 @@ public class PlayerProfile {
     /** Réputation de brigand ({@link Outlaw}) : larcins, sang versé, dernier jour compté. */
     private int larceny, blood;
     private long outlawDay;
+    /** Le don unique reçu à l'arrivée (null : pas encore choisi). */
+    @Nullable
+    private Gift gift;
+    /** Titres obtenus, et celui qu'on affiche. */
+    private final java.util.Set<Title> titles = java.util.EnumSet.noneOf(Title.class);
+    @Nullable
+    private Title shownTitle;
+    /** Compteurs des exploits (pour les titres). */
+    private int kills, bossKills, dungeons, questsDone, trades;
+    /** Rang dans la guilde des aventuriers (0 = F … 6 = S) ; -1 : ancien profil, recalculé depuis les points. */
+    private int advRank = -1;
+
+    public int advRank() {
+        if (advRank < 0) {
+            // anciens rangs (Bronze, Argent, Or, Platine) → F, E, D, C
+            int pts = guildPoints[1], r = 0;
+            int[] old = {0, 10, 30, 60};
+            for (int i = 0; i < old.length; i++) if (pts >= old[i]) r = i;
+            advRank = r;
+        }
+        return advRank;
+    }
+
+    public void setAdvRank(int r) {
+        advRank = r;
+        markDirty();
+    }
+
+    /** Dernier jour (du jeu) où la « seconde vie » a servi. */
+    private long secondLifeDay = -1;
+    /** Les compagnons d'aventure (au plus 3 PNJ). */
+    private final java.util.List<java.util.UUID> party = new java.util.ArrayList<>();
+    /** Titre de noblesse accordé en personne par un seigneur (rang de Nobility.Title, 0 : aucun). */
+    private int noble;
+
+    public java.util.List<java.util.UUID> party() {
+        return party;
+    }
+
+    public int noble() {
+        return noble;
+    }
+
+    public void setNoble(int t) {
+        noble = t;
+        markDirty();
+    }
+
+    /** Niveau du personnage (fenêtre de statut) : 1 au départ, +1 tous les 3 niveaux de compétence gagnés. */
+    public static final int LEVELS_PER_HERO_LEVEL = 3;
+
+    public int heroLevel() {
+        return 1 + earnedLevels / LEVELS_PER_HERO_LEVEL;
+    }
+
+    @Nullable
+    public Gift gift() {
+        return gift;
+    }
+
+    public void setGift(@Nullable Gift g) {
+        gift = g;
+        markDirty();
+    }
+
+    public boolean hasGift(Gift g) {
+        return gift == g;
+    }
+
+    public java.util.Set<Title> titles() {
+        return titles;
+    }
+
+    public boolean hasTitle(Title t) {
+        return titles.contains(t);
+    }
+
+    /** Ajoute un titre ; vrai s'il est nouveau. Le premier obtenu devient celui qu'on affiche. */
+    public boolean addTitle(Title t) {
+        if (!titles.add(t)) return false;
+        if (shownTitle == null) shownTitle = t;
+        markDirty();
+        return true;
+    }
+
+    @Nullable
+    public Title shownTitle() {
+        return shownTitle;
+    }
+
+    public void setShownTitle(@Nullable Title t) {
+        shownTitle = t;
+        markDirty();
+    }
+
+    public int kills() {
+        return kills;
+    }
+
+    public int bossKills() {
+        return bossKills;
+    }
+
+    public int dungeons() {
+        return dungeons;
+    }
+
+    public int questsDone() {
+        return questsDone;
+    }
+
+    public int trades() {
+        return trades;
+    }
+
+    public void addKill() {
+        kills++;
+    }
+
+    public void addBossKill() {
+        bossKills++;
+        markDirty();
+    }
+
+    public void addDungeon() {
+        dungeons++;
+        markDirty();
+    }
+
+    public void addQuestDone() {
+        questsDone++;
+        markDirty();
+    }
+
+    public void addTrade() {
+        trades++;
+    }
+
+    public long secondLifeDay() {
+        return secondLifeDay;
+    }
+
+    public void setSecondLifeDay(long d) {
+        secondLifeDay = d;
+        markDirty();
+    }
 
     public int larceny() {
         return larceny;
@@ -133,6 +280,8 @@ public class PlayerProfile {
     // État temporaire (non sauvegardé)
     private long backstabUntil;
     private long eloquenceUntil;
+    /** Fin du marchandage (compétence du marchand) : meilleurs prix aux échoppes. Non sauvegardé. */
+    private long bargainUntil;
     private boolean dirty = true;
 
     public int tutorialStep() {
@@ -237,6 +386,8 @@ public class PlayerProfile {
 
     /** Ajoute de l'XP ; retourne le nouveau niveau s'il a augmenté, sinon 0. */
     public int addXp(Skill skill, long xp) {
+        if (gift == Gift.FAST_GROWTH) xp *= 2;
+        if (titles.contains(Title.EXPERT)) xp = Math.round(xp * 1.05);
         int before = skills.level(skill);
         int up = skills.addXp(skill, xp);
         if (up > 0) {
@@ -281,6 +432,14 @@ public class PlayerProfile {
 
     public void setEloquenceUntil(long tick) {
         this.eloquenceUntil = tick;
+    }
+
+    public long bargainUntil() {
+        return bargainUntil;
+    }
+
+    public void setBargainUntil(long tick) {
+        this.bargainUntil = tick;
     }
 
     public fr.colonie.quest.QuestLog quests() {
@@ -334,6 +493,7 @@ public class PlayerProfile {
         java.util.Arrays.fill(talents, 0);
         java.util.Arrays.fill(cooldowns, 0);
         earnedLevels = 0;
+        gift = null;
         markDirty();
     }
 
@@ -365,6 +525,22 @@ public class PlayerProfile {
         tag.putLong("jailHall", jailHall);
         tag.putInt("jailFine", jailFine);
         tag.putInt("bountyClaim", bountyClaim);
+        if (gift != null) tag.putString("gift", gift.id());
+        ListTag tl = new ListTag();
+        for (Title t : titles) tl.add(net.minecraft.nbt.StringTag.valueOf(t.id()));
+        tag.put("titles", tl);
+        if (shownTitle != null) tag.putString("shownTitle", shownTitle.id());
+        tag.putInt("kills", kills);
+        tag.putInt("bossKills", bossKills);
+        tag.putInt("dungeons", dungeons);
+        tag.putInt("questsDone", questsDone);
+        tag.putInt("trades", trades);
+        tag.putLong("secondLife", secondLifeDay);
+        tag.putInt("advRank", advRank());
+        ListTag pt = new ListTag();
+        for (java.util.UUID u : party) pt.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+        tag.put("party", pt);
+        tag.putInt("noble", noble);
         return tag;
     }
 
@@ -397,6 +573,21 @@ public class PlayerProfile {
         p.jailHall = tag.getLong("jailHall");
         p.jailFine = tag.getInt("jailFine");
         p.bountyClaim = tag.getInt("bountyClaim");
+        p.gift = Gift.byId(tag.getString("gift"));
+        for (net.minecraft.nbt.Tag tt : tag.getList("titles", net.minecraft.nbt.Tag.TAG_STRING)) {
+            Title title = Title.byId(tt.getAsString());
+            if (title != null) p.titles.add(title);
+        }
+        p.shownTitle = Title.byId(tag.getString("shownTitle"));
+        p.kills = tag.getInt("kills");
+        p.bossKills = tag.getInt("bossKills");
+        p.dungeons = tag.getInt("dungeons");
+        p.questsDone = tag.getInt("questsDone");
+        p.trades = tag.getInt("trades");
+        p.secondLifeDay = tag.contains("secondLife") ? tag.getLong("secondLife") : -1;
+        p.advRank = tag.contains("advRank") ? tag.getInt("advRank") : -1;
+        for (net.minecraft.nbt.Tag u : tag.getList("party", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) p.party.add(net.minecraft.nbt.NbtUtils.loadUUID(u));
+        p.noble = tag.getInt("noble");
         return p;
     }
 }

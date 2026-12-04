@@ -1,0 +1,23 @@
+{
+  "title": "Les brutes des bastions",
+  "description": "Abattez des brutes piglins dans un bastion du Nether.",
+  "giver": "adventurer_guild",
+  "min_rank": 5,
+  "repeatable": true,
+  "cooldown_days": 10,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:piglin_brute",
+      "count": 4
+    }
+  ],
+  "rewards": {
+    "treasury": 600,
+    "guild_points": 18,
+    "xp": {
+      "skill": "combat",
+      "amount": 600
+    }
+  }
+}

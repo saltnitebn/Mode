@@ -45,7 +45,7 @@ public final class Ranks {
 
     /** Un combattant : garde de la ville, ou bandit. */
     public static boolean fighter(NpcRecord r) {
-        return r.job() == JobType.GUARD || r.role() == NpcRole.BANDIT || r.role() == NpcRole.BANDIT_CHIEF;
+        return r.job() == JobType.GUARD || r.role() == NpcRole.BANDIT || r.role() == NpcRole.BANDIT_CHIEF || r.companion() != null;
     }
 
     /** Ce qui suit le nom : « Sergent (niv. 17) », « Bandit (niv. 6) »… ou null pour les autres. */
@@ -53,6 +53,7 @@ public final class Ranks {
         if (r.role() == NpcRole.BANDIT || r.role() == NpcRole.BANDIT_CHIEF) {
             return Component.translatable("rank.colonie.level", r.role().displayName(r.female()), level(r));
         }
+        if (r.companion() != null) return Component.translatable("rank.colonie.level", Component.translatable("rank.colonie.companion"), level(r));
         if (r.job() != JobType.GUARD || r.role() != NpcRole.NONE) return null;
         return Component.translatable("rank.colonie.level", Component.translatable("rank.colonie." + rank(r).id), level(r));
     }

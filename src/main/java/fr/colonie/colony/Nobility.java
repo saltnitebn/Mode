@@ -93,6 +93,12 @@ public final class Nobility {
 
     /** Recalcule le titre du seigneur et annonce une promotion. */
     public static void update(ServerLevel level, ColonyData.Colony c) {
+        // le titre reçu en personne (anoblissement pour exploits) vaut pour ses terres
+        ServerPlayer owner = c.owner == null ? null : level.getServer().getPlayerList().getPlayer(c.owner);
+        if (owner != null && fr.colonie.player.PlayerData.get(owner).noble() > c.grantedTitle) {
+            c.grantedTitle = fr.colonie.player.PlayerData.get(owner).noble();
+            ColonyData.get(level).markDirty();
+        }
         int pop = WorkSite.members(level, c.hall).size();
         Title t = titleOf(c, pop);
         if (t.ordinal() == c.titleRank) return;
@@ -122,12 +128,20 @@ public final class Nobility {
         update(level, c);
     }
 
+    /** Le titre affiché devant le nom : celui de ses terres, ou celui reçu en personne s'il est plus haut. */
+    private static Title shown(ServerLevel level, Player p) {
+        Title t = titleOf(level.getServer().overworld(), p.getUUID());
+        int personal = fr.colonie.player.PlayerData.get(p).noble();
+        if (personal > 0 && (t == null || personal > t.ordinal())) t = Title.values()[Math.min(personal, Title.values().length - 1)];
+        return t;
+    }
+
     /** Le titre précède le nom du joueur (chat, liste des joueurs). */
     @SubscribeEvent
     public static void onName(PlayerEvent.NameFormat event) {
         Player p = event.getEntity();
         if (!(p.level() instanceof ServerLevel level)) return;
-        Title t = titleOf(level.getServer().overworld(), p.getUUID());
+        Title t = shown(level, p);
         if (t == null || !t.noble) return;
         event.setDisplayname(Component.empty().append(t.displayName().copy().withStyle(ChatFormatting.GOLD))
                 .append(" ").append(event.getDisplayname()));
@@ -137,7 +151,7 @@ public final class Nobility {
     public static void onTabName(PlayerEvent.TabListNameFormat event) {
         Player p = event.getEntity();
         if (!(p.level() instanceof ServerLevel level)) return;
-        Title t = titleOf(level.getServer().overworld(), p.getUUID());
+        Title t = shown(level, p);
         if (t == null || !t.noble) return;
         event.setDisplayName(Component.empty().append(t.displayName().copy().withStyle(ChatFormatting.GOLD))
                 .append(" ").append(p.getName()));
