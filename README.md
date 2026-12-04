@@ -122,6 +122,84 @@ lanternes et objets décoratifs sont facultatifs : sans eux, la case reste vide.
 **Améliorer un atelier** coûte 24 pierres et 6 lingots de fer (niveau 2), puis 48 pierres, 16 fers et 4 ors
 (niveau 3). Chaque niveau rend son ouvrier 25 % plus efficace.
 
+### La Guilde des bâtisseurs (décembre 2026)
+
+Les villes s'agrandissent par des **projets commandés et payés** : par le joueur, maire de sa colonie, et par les chefs
+des villes de PNJ (maire, seigneur, roi). Rien ne se crée : le prix vient du trésor, les matériaux de vraies réserves.
+
+**1. Les commandes** (`construction/ProjectOrder`, sauvegardées avec la ville) : type de bâtiment, niveau 1 à 3,
+emplacement et rotation, commanditaire (joueur, maire, seigneur ou roi), prix, statut (en attente, payé, en chantier,
+terminé, annulé) et avancement en %. **3 commandes actives au plus** par ville. Le prix est **débité du trésor** au
+moment de la commande, gardé sur la commande et **versé au bâtisseur au fil des blocs posés** (le reste à la fin) ;
+une commande annulée rend au trésor ce qui n'a pas encore été versé. Le message de fin dit qui a bâti et **qui a payé**.
+**Plusieurs bâtisseurs** dans la ville : un seul pose les blocs (le chef de chantier), les autres l'aident sur place,
+et le chantier va **50 % plus vite par bâtisseur de plus**.
+
+**2. La Table des plans** : **clic droit sur la hutte du bâtisseur**. Pour chaque bâtiment : nom, aperçu (emprise,
+hauteur, nombre de blocs), **prix** (une pièce par bloc, comme les réparations, ×1,5 au niveau 2, ×2 au niveau 3),
+**matériaux**, **durée** estimée, **effet en jeu**, **rang requis**. « Commander » est grisé si le trésor ne suffit
+pas, si le rang est trop bas ou si la file est pleine (la raison s'affiche au survol).
+- **Village (maire)** : maison, refuge, champ, puits, ateliers, étal, cimetière.
+- **Bourg (seigneur)** : forge, taverne, caserne, église, maison du seigneur.
+- **Cité (roi)** : remparts, tour de garde, cathédrale, port.
+- Chaque bâtiment a **3 niveaux** : niveau 1 en bois et pavés ; niveau 2 avec la pierre taillée de la ville ; niveau 3
+  avec toutes les décorations (elles ne sont plus facultatives). Les niveaux 2 et 3 rendent la ville plus attirante.
+  **Améliorer = commander le niveau suivant** : le bâtisseur rebâtit sur place un bâtiment de la Guilde du niveau
+  précédent (ce qu'il démonte va au grenier). Pour un **atelier** ou la **forge**, le niveau suivant est l'amélioration
+  d'atelier déjà connue (outillage, ouvrier plus efficace).
+
+**3. Le parchemin de chantier** (colonie du joueur) : après une commande, vous recevez un **Parchemin de chantier**.
+Clic droit : le bâtiment apparaît en **hologramme** semi-transparent là où vous regardez (jusqu'à 64 blocs) ;
+**Maj + molette** le tourne d'un quart de tour ; **clic droit** valide l'emplacement. L'hologramme est **rouge** si
+l'emplacement ne va pas (trop loin de l'hôtel de ville, sur un bâtiment ou un autre chantier, terrain trop inégal) ; le
+serveur revérifie tout. Un parchemin perdu se refait depuis la Table des plans. Le **rang de votre colonie** suit votre
+noblesse : village au départ, **bourg quand vous êtes baron** (ou plus) ; la cité reste réservée à Unterlinden.
+
+**4. Les requêtes des habitants** (colonie du joueur) : chaque jour, les habitants affichent leurs besoins au
+**Tableau des requêtes** (**Maj + clic droit sur l'hôtel de ville**) : une famille sans maison ou un bébé né → une
+maison ; le refuge plein → un refuge ; un ouvrier plus doué que son atelier (10 niveaux de métier par niveau
+d'atelier) → l'amélioration ; moins d'un garde pour 8 habitants et pas de caserne → une caserne (si le rang le
+permet). **Accepter** = commande + paiement, et **+5 de confiance** du demandeur ; **refuser** = **−3**. Une requête
+non traitée disparaît au bout de 5 jours.
+
+**5. Les chefs des villes de PNJ** : chaque mois (5 jours), le chef de chaque ville (le roi, sinon le seigneur, sinon le
+maire) examine les besoins avec les mêmes règles, **commande le plus urgent s'il a le trésor**, et choisit seul
+l'emplacement : parmi les terrains libres (ni route ni bâtiment dessous), **le plus plat**, puis **le plus proche du
+centre**. Branché sur le maire qui affecte les métiers (`TownLife`). La file appartient à la ville : **à la mort d'un
+chef, son successeur la reprend** (annoncé aux joueurs présents). Une ville sans bâtisseur en nomme un.
+
+**6. La construction** : le bâtisseur construit **couche par couche, de bas en haut**, **environ un bloc par seconde**,
+**de 7 h à 18 h** et **pas sous l'orage**. Ses matériaux suivent **exactement la chaîne des réparations** : son coffre
+et le grenier de l'hôtel de ville, puis les **débris** tombés autour du chantier, puis l'**achat à l'échoppe** sur le
+trésor ; sinon il le **fabrique** ou l'**achète à un habitant**. S'il manque encore quelque chose, une **bulle** au-dessus
+de sa tête dit « Il me manque 12 Pierre », le **chantier se met en pause** (affiché sur le panneau et dans la Table des
+plans), et il reprend dès que le matériau arrive.
+
+**7. Le chantier vivant** : au démarrage, une **palissade** de barrières entoure l'emprise (entrée devant la porte) et
+un **panneau** « Chantier – Maison – niv. 1 – 42 % » se met à jour en direct. Des **échafaudages** montent aux quatre
+angles avec le bâtiment. **Sons de marteau et poussière** à chaque bloc. Les **habitants qui passent** s'arrêtent 3 à 5
+secondes pour regarder. À la fin, **inauguration** : la cloche sonne, des **feux d'artifice** partent, un message dans
+le chat, **+5 de confiance** de tous les habitants (envers vous dans votre colonie, envers les joueurs présents dans
+une ville de PNJ) ; la palissade, le panneau et les échafaudages disparaissent.
+
+**Choix faits faute de précision** (l'option la plus simple) :
+- Barrières, panneau et échafaudages **ne se créent pas** : le bâtisseur les prend sur lui, dans son coffre ou au grenier,
+  et les y rend à la fin. Avant d'ouvrir un chantier, il fabrique ou achète des barrières et un panneau ; les
+  **échafaudages** ne sont posés que s'il y en a au grenier. Sans matériel, le chantier se fait sans (message).
+- Les **feux d'artifice** sont ceux du grenier (3 au plus) ; s'il n'y en a pas, ce sont des étincelles (simple effet visuel).
+- L'**aperçu** du catalogue est l'icône du bâtiment avec son emprise et son nombre de blocs (pas de rendu 3D) ; le
+  vrai bâtiment se voit en hologramme avec le parchemin.
+- Le **prix** est la main-d'œuvre (une pièce par bloc) ; les matériaux achetés à l'échoppe sont payés en plus par le trésor.
+- « **Pluie forte** » = orage. « **Baron avec un fief** » = titre de baron ou plus (votre colonie est votre fief).
+- La **file** est par ville : 3 commandes actives (en attente, payées ou en chantier). Les commandes de la Guilde passent
+  avant les ordres classiques du bâtisseur, qui existent toujours (fiche du bâtisseur).
+- Le **port** se pose sur l'eau (le seul bâtiment qui l'accepte).
+- Un **ouvrier plus doué que son atelier** : sa compétence de métier atteint 10 × le niveau de l'atelier.
+
+Code : `construction/Guild` (catalogue, rang, prix, file, requêtes, chefs PNJ), `ProjectOrder`, `SiteScrollItem`
+(parchemin), `SiteLife` (palissade, panneau, échafaudages, passants, inauguration), `WatchSiteAction`, `BuildAction`
+(chantier de la Guilde), `client/GuildPlansScreen` (Table des plans et tableau des requêtes), `client/Hologram`.
+
 ### Le monde Colonie (phase 6)
 
 Créer un monde avec le type **« Colonie »** (bouton « Type de monde »). La carte fait **2 048 blocs** de côté
@@ -443,7 +521,7 @@ pointeur (`input move 640 360`) : sinon la caméra garde un décalage.
 | `client/` | rendu, `NpcInfoScreen`, `ClassChoiceScreen`, `CharacterScreen`, `JournalScreen`, `AbilityHud`, touches |
 | `world/` | `ColonieWorld` (bordure, chantiers, titres d'entrée), `WorldPlan`/`Site`/`SiteKind`, `SitePlanner`, `Terrain`, `SettlementJob` (disposition, rues, parcelles), `Populator`, `NpcColonyProtection`, `WorldCommands` |
 | `build/` | `Blueprint` (plan + rotation), `Buildings` (16 générateurs de bâtiments), `Palette` (matériaux selon le biome), `Placer` (pose étalée sur les ticks) |
-| `construction/` | `BuildingType`, `Placement`, `BuildOrder`, `Project`, `ConstructionService` (emplacement, étapes, matériaux), `BuildAction` (le bâtisseur au travail), `OrdersUi` |
+| `construction/` | `BuildingType`, `Placement`, `BuildOrder`, `Project`, `ConstructionService` (emplacement, étapes, matériaux), `BuildAction` (le bâtisseur au travail), `OrdersUi`, `Repairs` + `RepairAction` (réparations), Guilde des bâtisseurs : `Guild`, `ProjectOrder`, `SiteScrollItem`, `SiteLife`, `WatchSiteAction` |
 | `social/` | `Guilds`, `Vassalage`, `NpcActions` (actions dans la fiche d'un PNJ) |
 | `colony/` (phase 7) | `Founding` (camp → colonie), `Recruitment`, `Nobility` (renommée, titres), `TownNames` |
 | `quest/` | `QuestDef` (format JSON), `QuestLoader`, `QuestLog` (journal du joueur), `QuestService` |

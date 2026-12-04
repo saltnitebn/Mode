@@ -294,6 +294,8 @@ public final class PopulationService {
         if (c != null) {
             tellLord(level.getServer(), c, Component.translatable("msg.colonie.birth", child.firstName(), r.fullName(),
                     father == null ? "?" : father.fullName()).withStyle(ChatFormatting.GREEN));
+            fr.colonie.construction.Guild.onBirth(level, c, r); // la famille demande une maison
+
         }
     }
 
@@ -322,6 +324,10 @@ public final class PopulationService {
         a += Math.min(0.4, beds * 0.2);
         a -= homeless * 0.1;
         a -= c.unburied * 0.3;
+        // les bâtiments améliorés par la Guilde des bâtisseurs rendent la ville plus belle
+        int above = 0;
+        for (fr.colonie.construction.Guild.Built b : c.built) above += Math.max(0, b.level - 1);
+        a += Math.min(0.3, above * 0.05);
         a -= Math.max(0, c.taxRate - 0.1) * 2;
         return Math.max(0, a);
     }

@@ -21,7 +21,7 @@ import net.minecraftforge.network.PacketDistributor;
 public final class ColonieNetwork {
     private ColonieNetwork() {}
 
-    public static final int VERSION = 8;
+    public static final int VERSION = 9;
 
     /** {@link QuestActionPayload#entityId()} spécial : abandonner la quête depuis le journal. */
     public static final int ABANDON = -1;
@@ -46,6 +46,8 @@ public final class ColonieNetwork {
                 .addMain(JournalPayload.TYPE, JournalPayload.STREAM_CODEC, (payload, ctx) -> ClientHooks.openJournal(payload))
                 .addMain(OpenScreenPayload.TYPE, play(OpenScreenPayload.STREAM_CODEC), (payload, ctx) -> ClientHooks.openScreen(payload.screen()))
                 .addMain(SystemNoticePayload.TYPE, SystemNoticePayload.STREAM_CODEC, (payload, ctx) -> ClientHooks.notice(payload.text(), payload.big()))
+                .addMain(GuildScreenPayload.TYPE, play(GuildScreenPayload.STREAM_CODEC), (payload, ctx) -> ClientHooks.openGuild(payload.tag()))
+                .addMain(GuildHologramPayload.TYPE, play(GuildHologramPayload.STREAM_CODEC), (payload, ctx) -> ClientHooks.hologram(payload.tag()))
                 .serverbound()
                 .addMain(ChooseClassPayload.TYPE, play(ChooseClassPayload.STREAM_CODEC), (payload, ctx) -> {
                     PlayerClass c = PlayerClass.byId(payload.classId());
@@ -63,6 +65,10 @@ public final class ColonieNetwork {
                 .addMain(BuildOrderEditPayload.TYPE, play(BuildOrderEditPayload.STREAM_CODEC), (payload, ctx) -> {
                     ServerPlayer sp = ctx.getSender();
                     if (sp != null) fr.colonie.construction.OrdersUi.edit(sp, payload);
+                })
+                .addMain(GuildActionPayload.TYPE, play(GuildActionPayload.STREAM_CODEC), (payload, ctx) -> {
+                    ServerPlayer sp = ctx.getSender();
+                    if (sp != null) fr.colonie.construction.SiteScrollItem.handle(sp, payload.tag());
                 })
                 .addMain(RequestJournalPayload.TYPE, play(RequestJournalPayload.STREAM_CODEC), (payload, ctx) -> {
                     ServerPlayer sp = ctx.getSender();

@@ -106,6 +106,15 @@ public class ColonyData extends SavedData {
         /** La garde de la ville (portes, rondes, caserne), ou null. */
         @Nullable
         public Garrison garrison;
+        /** Guilde des bâtisseurs : les commandes de la ville (3 actives au plus), dans l'ordre. */
+        public final List<fr.colonie.construction.ProjectOrder> guild = new ArrayList<>();
+        /** Les bâtiments déjà livrés par la Guilde (type, niveau, emplacement) : on peut les améliorer. */
+        public final List<fr.colonie.construction.Guild.Built> built = new ArrayList<>();
+        /** Les requêtes des habitants affichées au tableau de l'hôtel de ville (colonie du joueur). */
+        public final List<fr.colonie.construction.Guild.Request> guildRequests = new ArrayList<>();
+        public int nextGuildId = 1;
+        /** Dernier jour où la ville a revu ses besoins (requêtes des habitants, commande du chef PNJ). */
+        public long lastGuildDay = -1, lastChiefDay = -1;
 
         /** Personne ne peut y agir en seigneur sauf son propriétaire (joueur) ; une colonie de PNJ n'en a pas. */
         public boolean isLord(UUID player) {
@@ -175,6 +184,18 @@ public class ColonyData extends SavedData {
             }
             t.put("manors", man);
             if (garrison != null) t.put("garrison", garrison.save());
+            ListTag gl = new ListTag();
+            for (fr.colonie.construction.ProjectOrder o : guild) gl.add(o.save());
+            t.put("guild", gl);
+            ListTag bl = new ListTag();
+            for (fr.colonie.construction.Guild.Built b : built) bl.add(b.save());
+            t.put("built", bl);
+            ListTag rl = new ListTag();
+            for (fr.colonie.construction.Guild.Request r : guildRequests) rl.add(r.save());
+            t.put("guildRequests", rl);
+            t.putInt("nextGuildId", nextGuildId);
+            t.putLong("guildDay", lastGuildDay);
+            t.putLong("chiefDay", lastChiefDay);
             return t;
         }
 
@@ -221,6 +242,21 @@ public class ColonyData extends SavedData {
                 if (a.length == 6) c.manors.add(new net.minecraft.world.level.levelgen.structure.BoundingBox(a[0], a[1], a[2], a[3], a[4], a[5]));
             }
             if (t.contains("garrison")) c.garrison = Garrison.load(t.getCompound("garrison"));
+            for (Tag raw : t.getList("guild", Tag.TAG_COMPOUND)) {
+                var o = fr.colonie.construction.ProjectOrder.load((CompoundTag) raw);
+                if (o != null) c.guild.add(o);
+            }
+            for (Tag raw : t.getList("built", Tag.TAG_COMPOUND)) {
+                var b = fr.colonie.construction.Guild.Built.load((CompoundTag) raw);
+                if (b != null) c.built.add(b);
+            }
+            for (Tag raw : t.getList("guildRequests", Tag.TAG_COMPOUND)) {
+                var r = fr.colonie.construction.Guild.Request.load((CompoundTag) raw);
+                if (r != null) c.guildRequests.add(r);
+            }
+            c.nextGuildId = Math.max(1, t.getInt("nextGuildId"));
+            c.lastGuildDay = t.contains("guildDay") ? t.getLong("guildDay") : -1;
+            c.lastChiefDay = t.contains("chiefDay") ? t.getLong("chiefDay") : -1;
             return c;
         }
     }

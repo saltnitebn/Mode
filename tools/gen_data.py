@@ -55,6 +55,8 @@ dump(DATA / "loot_table/blocks/grave.json", {"type": "minecraft:block", "pools":
 
 # oeuf de spawn
 dump(ASSETS / "models/item/colonist_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
+# Guilde des bâtisseurs : le parchemin de chantier (texture de la carte vierge de Minecraft, rien à dessiner)
+dump(ASSETS / "models/item/site_scroll.json", {"parent": "minecraft:item/generated", "textures": {"layer0": "minecraft:item/map"}})
 
 # bloc "mineable" à la hache
 dump(ROOT / "data/minecraft/tags/block/mineable/axe.json", {

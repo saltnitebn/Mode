@@ -189,7 +189,7 @@ public final class Repairs extends SavedData {
         return false;
     }
 
-    private static void appointBuilder(ServerLevel level, ColonyData.Colony c) {
+    static void appointBuilder(ServerLevel level, ColonyData.Colony c) {
         if (hasBuilder(level, c.hall)) return;
         int r = Math.max(48, ColonyData.radius(c.hall) + 16);
         List<ColonistEntity> people = level.getEntitiesOfClass(ColonistEntity.class, new net.minecraft.world.phys.AABB(c.hall).inflate(r, 48, r),

@@ -334,6 +334,15 @@ public class RepairAction extends Action {
     /** Une échoppe de la ville qui vend ce matériau, à un prix que le trésor peut payer. */
     @Nullable
     private BlockPos stall(ServerLevel level, ColonyData.Colony c, Predicate<ItemStack> ok) {
+        return stallFor(npc, level, c, ok);
+    }
+
+    /**
+     * Une échoppe de la ville qui vend ce matériau, à un prix que le trésor peut payer. Partagé avec les chantiers
+     * de la Guilde des bâtisseurs ({@link BuildAction}) : même chaîne de matériaux que les réparations.
+     */
+    @Nullable
+    static BlockPos stallFor(ColonistEntity npc, ServerLevel level, ColonyData.Colony c, Predicate<ItemStack> ok) {
         BlockPos best = null;
         double bestD = Double.MAX_VALUE;
         for (NpcRecord r : WorkSite.members(level, c.hall)) {
@@ -410,27 +419,49 @@ public class RepairAction extends Action {
             return Status.RUNNING;
         }
         Item m = Repairs.material(target.state());
+        if (m != null) buyAt(npc, level, c, source, ConstructionService.accepts(m), Math.min(demand(level, c, m), 16));
+        go(m != null && npc.count(ConstructionService.accepts(m)) > 0 ? Phase.BUILD : Phase.PICK);
+        return Status.RUNNING;
+    }
+
+    /**
+     * Achète jusqu'à {@code want} objets à cette échoppe, payés sur le trésor de la ville (le marchand est payé, rien
+     * ne se crée). Retourne le nombre acheté. Partagé avec les chantiers de la Guilde des bâtisseurs.
+     */
+    static int buyAt(ColonistEntity npc, ServerLevel level, ColonyData.Colony c, BlockPos source, Predicate<ItemStack> ok, int want) {
         Container box = WorkSite.container(level, source);
         NpcRecord owner = null;
         for (NpcRecord r : WorkSite.members(level, c.hall)) if (source.equals(r.chest())) owner = r;
-        if (m != null && box != null && owner != null) {
-            Predicate<ItemStack> ok = ConstructionService.accepts(m);
-            ItemStack sample = sample(box, ok);
-            if (!sample.isEmpty()) {
-                int price = Math.max(1, WorkSite.askingPrice(level, new WorkSite.Seller(source, box, owner.id()), sample));
-                int n = (int) Math.min(Math.min(demand(level, c, m), 16), c.treasury / price);
-                ItemStack got = n > 0 ? Economy.take(box, ok, n) : ItemStack.EMPTY;
-                if (!got.isEmpty()) {
-                    long cost = (long) price * got.getCount();
-                    c.treasury -= cost;
-                    owner.addCoins(cost);
-                    ColonyData.get(level).markDirty();
-                    npc.storeItem(got);
-                }
+        if (box == null || owner == null || want <= 0) return 0;
+        ItemStack sample = sample(box, ok);
+        if (sample.isEmpty()) return 0;
+        int price = Math.max(1, WorkSite.askingPrice(level, new WorkSite.Seller(source, box, owner.id()), sample));
+        int n = (int) Math.min(want, c.treasury / price);
+        ItemStack got = n > 0 ? Economy.take(box, ok, n) : ItemStack.EMPTY;
+        if (got.isEmpty()) return 0;
+        long cost = (long) price * got.getCount();
+        c.treasury -= cost;
+        owner.addCoins(cost);
+        ColonyData.get(level).markDirty();
+        int bought = got.getCount();
+        npc.storeItem(got);
+        return bought;
+    }
+
+    /** Des débris utiles (objets tombés à terre) dans cette zone de la ville, le plus proche d'abord. */
+    @Nullable
+    static ItemEntity debrisNear(ServerLevel level, ColonistEntity npc, ColonyData.Colony c, AABB box, Predicate<ItemStack> ok) {
+        ItemEntity best = null;
+        double bestD = Double.MAX_VALUE;
+        for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, box, e -> e.isAlive() && !e.hasPickUpDelay() && ok.test(e.getItem()))) {
+            if (!ColonyData.inColony(c.hall, e.blockPosition())) continue;
+            double d = e.distanceToSqr(npc);
+            if (d < bestD) {
+                bestD = d;
+                best = e;
             }
         }
-        go(m != null && npc.count(ConstructionService.accepts(m)) > 0 ? Phase.BUILD : Phase.PICK);
-        return Status.RUNNING;
+        return best;
     }
 
     /** Dernier avertissement au seigneur par ville et par matériau (pas plus d'un toutes les 5 minutes). */

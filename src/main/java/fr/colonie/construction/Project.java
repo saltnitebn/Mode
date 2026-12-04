@@ -21,6 +21,15 @@ public final class Project {
     public final BlockPos hut;
     /** Indice de l'étape en cours. */
     public int step;
+    /** Niveau du bâtiment (1 à 3, Guilde des bâtisseurs) : à partir du 2, le plan prend la pierre taillée de la ville. */
+    public int level = 1;
+    /** La commande de la Guilde des bâtisseurs que ce chantier réalise ({@link ProjectOrder#id}), ou -1 (ordre classique). */
+    public int guildId = -1;
+    /** Palissade, panneau et échafaudages posés pour ce chantier (rendus à la fin). */
+    public final java.util.List<BlockPos> siteBlocks = new java.util.ArrayList<>();
+    /** Le panneau du chantier, ou null. */
+    @Nullable
+    public BlockPos sign;
     /** Objet qui manque en ce moment (pour la fiche et les commandes), ou null. */
     @Nullable
     public transient net.minecraft.world.item.Item missing;
@@ -44,6 +53,10 @@ public final class Project {
         t.putString("rot", rotation.name());
         if (hut != null) t.putLong("hut", hut.asLong());
         t.putInt("step", step);
+        t.putInt("level", level);
+        t.putInt("guild", guildId);
+        t.putLongArray("site", siteBlocks.stream().mapToLong(BlockPos::asLong).toArray());
+        if (sign != null) t.putLong("sign", sign.asLong());
         return t;
     }
 
@@ -60,6 +73,10 @@ public final class Project {
         Project p = new Project(type, t.contains("job") ? JobType.byName(t.getString("job")) : null, t.getLong("seed"),
                 BlockPos.of(t.getLong("origin")), rot, t.contains("hut") ? BlockPos.of(t.getLong("hut")) : null);
         p.step = t.getInt("step");
+        p.level = Math.max(1, t.getInt("level"));
+        p.guildId = t.contains("guild") ? t.getInt("guild") : -1;
+        for (long l : t.getLongArray("site")) p.siteBlocks.add(BlockPos.of(l));
+        if (t.contains("sign")) p.sign = BlockPos.of(t.getLong("sign"));
         return p;
     }
 }

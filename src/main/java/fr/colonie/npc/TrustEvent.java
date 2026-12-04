@@ -27,7 +27,11 @@ public enum TrustEvent {
     VOL_TEMOIN("theft_witness", -12, Motivation.HONNEUR),
     CHARME("charmed", 5, Motivation.COMMUNAUTE),
     MENSONGE("lie", -15, Motivation.HONNEUR),
-    ABANDON("abandoned", -20, Motivation.COMMUNAUTE);
+    ABANDON("abandoned", -20, Motivation.COMMUNAUTE),
+    /** Guilde des bâtisseurs : le seigneur a accepté (ou refusé) sa requête, ou la ville inaugure un bâtiment. */
+    REQUETE_ACCEPTEE("request_accepted", 5, null),
+    REQUETE_REFUSEE("request_refused", -3, null),
+    INAUGURATION("inauguration", 5, null);
 
     private final String id;
     private final int base;
