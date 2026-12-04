@@ -99,6 +99,9 @@ final class Populator implements BuildTask {
                         if (a != null && b != null) {
                             a.record().addAffinity(b.getUUID(), 100);
                             b.record().addAffinity(a.getUUID(), 100);
+                            // un couple marié : une maison = une famille
+                            a.record().setPartner(b.getUUID());
+                            b.record().setPartner(a.getUUID());
                             people += 2;
                         }
                     } else if (spawn(level, hall, at, null, family, NpcRole.NONE, null) != null) people++;

@@ -86,6 +86,9 @@ public class NpcRecord {
     /** Lit (logement) du colon, ou null : sans-abri. */
     @Nullable
     private BlockPos home;
+    /** Foyer : le coffre (garde-manger) de la maison de sa famille ou du refuge, ou null (voir {@code Households}). */
+    @Nullable
+    private BlockPos house;
     /** Affinité avec les autres PNJ (0 à 100). */
     private final Map<UUID, Integer> affinity = new HashMap<>();
     /** Cause du décès (clé de traduction), s'il est mort. */
@@ -488,6 +491,16 @@ public class NpcRecord {
         this.home = home;
     }
 
+    /** Coffre de la maison du foyer (on y mange), ou null. */
+    @Nullable
+    public BlockPos house() {
+        return house;
+    }
+
+    public void setHouse(@Nullable BlockPos house) {
+        this.house = house;
+    }
+
     public int affinity(UUID other) {
         return affinity.getOrDefault(other, 0);
     }
@@ -607,6 +620,7 @@ public class NpcRecord {
         tag.putLong("pregnantSince", pregnantSince);
         if (babyFather != null) tag.putUUID("babyFather", babyFather);
         putPos(tag, "home", home);
+        putPos(tag, "house", house);
         CompoundTag aff = new CompoundTag();
         affinity.forEach((k, v) -> aff.putInt(k.toString(), v));
         tag.put("affinity", aff);
@@ -673,6 +687,7 @@ public class NpcRecord {
         r.pregnantSince = tag.contains("pregnantSince") ? tag.getLong("pregnantSince") : -1;
         if (tag.hasUUID("babyFather")) r.babyFather = tag.getUUID("babyFather");
         r.home = getPos(tag, "home");
+        r.house = getPos(tag, "house");
         CompoundTag aff = tag.getCompound("affinity");
         for (String k : aff.getAllKeys()) {
             try {

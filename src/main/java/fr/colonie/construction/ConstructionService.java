@@ -76,6 +76,7 @@ public final class ConstructionService {
         EnumSet<JobType> jobs = EnumSet.noneOf(JobType.class);
         for (NpcRecord r : WorkSite.members(level, c.hall)) if (r.job() != null && r.job() != JobType.BUILDER) jobs.add(r.job());
         for (JobType j : jobs) c.orders.add(new BuildOrder(BuildingType.WORKSHOP, j, 1, Placement.GRID));
+        c.orders.add(new BuildOrder(BuildingType.REFUGE, null, 1, Placement.GRID)); // pour les nouveaux venus sans maison
         ColonyData.get(level).markDirty();
     }
 

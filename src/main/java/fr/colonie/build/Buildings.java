@@ -147,6 +147,33 @@ public final class Buildings {
         return b;
     }
 
+    /**
+     * Refuge : une grande maison commune à deux niveaux (dix lits, un garde-manger, une grande table). Y dorment
+     * et y mangent ceux qui n'ont pas de maison de famille (voir {@code Households}).
+     */
+    public static Blueprint refuge(Palette p, RandomSource r) {
+        int w = 13, d = 9;
+        Blueprint b = new Blueprint("refuge", Blueprint.Use.HOUSE, w, 16, d);
+        b.doorX = w / 2;
+        shell(b, p, r, true, false);
+        Block bed = bed(r);
+        for (int x = 1; x <= 9; x += 2) {
+            b.bed(x, 1, d - 2, Direction.NORTH, bed);
+            b.bed(x, 5, d - 2, Direction.NORTH, bed);
+        }
+        b.set(w - 2, 1, 1, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+        b.set(w - 2, 1, 3, Blocks.FURNACE.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+        b.set(1, 1, 1, lantern());
+        b.set(1, 5, 1, lantern());
+        b.set(w - 3, 5, 1, lantern());
+        // grande table commune
+        for (int x = 3; x <= 7; x++) {
+            b.set(x, 1, 3, p.fence());
+            b.set(x, 2, 3, block(p.wood() + "_pressure_plate").defaultBlockState());
+        }
+        return b;
+    }
+
     /** Maison du seigneur (joueur) : grande, deux niveaux ; ses lits ne sont pas pris par les colons. */
     public static Blueprint manor(Palette p, RandomSource r) {
         int w = 11, d = 9;

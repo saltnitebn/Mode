@@ -77,7 +77,7 @@ public final class NpcDescriber {
         }
         if (r.status() == NpcRecord.Status.VIVANT) {
             lines.add(Component.translatable("npc.colonie.home_line",
-                    Component.translatable(r.home() != null ? "npc.colonie.housed" : "npc.colonie.homeless"),
+                    Component.translatable(homeKey(entity, r)),
                     Component.translatable("wealth.colonie." + r.wealthClass())));
         }
         if (entity != null && entity.isDowned()) {
@@ -136,5 +136,14 @@ public final class NpcDescriber {
             out.append(parts.get(i));
         }
         return parts.isEmpty() ? Component.literal("–") : out;
+    }
+
+    /** Où vit le colon : chez lui en famille, au refuge, dans un lit hors des maisons, ou sans abri. */
+    private static String homeKey(@javax.annotation.Nullable ColonistEntity entity, NpcRecord r) {
+        if (r.house() != null && entity != null && entity.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+            var h = fr.colonie.population.Households.houseAt(sl, r.house());
+            if (h != null) return h.refuge() ? "npc.colonie.sheltered" : "npc.colonie.at_home";
+        }
+        return r.home() != null ? "npc.colonie.housed" : "npc.colonie.homeless";
     }
 }
