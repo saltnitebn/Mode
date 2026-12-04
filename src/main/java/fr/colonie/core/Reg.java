@@ -51,7 +51,7 @@ public final class Reg {
 
     // ---- blocs ----
     public static final RegistryObject<TownHallBlock> TOWN_HALL = block("town_hall", TownHallBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(2.5f).sound(SoundType.WOOD));
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(2.5f).sound(SoundType.WOOD).noOcclusion());
 
     public static final RegistryObject<HutBlock> HUT_LUMBERJACK = registerHut("hut_lumberjack", JobType.LUMBERJACK);
     public static final RegistryObject<HutBlock> HUT_MINER = registerHut("hut_miner", JobType.MINER);
@@ -65,7 +65,7 @@ public final class Reg {
 
     private static RegistryObject<HutBlock> registerHut(String name, JobType job) {
         return block(name, props -> new HutBlock(props, job),
-                BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.0f).sound(SoundType.WOOD));
+                BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.0f).sound(SoundType.WOOD).noOcclusion());
     }
 
     public static final RegistryObject<CemeteryBlock> CEMETERY = block("cemetery", CemeteryBlock::new,

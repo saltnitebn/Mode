@@ -36,7 +36,29 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 ## Nouveautés de cette version
 
-### Le monde « isekai » : vous venez d'ailleurs (dernière mise à jour)
+### Des blocs plus beaux (dernière mise à jour)
+
+L'hôtel de ville, les huttes et le cimetière ne sont plus de simples cubes : chacun est un petit meuble en 3D,
+fait avec les textures du jeu, en main comme posé.
+
+- **Hôtel de ville** : un bureau de maire en chêne noir, panneau rouge et or, registre ouvert, encrier et
+  plume, cachet de cire et bougie.
+- **Forgeron** : une forge allumée avec sa hotte de briques, une enclume et un lingot, du charbon.
+- **Bûcheron** : une souche avec sa hache plantée, des bûches et des copeaux.
+- **Mineur** : un wagonnet de minerai sur ses rails, une pioche et une lanterne.
+- **Fermier** : une botte de foin avec du blé, une caisse de légumes, une citrouille et une houe.
+- **Cuisinier** : un four de briques, un chaudron de soupe, une table avec du pain, une pomme et un gâteau.
+- **Garde** : un râtelier d'épées, un arc, une arbalète et une cible.
+- **Bâtisseur** : un échafaudage, des briques et des pierres, un établi avec le plan.
+- **Marchand** : un étal sous un auvent rayé rouge et blanc, avec ses marchandises, un tonneau et des sacs.
+- **Ingénieur** : une table à dessin avec un plan, une boussole, une horloge et une lanterne.
+- **Cimetière** : une croix de pierre, une lanterne des âmes, une grille, des fleurs et une bougie.
+- **Tombe** : une stèle arrondie avec une croix gravée, de la mousse, des fleurs et une bougie.
+
+Rien ne change pour le reste : les blocs se posent, se cassent et marchent comme avant. Dans un monde déjà
+commencé, les blocs déjà posés prennent tout seuls leur nouvelle allure.
+
+### Le monde « isekai » : vous venez d'ailleurs
 
 - **Le réveil** : dans un nouveau monde, l'écran est noir et quelques lignes apparaissent (vous vous réveillez
   dans un monde qui n'est pas le vôtre). Cliquez pour avancer, puis choisissez votre classe.

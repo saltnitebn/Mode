@@ -14,20 +14,12 @@ def dump(path: Path, obj):
     path.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-BLOCKS = {
-    # nom : (texture front, texture side, texture top)
-    "town_hall": ("town_hall_front", "town_hall_side", "town_hall_top"),
-    "hut_lumberjack": ("hut_lumberjack_front", "hut_side", "hut_top"),
-    "hut_miner": ("hut_miner_front", "hut_side", "hut_top"),
-    "hut_farmer": ("hut_farmer_front", "hut_side", "hut_top"),
-    "hut_smith": ("hut_smith_front", "hut_side", "hut_top"),
-    "hut_cook": ("hut_cook_front", "hut_side", "hut_top"),
-    "hut_guard": ("hut_guard_front", "hut_side", "hut_top"),
-    "hut_builder": ("hut_builder_front", "hut_side", "hut_top"),
-    "cemetery": ("cemetery_front", "cemetery_side", "cemetery_side"),
-}
+BLOCKS = [
+    "town_hall", "hut_lumberjack", "hut_miner", "hut_farmer", "hut_smith", "hut_cook", "hut_guard",
+    "hut_builder", "cemetery", "hut_engineer", "hut_merchant",
+]
 
-for name, (front, side, top) in BLOCKS.items():
+for name in BLOCKS:
     dump(ASSETS / f"blockstates/{name}.json", {
         "variants": {
             "facing=north": {"model": f"{MOD}:block/{name}"},
@@ -36,14 +28,7 @@ for name, (front, side, top) in BLOCKS.items():
             "facing=west": {"model": f"{MOD}:block/{name}", "y": 270},
         }
     })
-    dump(ASSETS / f"models/block/{name}.json", {
-        "parent": "minecraft:block/orientable",
-        "textures": {
-            "front": f"{MOD}:block/{front}",
-            "side": f"{MOD}:block/{side}",
-            "top": f"{MOD}:block/{top}",
-        },
-    })
+    # le modèle 3D du bloc est écrit par gen_block_models.py (appelé à la fin)
     dump(ASSETS / f"models/item/{name}.json", {"parent": f"{MOD}:block/{name}"})
     dump(DATA / f"loot_table/blocks/{name}.json", {
         "type": "minecraft:block",
@@ -64,15 +49,7 @@ dump(ASSETS / "blockstates/grave.json", {
         "facing=west": {"model": f"{MOD}:block/grave", "y": 270},
     }
 })
-dump(ASSETS / "models/block/grave.json", {
-    "parent": "minecraft:block/block",
-    "textures": {"particle": f"{MOD}:block/grave", "stone": f"{MOD}:block/grave"},
-    "elements": [
-        {"from": [2, 0, 5], "to": [14, 2, 11], "faces": {f: {"texture": "#stone"} for f in ("north", "south", "east", "west", "up", "down")}},
-        {"from": [4, 2, 6], "to": [12, 12, 10], "faces": {f: {"texture": "#stone"} for f in ("north", "south", "east", "west", "up", "down")}},
-        {"from": [5, 12, 6], "to": [11, 14, 10], "faces": {f: {"texture": "#stone"} for f in ("north", "south", "east", "west", "up", "down")}},
-    ],
-})
+# son modèle 3D est écrit par gen_block_models.py (appelé à la fin)
 dump(ASSETS / "models/item/grave.json", {"parent": f"{MOD}:block/grave"})
 dump(DATA / "loot_table/blocks/grave.json", {"type": "minecraft:block", "pools": []})
 
@@ -116,3 +93,7 @@ for hut, tool in (("hut_lumberjack", "minecraft:stone_axe"),
 
 # langues : fichiers édités à la main (src/main/resources/assets/colonie/lang/)
 print("ok")
+
+# les modèles 3D des blocs (hôtel de ville, huttes, cimetière, tombe)
+import runpy
+runpy.run_path(str(Path(__file__).resolve().parent / "gen_block_models.py"), run_name="__main__")
