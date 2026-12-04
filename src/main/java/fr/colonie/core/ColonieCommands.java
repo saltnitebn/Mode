@@ -98,6 +98,10 @@ public final class ColonieCommands {
                     src.sendSuccess(() -> Component.literal("plan refait"), false);
                     return 1;
                 })))
+                .then(Commands.literal("cercle").executes(ctx -> {
+                    fr.colonie.social.Commerce.showCircle(ctx.getSource().getPlayerOrException());
+                    return 1;
+                }))
                 .then(Commands.literal("prison").then(Commands.literal("payer")
                         .executes(ctx -> fr.colonie.player.Justice.payJail(ctx.getSource().getPlayerOrException()))))
                 .then(Commands.literal("temps").requires(s -> s.hasPermission(2))
@@ -146,7 +150,8 @@ public final class ColonieCommands {
                                             + (level.getEntity(r.id()) != null ? level.getEntity(r.id()).distanceToSqr(pl) : r.hall() == null ? 1e11 : r.hall().distSqr(pl.blockPosition()))));
                                     for (var r : cands) {
                                         if (r.status() != fr.colonie.npc.NpcRecord.Status.VIVANT || (r.hall() == null && level.getEntity(r.id()) == null)) continue;
-                                        if (!(qui.equals("fence") ? r.fence() : r.role().id.equals(qui))) continue;
+                                        if (!(qui.equals("fence") ? r.fence() : r.role().id.equals(qui)
+                                                || (r.job() != null && r.job().name().equalsIgnoreCase(qui)))) continue;
                                         if (r.hall() != null) {
                                             level.getChunk(r.hall().getX() >> 4, r.hall().getZ() >> 4);
                                             pl.teleportTo(level, r.hall().getX() + 0.5, r.hall().getY() + 1, r.hall().getZ() + 0.5, 0, 0);
