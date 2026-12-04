@@ -739,6 +739,8 @@ public class ColonistEntity extends PathfinderMob {
         if (r.packAnimal() != null && maintainTimer % 100 == 60) fr.colonie.social.Peddlers.tend(this, sl);
         // l'éleveur et son enclos : les petits adoptés, les bêtes ramenées, les bêtes à vendre en trop à l'écurie
         if (r.job() == fr.colonie.colony.JobType.BREEDER && maintainTimer % 100 == 80) fr.colonie.social.Breeders.tend(this, sl);
+        // son rêve : s'il connaît le joueur tout proche, il lui en parle (et lui demande un coup de main)
+        if (r.ambition() != null && maintainTimer % 100 == 20) fr.colonie.social.Ambitions.tend(this, sl);
         // dans une ville de PNJ : le bûcheron en forêt, le fermier aux champs, le mineur hors des rues
         ColonyData.Colony home = data.colony(townHall);
         if (home != null && home.npcOwned && r.job() != null && maintainTimer % 100 == 40) {
