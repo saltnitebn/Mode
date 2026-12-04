@@ -1187,5 +1187,21 @@
   "feast.colonie.cancelled": "Pas de fête du mois à %s : le grenier est trop maigre pour un banquet.",
   "wedding.colonie.local": "Noces à %3$s : %1$s épouse %2$s. Toute la ville fait la fête ce soir.",
   "wedding.colonie.between": "%1$s, de %2$s, épouse %3$s, de %4$s, et part vivre là-bas. Noces ce soir à %4$s.",
-  "wedding.colonie.newcomer": "%1$s, de %2$s, a épousé %3$s : il ou elle arrive à pied pour vivre dans votre colonie."
+  "wedding.colonie.newcomer": "%1$s, de %2$s, a épousé %3$s : il ou elle arrive à pied pour vivre dans votre colonie.",
+  "trust_event.colonie.murder_witness": "M'a vu tuer quelqu'un",
+  "trust_event.colonie.hearsay_good": "On m'a dit du bien de lui",
+  "trust_event.colonie.hearsay_bad": "On m'a raconté ses méfaits",
+  "reputation.colonie.rumor.help": "%1$s a défendu %2$s contre un monstre, près de %3$s.",
+  "reputation.colonie.rumor.heal": "%1$s a soigné %2$s, à %3$s.",
+  "reputation.colonie.rumor.assault": "%1$s a frappé %2$s sans raison, à %3$s.",
+  "reputation.colonie.rumor.theft": "%1$s a été pris à voler %2$s, près de %3$s.",
+  "reputation.colonie.rumor.murder": "%1$s a tué %2$s de sang-froid, à %3$s.",
+  "reputation.colonie.known_good": "On en parlera à %s.",
+  "reputation.colonie.known_bad": "Des témoins vous ont vu. On en parlera à %s.",
+  "reputation.colonie.refuse_trade": "%s refuse de faire affaire avec vous : on sait ce que vous avez fait.",
+  "reputation.colonie.greet.hostile": "%s vous tourne le dos et refuse de vous parler.",
+  "reputation.colonie.greet.wary": "%s vous regarde de travers et garde la main sur sa bourse.",
+  "reputation.colonie.greet.friend": "%s vous accueille chaleureusement.",
+  "reputation.colonie.greet.famous": "%s vous reconnaît : « On parle de vous en ville ! »",
+  "talk.colonie.welcome.cold": "On sait ce que vous avez fait à %1$s. Passez votre chemin, étranger. (%2$s)"
 }

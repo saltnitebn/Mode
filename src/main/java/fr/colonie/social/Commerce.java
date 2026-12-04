@@ -116,7 +116,8 @@ public final class Commerce {
         else if (trust >= TrustLevel.CONFIANCE.min()) d += 0.05;
         d += 0.002 * (prof.level(Skill.COMMERCE) - 1);
         if (prof.hasTitle(fr.colonie.player.Title.MERCHANT_FRIEND)) d += 0.03;
-        return Math.min(0.4, d);
+        d += Reputation.priceShift(p, seller); // ce que la ville sait de vous : renommée ou mauvaise réputation
+        return Math.max(-0.4, Math.min(0.4, d));
     }
 
     /**
@@ -173,6 +174,7 @@ public final class Commerce {
     /** Ce que propose la fiche d'un habitant : acheter et vendre à son échoppe, l'engager à prix d'or. */
     public static List<QuestOffer> actions(ServerPlayer p, ColonistEntity npc) {
         List<QuestOffer> out = new ArrayList<>();
+        if (Reputation.refuses(p, npc.record())) return out; // il ne veut pas faire affaire avec vous
         Container stall = stall(npc);
         if (stall != null) {
             int pct = (int) Math.round(discount(p, npc.record()) * 100);
@@ -231,6 +233,10 @@ public final class Commerce {
 
     /** Une action de commerce ; false si ce n'en est pas une. */
     public static boolean handle(ServerPlayer p, ColonistEntity npc, String a) {
+        if ((a.equals("stall_sell") || a.startsWith("stall_buy:") || a.equals("buy_hire")) && Reputation.refuses(p, npc.record())) {
+            p.sendSystemMessage(Reputation.refusal(npc.record()));
+            return true;
+        }
         if (a.equals("stall_sell")) {
             sell(p, npc);
             return true;
