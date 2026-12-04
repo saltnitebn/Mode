@@ -1094,5 +1094,7 @@
   "msg.colonie.fief_hall": "On vous remet un hôtel de ville : posez-le là où vous voulez bâtir votre fief. Votre colonie portera votre titre.",
   "msg.colonie.fief_coins": "Le trésor du domaine %2$s vous verse %1$s pièces pour bâtir votre fief.",
   "item.colonie.honor_sword": "Épée d'honneur de %s",
-  "status.colonie.ennobled": "TITRE DE NOBLESSE : %s"
+  "status.colonie.ennobled": "TITRE DE NOBLESSE : %s",
+  "action.colonie.work": "au travail",
+  "work.colonie.tend": "soigne les cultures"
 }

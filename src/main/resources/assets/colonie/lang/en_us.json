@@ -1094,5 +1094,7 @@
   "msg.colonie.fief_hall": "You are handed a town hall: place it where you want to build your fief. Your colony will bear your title.",
   "msg.colonie.fief_coins": "The treasury of the domain %2$s gives you %1$s coins to build your fief.",
   "item.colonie.honor_sword": "Sword of honour of %s",
-  "status.colonie.ennobled": "TITLE OF NOBILITY: %s"
+  "status.colonie.ennobled": "TITLE OF NOBILITY: %s",
+  "action.colonie.work": "at work",
+  "work.colonie.tend": "tending the crops"
 }

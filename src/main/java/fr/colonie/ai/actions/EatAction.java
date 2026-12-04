@@ -60,7 +60,7 @@ public class EatAction extends Action {
         if (fromChest) {
             BlockPos chest = WorkSite.utility(npc, WorkSite.Utility.CHEST);
             if (chest == null) return Status.FAILURE;
-            if (!moveNear(chest, 2.5)) return ticks > 900 ? Status.FAILURE : Status.RUNNING;
+            if (!moveNear(chest, 2.5)) return ticks > travelLimit(chest) ? Status.FAILURE : Status.RUNNING;
             Container c = WorkSite.container(npc.level(), chest);
             if (c == null) return Status.FAILURE;
             ItemStack got = Economy.take(c, JobRules::isFood, 4);
@@ -69,7 +69,7 @@ public class EatAction extends Action {
             return Status.RUNNING;
         }
         if (seller != null) {
-            if (!moveNear(seller.pos(), 2.5)) return ticks > 900 ? Status.FAILURE : Status.RUNNING;
+            if (!moveNear(seller.pos(), 2.5)) return ticks > travelLimit(seller.pos()) ? Status.FAILURE : Status.RUNNING;
             int bought = WorkSite.buy(npc, seller, JobRules::isFood, 4);
             seller = null;
             return bought > 0 ? Status.RUNNING : Status.FAILURE;

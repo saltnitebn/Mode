@@ -60,6 +60,8 @@ public final class Candidates {
         if (npc.isChild()) return list; // les enfants jouent, mangent et dorment
         list.add(new DepositAction(npc));
         list.add(new GatherItemsAction(npc));
+        // la journée de travail : à son poste, même quand il n'y a rien de pressé
+        list.add(new fr.colonie.ai.actions.WorkShiftAction(npc));
 
         // un coffre à soi pour ranger sa production
         // (le forgeron et le marchand en ont toujours besoin : son stock, son échoppe)

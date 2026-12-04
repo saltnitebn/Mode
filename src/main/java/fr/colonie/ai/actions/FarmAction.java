@@ -115,24 +115,41 @@ public class FarmAction extends Action {
 
     private static final String MEM_FIELD = "field";
 
+    private BlockPos fieldCenter() {
+        return field(npc);
+    }
+
     /**
      * Centre du champ : le coin de 5×5 le plus cultivable à moins de 12 blocs du lieu de travail
-     * (terre labourable ou déjà labourée, de préférence près de l'eau). Choisi une fois, puis gardé.
+     * (terre labourable ou déjà labourée, de préférence près de l'eau), pas sur le champ d'un autre fermier.
+     * Choisi une fois, puis gardé.
      */
-    private BlockPos fieldCenter() {
+    public static BlockPos field(ColonistEntity npc) {
         Object cached = npc.brain().memory().get(MEM_FIELD);
         if (cached instanceof BlockPos p) return p;
         Level level = npc.level();
         BlockPos wp = npc.record().workplace() != null ? npc.record().workplace() : npc.blockPosition();
+        // les champs des autres fermiers du coin : chacun le sien
+        java.util.List<BlockPos> others = new java.util.ArrayList<>();
+        for (ColonistEntity o : level.getEntitiesOfClass(ColonistEntity.class, new net.minecraft.world.phys.AABB(wp).inflate(32),
+                o -> o != npc && o.record().job() == fr.colonie.colony.JobType.FARMER)) {
+            if (o.brain().memory().get(MEM_FIELD) instanceof BlockPos f) others.add(f);
+        }
+        boolean hut = npc.record().hut() != null;
         BlockPos best = wp;
         int bestScore = -1;
         for (int dx = -12; dx <= 12; dx += 3) {
             for (int dz = -12; dz <= 12; dz += 3) {
-                if (Math.abs(dx) < 3 && Math.abs(dz) < 3) continue; // pas sur l'atelier
+                if (hut && Math.abs(dx) < 3 && Math.abs(dz) < 3) continue; // pas sur l'atelier
                 int x = wp.getX() + dx;
                 int z = wp.getZ() + dz;
                 BlockPos c = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
                 if (npc.getTownHall() != null && c.distSqr(npc.getTownHall()) < 25) continue;
+                boolean taken = false;
+                for (BlockPos f : others) {
+                    if (Math.max(Math.abs(f.getX() - x), Math.abs(f.getZ() - z)) < 2 * FIELD_HALF + 1) taken = true;
+                }
+                if (taken) continue;
                 int score = 0;
                 boolean water = false;
                 for (int fx = -FIELD_HALF; fx <= FIELD_HALF; fx++) {
@@ -161,6 +178,33 @@ public class FarmAction extends Action {
         }
         npc.brain().memory().put(MEM_FIELD, best);
         return best;
+    }
+
+    /**
+     * Une culture qui pousse encore dans son champ (pour la soigner pendant la journée de travail), ou null.
+     * Prise au hasard, pour qu'il aille de rang en rang.
+     */
+    @Nullable
+    public static BlockPos tendable(ColonistEntity npc) {
+        Level level = npc.level();
+        BlockPos c = field(npc);
+        java.util.List<BlockPos> found = new java.util.ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-FIELD_HALF - 1, -2, -FIELD_HALF - 1), c.offset(FIELD_HALF + 1, 2, FIELD_HALF + 1))) {
+            BlockState st = level.getBlockState(p);
+            if (st.getBlock() instanceof CropBlock cb && !cb.isMaxAge(st)) found.add(p.immutable());
+        }
+        return found.isEmpty() ? null : found.get(npc.getRandom().nextInt(found.size()));
+    }
+
+    /** Soigner une culture (désherber, arroser) : de temps en temps elle gagne un stade de croissance. */
+    public static void tend(ColonistEntity npc, BlockPos p) {
+        if (!(npc.level() instanceof ServerLevel sl)) return;
+        BlockState st = sl.getBlockState(p);
+        if (!(st.getBlock() instanceof CropBlock cb) || cb.isMaxAge(st)) return;
+        if (npc.getRandom().nextFloat() >= 0.35f * npc.workEfficiency()) return;
+        sl.setBlock(p, cb.getStateForAge(cb.getAge(st) + 1), 2);
+        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+                p.getX() + 0.5, p.getY() + 0.4, p.getZ() + 0.5, 3, 0.25, 0.15, 0.25, 0);
     }
 
     @Nullable

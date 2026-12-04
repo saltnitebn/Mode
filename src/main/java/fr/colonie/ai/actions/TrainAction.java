@@ -28,7 +28,7 @@ public class TrainAction extends Action {
 
     @Override
     public double score() {
-        if (npc.level().isNight()) return 0; // les recrues dorment la nuit
+        if (fr.colonie.ai.WorkDay.night(npc.level())) return 0; // les recrues dorment la nuit
         Garrison.Assignment a = GarrisonService.duty(npc);
         return a != null && a.duty() == Garrison.Duty.TRAIN ? 0.75 : 0;
     }
@@ -51,7 +51,7 @@ public class TrainAction extends Action {
     @Override
     protected Status tick() {
         if (spot == null) return Status.FAILURE;
-        if (npc.level().isNight()) return Status.SUCCESS;
+        if (fr.colonie.ai.WorkDay.night(npc.level())) return Status.SUCCESS;
         Garrison.Assignment a = GarrisonService.duty(npc);
         if (a == null || a.duty() != Garrison.Duty.TRAIN || a.index() != index) return Status.SUCCESS; // formé, ou autre mannequin
         BlockPos p = spot.pos();

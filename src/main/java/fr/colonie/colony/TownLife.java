@@ -43,6 +43,8 @@ public final class TownLife {
 
     /** Habitants dont le lieu de travail a été choisi depuis le démarrage du serveur. */
     private static final Set<UUID> PLACED = new HashSet<>();
+    /** Pas encore de bon endroit (les environs n'étaient pas chargés) : quand réessayer (temps du jeu). */
+    private static final Map<UUID, Long> RETRY = new java.util.HashMap<>();
     /** Métiers sans lesquels une ville ne tourne pas, du plus urgent au moins urgent. */
     private static final JobType[] VITAL = {JobType.FARMER, JobType.LUMBERJACK, JobType.MERCHANT, JobType.SMITH,
             JobType.COOK, JobType.MINER};
@@ -59,13 +61,20 @@ public final class TownLife {
             return;
         }
         if (!sl.isLoaded(home.hall)) return;
-        BlockPos wp = workplace(sl, home, job);
-        if (wp != null) {
-            r.setWorkplace(wp);
-            npc.brain().memory().clear(); // oublie le champ, l'arbre ou la mine d'avant
-            npc.setMineStep(0);
-            npc.setMineDone(false);
+        Long retry = RETRY.get(npc.getUUID());
+        if (retry != null && sl.getGameTime() < retry) return;
+        BlockPos wp = workplace(sl, home, job, npc.getUUID());
+        if (wp == null) {
+            // la forêt, la roche ou le pré ne sont peut-être pas encore chargés : on réessaiera dans une minute
+            // (avant, il restait toute la partie avec un coin de travail en pleine ville, sans arbre ni champ)
+            RETRY.put(npc.getUUID(), sl.getGameTime() + 1200);
+            return;
         }
+        RETRY.remove(npc.getUUID());
+        r.setWorkplace(wp);
+        npc.brain().memory().clear(); // oublie le champ, l'arbre ou la mine d'avant
+        npc.setMineStep(0);
+        npc.setMineDone(false);
         PLACED.add(npc.getUUID());
     }
 
@@ -108,16 +117,24 @@ public final class TownLife {
     /** Un métier vient de changer : il faudra rechoisir le lieu de travail. */
     public static void forget(UUID id) {
         PLACED.remove(id);
+        RETRY.remove(id);
     }
 
     @Nullable
-    static BlockPos workplace(ServerLevel sl, ColonyData.Colony home, JobType job) {
+    static BlockPos workplace(ServerLevel sl, ColonyData.Colony home, JobType job, UUID self) {
         int extent = extent(sl, home);
         return switch (job) {
             case LUMBERJACK -> ring(sl, home.hall, extent + 2, extent + 90, p -> tree(sl, p));
             case FARMER -> {
-                BlockPos field = farmland(sl, home.hall, extent + 12);
-                yield field != null ? field : ring(sl, home.hall, extent + 4, extent + 45, p -> meadow(sl, p));
+                // chaque fermier son champ : pas sur celui d'un autre
+                List<BlockPos> taken = new ArrayList<>();
+                for (NpcRecord o : WorkSite.members(sl, home.hall)) {
+                    if (o.job() == JobType.FARMER && !o.id().equals(self) && PLACED.contains(o.id()) && o.workplace() != null) {
+                        taken.add(o.workplace());
+                    }
+                }
+                BlockPos field = farmland(sl, home.hall, extent + 12, taken);
+                yield field != null ? field : ring(sl, home.hall, extent + 4, extent + 45, p -> meadow(sl, p) && free(p, taken));
             }
             case MINER -> {
                 BlockPos rock = ring(sl, home.hall, extent + 8, extent + 60, p -> rock(sl, p, true));
@@ -172,9 +189,17 @@ public final class TownLife {
         return leaves && !built(sl, foot, 4);
     }
 
-    /** Champ déjà labouré dans la ville (les jardins et les fermes des plans). */
+    /** Assez loin des champs déjà pris (un champ fait 5×5, et chacun choisit le sien à côté de son poste). */
+    private static boolean free(BlockPos p, List<BlockPos> taken) {
+        for (BlockPos t : taken) {
+            if (Math.max(Math.abs(t.getX() - p.getX()), Math.abs(t.getZ() - p.getZ())) < 8) return false;
+        }
+        return true;
+    }
+
+    /** Champ déjà labouré dans la ville (les jardins et les fermes des plans), pas encore pris par un autre fermier. */
     @Nullable
-    private static BlockPos farmland(ServerLevel sl, BlockPos hall, int radius) {
+    private static BlockPos farmland(ServerLevel sl, BlockPos hall, int radius, List<BlockPos> taken) {
         BlockPos best = null;
         double bestD = Double.MAX_VALUE;
         for (int dx = -radius; dx <= radius; dx += 2) {
@@ -185,7 +210,7 @@ public final class TownLife {
                 BlockPos p = new BlockPos(x, y, z);
                 BlockPos ground = sl.getBlockState(p.below()).is(Blocks.FARMLAND) ? p.below()
                         : sl.getBlockState(p.below(2)).is(Blocks.FARMLAND) ? p.below(2) : null;
-                if (ground == null) continue;
+                if (ground == null || !free(ground, taken)) continue;
                 double d = dx * dx + dz * dz;
                 if (d < bestD) {
                     bestD = d;

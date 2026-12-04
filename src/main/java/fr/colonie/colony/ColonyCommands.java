@@ -345,7 +345,7 @@ public final class ColonyCommands {
             return 0;
         }
         ServerLevel level = src.getLevel();
-        int r = ColonyData.radius(c.hall) + 32;
+        int r = Math.max(ColonyData.radius(c.hall) + 32, 160); // les bûcherons et les mineurs travaillent loin
         var list = level.getEntitiesOfClass(ColonistEntity.class, new net.minecraft.world.phys.AABB(c.hall).inflate(r, 96, r),
                 n -> c.hall.equals(n.getTownHall()));
         for (ColonistEntity n : list) {
@@ -364,15 +364,28 @@ public final class ColonyCommands {
             String fam = (rec.home() != null ? " lit" : " SDF") + (rec.female() ? " F" : " H")
                     + " " + rec.years(fr.colonie.time.ColonieCalendar.get(level.getServer()).totalTicks()) + "a"
                     + (rec.partner() != null ? " ♥" + java.util.Optional.ofNullable(fr.colonie.npc.NpcRegistry.get(level.getServer()).find(rec.partner())).map(NpcRecord::firstName).orElse("?") : "")
-                    + (rec.pregnant() ? " enceinte" : "") + (n.isDowned() ? " À-TERRE" : "");
+                    + (rec.pregnant() ? " enceinte" : "") + (n.isDowned() ? " À-TERRE" : "")
+                    + (n.isChild() ? " parents:" + parentLine(level, rec.mother()) + "/" + parentLine(level, rec.father()) : "");
+            // son poste : atelier (A) ou coin de travail (P), et à quelle distance il s'en trouve
+            BlockPos wp = rec.workplace();
+            String post = wp == null ? " poste:-" : " poste" + (rec.hut() != null ? "A" : "P") + ":" + wp.toShortString()
+                    + " à " + (int) Math.sqrt(wp.distSqr(n.blockPosition()))
+                    + (rec.role() != fr.colonie.npc.NpcRole.NONE ? " rôle:" + rec.role().id : "");
             Component line = Component.literal(rec.firstName() + fam + " [").append(n.jobName()).append("] ")
-                    .append(n.brain().describe())
+                    .append(n.brain().describe()).append(post)
                     .append(" @" + n.blockPosition().toShortString()).append(String.format(" | faim %.0f | %d pièces | eff %d%% | %s%s%s | %s",
                             rec.food(), rec.coins(), Math.round(n.workEfficiency() * 100), chest, table, furnace, inv.toString().trim()))
                     .append(n.brain().lastFailure().isEmpty() ? "" : " | échec: " + n.brain().lastFailure());
             src.sendSuccess(() -> line, false);
         }
         return list.size();
+    }
+
+    /** Un parent pour le débogage : prénom et métier, ou « - ». */
+    private static String parentLine(ServerLevel level, @javax.annotation.Nullable java.util.UUID id) {
+        NpcRecord p = id == null ? null : fr.colonie.npc.NpcRegistry.get(level.getServer()).find(id);
+        if (p == null) return "-";
+        return p.firstName() + (p.status() != NpcRecord.Status.VIVANT ? "†" : "") + "(" + (p.job() == null ? p.role().id : p.job().id()) + ")";
     }
 
     private static int setTax(CommandSourceStack src, int percent) {

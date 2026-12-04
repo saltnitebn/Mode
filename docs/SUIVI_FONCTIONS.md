@@ -77,3 +77,22 @@ Code : `player/Gift.java`, `player/GiftEffects.java`, `player/Title.java`, `play
 `player/Party.java`, `social/GuildExam.java`, `social/GuildCard.java`, `social/PlayerShops.java`, `social/Vassalage.java`
 (anoblissement), `dungeon/DungeonLife.java` (étages, débordement), `client/AwakeningScreen.java`, `client/GiftChoiceScreen.java`,
 `client/StatusHud.java`.
+
+## Suivi : la journée de travail des habitants
+
+Demande : « la journée, chaque PNJ est au travail (hors SDF) ».
+
+| Point | État |
+|---|---|
+| Horaire d'après l'horloge : travail 7 h – 18 h, soirée chez soi, nuit au lit 19 h – 5 h (un orage ne couche plus personne) | fait, testé en jeu |
+| Rien de pressé à faire : l'habitant logé reste à son poste et s'y occupe (au lieu de flâner autour de l'hôtel de ville) | fait, testé en jeu (bourg : tous au travail sauf les enfants) |
+| Fermier : chacun son champ ; entre deux récoltes, il soigne ses cultures (elles poussent un peu plus vite) | fait, testé en jeu |
+| Bûcheron et mineur des villes : poste rechoisi quand la forêt ou la roche est chargée (avant : bloqués en ville sans arbre) | fait, testé en jeu (bois → coffres → échoppes ouvertes en 4 minutes) |
+| Bûcheron sans arbre autour de sa coupe : il va jusqu'à 48 blocs | fait |
+| Livrer, manger : le temps de trajet dépend de la distance (les mineurs au fond de la mine n'abandonnent plus en route) | fait |
+| Enfants : la journée près du poste d'un parent (ils apprennent le métier), sinon près de la maison | fait, testé en jeu |
+| Sans-abri, gens de passage, compagnons : non concernés | fait |
+
+Code : `ai/WorkDay.java` (horaire), `ai/actions/WorkShiftAction.java` (au poste), `ai/actions/FarmAction.java` (champs, soins),
+`ai/actions/IdleAction.java` (soirée, enfants), `colony/TownLife.java` (postes des villes), `ai/actions/ChopTreeAction.java`.
+Débogage : `/colonie habitants` montre le poste de chacun, sa distance et les parents des enfants.
