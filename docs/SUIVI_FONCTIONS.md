@@ -127,10 +127,16 @@ Demande : « il faut que les bâtisseurs réparent les dégâts : un creeper pè
 | Ce que le seigneur fait sauter lui-même dans sa colonie n'est pas noté ; la végétation non plus (elle repousse) | fait |
 | Hôtel de ville, ateliers, cimetière et tombes ne sautent plus | fait, testé en jeu |
 | Le bâtisseur remet les blocs par le bas, tels qu'ils étaient (portes et lits en deux moitiés, texte des panneaux) ; réparer passe avant les chantiers neufs | fait, testé en jeu |
-| Rien ne se crée : débris ramassés, puis coffre du bâtisseur et grenier de l'hôtel de ville, puis achat à l'échoppe sur le trésor ; ce qui se fabrique est fabriqué | fait, testé en jeu (débris, grenier) |
+| Rien ne se crée : débris ramassés, puis coffre du bâtisseur et grenier de l'hôtel de ville, puis achat à l'échoppe sur le trésor ; ce qui se fabrique est fabriqué ; sinon achat à un habitant (pavés au mineur) | fait, testé en jeu (débris, grenier) |
+| Un matériau que personne n'a ne bloque pas les autres : le bâtisseur cherche chaque matériau à tour de rôle | fait, testé en jeu (terre puis pavés) |
+| Test complet : TNT au bourg + maison de test (porte, lit, panneau, torche, vitre, toit) → 176 blocs remis, 176 pièces payées, plus aucun dégât ; porte, lit, panneau (avec son texte), torche et vitre remis à l'identique ; un bâtisseur mort étouffé dans le cratère → corrigé (il ne pose plus de bloc sur quelqu'un) | testé en jeu |
 | Payé une pièce par bloc sur le trésor ; message de fin : qui a réparé, combien de blocs, qui a payé (roi, seigneur ou maire) | fait, testé en jeu |
 | Ville de PNJ sans bâtisseur : le maire / seigneur / roi en nomme un | fait |
 | Colonie du joueur : message s'il n'y a pas de bâtisseur, ou s'il manque un matériau qu'on ne fabrique pas | fait |
 
 Code : `construction/Repairs.java` (dégâts notés, sauvegarde, nomination), `construction/RepairAction.java` (la réparation),
 `ai/Candidates.java` (le bâtisseur répare, fabrique le matériau manquant). Débogage : `/colonie degats`.
+
+Limites connues : le bois est remis avec les planches qu'a le bâtisseur (toit de chêne refait en sapin s'il n'a que du
+sapin) ; les vitres ne tombent pas quand elles explosent, il faut en fabriquer ou en acheter ; un dégât non réparé en
+dix jours est oublié.
