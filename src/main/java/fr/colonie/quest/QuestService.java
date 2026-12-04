@@ -139,6 +139,12 @@ public final class QuestService {
         return z ^ (z >>> 33);
     }
 
+    /** Titre d'une quête ; celles de la guilde des aventuriers portent leur rang, comme sur un tableau d'affichage. */
+    private static Component boardTitle(QuestDef def) {
+        if (def.giver() != QuestDef.Giver.ADVENTURER_GUILD) return Component.literal(def.title());
+        return Component.literal("[" + fr.colonie.social.Guilds.letter(def.minRank()) + "] " + def.title());
+    }
+
     /** Ce que la fiche du PNJ affiche : quêtes à rendre / en cours auprès de lui, puis quêtes proposées. */
     public static List<QuestOffer> offers(ServerPlayer player, ColonistEntity npc) {
         List<QuestOffer> out = new ArrayList<>();
@@ -147,11 +153,11 @@ public final class QuestService {
             if (def == null || !canReceive(npc, def, a)) continue;
             boolean ready = complete(player, a, def) && !(def.deliverElsewhere() && npc.getTownHall() != null
                     && npc.getTownHall().equals(a.hall));
-            out.add(new QuestOffer(def.id().toString(), Component.literal(def.title()), tooltip(player, def, a),
+            out.add(new QuestOffer(def.id().toString(), boardTitle(def), tooltip(player, def, a),
                     ready ? QuestOffer.READY : QuestOffer.IN_PROGRESS));
         }
         for (QuestDef def : available(player, npc)) {
-            out.add(new QuestOffer(def.id().toString(), Component.literal(def.title()), tooltip(player, def, null), QuestOffer.NEW));
+            out.add(new QuestOffer(def.id().toString(), boardTitle(def), tooltip(player, def, null), QuestOffer.NEW));
         }
         out.addAll(fr.colonie.social.NpcActions.list(player, npc));
         return out;

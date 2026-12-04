@@ -1,0 +1,23 @@
+{
+  "title": "Le dragon de l'End",
+  "description": "Vainquez le dragon de l'End. Le contrat le plus célèbre de la guilde.",
+  "giver": "adventurer_guild",
+  "min_rank": 6,
+  "repeatable": true,
+  "cooldown_days": 10,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:ender_dragon",
+      "count": 1
+    }
+  ],
+  "rewards": {
+    "treasury": 3000,
+    "guild_points": 60,
+    "xp": {
+      "skill": "combat",
+      "amount": 700
+    }
+  }
+}

@@ -100,11 +100,11 @@ public final class StatusHud {
         int lvl = Status.creatureLevel(target);
         int mine = p.heroLevel();
         int color = lvl >= mine + 10 ? 0xFF5050 : lvl > mine + 3 ? 0xFF9A40 : lvl >= mine - 3 ? 0xFFE070 : 0x80FF80;
-        Component name = target.getDisplayName();
+        Component name = ColonieGui.ellipsize(font, target.getDisplayName(), 150);
         Component level = Component.translatable("status.colonie.eye.level", lvl);
         Component stats = Component.translatable("status.colonie.eye.stats", String.format("%.1f", Status.attack(target)), target.getArmorValue());
         int w = Math.max(90, Math.max(font.width(name) + font.width(level) + 14, font.width(stats) + 10));
-        int x = g.guiWidth() / 2 + 14, y = g.guiHeight() / 2 - 32;
+        int x = Math.min(g.guiWidth() / 2 + 14, g.guiWidth() - w - 4), y = g.guiHeight() / 2 - 32;
         g.pose().pushPose();
         g.pose().translate(0, 0, 250);
         g.fill(x, y, x + w, y + 42, BACK);

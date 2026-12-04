@@ -50,6 +50,25 @@ public class PlayerProfile {
     private Title shownTitle;
     /** Compteurs des exploits (pour les titres). */
     private int kills, bossKills, dungeons, questsDone, trades;
+    /** Rang dans la guilde des aventuriers (0 = F … 6 = S) ; -1 : ancien profil, recalculé depuis les points. */
+    private int advRank = -1;
+
+    public int advRank() {
+        if (advRank < 0) {
+            // anciens rangs (Bronze, Argent, Or, Platine) → F, E, D, C
+            int pts = guildPoints[1], r = 0;
+            int[] old = {0, 10, 30, 60};
+            for (int i = 0; i < old.length; i++) if (pts >= old[i]) r = i;
+            advRank = r;
+        }
+        return advRank;
+    }
+
+    public void setAdvRank(int r) {
+        advRank = r;
+        markDirty();
+    }
+
     /** Dernier jour (du jeu) où la « seconde vie » a servi. */
     private long secondLifeDay = -1;
 
@@ -500,6 +519,7 @@ public class PlayerProfile {
         tag.putInt("questsDone", questsDone);
         tag.putInt("trades", trades);
         tag.putLong("secondLife", secondLifeDay);
+        tag.putInt("advRank", advRank());
         return tag;
     }
 
@@ -544,6 +564,7 @@ public class PlayerProfile {
         p.questsDone = tag.getInt("questsDone");
         p.trades = tag.getInt("trades");
         p.secondLifeDay = tag.contains("secondLife") ? tag.getLong("secondLife") : -1;
+        p.advRank = tag.contains("advRank") ? tag.getInt("advRank") : -1;
         return p;
     }
 }

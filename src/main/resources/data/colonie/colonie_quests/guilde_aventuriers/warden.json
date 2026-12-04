@@ -1,0 +1,23 @@
+{
+  "title": "Le gardien des profondeurs",
+  "description": "Vainquez un warden, dans les cités antiques sous la terre.",
+  "giver": "adventurer_guild",
+  "min_rank": 6,
+  "repeatable": true,
+  "cooldown_days": 10,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:warden",
+      "count": 1
+    }
+  ],
+  "rewards": {
+    "treasury": 2500,
+    "guild_points": 50,
+    "xp": {
+      "skill": "combat",
+      "amount": 700
+    }
+  }
+}

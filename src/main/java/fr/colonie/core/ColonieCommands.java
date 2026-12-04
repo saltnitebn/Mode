@@ -166,6 +166,11 @@ public final class ColonieCommands {
                                     ctx.getSource().sendFailure(net.minecraft.network.chat.Component.literal("introuvable"));
                                     return 0;
                                 })))
+                                .then(Commands.literal("guilde").then(Commands.argument("points", IntegerArgumentType.integer(1)).executes(ctx -> {
+                                    var pl = EntityArgument.getPlayer(ctx, "joueur");
+                                    fr.colonie.social.Guilds.addPoints(pl, fr.colonie.social.Guilds.ADVENTURER, IntegerArgumentType.getInteger(ctx, "points"));
+                                    return 1;
+                                })))
                                 .then(Commands.literal("action").then(Commands.argument("id", StringArgumentType.greedyString()).executes(ctx -> {
                                     var pl = EntityArgument.getPlayer(ctx, "joueur");
                                     var list = pl.serverLevel().getEntitiesOfClass(fr.colonie.npc.ColonistEntity.class, pl.getBoundingBox().inflate(6));

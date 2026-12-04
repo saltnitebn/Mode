@@ -1,0 +1,23 @@
+{
+  "title": "Les ombres du ciel",
+  "description": "Abattez des phantoms, ces chasseurs des nuits sans sommeil.",
+  "giver": "adventurer_guild",
+  "min_rank": 3,
+  "repeatable": true,
+  "cooldown_days": 3,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:phantom",
+      "count": 8
+    }
+  ],
+  "rewards": {
+    "treasury": 220,
+    "guild_points": 7,
+    "xp": {
+      "skill": "combat",
+      "amount": 400
+    }
+  }
+}

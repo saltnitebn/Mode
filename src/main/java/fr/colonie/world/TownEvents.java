@@ -66,7 +66,7 @@ public final class TownEvents {
             NEXT.put(p.getUUID(), now + 2400 + rnd.nextInt(3600)); // toutes les 2 à 5 minutes
             List<ColonistEntity> near = near(level, p, c, 14);
             if (near.isEmpty()) continue;
-            boolean done = false;
+            boolean done = fame(p, prof, near, rnd);
             for (int tries = 0; tries < 4 && !done; tries++) {
                 done = switch (rnd.nextInt(10)) {
                     case 0, 1, 2, 3 -> rumor(level, p, c, near.get(rnd.nextInt(near.size())), rnd);
@@ -176,6 +176,24 @@ public final class TownEvents {
         JobType job = npc.record().job();
         String id = job == null ? "none" : job.name().toLowerCase(java.util.Locale.ROOT);
         say(p, npc, Component.translatable("talk.colonie.job." + id + rnd.nextInt(JOB_LINES)));
+        return true;
+    }
+
+    /**
+     * La renommée : un aventurier de rang C ou plus se fait remarquer (plus son rang est haut, plus on en parle),
+     * un noble aussi.
+     */
+    private static boolean fame(ServerPlayer p, PlayerProfile prof, List<ColonistEntity> near, RandomSource rnd) {
+        int rank = prof.guildMember(fr.colonie.social.Guilds.ADVENTURER) ? prof.advRank() : 0;
+        boolean noble = prof.hasTitle(fr.colonie.player.Title.NOBLE);
+        if (rank < 3 && !noble) return false;
+        if (rnd.nextFloat() >= (rank >= 3 ? 0.15f * (rank - 2) : 0) + (noble ? 0.25f : 0)) return false;
+        ColonistEntity npc = near.get(rnd.nextInt(near.size()));
+        String key = rank >= 3 && (!noble || rnd.nextBoolean())
+                ? "talk.colonie.fame." + fr.colonie.social.Guilds.letter(rank).toLowerCase(java.util.Locale.ROOT) + rnd.nextInt(3)
+                : "talk.colonie.fame.noble" + rnd.nextInt(3);
+        say(p, npc, Component.translatable(key, p.getGameProfile().getName()));
+        if (rank >= 5) npc.getLookControl().setLookAt(p, 30f, 30f);
         return true;
     }
 
