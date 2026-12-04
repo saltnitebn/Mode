@@ -1216,5 +1216,21 @@
   "msg.colonie.contract_child_heard": "Vous entendez un enfant pleurer tout près.",
   "msg.colonie.contract_child_found": "Vous avez retrouvé %s. L'enfant rentre chez ses parents ; la guilde vous paiera.",
   "msg.colonie.contract_child_news": "%s, perdu dans la campagne, a été retrouvé par %s.",
-  "msg.colonie.contract_child_dead": "%s n'a pas survécu. Le contrat est retiré et les parents reprennent leur argent."
+  "msg.colonie.contract_child_dead": "%s n'a pas survécu. Le contrat est retiré et les parents reprennent leur argent.",
+  "trust_event.colonie.murder_witness": "M'a vu tuer quelqu'un",
+  "trust_event.colonie.hearsay_good": "On m'a dit du bien de lui",
+  "trust_event.colonie.hearsay_bad": "On m'a raconté ses méfaits",
+  "reputation.colonie.rumor.help": "%1$s a défendu %2$s contre un monstre, près de %3$s.",
+  "reputation.colonie.rumor.heal": "%1$s a soigné %2$s, à %3$s.",
+  "reputation.colonie.rumor.assault": "%1$s a frappé %2$s sans raison, à %3$s.",
+  "reputation.colonie.rumor.theft": "%1$s a été pris à voler %2$s, près de %3$s.",
+  "reputation.colonie.rumor.murder": "%1$s a tué %2$s de sang-froid, à %3$s.",
+  "reputation.colonie.known_good": "On en parlera à %s.",
+  "reputation.colonie.known_bad": "Des témoins vous ont vu. On en parlera à %s.",
+  "reputation.colonie.refuse_trade": "%s refuse de faire affaire avec vous : on sait ce que vous avez fait.",
+  "reputation.colonie.greet.hostile": "%s vous tourne le dos et refuse de vous parler.",
+  "reputation.colonie.greet.wary": "%s vous regarde de travers et garde la main sur sa bourse.",
+  "reputation.colonie.greet.friend": "%s vous accueille chaleureusement.",
+  "reputation.colonie.greet.famous": "%s vous reconnaît : « On parle de vous en ville ! »",
+  "talk.colonie.welcome.cold": "On sait ce que vous avez fait à %1$s. Passez votre chemin, étranger. (%2$s)"
 }

@@ -1556,6 +1556,11 @@ public class Caravans extends SavedData {
         boolean yields = defence <= 0 || level.random.nextDouble() < strength / (strength + defence);
         fr.colonie.npc.NpcInteractions.witness(p, merchant, merchant.record(), fr.colonie.npc.TrustEvent.VOL);
         for (ColonistEntity g : guards) fr.colonie.npc.NpcInteractions.witness(p, g, g.record(), fr.colonie.npc.TrustEvent.VOL_TEMOIN);
+        // le marchand et ses gardes raconteront l'attaque dans leur ville
+        java.util.Set<UUID> seen = fr.colonie.social.Reputation.ids(guards);
+        seen.add(merchant.getUUID());
+        fr.colonie.social.Reputation.deed(p, merchant.blockPosition(), merchant.getTownHall(), fr.colonie.social.Reputation.Deed.VOL,
+                Component.literal(merchant.record().fullName()), seen);
         if (!yields) {
             for (ColonistEntity g : guards) g.setTarget(p);
             p.sendSystemMessage(Component.translatable("msg.colonie.holdup_refused", describe(level, c)).withStyle(ChatFormatting.RED));

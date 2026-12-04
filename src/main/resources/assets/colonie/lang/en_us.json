@@ -1216,5 +1216,21 @@
   "msg.colonie.contract_child_heard": "You hear a child crying close by.",
   "msg.colonie.contract_child_found": "You found %s. The child walks home to their parents; the guild will pay you.",
   "msg.colonie.contract_child_news": "%s, lost in the countryside, was found by %s.",
-  "msg.colonie.contract_child_dead": "%s did not survive. The contract is withdrawn and the parents take their money back."
+  "msg.colonie.contract_child_dead": "%s did not survive. The contract is withdrawn and the parents take their money back.",
+  "trust_event.colonie.murder_witness": "Saw them kill someone",
+  "trust_event.colonie.hearsay_good": "Heard good things about them",
+  "trust_event.colonie.hearsay_bad": "Heard of their misdeeds",
+  "reputation.colonie.rumor.help": "%1$s defended %2$s against a monster, near %3$s.",
+  "reputation.colonie.rumor.heal": "%1$s healed %2$s, in %3$s.",
+  "reputation.colonie.rumor.assault": "%1$s struck %2$s for no reason, in %3$s.",
+  "reputation.colonie.rumor.theft": "%1$s was caught robbing %2$s, near %3$s.",
+  "reputation.colonie.rumor.murder": "%1$s killed %2$s in cold blood, in %3$s.",
+  "reputation.colonie.known_good": "People in %s will talk about it.",
+  "reputation.colonie.known_bad": "Witnesses saw you. People in %s will talk about it.",
+  "reputation.colonie.refuse_trade": "%s refuses to deal with you: they know what you did.",
+  "reputation.colonie.greet.hostile": "%s turns their back and refuses to speak to you.",
+  "reputation.colonie.greet.wary": "%s eyes you warily and keeps a hand on their purse.",
+  "reputation.colonie.greet.friend": "%s greets you warmly.",
+  "reputation.colonie.greet.famous": "%s recognizes you: \"Folks in town talk about you!\"",
+  "talk.colonie.welcome.cold": "We know what you did in %1$s. Move along, stranger. (%2$s)"
 }

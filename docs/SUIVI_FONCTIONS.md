@@ -174,3 +174,20 @@ Reste : les ânes « de louage » des caravanes et les chevaux prêtés des comp
 
 Les escortes de caravanes et les primes restent affichées à la guilde, comme avant.
 Code : `social/Contracts.java` (tableau, paie gardée, loup, enfant perdu), branché dans `social/NpcActions.java` et `core/ServerEvents.java`.
+
+# Suivi : mémoire et réputation des habitants (décembre 2026)
+
+| # | Demande | État |
+|---|---------|------|
+| 1 | Les habitants se souviennent de ce que le joueur a fait devant eux : aide (défendre un habitant contre un monstre), soin, agression, vol pris sur le fait, meurtre (nouveau souvenir « M'a vu tuer quelqu'un », −40) | fait, non compilé |
+| 2 | Sans témoin, rien : un vol réussi ou un meurtre que personne n'a vu ne coûte aucune réputation | fait, non compilé |
+| 3 | Ils en parlent : l'acte devient une rumeur qui naît dans la ville de la victime (ou la plus proche). Toute la ville l'apprend (réputation de la ville, souvenir « on m'a raconté » chez chaque habitant qui n'a pas vu), puis la rumeur voyage par caravanes et bouche-à-oreille ; une ville qui l'apprend plus tard réagit à moitié | fait, non compilé |
+| 4 | On en parle longtemps selon la gravité : aide et soin 20 jours, agression 30, vol 45, meurtre 120. Une bonne action ne fait parler qu'une fois par jour et par ville, et ne monte pas la réputation d'une ville au-delà de 40 (la suite se gagne par les quêtes) | fait, non compilé |
+| 5 | Les prix changent : la réputation de la ville donne jusqu'à ±12 % ; un vendeur méfiant fait payer 10 % de plus | fait, non compilé |
+| 6 | L'accueil change : un habitant qui vous hait refuse de parler et de commercer ; une ville où votre réputation est ≤ −60 ne commerce plus avec vous ; à ≤ −30 le maire ne vous souhaite pas la bienvenue. Un ami vous accueille chaleureusement, une ville où vous êtes connu vous reconnaît | fait, non compilé |
+
+Code : `social/Reputation.java` (actes, réputation, prix, accueil), `social/SocialLife.java` (rumeurs qui parlent
+d'un joueur), `npc/TrustEvent.java`, `npc/NpcEvents.java`, `npc/ColonistEntity.java`, `player/AbilityEffects.java`,
+`world/Caravans.java`, `social/Commerce.java`, `world/TownEvents.java`.
+Reste : la réputation ne s'efface pas avec le temps ; le pardon de la justice (amende, pèlerinage) n'efface pas
+encore la réputation des villes, seulement le statut de hors-la-loi.
