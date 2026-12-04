@@ -166,10 +166,14 @@ public final class ColonyCommands {
                             var all = fr.colonie.dungeon.DungeonData.get(ctx.getSource().getLevel()).all();
                             for (var i : all) {
                                 ctx.getSource().sendSuccess(() -> Component.literal(i.id + " " + i.name + " – entrée " + i.entrance.toShortString()
-                                        + " – boss " + i.bossCenter.toShortString() + (i.cleared ? " – vaincu" : i.bossSpawned ? " – boss présent" : "")), false);
+                                        + " – boss " + i.bossCenter.toShortString() + " – étage " + i.floor + "/" + i.floors
+                                        + (i.cleared ? " – vaincu" : i.bossSpawned ? " – boss présent" : "")), false);
                             }
                             return all.size();
-                        })))
+                        }))
+                        .then(Commands.literal("deborder").then(Commands.argument("id", IntegerArgumentType.integer(1))
+                                .executes(ctx -> fr.colonie.dungeon.DungeonLife.forceOverflow(ctx.getSource().getLevel(),
+                                        IntegerArgumentType.getInteger(ctx, "id")) ? 1 : 0))))
                 .then(Commands.literal("nommer").then(Commands.argument("nom", StringArgumentType.greedyString())
                         .executes(ctx -> rename(ctx.getSource(), StringArgumentType.getString(ctx, "nom")))))
                 .then(Commands.literal("renommee").executes(ctx -> renown(ctx.getSource()))

@@ -66,9 +66,19 @@ public final class DungeonService {
     }
 
     public static DungeonData.Instance createAt(ServerLevel level, DungeonDef def, BlockPos site, @Nullable UUID owner) {
-        DungeonGenerator.Layout layout = DungeonGenerator.generate(level, def, site, level.random);
+        // combien d'étages tiennent sous terre (un tous les FLOOR_DEPTH blocs, sans toucher le fond du monde)
+        int minY = level.getMinBuildHeight() + 3;
+        int depth = Math.max(0, Math.min(def.depth(), site.getY() - 1 - minY - 1));
+        int firstFloorY = site.getY() - depth - 1;
+        int room = Math.max(0, firstFloorY - (level.getMinBuildHeight() + 8));
+        int floors = Math.max(1, Math.min(def.floors(), 1 + room / DungeonGenerator.FLOOR_DEPTH));
+        boolean boss = isBossFloor(1, floors);
+        DungeonGenerator.Layout layout = DungeonGenerator.generate(level, def, site, level.random, boss, boss ? def.rooms() : 3);
         DungeonData data = DungeonData.get(level);
         DungeonData.Instance inst = data.add(def.id(), def.name(), layout.entrance(), layout.bossCenter());
+        inst.floors = floors;
+        inst.floorYs.add(layout.bossCenter().getY() - 1);
+        inst.lastVisitDay = DungeonLife.today(level);
         inst.owner = owner;
         data.markDirty();
         ColonieMod.LOGGER.info("Donjon {} « {} » créé en {}", inst.id, def.name(), layout.entrance().toShortString());
@@ -102,7 +112,10 @@ public final class DungeonService {
             if (!inst.bossSpawned) {
                 boolean entered = near.stream().anyMatch(p -> p.distanceToSqr(inst.bossCenter.getCenter()) < 8 * 8
                         && Math.abs(p.getY() - inst.bossCenter.getY()) < 5);
-                if (entered) spawnBoss(level, inst, def, near);
+                if (entered) {
+                    if (isBossFloor(inst.floor, inst.floors)) spawnBoss(level, inst, def, near);
+                    else openNext(level, inst, def, near);
+                }
                 continue;
             }
             Entity e = inst.boss == null ? null : level.getEntity(inst.boss);
@@ -154,9 +167,10 @@ public final class DungeonService {
         boss.moveTo(inst.bossCenter.getX() + 0.5, inst.bossCenter.getY(), inst.bossCenter.getZ() + 0.5, 0, 0);
         boss.finalizeSpawn(level, level.getCurrentDifficultyAt(inst.bossCenter), MobSpawnType.EVENT, null);
         DungeonDef.Boss b = def.boss();
-        set(boss, Attributes.MAX_HEALTH, b.health());
-        set(boss, Attributes.ATTACK_DAMAGE, b.damage());
-        set(boss, Attributes.ARMOR, b.armor());
+        double m = scale(inst.floor);
+        set(boss, Attributes.MAX_HEALTH, b.health() * m);
+        set(boss, Attributes.ATTACK_DAMAGE, b.damage() * (1 + (m - 1) * 0.6));
+        set(boss, Attributes.ARMOR, Math.min(30, b.armor() * (1 + (m - 1) * 0.5)));
         set(boss, Attributes.MOVEMENT_SPEED, b.speed());
         set(boss, Attributes.FOLLOW_RANGE, 40);
         set(boss, Attributes.KNOCKBACK_RESISTANCE, 0.6);
@@ -164,7 +178,7 @@ public final class DungeonService {
         if (b.weapon() != null) boss.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(b.weapon()));
         boss.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.GOLDEN_HELMET)); // couronne (et pas de brûlure au soleil)
         for (EquipmentSlot slot : EquipmentSlot.values()) boss.setDropChance(slot, 0f);
-        boss.setCustomName(Component.literal(b.name()).withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
+        boss.setCustomName(bossName(inst, def).copy().withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
         boss.setCustomNameVisible(true);
         boss.setPersistenceRequired();
         boss.getPersistentData().putInt(BOSS_TAG, inst.id);
@@ -175,7 +189,42 @@ public final class DungeonService {
         level.playSound(null, inst.bossCenter, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1f, 0.8f);
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, boss.getX(), boss.getY() + 1, boss.getZ(), 40, 0.6, 1, 0.6, 0.02);
         for (ServerPlayer p : near) {
-            p.sendSystemMessage(Component.translatable("msg.colonie.boss_appears", b.name(), inst.name).withStyle(ChatFormatting.RED));
+            p.sendSystemMessage(Component.translatable("msg.colonie.boss_appears", bossName(inst, def), inst.name).withStyle(ChatFormatting.RED));
+        }
+    }
+
+    /** Un boss tous les 5 étages, et toujours au dernier. */
+    public static boolean isBossFloor(int floor, int floors) {
+        return floor >= floors || floor % 5 == 0;
+    }
+
+    /** Force des boss selon l'étage : ×1 au 5e, ×1,8 au 10e… */
+    private static double scale(int floor) {
+        return floor < 5 ? 1 : 1 + 0.8 * (floor / 5 - 1);
+    }
+
+    /** Le nom du boss ; plus bas, c'est son aîné qui attend. */
+    public static Component bossName(DungeonData.Instance inst, DungeonDef def) {
+        return inst.floor >= 10 ? Component.translatable("dungeon.colonie.elder_boss", def.boss().name())
+                : Component.literal(def.boss().name());
+    }
+
+    /** Le bout d'un étage atteint (ou son boss vaincu) : le sol s'ouvre sur l'étage suivant. */
+    static void openNext(ServerLevel level, DungeonData.Instance inst, DungeonDef def, List<ServerPlayer> near) {
+        if (inst.floor >= inst.floors) return;
+        boolean boss = isBossFloor(inst.floor + 1, inst.floors);
+        DungeonGenerator.Layout l = DungeonGenerator.nextFloor(level, def, inst.bossCenter, level.random, boss, boss ? def.rooms() : 3);
+        inst.floor++;
+        inst.floorYs.add(l.bossCenter().getY() - 1);
+        inst.bossCenter = l.bossCenter();
+        inst.bossSpawned = false;
+        inst.boss = null;
+        DungeonData.get(level).markDirty();
+        level.playSound(null, l.entrance(), SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 1f, 0.5f);
+        level.playSound(null, l.entrance(), SoundEvents.ZOMBIE_VILLAGER_CONVERTED, SoundSource.HOSTILE, 0.6f, 0.6f);
+        for (ServerPlayer p : near) {
+            p.sendSystemMessage(Component.translatable(boss ? "msg.colonie.floor_open_boss" : "msg.colonie.floor_open", inst.floor, inst.floors)
+                    .withStyle(ChatFormatting.GOLD));
         }
     }
 
@@ -214,6 +263,30 @@ public final class DungeonService {
         }
     }
 
+    /** Un boss d'étage vaincu (pas le dernier) : coffre, gloire, quêtes, et le passage vers l'étage suivant. */
+    private static void midBoss(ServerLevel level, DungeonData.Instance inst, DungeonDef def) {
+        BlockPos chestPos = inst.bossCenter;
+        DungeonGenerator.chest(level, chestPos, def.bossLoot(), level.random);
+        level.playSound(null, chestPos, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1f, 1f);
+        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, chestPos.getX() + 0.5, chestPos.getY() + 1, chestPos.getZ() + 0.5, 40, 1, 1, 1, 0.3);
+        List<ServerPlayer> heroes = level.getPlayers(p -> p.distanceToSqr(chestPos.getCenter()) < 48 * 48);
+        Set<BlockPos> rewarded = new HashSet<>();
+        for (ServerPlayer p : heroes) {
+            p.sendSystemMessage(Component.translatable("msg.colonie.floor_boss_down", bossName(inst, def), inst.floor, inst.name)
+                    .withStyle(ChatFormatting.GOLD));
+            fr.colonie.player.Status.notice(p, Component.translatable("status.colonie.floor_cleared", inst.floor), true);
+            ColonyData.Colony c = Recruitment.colonyOf(level, p);
+            if (c != null && rewarded.add(c.hall)) Nobility.addRenown(level, c, def.renown(), "renown.colonie.dungeon");
+            fr.colonie.quest.QuestService.onDungeonCleared(p, inst); // le premier boss suffit pour les contrats
+            fr.colonie.player.PlayerData.get(p).addBossKill();
+            fr.colonie.player.Status.checkTitles(p);
+        }
+        inst.lastVisitDay = DungeonLife.today(level);
+        inst.warned = false;
+        // le passage s'ouvre depuis le pied du coffre
+        openNext(level, inst, def, heroes);
+    }
+
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity dead = event.getEntity();
@@ -221,10 +294,14 @@ public final class DungeonService {
         DungeonData data = DungeonData.get(level);
         DungeonData.Instance inst = data.byId(dead.getPersistentData().getInt(BOSS_TAG));
         if (inst == null || inst.cleared) return;
-        inst.cleared = true;
-        data.markDirty();
         removeBar(inst.id);
         DungeonDef def = DungeonLoader.get(inst.def);
+        if (def != null && inst.floor < inst.floors) {
+            midBoss(level, inst, def);
+            return;
+        }
+        inst.cleared = true;
+        data.markDirty();
         BlockPos chestPos = inst.bossCenter;
         DungeonGenerator.chest(level, chestPos, def != null ? def.bossLoot() : net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON, level.random);
         level.playSound(null, chestPos, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1f, 1f);
@@ -242,6 +319,7 @@ public final class DungeonService {
             fr.colonie.player.PlayerProfile prof = fr.colonie.player.PlayerData.get(p);
             prof.addBossKill();
             prof.addDungeon();
+            fr.colonie.player.Status.notice(p, Component.translatable("status.colonie.dungeon_cleared", inst.name), true);
             fr.colonie.player.Status.checkTitles(p);
         }
     }

@@ -52,7 +52,16 @@ public final class DungeonGenerator {
         return best;
     }
 
+    /** Ancien appel : un donjon d'un seul étage (salle du boss au bout). */
     public static Layout generate(ServerLevel level, DungeonDef def, BlockPos surface, RandomSource random) {
+        return generate(level, def, surface, random, true, def.rooms());
+    }
+
+    /**
+     * Le premier étage : l'entrée en ruine, l'escalier, puis les salles. {@code boss} : la dernière salle est celle
+     * du boss ; sinon c'est la salle de l'escalier vers l'étage suivant.
+     */
+    public static Layout generate(ServerLevel level, DungeonDef def, BlockPos surface, RandomSource random, boolean boss, int rooms) {
         Direction d = Direction.Plane.HORIZONTAL.getRandomDirection(random);
         int minY = level.getMinBuildHeight() + 3;
         int depth = Math.max(0, Math.min(def.depth(), surface.getY() - 1 - minY - 1));
@@ -69,6 +78,28 @@ public final class DungeonGenerator {
         for (int s = -2; s <= 2; s++) {
             if (random.nextInt(4) != 0) level.setBlock(surface.relative(side, s).above(4), wall(def, random), FLAGS);
         }
+        BlockPos bottom = stairs(level, def, surface, d, depth, random);
+        BlockPos end = rooms(level, def, bottom, d, random, rooms, boss, false);
+        return new Layout(surface, end.above());
+    }
+
+    /** Profondeur d'un étage à l'autre. */
+    public static final int FLOOR_DEPTH = 9;
+
+    /**
+     * L'étage suivant : un escalier qui s'enfonce depuis le bout de l'étage du dessus ({@code from}, au niveau des
+     * pieds), puis de nouvelles salles. Les coffres des étages profonds sont plus riches.
+     */
+    public static Layout nextFloor(ServerLevel level, DungeonDef def, BlockPos from, RandomSource random, boolean boss, int rooms) {
+        Direction d = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+        BlockPos bottom = stairs(level, def, from, d, FLOOR_DEPTH, random);
+        BlockPos end = rooms(level, def, bottom, d, random, rooms, boss, true);
+        return new Layout(from, end.above());
+    }
+
+    /** Escalier de {@code depth} marches depuis {@code surface} ; renvoie le bas de l'escalier (au niveau des pieds). */
+    private static BlockPos stairs(ServerLevel level, DungeonDef def, BlockPos surface, Direction d, int depth, RandomSource random) {
+        Direction side = d.getClockWise();
         BlockState stair = Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, d.getOpposite());
         for (int i = 0; i < depth; i++) {
             BlockPos step = surface.relative(d, i + 1).below(i + 1);
@@ -83,9 +114,12 @@ public final class DungeonGenerator {
             }
             if (i % 5 == 4) level.setBlock(step.above(4), def.light().defaultBlockState(), FLAGS);
         }
+        return surface.relative(d, depth + 1).below(depth);
+    }
 
-        // ---- salles : marche aléatoire sur une grille ----
-        BlockPos bottom = surface.relative(d, depth + 1).below(depth);
+    /** Les salles d'un étage, depuis le bas de l'escalier ; renvoie le centre (au sol) de la dernière. */
+    private static BlockPos rooms(ServerLevel level, DungeonDef def, BlockPos bottom, Direction d, RandomSource random,
+                                  int roomCount, boolean boss, boolean deep) {
         int floorY = bottom.getY() - 1;
         BlockPos first = new BlockPos(bottom.getX(), floorY, bottom.getZ()).relative(d, ROOM_HALF + 2);
         List<BlockPos> centers = new ArrayList<>();
@@ -94,7 +128,7 @@ public final class DungeonGenerator {
         cells.add(cellKey(0, 0));
         int cx = 0, cz = 0;
         Direction dir = d;
-        int rooms = Math.max(2, def.rooms());
+        int rooms = Math.max(2, roomCount);
         for (int r = 1; r < rooms; r++) {
             Direction next = null;
             List<Direction> options = new ArrayList<>(List.of(dir, dir.getClockWise(), dir.getCounterClockWise()));
@@ -116,8 +150,9 @@ public final class DungeonGenerator {
 
         ROOMS.clear();
         for (int i = 0; i < centers.size(); i++) {
-            boolean boss = i == centers.size() - 1;
-            room(level, def, centers.get(i), boss ? BOSS_HALF : ROOM_HALF, boss ? BOSS_HEIGHT : ROOM_HEIGHT, random);
+            boolean last = i == centers.size() - 1;
+            boolean big = last && boss;
+            room(level, def, centers.get(i), big ? BOSS_HALF : ROOM_HALF, big ? BOSS_HEIGHT : ROOM_HEIGHT, random);
         }
         // couloir de l'escalier à la première salle, puis entre les salles
         corridor(level, def, new BlockPos(bottom.getX(), floorY, bottom.getZ()), first, random);
@@ -132,24 +167,34 @@ public final class DungeonGenerator {
             if (level.getBlockEntity(spawner) instanceof SpawnerBlockEntity sbe) sbe.setEntityId(mob, random);
             if (i > 0 || random.nextBoolean()) {
                 int sx = random.nextBoolean() ? 1 : -1, sz = random.nextBoolean() ? 1 : -1;
-                chest(level, c.offset(sx * (ROOM_HALF - 1), 1, sz * (ROOM_HALF - 1)), def.loot(), random);
+                chest(level, c.offset(sx * (ROOM_HALF - 1), 1, sz * (ROOM_HALF - 1)),
+                        deep && random.nextInt(3) == 0 ? def.bossLoot() : def.loot(), random);
             }
             for (int k = 0; k < 3; k++) {
                 BlockPos web = c.offset(random.nextInt(ROOM_HALF * 2 + 1) - ROOM_HALF, ROOM_HEIGHT, random.nextInt(ROOM_HALF * 2 + 1) - ROOM_HALF);
                 if (level.getBlockState(web).isAir()) level.setBlock(web, Blocks.COBWEB.defaultBlockState(), FLAGS);
             }
         }
-        BlockPos bossCenter = centers.get(centers.size() - 1);
-        // piliers de la salle du boss
-        for (int sx = -1; sx <= 1; sx += 2) {
-            for (int sz = -1; sz <= 1; sz += 2) {
-                BlockPos base = bossCenter.offset(sx * 4, 1, sz * 4);
-                for (int h = 0; h < BOSS_HEIGHT; h++) level.setBlock(base.above(h), def.wall().defaultBlockState(), FLAGS);
-                level.setBlock(base.offset(sx, 0, 0), def.light().defaultBlockState(), FLAGS);
+        BlockPos end = centers.get(centers.size() - 1);
+        if (boss) {
+            // piliers de la salle du boss
+            for (int sx = -1; sx <= 1; sx += 2) {
+                for (int sz = -1; sz <= 1; sz += 2) {
+                    BlockPos base = end.offset(sx * 4, 1, sz * 4);
+                    for (int h = 0; h < BOSS_HEIGHT; h++) level.setBlock(base.above(h), def.wall().defaultBlockState(), FLAGS);
+                    level.setBlock(base.offset(sx, 0, 0), def.light().defaultBlockState(), FLAGS);
+                }
+            }
+        } else {
+            // salle de l'escalier : un cercle de pierre gravée marque l'endroit où le sol s'ouvrira
+            for (int x = -2; x <= 2; x++) {
+                for (int z = -2; z <= 2; z++) {
+                    if (Math.abs(x) == 2 || Math.abs(z) == 2) level.setBlock(end.offset(x, 0, z), Blocks.CHISELED_STONE_BRICKS.defaultBlockState(), FLAGS);
+                }
             }
         }
         ROOMS.clear();
-        return new Layout(surface, bossCenter.above());
+        return end;
     }
 
     private static long cellKey(int x, int z) {

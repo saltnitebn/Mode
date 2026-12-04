@@ -1038,5 +1038,18 @@
   "talk.colonie.fame.s2": "My grandmother told stories of rank S adventurers. So they were true…",
   "talk.colonie.fame.noble0": "My respects, noble %s.",
   "talk.colonie.fame.noble1": "Make way, make way! A noble is passing.",
-  "talk.colonie.fame.noble2": "They say you were ennobled in person by the lord. What an honour."
+  "talk.colonie.fame.noble2": "They say you were ennobled in person by the lord. What an honour.",
+  "dungeon.colonie.elder_boss": "%s of the depths",
+  "dungeon.colonie.horde_chief": "Horde chief of %s",
+  "msg.colonie.floor_open": "The floor opens: a staircase leads down to floor %s (of %s).",
+  "msg.colonie.floor_open_boss": "The floor opens onto floor %s (of %s). Something powerful waits below…",
+  "msg.colonie.floor_boss_down": "Victory over %s! Floor %s of \"%s\" is yours, and the way to the next one opens.",
+  "status.colonie.floor": "%s — floor %s / %s",
+  "status.colonie.floor_boss": "%s — floor %s / %s — BOSS",
+  "status.colonie.floor_cleared": "FLOOR %s CLEARED",
+  "status.colonie.dungeon_cleared": "DUNGEON CONQUERED: %s",
+  "status.colonie.dungeon_break": "DUNGEON BREAK! The horde attacks %s",
+  "msg.colonie.dungeon_warn": "Rumour: monsters are swarming in \"%s\". If no one goes down there, they will spill over onto %s in %s day(s).",
+  "msg.colonie.dungeon_break": "The dungeon \"%s\" breaks! A horde of monsters marches on %s!",
+  "msg.colonie.dungeon_break_far": "News: the dungeon \"%s\" broke during the night. The horde looted the outskirts of %s (%s coins lost) before returning to the dark."
 }

@@ -1038,5 +1038,18 @@
   "talk.colonie.fame.s2": "Ma grand-mère racontait des histoires de rangs S. Elles étaient donc vraies…",
   "talk.colonie.fame.noble0": "Mes respects, noble %s.",
   "talk.colonie.fame.noble1": "Place, place ! C'est un noble qui passe.",
-  "talk.colonie.fame.noble2": "On dit que le seigneur vous a donné votre titre en personne. Quel honneur."
+  "talk.colonie.fame.noble2": "On dit que le seigneur vous a donné votre titre en personne. Quel honneur.",
+  "dungeon.colonie.elder_boss": "%s des profondeurs",
+  "dungeon.colonie.horde_chief": "Chef de la horde de %s",
+  "msg.colonie.floor_open": "Le sol s'ouvre : un escalier descend vers l'étage %s (sur %s).",
+  "msg.colonie.floor_open_boss": "Le sol s'ouvre sur l'étage %s (sur %s). Quelque chose de puissant attend en bas…",
+  "msg.colonie.floor_boss_down": "Victoire sur %s ! L'étage %s de « %s » est à vous, et le passage vers le suivant s'ouvre.",
+  "status.colonie.floor": "%s — étage %s / %s",
+  "status.colonie.floor_boss": "%s — étage %s / %s — BOSS",
+  "status.colonie.floor_cleared": "ÉTAGE %s NETTOYÉ",
+  "status.colonie.dungeon_cleared": "DONJON VAINCU : %s",
+  "status.colonie.dungeon_break": "DÉBORDEMENT ! La horde attaque %s",
+  "msg.colonie.dungeon_warn": "Rumeur : les monstres grouillent dans « %s ». Si personne n'y descend, ils déborderont sur %s dans %s jour(s).",
+  "msg.colonie.dungeon_break": "Le donjon « %s » déborde ! Une horde de monstres marche sur %s !",
+  "msg.colonie.dungeon_break_far": "Nouvelles : le donjon « %s » a débordé pendant la nuit. La horde a pillé les abords de %s (%s pièces perdues) avant de repartir dans le noir."
 }
