@@ -111,6 +111,9 @@ public class NpcRecord {
     /** Chasseur de primes : le joueur hors-la-loi qu'il traque (null : aucun). */
     @javax.annotation.Nullable
     private UUID hunting;
+    /** Compagnon d'aventure : le joueur qu'il suit (null : aucun). */
+    @javax.annotation.Nullable
+    private UUID companion;
     /** A reçu sa bourse de départ (64 pièces) dans une ville de PNJ. */
     private boolean purse;
 
@@ -179,6 +182,15 @@ public class NpcRecord {
 
     public void setHunting(@javax.annotation.Nullable UUID player) {
         this.hunting = player;
+    }
+
+    @javax.annotation.Nullable
+    public UUID companion() {
+        return companion;
+    }
+
+    public void setCompanion(@javax.annotation.Nullable UUID player) {
+        this.companion = player;
     }
 
     public int training() {
@@ -567,6 +579,7 @@ public class NpcRecord {
         if (clan != 0) tag.putInt("clan", clan);
         if (fence) tag.putBoolean("fence", true);
         if (hunting != null) tag.putUUID("hunting", hunting);
+        if (companion != null) tag.putUUID("companion", companion);
         if (purse) tag.putBoolean("purse", true);
         tag.putString("familyName", familyName);
         tag.putBoolean("female", female);
@@ -618,6 +631,7 @@ public class NpcRecord {
         r.clan = tag.getInt("clan");
         r.fence = tag.getBoolean("fence");
         if (tag.hasUUID("hunting")) r.hunting = tag.getUUID("hunting");
+        if (tag.hasUUID("companion")) r.companion = tag.getUUID("companion");
         r.purse = tag.getBoolean("purse");
         if (tag.contains("class")) try {
             r.fightClass = fr.colonie.player.PlayerClass.valueOf(tag.getString("class"));

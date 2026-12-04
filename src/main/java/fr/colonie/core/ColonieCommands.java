@@ -171,6 +171,16 @@ public final class ColonieCommands {
                                     fr.colonie.social.Guilds.addPoints(pl, fr.colonie.social.Guilds.ADVENTURER, IntegerArgumentType.getInteger(ctx, "points"));
                                     return 1;
                                 })))
+                                .then(Commands.literal("exploits").then(Commands.argument("rang", IntegerArgumentType.integer(0, 6))
+                                        .then(Commands.argument("boss", IntegerArgumentType.integer(0)).then(Commands.argument("quetes", IntegerArgumentType.integer(0)).executes(ctx -> {
+                                    var pl = EntityArgument.getPlayer(ctx, "joueur");
+                                    var prof = fr.colonie.player.PlayerData.get(pl);
+                                    prof.setAdvRank(IntegerArgumentType.getInteger(ctx, "rang"));
+                                    for (int i = prof.bossKills(); i < IntegerArgumentType.getInteger(ctx, "boss"); i++) prof.addBossKill();
+                                    for (int i = prof.questsDone(); i < IntegerArgumentType.getInteger(ctx, "quetes"); i++) prof.addQuestDone();
+                                    fr.colonie.player.ProfileService.sync(pl);
+                                    return 1;
+                                })))))
                                 .then(Commands.literal("action").then(Commands.argument("id", StringArgumentType.greedyString()).executes(ctx -> {
                                     var pl = EntityArgument.getPlayer(ctx, "joueur");
                                     var list = pl.serverLevel().getEntitiesOfClass(fr.colonie.npc.ColonistEntity.class, pl.getBoundingBox().inflate(6));

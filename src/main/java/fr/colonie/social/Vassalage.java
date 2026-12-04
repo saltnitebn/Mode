@@ -140,6 +140,114 @@ public final class Vassalage {
         Nobility.update(level, c);
     }
 
+    // ---------------- anoblissement pour exploits (sans colonie) ----------------
+
+    /** Exigences de l'adoubement pour exploits : rang d'aventurier, boss vaincus, quêtes, confiance du seigneur. */
+    public static final int HONOR_KNIGHT_RANK = 3, HONOR_KNIGHT_BOSSES = 2, HONOR_KNIGHT_QUESTS = 10, HONOR_KNIGHT_TRUST = 40;
+    public static final int HONOR_BARON_RANK = 5, HONOR_BARON_BOSSES = 5, HONOR_BARON_QUESTS = 25, HONOR_BARON_TRUST = 70;
+    /** Ce que le seigneur verse au nouveau baron pour bâtir son fief (pris dans le trésor du domaine). */
+    public static final int FIEF_COINS = 150;
+
+    public static Component honorTip(ServerPlayer p, ColonistEntity lord, boolean baron) {
+        var prof = PlayerData.get(p);
+        int rank = baron ? HONOR_BARON_RANK : HONOR_KNIGHT_RANK, bosses = baron ? HONOR_BARON_BOSSES : HONOR_KNIGHT_BOSSES;
+        int quests = baron ? HONOR_BARON_QUESTS : HONOR_KNIGHT_QUESTS, trust = baron ? HONOR_BARON_TRUST : HONOR_KNIGHT_TRUST;
+        return Component.translatable("action.colonie.honor.tip",
+                mark(prof.advRank() >= rank), Guilds.letter(rank), Guilds.letter(Math.max(0, prof.advRank())),
+                mark(prof.bossKills() >= bosses), prof.bossKills(), bosses,
+                mark(prof.questsDone() >= quests), prof.questsDone(), quests,
+                mark(lord.record().trust(p.getUUID()) >= trust), lord.record().trust(p.getUUID()), trust,
+                Component.translatable(baron ? "action.colonie.honor.baron_gift" : "action.colonie.honor.knight_gift"));
+    }
+
+    private static String mark(boolean ok) {
+        return ok ? "\u00a7a\u2714\u00a7r" : "\u00a7c\u2718\u00a7r";
+    }
+
+    /**
+     * Un seigneur anoblit l'aventurier qui a fait ses preuves : chevalier d'abord (une épée d'honneur et le titre
+     * « Noble »), puis baron avec une terre : un village de son domaine passe sous votre protection si vous avez
+     * une colonie, sinon un hôtel de ville et de quoi bâtir votre fief.
+     */
+    public static void honor(ServerPlayer p, ColonistEntity lord, boolean baron) {
+        var prof = PlayerData.get(p);
+        ColonyData.Colony domain = lord.colony();
+        if (domain == null) return;
+        Nobility.Title title = baron ? Nobility.Title.BARON : Nobility.Title.CHEVALIER;
+        if (prof.noble() >= title.ordinal()) return;
+        if (baron && prof.noble() < Nobility.Title.CHEVALIER.ordinal()) return;
+        int rank = baron ? HONOR_BARON_RANK : HONOR_KNIGHT_RANK, bosses = baron ? HONOR_BARON_BOSSES : HONOR_KNIGHT_BOSSES;
+        int quests = baron ? HONOR_BARON_QUESTS : HONOR_KNIGHT_QUESTS, trust = baron ? HONOR_BARON_TRUST : HONOR_KNIGHT_TRUST;
+        if (prof.advRank() < rank || prof.bossKills() < bosses || prof.questsDone() < quests || lord.record().trust(p.getUUID()) < trust) {
+            p.sendSystemMessage(Component.translatable("msg.colonie.honor_refused", lord.record().fullName()).withStyle(ChatFormatting.YELLOW));
+            p.sendSystemMessage(honorTip(p, lord, baron));
+            return;
+        }
+        ServerLevel level = p.serverLevel();
+        prof.setNoble(title.ordinal());
+        fr.colonie.player.Status.grantTitle(p, fr.colonie.player.Title.NOBLE);
+        String domainName = ColonyData.ofDomain(domain);
+        if (!baron) {
+            net.minecraft.world.item.ItemStack sword = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+            sword.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                    Component.translatable("item.colonie.honor_sword", domainName).withStyle(ChatFormatting.GOLD));
+            sword.set(net.minecraft.core.component.DataComponents.RARITY, net.minecraft.world.item.Rarity.RARE);
+            if (!p.getInventory().add(sword)) p.drop(sword, false);
+            level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("msg.colonie.honor_knight",
+                    p.getGameProfile().getName(), lord.record().fullName(), domainName).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
+        } else {
+            level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("msg.colonie.honor_baron",
+                    p.getGameProfile().getName(), lord.record().fullName(), domainName).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
+            fief(p, lord, domain);
+        }
+        domain.addReputation(p.getUUID(), 10);
+        ColonyData.get(level).markDirty();
+        // les colonies du joueur portent désormais son titre
+        ColonyData data = ColonyData.get(level);
+        for (BlockPos h : data.townHalls()) {
+            ColonyData.Colony c = data.colony(h);
+            if (c != null && p.getUUID().equals(c.owner)) Nobility.update(level, c);
+        }
+        p.refreshDisplayName();
+        p.refreshTabListName();
+        fr.colonie.player.Status.notice(p, Component.translatable("status.colonie.ennobled", title.displayName()), true);
+        level.playSound(null, lord.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1f, 1f);
+        fr.colonie.player.ProfileService.sync(p);
+    }
+
+    /** La terre du baron. */
+    private static void fief(ServerPlayer p, ColonistEntity lord, ColonyData.Colony domain) {
+        ServerLevel level = p.serverLevel();
+        ColonyData data = ColonyData.get(level);
+        ColonyData.Colony c = mine(p);
+        if (c != null) {
+            // un village du domaine change de suzerain : il vous verse désormais son tribut
+            ColonyData.Colony best = null;
+            for (BlockPos h : data.townHalls()) {
+                ColonyData.Colony v = data.colony(h);
+                if (v == null || !v.npcOwned || !domain.hall.equals(v.suzerain)) continue;
+                if (best == null || v.hall.distSqr(c.hall) < best.hall.distSqr(c.hall)) best = v;
+            }
+            if (best != null) {
+                best.suzerain = c.hall;
+                data.markDirty();
+                p.sendSystemMessage(Component.translatable("msg.colonie.fief_village", ColonyData.displayName(best)).withStyle(ChatFormatting.GOLD));
+                return;
+            }
+        } else {
+            net.minecraft.world.item.ItemStack hall = new net.minecraft.world.item.ItemStack(fr.colonie.core.Reg.TOWN_HALL_ITEM.get());
+            if (!p.getInventory().add(hall)) p.drop(hall, false);
+            p.sendSystemMessage(Component.translatable("msg.colonie.fief_hall").withStyle(ChatFormatting.GOLD));
+        }
+        long coins = Math.min(domain.treasury, FIEF_COINS);
+        if (coins > 0) {
+            domain.treasury -= coins;
+            data.markDirty();
+            Commerce.give(p, coins);
+            p.sendSystemMessage(Component.translatable("msg.colonie.fief_coins", coins, ColonyData.ofDomain(domain)).withStyle(ChatFormatting.GOLD));
+        }
+    }
+
     // ---------------- villages sous la protection du joueur ----------------
 
     public static boolean canProtect(ServerPlayer p, ColonyData.Colony village) {

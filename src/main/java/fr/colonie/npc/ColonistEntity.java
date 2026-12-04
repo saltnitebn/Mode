@@ -103,7 +103,7 @@ public class ColonistEntity extends PathfinderMob {
         goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Monster.class, 10.0f, 1.0, 1.25) {
             @Override
             public boolean canUse() {
-                return !isGuard() && !isBandit() && !isHunter() && super.canUse();
+                return !isGuard() && !isBandit() && !isHunter() && !isCompanion() && super.canUse();
             }
         });
         // les gens qui ne se battent pas fuient les bandits
@@ -111,15 +111,17 @@ public class ColonistEntity extends PathfinderMob {
                 e -> e instanceof ColonistEntity c && c.isBandit()) {
             @Override
             public boolean canUse() {
-                return !isGuard() && !isBandit() && super.canUse();
+                return !isGuard() && !isBandit() && !isCompanion() && super.canUse();
             }
         });
         goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.15, true) {
             @Override
             public boolean canUse() {
-                return (isGuard() || isBandit() || isHunter()) && super.canUse();
+                return (isGuard() || isBandit() || isHunter() || isCompanion()) && super.canUse();
             }
         });
+        // compagnon d'aventure : sur les talons du joueur qu'il suit
+        goalSelector.addGoal(2, new fr.colonie.player.Party.FollowGoal(this));
         goalSelector.addGoal(2, new OpenDoorGoal(this, true));
         goalSelector.addGoal(3, new BrainGoal(this));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0f));
@@ -127,9 +129,10 @@ public class ColonistEntity extends PathfinderMob {
         targetSelector.addGoal(1, new HurtByTargetGoal(this) {
             @Override
             public boolean canUse() {
-                return (isGuard() || isBandit() || isHunter()) && super.canUse();
+                return (isGuard() || isBandit() || isHunter() || isCompanion()) && super.canUse();
             }
         });
+        targetSelector.addGoal(1, new fr.colonie.player.Party.TargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Monster.class, true) {
             @Override
             public boolean canUse() {
@@ -272,7 +275,7 @@ public class ColonistEntity extends PathfinderMob {
     public void refreshName() {
         if (!(level() instanceof ServerLevel)) return;
         setCustomName(expectedName());
-        setCustomNameVisible(false);
+        setCustomNameVisible(record().companion() != null); // on reconnaît les siens de loin
     }
 
     /** Le nom affiché : « Prénom Nom – métier », ou le grade et le niveau d'un combattant. */
@@ -306,7 +309,10 @@ public class ColonistEntity extends PathfinderMob {
         if (fr.colonie.colony.Ranks.fighter(r)) {
             long xp = victim instanceof Player ? 150 : victim instanceof ColonistEntity ? 90 : 40;
             int up = fr.colonie.colony.Ranks.fight(r, xp);
-            if (up > 0) fr.colonie.colony.Ranks.applyStats(this, up);
+            if (up > 0) {
+                fr.colonie.colony.Ranks.applyStats(this, up);
+                fr.colonie.player.Party.levelUp(level, this, up);
+            }
         }
         return super.killedEntity(level, victim);
     }
@@ -396,7 +402,12 @@ public class ColonistEntity extends PathfinderMob {
     public boolean ephemeral() {
         if (!(level() instanceof ServerLevel)) return false;
         NpcRecord r = record();
-        return r.caravan() != 0 || r.clan() != 0 || r.hunting() != null;
+        return r.caravan() != 0 || r.clan() != 0 || r.hunting() != null || r.companion() != null;
+    }
+
+    /** Compagnon d'aventure d'un joueur (serveur uniquement). */
+    public boolean isCompanion() {
+        return level() instanceof ServerLevel && record().companion() != null;
     }
 
     /** Chasseur de primes en chasse. */
@@ -432,6 +443,7 @@ public class ColonistEntity extends PathfinderMob {
             return super.hurt(source, amount);
         }
         if (isDowned()) return false;
+        if (fr.colonie.player.Party.friendlyFire(this, source)) return false; // on ne blesse pas les siens
         if (amount >= getHealth() && !isBandit()) { // un brigand, lui, tombe pour de bon
             if (isInvulnerableTo(source)) return false;
             downedTicks = fr.colonie.core.ColonieConfig.DOWNED_SECONDS.get() * 20;
@@ -456,6 +468,7 @@ public class ColonistEntity extends PathfinderMob {
                 ColonyData.Colony c = colony();
                 if (c != null) fr.colonie.population.PopulationService.tellLord(sl.getServer(), c,
                         Component.translatable("msg.colonie.downed", record().fullName()).withStyle(net.minecraft.ChatFormatting.RED));
+                fr.colonie.player.Party.downed(sl, this);
             }
             return true;
         }
@@ -666,7 +679,7 @@ public class ColonistEntity extends PathfinderMob {
         }
         NpcRecord.LifeStage lifeStage = r.stage(now);
         syncLook(sl, r, lifeStage);
-        if (r.caravan() != 0 || r.clan() != 0 || r.hunting() != null) {
+        if (r.caravan() != 0 || r.clan() != 0 || r.hunting() != null || r.companion() != null) {
             // gens de passage : ni ville, ni maison, ni métier à chercher
             if (r.status() != NpcRecord.Status.VIVANT) vanish();
             else if (r.food() < 8) r.setFood(20);

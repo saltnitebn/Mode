@@ -71,6 +71,23 @@ public class PlayerProfile {
 
     /** Dernier jour (du jeu) où la « seconde vie » a servi. */
     private long secondLifeDay = -1;
+    /** Les compagnons d'aventure (au plus 3 PNJ). */
+    private final java.util.List<java.util.UUID> party = new java.util.ArrayList<>();
+    /** Titre de noblesse accordé en personne par un seigneur (rang de Nobility.Title, 0 : aucun). */
+    private int noble;
+
+    public java.util.List<java.util.UUID> party() {
+        return party;
+    }
+
+    public int noble() {
+        return noble;
+    }
+
+    public void setNoble(int t) {
+        noble = t;
+        markDirty();
+    }
 
     /** Niveau du personnage (fenêtre de statut) : 1 au départ, +1 tous les 3 niveaux de compétence gagnés. */
     public static final int LEVELS_PER_HERO_LEVEL = 3;
@@ -520,6 +537,10 @@ public class PlayerProfile {
         tag.putInt("trades", trades);
         tag.putLong("secondLife", secondLifeDay);
         tag.putInt("advRank", advRank());
+        ListTag pt = new ListTag();
+        for (java.util.UUID u : party) pt.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+        tag.put("party", pt);
+        tag.putInt("noble", noble);
         return tag;
     }
 
@@ -565,6 +586,8 @@ public class PlayerProfile {
         p.trades = tag.getInt("trades");
         p.secondLifeDay = tag.contains("secondLife") ? tag.getLong("secondLife") : -1;
         p.advRank = tag.contains("advRank") ? tag.getInt("advRank") : -1;
+        for (net.minecraft.nbt.Tag u : tag.getList("party", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) p.party.add(net.minecraft.nbt.NbtUtils.loadUUID(u));
+        p.noble = tag.getInt("noble");
         return p;
     }
 }

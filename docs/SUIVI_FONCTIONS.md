@@ -53,3 +53,27 @@ Commandes de test (op) : `/colonie activite` (ce que font les habitants), `/colo
 Code : `social/Commerce.java`. Remarque : des habitants de Pierrenoue sont mis à terre par des zombies et des
 creepers en ville (journal « X à terre (…, par Y) ») : les monstres apparaissent dans les grands bâtiments sombres.
 
+
+# Suivi : monde « isekai » (quatrième série, sans 12, 14 et 16)
+
+| # | Demande | État |
+|---|---|---|
+| 1 | Le réveil (écran noir, lignes qui apparaissent) avant le choix de classe | fait, testé en jeu |
+| 2 | Un don unique utile au départ (Œil du Sage, Sac sans fond, Croissance rapide, Corps de héros, Fortune, Seconde vie) | fait, testé en jeu |
+| 3 | Fenêtres « système », niveau de héros, fiche K (niveau, don, titre, exploits) | fait, testé en jeu |
+| 4 | Titres avec bonus, au choix dans la fiche K | fait, testé en jeu (Tueur de boss, Noble) |
+| 5 | Évaluation des créatures (Œil du Sage, Estimation) | fait, testé en jeu |
+| 6 | Rangs F → S et carte de guilde | fait, testé en jeu |
+| 7 | Tableau de la guilde : contrats des rangs au-dessus visibles mais verrouillés | fait, testé en jeu |
+| 8 | Examen de rang (épreuve de combat hors de la ville, 10 minutes) | fait, testé en jeu (rang E obtenu) |
+| 9 | Les habitants réagissent au rang et à la noblesse | fait |
+| 10 | Pierres magiques : mana, enchantement, rachat par la guilde | fait, testé en jeu |
+| 11 | Donjons à étages, boss tous les 5 étages, débordement sur la ville voisine | fait, testé en jeu (étage 5, horde à Pierrenoue) |
+| 13 | Groupe d'aventuriers : 3 compagnons qui suivent, se battent, montent en niveau, rentrent chez eux | fait, testé en jeu (engagement à la guilde, suivi, combat, retour après redémarrage, renvoi) |
+| 15 | Boutique / ferme / auberge du joueur, clients selon la réputation | fait, testé en jeu (vente de carottes à Pierrenoue) |
+| 17 | Anoblissement par un seigneur pour ses exploits : chevalier, puis baron avec une terre | fait, testé en jeu (Chênebois) |
+
+Code : `player/Gift.java`, `player/GiftEffects.java`, `player/Title.java`, `player/Status.java`, `player/ManaStones.java`,
+`player/Party.java`, `social/GuildExam.java`, `social/GuildCard.java`, `social/PlayerShops.java`, `social/Vassalage.java`
+(anoblissement), `dungeon/DungeonLife.java` (étages, débordement), `client/AwakeningScreen.java`, `client/GiftChoiceScreen.java`,
+`client/StatusHud.java`.

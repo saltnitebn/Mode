@@ -55,7 +55,10 @@ public final class NpcActions {
             } else {
                 int rank = Guilds.rank(prof, guild);
                 Component rankLine = Component.translatable("action.colonie.rank_tip", Guilds.rankName(guild, rank), prof.guildPoints(guild));
-                if (guild == Guilds.MERCHANT) out.addAll(caravans(p, npc, rank, rankLine));
+                if (guild == Guilds.MERCHANT) {
+                    out.addAll(caravans(p, npc, rank, rankLine));
+                    out.add(action("shop_info", Component.translatable("action.colonie.shop_info"), Component.translatable("action.colonie.shop_info.tip")));
+                }
                 else {
                     out.addAll(adventurer(p, npc, prof));
                     out.addAll(escorts(p, npc));
@@ -63,6 +66,12 @@ public final class NpcActions {
                             Component.translatable("action.colonie.hire.tip", Guilds.rankName(guild, HIRE_RANK), HIRE_TRUST)));
                 }
             }
+        }
+        if (fr.colonie.player.Party.isMember(p, npc)) {
+            out.add(action("party_leave", Component.translatable("action.colonie.party_leave"), Component.translatable("action.colonie.party_leave.tip")));
+        } else if (role == NpcRole.NONE && fr.colonie.player.Party.canInvite(p, npc)) {
+            out.add(action("party_invite", Component.translatable("action.colonie.party_invite"),
+                    Component.translatable("action.colonie.party_invite.tip", prof.party().size(), fr.colonie.player.Party.MAX)));
         }
         out.addAll(Commerce.actions(p, npc));
         out.addAll(fr.colonie.player.Justice.actions(p, npc));
@@ -92,6 +101,14 @@ public final class NpcActions {
                     out.add(action("swear", Component.translatable("action.colonie.swear"),
                             Component.translatable("action.colonie.swear.tip", Vassalage.TRUST_SWEAR)));
                 }
+            }
+        }
+        if (role == NpcRole.LORD && npc.colony() != null && !Vassalage.isVassalOf(p, npc)) {
+            // l'aventurier qui a fait ses preuves peut être anobli, colonie ou pas
+            if (prof.noble() < Nobility.Title.CHEVALIER.ordinal()) {
+                out.add(action("honor_knight", Component.translatable("action.colonie.honor_knight"), Vassalage.honorTip(p, npc, false)));
+            } else if (prof.noble() < Nobility.Title.BARON.ordinal()) {
+                out.add(action("honor_baron", Component.translatable("action.colonie.honor_baron"), Vassalage.honorTip(p, npc, true)));
             }
         }
         if (role == NpcRole.CHEF) {
@@ -156,6 +173,14 @@ public final class NpcActions {
         ServerLevel level = p.serverLevel();
         if (Commerce.handle(p, npc, a) || fr.colonie.player.Justice.handle(p, npc, a) || fr.colonie.player.Bounties.handle(p, npc, a)
                 || fr.colonie.world.Bandits.handle(p, npc, a)) return;
+        if (a.equals("party_invite")) {
+            fr.colonie.player.Party.invite(p, npc);
+            return;
+        }
+        if (a.equals("party_leave")) {
+            fr.colonie.player.Party.dismiss(p, npc.record());
+            return;
+        }
         if (a.equals("orders") && npc.record().job() == fr.colonie.colony.JobType.BUILDER) {
             ColonyData.Colony c = npc.colony();
             if (c != null && c.isLord(p.getUUID())) fr.colonie.construction.OrdersUi.open(p, npc);
@@ -198,6 +223,14 @@ public final class NpcActions {
                     Guilds.ADV_THRESHOLDS[r + 1] - prof.guildPoints(Guilds.ADVENTURER)).withStyle(ChatFormatting.YELLOW));
         } else if (a.startsWith("locked:") && guild == Guilds.ADVENTURER) {
             p.sendSystemMessage(Component.translatable("msg.colonie.quest_locked", Guilds.letter(prof.advRank() + 1)).withStyle(ChatFormatting.YELLOW));
+        } else if (a.equals("shop_info") && guild == Guilds.MERCHANT) {
+            p.sendSystemMessage(Component.translatable("msg.colonie.shop_info", PlayerShops.REACH, PlayerShops.MAX_SHOPS).withStyle(ChatFormatting.YELLOW));
+            for (PlayerShops.Shop sh : PlayerShops.of(level, p.getUUID())) {
+                p.sendSystemMessage(Component.translatable("msg.colonie.shop_line", sh.pos.getX(), sh.pos.getY(), sh.pos.getZ(), sh.sales, sh.earned)
+                        .withStyle(ChatFormatting.GOLD));
+            }
+        } else if (a.equals("mercenary") && guild == Guilds.ADVENTURER && prof.guildMember(guild)) {
+            fr.colonie.player.Party.hire(p, npc);
         } else if (a.equals("hire") && guild == Guilds.ADVENTURER && prof.guildMember(guild)) {
             hire(p, npc, prof);
         } else if (role == NpcRole.LORD) {
@@ -206,6 +239,8 @@ public final class NpcActions {
                 case "break" -> Vassalage.breakOath(p, npc);
                 case "knight" -> Vassalage.grantTitle(p, npc, Nobility.Title.CHEVALIER);
                 case "barony" -> Vassalage.grantTitle(p, npc, Nobility.Title.BARON);
+                case "honor_knight" -> Vassalage.honor(p, npc, false);
+                case "honor_baron" -> Vassalage.honor(p, npc, true);
                 default -> {
                 }
             }
@@ -227,6 +262,8 @@ public final class NpcActions {
                     prof.guildPoints(Guilds.ADVENTURER), Guilds.ADV_THRESHOLDS[rank + 1]),
                     Component.translatable("action.colonie.exam_info.tip")));
         }
+        out.add(action("mercenary", Component.translatable("action.colonie.mercenary", fr.colonie.player.Party.MERC_BASE),
+                Component.translatable("action.colonie.mercenary.tip", prof.party().size(), fr.colonie.player.Party.MAX)));
         if (!GuildCard.has(p)) {
             out.add(action("card", Component.translatable("action.colonie.card"), Component.translatable("action.colonie.card.tip")));
         }

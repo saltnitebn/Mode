@@ -36,7 +36,68 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 ## Nouveautés de cette version
 
-### La classe Marchand, revue (dernière mise à jour)
+### Le monde « isekai » : vous venez d'ailleurs (dernière mise à jour)
+
+- **Le réveil** : dans un nouveau monde, l'écran est noir et quelques lignes apparaissent (vous vous réveillez
+  dans un monde qui n'est pas le vôtre). Cliquez pour avancer, puis choisissez votre classe.
+- **Votre don** : juste après la classe, vous choisissez **un don unique** parmi six. Tous servent vraiment :
+  - **Œil du Sage** : en visant une créature, une petite fiche montre son niveau, sa vie, son attaque et son
+    armure (couleur rouge = danger). La valeur des objets s'affiche aussi dans leur description ;
+  - **Sac sans fond** : touche **Y**, un coffre de 54 cases qui vous suit partout (même après la mort) ;
+  - **Croissance rapide** : toute l'expérience compte double ;
+  - **Corps de héros** : +3 cœurs, +15 % de dégâts, +2 d'armure ;
+  - **Fortune** : les monstres lâchent parfois deux fois plus, et on récolte plus de minerai ;
+  - **Seconde vie** : une fois par jour, un coup mortel vous laisse à demi-vie au lieu de vous tuer.
+  Si vous aviez déjà une classe, la touche **K** propose le choix du don.
+- **Fenêtres « système »** : des cadres bleus en haut de l'écran annoncent les progrès (compétence
+  améliorée, **niveau** supérieur, titre obtenu, étage atteint…). La fiche **K** montre votre niveau, votre
+  don, votre titre et vos exploits (monstres tués, donjons, quêtes).
+- **Titres** : on les gagne par ses exploits (Chasseur de monstres, Tueur de boss, Explorateur des
+  profondeurs, Voyageur, Ami des marchands, Héros du peuple, Expert, Légende, Noble). Chacun donne un petit
+  bonus (vie, dégâts, armure, vitesse, prix, amitié). Dans la fiche **K**, cliquez sur le titre pour changer
+  celui qui est affiché.
+- **Évaluation** : la compétence Estimation marche aussi sur les monstres (niveau, danger).
+- **Rangs d'aventurier de F à S** : en entrant dans la guilde des aventuriers, on reçoit sa **carte de
+  guilde** (clic droit pour la montrer aux gens autour). Les quêtes donnent des points ; quand il y en a
+  assez, le maître de la guilde propose l'**examen de rang** : une épreuve de combat seul, hors de la ville,
+  en 10 minutes. Réussie, on monte d'un rang (F, E, D, C, B, A puis S). Le **tableau de la guilde** montre
+  aussi les contrats des rangs au-dessus, qu'on ne peut pas encore prendre. Les habitants **reconnaissent**
+  les aventuriers de haut rang et les nobles.
+- **Pierres magiques** : les monstres laissent parfois une pierre (petite, moyenne, grande, selon leur
+  force). Clic droit : du mana. Accroupi avec un objet dans l'autre main : la pierre l'**enchante**. La
+  guilde des aventuriers les rachète (la ville paie).
+- **Donjons à étages** : un donjon descend sur plusieurs étages ; un **boss tous les 5 étages** (de plus en
+  plus fort), l'étage suivant s'ouvre quand il tombe. Une fenêtre annonce l'étage où l'on est.
+  **Attention** : un donjon que personne ne visite pendant 10 jours **déborde** : une horde de monstres et
+  son chef sortent et attaquent la ville la plus proche (un avertissement arrive 3 jours avant). Si personne
+  n'est là pour la défendre, la ville perd une partie de son trésor.
+- **Votre groupe d'aventuriers (jusqu'à 3 compagnons)** : ouvrez la fiche d'un habitant adulte et
+  choisissez « Proposer de rejoindre votre groupe » (il faut sa confiance ; l'amitié suffit pour un
+  sans-travail ou un habitant de votre colonie). Ou, à la guilde des aventuriers, « **Engager un
+  aventurier** » : la guilde vous présente l'habitant le plus aguerri, contre sa prime (20 pièces + 2 par
+  niveau). Les compagnons vous suivent partout (ils vous rattrapent si vous allez trop vite), se battent
+  contre ce qui vous attaque et contre les monstres autour de vous, **gagnent des niveaux** et de
+  meilleures armes, et tombent à terre s'ils sont trop blessés : relevez-les vite avec une **pomme dorée**
+  (clic droit). Ils ne vous blessent jamais et vous ne pouvez pas les blesser. Pour finir l'aventure,
+  ouvrez leur fiche : ils rentrent chez eux.
+- **Votre boutique, ferme ou auberge** : posez un coffre ou un tonneau à moins de 128 blocs d'une ville,
+  puis **accroupi, une émeraude en main, clic droit dessus**. Rangez-y ce que vous voulez vendre (pain,
+  légumes, outils, minerais…). Les habitants des villes proches viennent acheter avec leur propre argent :
+  **les pièces tombent dans le coffre**. Plus votre **réputation** dans la ville est bonne, plus il y a de
+  clients (la guilde des marchands aide aussi). Mettez des **lits** à côté (6 blocs) : c'est une **auberge**
+  et des voyageurs paient leur nuit. Même geste pour fermer la boutique. Au plus 3 boutiques ; la
+  boutique ne tourne que si vous êtes dans les environs. Le maître de la guilde des marchands explique
+  tout (« Ouvrir sa propre boutique ») et donne le bilan de vos boutiques.
+- **Noblesse pour vos exploits** : même sans colonie, un seigneur de château peut vous anoblir. Dans sa
+  fiche : « Demander l'adoubement pour vos exploits » (rang C, 2 boss, 10 quêtes, sa confiance à 40) :
+  vous devenez **chevalier**, avec une épée d'honneur et le titre « Noble ». Puis « Demander une baronnie
+  et une terre » (rang A, 5 boss, 25 quêtes, confiance 70) : vous devenez **baron** et recevez une terre :
+  un village du domaine si vous avez une colonie, sinon un **hôtel de ville** et 150 pièces pour bâtir
+  votre fief (votre colonie portera votre titre). La fiche montre ce qui manque, avec des ✔ et des ✘.
+- Pour les curieux (commandes d'administrateur) : `/colonie donjon liste`, `/colonie donjon deborder <n°>`,
+  `/colonie joueur <j> guilde <points>`, `/colonie joueur <j> exploits <rang 0-6> <boss> <quêtes>`.
+
+### La classe Marchand, revue
 
 - **Acheter et vendre aux échoppes** : parlez à un marchand (clic droit) ; sa fiche liste ce qu'il a en
   échoppe (« Acheter 8 × Pain (9 pièces) »…) et propose de lui **vendre ce que vous tenez en main**. On paie

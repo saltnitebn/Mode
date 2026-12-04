@@ -143,10 +143,38 @@ public final class Status {
     public static int creatureLevel(LivingEntity e) {
         if (e instanceof ColonistEntity npc && !e.level().isClientSide) {
             NpcRecord r = npc.record();
+            if (fr.colonie.colony.Ranks.fighter(r)) return Math.max(1, fr.colonie.colony.Ranks.level(r));
             return Math.max(1, (r.skills().level(Skill.COMBAT) + r.skills().level(r.skills().best())) / 4);
+        }
+        if (e instanceof ColonistEntity && e.getCustomName() != null) {
+            // côté client : le niveau d'un combattant est écrit dans son nom (« Sergent (niv. 17) »)
+            Integer shown = levelInName(e.getCustomName());
+            if (shown != null) return Math.max(1, shown);
         }
         double v = e.getMaxHealth() + attack(e) * 3 + e.getArmorValue() * 2;
         return (int) Math.max(1, Math.min(99, Math.round(v / 12.0)));
+    }
+
+    @javax.annotation.Nullable
+    private static Integer levelInName(Component c) {
+        if (c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().equals("rank.colonie.level")
+                && t.getArgs().length > 1) {
+            Object a = t.getArgs()[1];
+            if (a instanceof Integer i) return i;
+            if (a instanceof Component ac) try {
+                return Integer.parseInt(ac.getString().trim());
+            } catch (NumberFormatException ignored) {
+            }
+            try {
+                return Integer.parseInt(String.valueOf(a).trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        for (Component sib : c.getSiblings()) {
+            Integer v = levelInName(sib);
+            if (v != null) return v;
+        }
+        return null;
     }
 
     /** Fiche d'évaluation d'une créature, dans le chat (pouvoir « Estimer »). */

@@ -341,7 +341,7 @@ public final class TownLife {
             Skill skill = role == NpcRole.MERCHANT_MASTER ? Skill.COMMERCE : Skill.COMBAT;
             NpcRecord best = null;
             for (NpcRecord r : people) {
-                if (r.role() != NpcRole.NONE || r.job() == JobType.GUARD || r.caravan() != 0 || r.clan() != 0 || r.fence()
+                if (r.role() != NpcRole.NONE || r.job() == JobType.GUARD || r.caravan() != 0 || r.clan() != 0 || r.fence() || r.companion() != null
                         || r.stage(now) == NpcRecord.LifeStage.ENFANT || !(sl.getEntity(r.id()) instanceof ColonistEntity)) continue;
                 // un marchand est tout désigné pour la guilde des marchands
                 int score = r.skills().level(skill) + (role == NpcRole.MERCHANT_MASTER && r.job() == JobType.MERCHANT ? 20 : 0);
@@ -375,7 +375,7 @@ public final class TownLife {
         ColonistEntity bestE = null;
         for (NpcRecord r : people) {
             if (r.role() != NpcRole.NONE || r.job() == JobType.GUARD || r.stage(now) == NpcRecord.LifeStage.ENFANT) continue;
-            if (r.caravan() != 0 || r.clan() != 0 || r.hunting() != null || r.fence()) continue;
+            if (r.caravan() != 0 || r.clan() != 0 || r.hunting() != null || r.fence() || r.companion() != null) continue;
             if (!(sl.getEntity(r.id()) instanceof ColonistEntity e)) continue;
             if (best == null || wisdom(sl, r) > wisdom(sl, best)) {
                 best = r;
