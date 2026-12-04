@@ -27,7 +27,13 @@ public enum TrustEvent {
     VOL_TEMOIN("theft_witness", -12, Motivation.HONNEUR),
     CHARME("charmed", 5, Motivation.COMMUNAUTE),
     MENSONGE("lie", -15, Motivation.HONNEUR),
-    ABANDON("abandoned", -20, Motivation.COMMUNAUTE);
+    ABANDON("abandoned", -20, Motivation.COMMUNAUTE),
+    /** A vu le joueur achever un habitant. */
+    MEURTRE_TEMOIN("murder_witness", -40, Motivation.SECURITE),
+    /** N'a rien vu, mais on lui a raconté une bonne action du joueur (voir social/Reputation). */
+    OUI_DIRE_BIEN("hearsay_good", 4, Motivation.COMMUNAUTE),
+    /** N'a rien vu, mais on lui a raconté un méfait du joueur. */
+    OUI_DIRE_MAL("hearsay_bad", -6, Motivation.HONNEUR);
 
     private final String id;
     private final int base;

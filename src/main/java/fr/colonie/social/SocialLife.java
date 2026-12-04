@@ -20,6 +20,9 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * La vie sociale des villes : les rumeurs qui circulent et les fêtes prévues.
@@ -49,6 +52,12 @@ public class SocialLife extends SavedData {
         final String json;
         final long day;
         final BlockPos origin;
+        /** Pour une rumeur sur un joueur (voir {@link Reputation}) : qui, quel acte, et qui l'a vu de ses yeux. */
+        @Nullable UUID about;
+        String deed = "";
+        Set<UUID> seen = new HashSet<>();
+        /** Combien de jours on en parle. */
+        int days = RUMOR_DAYS;
 
         Rumor(int id, String json, long day, BlockPos origin) {
             this.id = id;
@@ -56,6 +65,11 @@ public class SocialLife extends SavedData {
             this.day = day;
             this.origin = origin;
         }
+    }
+
+    /** Une ville apprend une rumeur : si elle parle d'un joueur, la ville et ses habitants réagissent. */
+    private static void learned(ServerLevel level, Rumor r, BlockPos town) {
+        if (r.about != null) Reputation.heard(level, town, r.about, r.deed, town.equals(r.origin), r.seen);
     }
 
     /** Une fête prévue : le jour, la raison (fête du mois ou noce) et, pour une noce, les mariés. */
@@ -106,6 +120,31 @@ public class SocialLife extends SavedData {
         return town;
     }
 
+    /**
+     * Une rumeur sur un acte du joueur, qui naît directement dans la ville {@code town} (celle qui l'a vu).
+     * Retourne son numéro, ou 0.
+     */
+    static int rumorAbout(ServerLevel level, BlockPos town, Component msg, UUID player, String deed, int days, Set<UUID> seen) {
+        SocialLife s = get(level);
+        String json;
+        try {
+            json = Component.Serializer.toJson(msg, level.registryAccess());
+        } catch (RuntimeException e) {
+            return 0;
+        }
+        long day = today(level.getServer());
+        Rumor r = new Rumor(s.nextId++, json, day, town.immutable());
+        r.about = player;
+        r.deed = deed;
+        r.days = days;
+        r.seen = seen;
+        s.rumors.put(r.id, r);
+        s.known.computeIfAbsent(r.origin, k -> new HashMap<>()).put(r.id, day);
+        s.setDirty();
+        learned(level, r, r.origin);
+        return r.id;
+    }
+
     /** Ce que sait {@code from}, {@code to} l'apprend (une caravane, un voyageur, un marié qui déménage). */
     public static void carry(ServerLevel level, @Nullable BlockPos from, @Nullable BlockPos to) {
         if (from == null || to == null || from.equals(to)) return;
@@ -116,7 +155,11 @@ public class SocialLife extends SavedData {
         Map<Integer, Long> dst = s.known.computeIfAbsent(to.immutable(), k -> new HashMap<>());
         boolean changed = false;
         for (Integer id : src.keySet()) {
-            if (dst.putIfAbsent(id, day) == null) changed = true;
+            if (dst.putIfAbsent(id, day) == null) {
+                changed = true;
+                Rumor r = s.rumors.get(id);
+                if (r != null) learned(level, r, to.immutable());
+            }
         }
         if (changed) s.setDirty();
     }
@@ -169,7 +212,7 @@ public class SocialLife extends SavedData {
         Iterator<Rumor> it = rumors.values().iterator();
         while (it.hasNext()) {
             Rumor r = it.next();
-            if (day - r.day > RUMOR_DAYS) it.remove();
+            if (day - r.day > r.days) it.remove();
         }
         for (Iterator<Map.Entry<BlockPos, Map<Integer, Long>>> e = known.entrySet().iterator(); e.hasNext(); ) {
             Map.Entry<BlockPos, Map<Integer, Long>> en = e.next();
@@ -195,7 +238,12 @@ public class SocialLife extends SavedData {
         }
         for (Map.Entry<BlockPos, Map<Integer, Long>> en : learned.entrySet()) {
             Map<Integer, Long> dst = known.computeIfAbsent(en.getKey(), k -> new HashMap<>());
-            for (Map.Entry<Integer, Long> r : en.getValue().entrySet()) dst.putIfAbsent(r.getKey(), r.getValue());
+            for (Map.Entry<Integer, Long> r : en.getValue().entrySet()) {
+                if (dst.putIfAbsent(r.getKey(), r.getValue()) == null) {
+                    Rumor rumor = rumors.get(r.getKey());
+                    if (rumor != null) learned(level, rumor, en.getKey());
+                }
+            }
         }
         setDirty();
     }
@@ -248,6 +296,18 @@ public class SocialLife extends SavedData {
             t.putString("text", r.json);
             t.putLong("day", r.day);
             t.putLong("origin", r.origin.asLong());
+            if (r.about != null) {
+                t.putUUID("about", r.about);
+                t.putString("deed", r.deed);
+                t.putInt("days", r.days);
+                ListTag seen = new ListTag();
+                for (UUID u : r.seen) {
+                    CompoundTag st = new CompoundTag();
+                    st.putUUID("u", u);
+                    seen.add(st);
+                }
+                t.put("seen", seen);
+            }
             list.add(t);
         }
         tag.put("rumors", list);
@@ -287,6 +347,12 @@ public class SocialLife extends SavedData {
         for (Tag raw : tag.getList("rumors", Tag.TAG_COMPOUND)) {
             CompoundTag t = (CompoundTag) raw;
             Rumor r = new Rumor(t.getInt("id"), t.getString("text"), t.getLong("day"), BlockPos.of(t.getLong("origin")));
+            if (t.hasUUID("about")) {
+                r.about = t.getUUID("about");
+                r.deed = t.getString("deed");
+                r.days = t.getInt("days") > 0 ? t.getInt("days") : RUMOR_DAYS;
+                for (Tag st : t.getList("seen", Tag.TAG_COMPOUND)) r.seen.add(((CompoundTag) st).getUUID("u"));
+            }
             s.rumors.put(r.id, r);
         }
         for (Tag raw : tag.getList("known", Tag.TAG_COMPOUND)) {
