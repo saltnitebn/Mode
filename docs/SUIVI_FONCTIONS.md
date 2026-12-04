@@ -117,6 +117,32 @@ Débogage : `/colonie habitants` montre le poste de chacun, sa distance et les p
 Code : `social/Peddlers.java` (bête, postes, marchandage, règlement), `ai/actions/PeddleAction.java` (la tournée),
 `ai/actions/PackAnimalAction.java` (apprivoiser l'âne), `ai/actions/DepositAction.java` (production gardée au poste).
 
+## Suivi : les saisons
+
+| Fonction | État |
+|---|---|
+| Quatre saisons tirées du calendrier du mod (3 mois chacune, 15 jours Minecraft par défaut) ; le monde commence le 1er avril ; la saison s'affiche avec la date et chaque changement est annoncé | fait, pas encore compilé ni testé en jeu |
+| Cultures : l'hiver plus rien ne pousse à ciel ouvert, l'automne 40 % de pousse en moins ; sous un toit (serre en verre), sous l'eau ou hors de la surface, rien ne change ; le fermier ne sème ni ne laboure dehors l'hiver ; la production hors chargement suit la même règle | fait, pas encore compilé ni testé en jeu |
+| Prix de la nourriture selon l'offre et la demande : stocks réels de la ville (grenier + échoppes) comparés aux rations voulues pour la saison (6 par habitant, 12 à l'automne, 10 l'hiver) ; de -30 % (abondance) à +60 % (disette) ; s'applique aux achats entre habitants, aux échoppes du joueur et aux caravanes ; ligne « Saison » sur la fiche du marchand et du maître de guilde | fait, pas encore compilé ni testé en jeu |
+| Vie des habitants : à l'automne et l'hiver, après le travail, les familles achètent (comptant) de la nourriture et la rangent au garde-manger, jusqu'à 6 rations par habitant ; l'hiver on a un quart de faim en plus ; la ville garde 2× plus de nourriture (1,6× l'hiver) au lieu de la vendre aux caravanes | fait, pas encore compilé ni testé en jeu |
+
+Rien n'est créé ni détruit par les saisons : elles changent le rythme de la nature, et les prix suivent les stocks.
+Réglage : `saisons = false` dans `config/colonie-server.toml` (section `temps`) les désactive.
+Code : `time/Season.java`, `colony/Seasons.java`, `ai/actions/ProvisionAction.java`.
+# Suivi : la vie sociale des habitants (décembre 2026)
+
+| # | Demande | État |
+|---|---------|------|
+| 1 | La taverne le soir (18 h – 20 h) : un habitant sur trois environ (plus s'il aime la compagnie) va chez le cuisinier de la ville ; s'il a faim et de quoi payer, il y soupe d'une portion prise au coffre du tavernier et payée au tavernier. Coffre vide : on cause sans manger | fait, non compilé |
+| 2 | La fête du mois (dernier jour de chaque mois) : toute la ville, enfants compris, devant l'hôtel de ville jusqu'à 21 h ; on danse, on se lie ; une portion chacun prise au grenier, jamais en dessous de la réserve (2 portions par habitant). Grenier trop maigre : fête annulée | fait, non compilé |
+| 3 | Les noces : un couple qui se forme en ville fait la fête le soir même | fait, non compilé |
+| 4 | Mariages entre villes voisines (moins de 600 blocs) : un célibataire libre d'une ville de PNJ épouse le meilleur parti d'une ville voisine et part vivre chez son conjoint, à pied, avec sa bourse et les nouvelles de chez lui. Jamais pris dans une colonie de joueur (qui peut, elle, accueillir le conjoint) | fait, non compilé |
+| 5 | Les rumeurs : une nouvelle (pillage, raid, clan, prime, noce) naît dans la ville la plus proche ; seuls les témoins (160 blocs) l'apprennent tout de suite. Elle voyage par les caravanes et le bouche-à-oreille (villes voisines, plus vite avec une taverne), s'oublie au bout de 30 jours. Les habitants la racontent au joueur (en ville, et à la taverne le soir). Option `nouvellesParRumeurs` pour revenir aux annonces à tout le monde | fait, non compilé |
+
+Code : `social/SocialLife.java` (rumeurs, fêtes prévues, tick quotidien), `social/Taverns.java`, `social/Festivals.java`,
+`social/Marriages.java`, `ai/actions/EveningAction.java` (la soirée : taverne ou fête).
+Les brigands attaquaient déjà les caravanes avant ce travail (`world/Bandits.java` : embuscades sur le papier et en vrai).
+
 # Suivi : l'éleveur d'ânes, de mules et de chevaux (décembre 2026)
 
 | # | Demande | État |

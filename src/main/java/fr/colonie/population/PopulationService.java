@@ -88,6 +88,7 @@ public final class PopulationService {
         long now = ColonieCalendar.get(server).totalTicks();
         r.setStatus(NpcRecord.Status.MORT, now);
         r.setCauseOfDeath(causeKey);
+        Inheritance.settle(level, r); // avant d'effacer le conjoint : la bourse et les affaires vont aux héritiers
         releaseHome(level, r);
         if (r.partner() != null) {
             NpcRecord p = NpcRegistry.get(server).find(r.partner());
@@ -98,6 +99,9 @@ public final class PopulationService {
         ColonyData.Colony c = data.colony(r.hall());
         if (c == null) return;
         BlockPos grave = c.cemetery != null && level.isLoaded(c.cemetery) ? graveSpot(level, c.cemetery) : null;
+        // la pierre tombale est taillée dans une vraie pierre : chez l'artisan d'abord, sinon au grenier
+        String carver = grave == null ? null : takeStone(level, c);
+        if (carver == null) grave = null;
         if (grave != null) {
             Direction facing = Direction.NORTH;
             level.setBlockAndUpdate(grave, Reg.GRAVE.get().defaultBlockState().setValue(GraveBlock.FACING, facing));
@@ -113,6 +117,48 @@ public final class PopulationService {
         Component msg = Component.translatable(grave != null ? "msg.colonie.death_buried" : "msg.colonie.death_unburied",
                 r.fullName(), r.years(now), Component.translatable(causeKey)).withStyle(ChatFormatting.GRAY);
         tellLord(server, c, msg);
+        if (grave == null && c.cemetery != null) {
+            tellLord(server, c, Component.translatable("msg.colonie.grave_no_stone").withStyle(ChatFormatting.GRAY));
+        } else if (grave != null && !carver.isEmpty()) {
+            tellLord(server, c, Component.translatable("msg.colonie.grave_carved", carver).withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    /** Ce dans quoi on taille une pierre tombale. */
+    private static boolean tombStone(net.minecraft.world.item.ItemStack s) {
+        return s.is(net.minecraft.world.item.Items.STONE) || s.is(net.minecraft.world.item.Items.COBBLESTONE)
+                || s.is(net.minecraft.world.item.Items.STONE_BRICKS) || s.is(net.minecraft.world.item.Items.SMOOTH_STONE)
+                || s.is(net.minecraft.world.item.Items.ANDESITE) || s.is(net.minecraft.world.item.Items.DIORITE)
+                || s.is(net.minecraft.world.item.Items.GRANITE) || s.is(net.minecraft.world.item.Items.DEEPSLATE)
+                || s.is(net.minecraft.world.item.Items.COBBLED_DEEPSLATE) || s.is(net.minecraft.world.item.Items.TUFF)
+                || s.is(net.minecraft.world.item.Items.CALCITE) || s.is(net.minecraft.world.item.Items.MOSSY_COBBLESTONE);
+    }
+
+    /**
+     * Prend un bloc de pierre pour la tombe : dans le coffre d'un artisan de la colonie (il la taille), sinon au
+     * grenier de l'hôtel de ville. Retourne le prénom de l'artisan, "" si la pierre vient du grenier, ou null s'il
+     * n'y a de pierre nulle part (le mort attend alors une sépulture).
+     */
+    @Nullable
+    private static String takeStone(ServerLevel level, ColonyData.Colony c) {
+        for (NpcRecord a : NpcRegistry.get(level.getServer()).all()) {
+            if (a.status() != NpcRecord.Status.VIVANT || a.job() != fr.colonie.colony.JobType.ARTISAN
+                    || !c.hall.equals(a.hall()) || a.chest() == null) continue;
+            if (takeOne(level, a.chest())) return a.firstName();
+        }
+        return takeOne(level, c.hall) ? "" : null;
+    }
+
+    private static boolean takeOne(ServerLevel level, BlockPos pos) {
+        if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof Container box)) return false;
+        for (int i = 0; i < box.getContainerSize(); i++) {
+            if (tombStone(box.getItem(i))) {
+                box.removeItem(i, 1);
+                box.setChanged();
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Une place libre en rangées devant la croix du cimetière (2 blocs d'écart). */
@@ -165,6 +211,8 @@ public final class PopulationService {
                 fr.colonie.colony.Nobility.daily(level, c, people.size());
             }
         }
+        // la vie sociale : rumeurs, fêtes du mois, mariages entre villes (une fois par jour)
+        fr.colonie.social.SocialLife.tick(server);
     }
 
     /** Les adultes qui passent du temps ensemble s'apprécient, selon leur compatibilité ; un couple peut se former. */
@@ -190,6 +238,7 @@ public final class PopulationService {
                     if (c != null) {
                         tellLord(level.getServer(), c, Component.translatable("msg.colonie.couple", ra.fullName(), rb.fullName())
                                 .withStyle(ChatFormatting.LIGHT_PURPLE));
+                        fr.colonie.social.Marriages.localWedding(level, c.hall, ra, rb); // la noce, ce soir
                     }
                 }
             }

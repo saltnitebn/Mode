@@ -289,7 +289,8 @@ public final class WorkSite {
 
     /** Prix demandé : le marchand revend un quart plus cher qu'il n'a acheté. */
     public static int askingPrice(ServerLevel level, Seller seller, ItemStack sample) {
-        int price = Economy.price(sample);
+        // la nourriture suit la saison : son prix dépend des stocks de la ville et de ce qu'il faut pour l'hiver
+        int price = Math.max(1, (int) Math.round(Economy.price(sample) * fr.colonie.colony.Seasons.factorAt(level, seller.pos(), sample)));
         if (seller.owner() == null) return price;
         NpcRecord owner = NpcRegistry.get(level.getServer()).find(seller.owner());
         return owner != null && owner.job() == JobType.MERCHANT ? price + Math.max(1, price / 4) : price;

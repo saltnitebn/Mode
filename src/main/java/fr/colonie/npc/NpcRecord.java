@@ -117,7 +117,7 @@ public class NpcRecord {
     /** Compagnon d'aventure : le joueur qu'il suit (null : aucun). */
     @javax.annotation.Nullable
     private UUID companion;
-    /** A reçu sa bourse de départ (64 pièces) dans une ville de PNJ. */
+    /** A reçu sa bourse de départ (selon son rang, voir startingPurse) dans une ville de PNJ. */
     private boolean purse;
     /** Marchand : son âne (ou sa mule) bâté, pour la tournée des postes de travail (null : il n'en a pas). */
     @javax.annotation.Nullable
@@ -373,12 +373,34 @@ public class NpcRecord {
         return coins;
     }
 
-    /** Bourse de départ : chacun commence avec au moins 64 pièces (une seule fois). */
+    /**
+     * Bourse de départ (une seule fois), selon le rang : 64 pièces pour le commun, davantage pour les marchands et
+     * les notables, bien plus pour la noblesse et le haut clergé, un peu moins pour les gens de peu (enfants, sans
+     * métier). C'est le seul argent qui naît de rien : la mise de départ du monde.
+     */
     public boolean givePurse() {
         if (purse) return false;
         purse = true;
-        if (coins < 64) coins = 64;
+        long floor = startingPurse();
+        if (coins < floor) coins = floor;
         return true;
+    }
+
+    /** Montant de la bourse de départ selon le statut social. */
+    public long startingPurse() {
+        return switch (role) {
+            case KING, POPE -> 1000;
+            case LORD, BARON, ABBOT -> 400;
+            case KNIGHT, CHEF, MERCHANT_MASTER, ADVENTURER_MASTER -> 200;
+            case PRIEST, TRADER -> 120;
+            case COACHMAN -> 80;
+            case BANDIT, BANDIT_CHIEF -> 20;
+            default -> job == null ? 32 : switch (job) {
+                case MERCHANT -> 128;
+                case SMITH, ARTISAN -> 96;
+                default -> 64;
+            };
+        };
     }
 
     public void addCoins(long amount) {

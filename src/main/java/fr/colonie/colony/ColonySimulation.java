@@ -39,7 +39,8 @@ public final class ColonySimulation {
                     if (rnd.nextDouble() < 0.25 * eff) add(r, new ItemStack(Items.RAW_IRON));
                     if (rnd.nextDouble() < 0.3 * eff) add(r, new ItemStack(Items.COAL));
                 }
-                case FARMER -> add(r, new ItemStack(Items.WHEAT, amount(3 * eff, rnd)));
+                // les champs suivent la saison : rien ne pousse dehors l'hiver, moins à l'automne
+                case FARMER -> add(r, new ItemStack(Items.WHEAT, amount(3 * eff * fr.colonie.time.Season.current(server).growth, rnd)));
                 case COOK -> add(r, new ItemStack(Items.BREAD, amount(eff, rnd)));
                 default -> {
                     // forgeron, garde, bâtisseur : rien de produit sans la colonie chargée
