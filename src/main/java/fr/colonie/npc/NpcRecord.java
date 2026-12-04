@@ -116,6 +116,12 @@ public class NpcRecord {
     private UUID companion;
     /** A reçu sa bourse de départ (64 pièces) dans une ville de PNJ. */
     private boolean purse;
+    /** Marchand : son âne (ou sa mule) bâté, pour la tournée des postes de travail (null : il n'en a pas). */
+    @javax.annotation.Nullable
+    private UUID packAnimal;
+    /** Où l'on a vu la bête pour la dernière fois (pour savoir si elle est perdue ou seulement hors de portée). */
+    @javax.annotation.Nullable
+    private BlockPos packSeen;
 
     public NpcRecord(UUID id) {
         this.id = id;
@@ -187,6 +193,24 @@ public class NpcRecord {
     @javax.annotation.Nullable
     public UUID companion() {
         return companion;
+    }
+
+    @javax.annotation.Nullable
+    public UUID packAnimal() {
+        return packAnimal;
+    }
+
+    public void setPackAnimal(@javax.annotation.Nullable UUID id) {
+        this.packAnimal = id;
+    }
+
+    @javax.annotation.Nullable
+    public BlockPos packSeen() {
+        return packSeen;
+    }
+
+    public void setPackSeen(@javax.annotation.Nullable BlockPos pos) {
+        this.packSeen = pos;
     }
 
     public void setCompanion(@javax.annotation.Nullable UUID player) {
@@ -581,6 +605,8 @@ public class NpcRecord {
         if (hunting != null) tag.putUUID("hunting", hunting);
         if (companion != null) tag.putUUID("companion", companion);
         if (purse) tag.putBoolean("purse", true);
+        if (packAnimal != null) tag.putUUID("pack", packAnimal);
+        putPos(tag, "packSeen", packSeen);
         tag.putString("familyName", familyName);
         tag.putBoolean("female", female);
         tag.putLong("birth", birthTick);
@@ -633,6 +659,8 @@ public class NpcRecord {
         if (tag.hasUUID("hunting")) r.hunting = tag.getUUID("hunting");
         if (tag.hasUUID("companion")) r.companion = tag.getUUID("companion");
         r.purse = tag.getBoolean("purse");
+        if (tag.hasUUID("pack")) r.packAnimal = tag.getUUID("pack");
+        r.packSeen = getPos(tag, "packSeen");
         if (tag.contains("class")) try {
             r.fightClass = fr.colonie.player.PlayerClass.valueOf(tag.getString("class"));
         } catch (IllegalArgumentException e) {

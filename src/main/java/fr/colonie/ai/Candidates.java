@@ -101,6 +101,7 @@ public final class Candidates {
             case SMITH -> addSmith(npc, list);
             case ENGINEER -> { } // métier retiré : le maire lui en donne un autre
             case ARTISAN -> addArtisan(npc, list);
+            case MERCHANT -> addMerchant(npc, list);
             case BUILDER -> {
                 list.add(new fr.colonie.construction.BuildAction(npc));
                 // un matériau manque : le fabriquer, l'acheter, ou le commander
@@ -118,6 +119,19 @@ public final class Candidates {
             }
         }
         return list;
+    }
+
+    /**
+     * Le marchand : la tournée des postes de travail avec son âne ; sans âne, en apprivoiser un sauvage des alentours
+     * (il lui faut un coffre pour le bâter).
+     */
+    private static void addMerchant(ColonistEntity npc, List<Action> list) {
+        list.add(new fr.colonie.ai.actions.PeddleAction(npc));
+        if (!fr.colonie.ai.actions.PackAnimalAction.wants(npc)) return;
+        list.add(new fr.colonie.ai.actions.PackAnimalAction(npc));
+        if (npc.count(s -> s.is(Items.CHEST)) == 0 && fr.colonie.ai.actions.PackAnimalAction.spotted(npc) != null) {
+            list.add(new ObtainAction(npc, List.of(Items.CHEST), 1, true, 0.3, "pack_saddle", null));
+        }
     }
 
     private static void addCook(ColonistEntity npc, List<Action> list) {

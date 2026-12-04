@@ -17,7 +17,9 @@ import javax.annotation.Nullable;
 import java.util.Iterator;
 
 /**
- * Écouler sa production : dans une ville à échoppes, il la vend au marchand (l'impôt est payé en pièces) ;
+ * Écouler sa production : au poste hors de la ville (bois, champs, mine), il la range dans le coffre de son poste
+ * quand un marchand de la ville fait la tournée avec son âne (il viendra la lui acheter, voir {@link
+ * fr.colonie.social.Peddlers}) ; sinon, dans une ville à échoppes, il la vend au marchand (l'impôt est payé en pièces) ;
  * sinon il la range dans son coffre (la part des taxes part au grenier de l'hôtel de ville) pour la vendre
  * aux autres, ou, sans coffre, la vend à l'hôtel de ville.
  */
@@ -46,6 +48,13 @@ public class DepositAction extends Action {
     @Override
     public double score() {
         int products = products(npc);
+        // poste hors de la ville, et un marchand qui fait la tournée avec son âne : la production reste au poste
+        if (fr.colonie.social.Peddlers.keepsAtPost(npc)) {
+            if (products == 0) return 0;
+            if (npc.emptySlots() <= 2) return 0.85;
+            if (products >= 16) return 0.5;
+            return products >= 4 ? 0.3 : 0.1;
+        }
         // une échoppe en ville : on y vend sa production au marchand
         if (npc.record().job() != JobType.MERCHANT && products > 0 && WorkSite.stall(npc) != null) {
             if (npc.emptySlots() <= 2) return 0.85;
@@ -82,7 +91,8 @@ public class DepositAction extends Action {
 
     @Override
     protected Status tick() {
-        if (ticks == 1 && npc.record().job() != JobType.MERCHANT && products(npc) > 0) stall = WorkSite.stall(npc);
+        if (ticks == 1 && npc.record().job() != JobType.MERCHANT && products(npc) > 0
+                && !fr.colonie.social.Peddlers.keepsAtPost(npc)) stall = WorkSite.stall(npc);
         if (stall != null) return sellToStall(stall);
         BlockPos chestPos = WorkSite.utility(npc, WorkSite.Utility.CHEST);
         if (chestPos == null) return sellToHall();
