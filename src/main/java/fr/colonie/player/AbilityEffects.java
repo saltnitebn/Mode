@@ -376,13 +376,17 @@ public final class AbilityEffects {
     static boolean appraise(ServerPlayer p, PlayerProfile prof, double power) {
         Entity t = lookTarget(p, 16, e -> e instanceof ColonistEntity);
         if (!(t instanceof ColonistEntity npc)) {
-            say(p, "msg.colonie.no_target");
-            return false;
+            // sans personne en vue : le marchand passe en revue son cercle de relations
+            fr.colonie.social.Commerce.showCircle(p);
+            return true;
         }
         NpcRecord r = npc.record();
         p.sendSystemMessage(Component.translatable("msg.colonie.appraise", r.fullName(), r.coins(),
                 list(r.personality().likes()), list(r.personality().dislikes()), r.personality().main().displayName())
                 .withStyle(ChatFormatting.GOLD));
+        // ce qu'il faudrait pour s'en faire un ami, ou l'engager
+        p.sendSystemMessage(Component.translatable("msg.colonie.appraise.deal", r.relation(p.getUUID()).level().displayName(),
+                fr.colonie.social.Commerce.hireCost(p, r)).withStyle(ChatFormatting.YELLOW));
         return true;
     }
 
@@ -399,6 +403,9 @@ public final class AbilityEffects {
 
     static boolean bargain(ServerPlayer p, PlayerProfile prof, double power) {
         effect(p, MobEffects.HERO_OF_THE_VILLAGE, 1200, power >= 1.5 ? 1 : 0);
+        // une minute (plus avec la puissance) de meilleurs prix aux échoppes des marchands
+        prof.setBargainUntil(p.level().getGameTime() + (long) (1200 * power));
+        say(p, "msg.colonie.bargain");
         fx(p, ParticleTypes.HAPPY_VILLAGER, 15, 0.6, SoundEvents.VILLAGER_YES);
         return true;
     }

@@ -59,6 +59,7 @@ public final class TownEvents {
                 welcome(level, p, prof, c);
                 continue;
             }
+            guide(level, p, prof, c);
             long next = NEXT.computeIfAbsent(p.getUUID(), k -> now + 1200);
             if (now < next) continue;
             RandomSource rnd = level.random;
@@ -124,6 +125,32 @@ public final class TownEvents {
         p.sendSystemMessage(Component.translatable("talk.colonie.welcome.tip3").withStyle(ChatFormatting.GRAY));
         fr.colonie.npc.NpcInteractions.chat(p, greeter.record()); // un premier pas vers l'amitié
         NEXT.put(p.getUUID(), level.getGameTime() + 1800);
+    }
+
+    /** Villes déjà montrées au marchand (une fois par ville et par partie). */
+    private static final Map<UUID, java.util.Set<BlockPos>> GUIDED = new HashMap<>();
+
+    /**
+     * Un marchand qui arrive dans une grande ville apprend où se tient la guilde des marchands : on lui dit qui
+     * en est le maître, à quelle distance et dans quelle direction, et le maître brille un moment pour qu'il le voie.
+     */
+    private static void guide(ServerLevel level, ServerPlayer p, PlayerProfile prof, ColonyData.Colony c) {
+        if (prof.playerClass() != fr.colonie.player.PlayerClass.MERCHANT) return;
+        if (!GUIDED.computeIfAbsent(p.getUUID(), k -> new java.util.HashSet<>()).add(c.hall)) return;
+        ColonistEntity master = null;
+        for (ColonistEntity e : level.getEntitiesOfClass(ColonistEntity.class, new AABB(c.hall).inflate(160, 40, 160),
+                e -> e.isAlive() && c.hall.equals(e.getTownHall()) && e.record().role() == NpcRole.MERCHANT_MASTER)) {
+            master = e;
+        }
+        if (master == null) return;
+        int dx = (int) Math.round(master.getX() - p.getX()), dz = (int) Math.round(master.getZ() - p.getZ());
+        int dist = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
+        String dir = Math.abs(dx) > Math.abs(dz) * 2 ? (dx > 0 ? "east" : "west")
+                : Math.abs(dz) > Math.abs(dx) * 2 ? (dz > 0 ? "south" : "north")
+                : (dz > 0 ? "south" : "north") + "_" + (dx > 0 ? "east" : "west");
+        p.sendSystemMessage(Component.translatable("talk.colonie.guild_here", ColonyData.displayName(c), master.record().fullName(),
+                dist, Component.translatable("dir.colonie." + dir)).withStyle(ChatFormatting.GOLD));
+        master.addEffect(new MobEffectInstance(MobEffects.GLOWING, 1200, 0, false, false));
     }
 
     // ---------- les événements ----------

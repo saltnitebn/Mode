@@ -62,6 +62,7 @@ public final class NpcActions {
                 }
             }
         }
+        out.addAll(Commerce.actions(p, npc));
         out.addAll(fr.colonie.player.Justice.actions(p, npc));
         out.addAll(fr.colonie.player.Bounties.actions(p, npc));
         out.addAll(fr.colonie.world.Bandits.actions(p, npc));
@@ -151,7 +152,7 @@ public final class NpcActions {
         int guild = Guilds.guildOf(role);
         PlayerProfile prof = PlayerData.get(p);
         ServerLevel level = p.serverLevel();
-        if (fr.colonie.player.Justice.handle(p, npc, a) || fr.colonie.player.Bounties.handle(p, npc, a)
+        if (Commerce.handle(p, npc, a) || fr.colonie.player.Justice.handle(p, npc, a) || fr.colonie.player.Bounties.handle(p, npc, a)
                 || fr.colonie.world.Bandits.handle(p, npc, a)) return;
         if (a.equals("orders") && npc.record().job() == fr.colonie.colony.JobType.BUILDER) {
             ColonyData.Colony c = npc.colony();

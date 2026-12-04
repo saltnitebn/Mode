@@ -44,7 +44,9 @@ public final class NpcInteractions {
         if (money > 0) {
             event = TrustEvent.ARGENT;
             record.addCoins(money);
-            delta = apply(player, record, event, Math.sqrt(money), day);
+            // le marchand sait se faire des amis avec son argent : ses dons comptent double
+            double mag = Math.sqrt(money) * (fr.colonie.social.Commerce.isMerchant(player) ? 2 : 1);
+            delta = apply(player, record, event, mag, day);
         } else {
             event = switch (record.personality().taste(gift)) {
                 case AIME -> TrustEvent.CADEAU_AIME;

@@ -751,29 +751,35 @@ public class ColonistEntity extends PathfinderMob {
                 fr.colonie.colony.Recruitment.recruitColonist(sp, this);
             } else {
                 NpcInteractions.chat(sp, r);
-                ColonyData.Colony c = colony();
-                boolean lord = c != null && c.isLord(sp.getUUID());
-                NpcDescriber.Sheet sheet = NpcDescriber.sheet(r, ColonieCalendar.get(sp.server).totalTicks(), jobName(), sp.getUUID(), this);
-                java.util.List<Component> about = new java.util.ArrayList<>(fr.colonie.social.NpcActions.infoLines(sp, this));
-                if (c != null) {
-                    about.add(Component.translatable("npc.colonie.colony_line", ColonyData.displayName(c))
-                            .withStyle(net.minecraft.ChatFormatting.GRAY));
-                    if (!sp.getUUID().equals(c.owner)) {
-                        about.add(Component.translatable("npc.colonie.reputation_line", c.reputationOf(sp.getUUID()))
-                                .withStyle(net.minecraft.ChatFormatting.GRAY));
-                    }
-                }
-                about.addAll(sheet.about());
-                Relation rel = r.relation(sp.getUUID());
-                Component what = r.role() != NpcRole.NONE ? r.role().displayName() : jobName();
-                Component subtitle = c == null ? what
-                        : Component.empty().append(what).append(" · ").append(ColonyData.displayName(c));
-                fr.colonie.core.network.ColonieNetwork.toPlayer(sp, new NpcInfoPayload(getId(), lord, Component.literal(r.fullName()),
-                        subtitle, Math.round(r.food()), rel.trust(), rel.level().displayName(), about, sheet.skillXp(),
-                        sheet.memories(), fr.colonie.quest.QuestService.offers(sp, this)));
+                showSheet(sp);
             }
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** Envoie (ou renvoie, après un achat) la fiche de ce PNJ au joueur : qui il est, sa confiance, ses quêtes et actions. */
+    public void showSheet(ServerPlayer sp) {
+        NpcRecord r = record();
+        ColonyData.Colony c = colony();
+        boolean lord = c != null && c.isLord(sp.getUUID());
+        NpcDescriber.Sheet sheet = NpcDescriber.sheet(r, ColonieCalendar.get(sp.server).totalTicks(), jobName(), sp.getUUID(), this);
+        java.util.List<Component> about = new java.util.ArrayList<>(fr.colonie.social.NpcActions.infoLines(sp, this));
+        if (c != null) {
+            about.add(Component.translatable("npc.colonie.colony_line", ColonyData.displayName(c))
+                    .withStyle(net.minecraft.ChatFormatting.GRAY));
+            if (!sp.getUUID().equals(c.owner)) {
+                about.add(Component.translatable("npc.colonie.reputation_line", c.reputationOf(sp.getUUID()))
+                        .withStyle(net.minecraft.ChatFormatting.GRAY));
+            }
+        }
+        about.addAll(sheet.about());
+        Relation rel = r.relation(sp.getUUID());
+        Component what = r.role() != NpcRole.NONE ? r.role().displayName() : jobName();
+        Component subtitle = c == null ? what
+                : Component.empty().append(what).append(" · ").append(ColonyData.displayName(c));
+        fr.colonie.core.network.ColonieNetwork.toPlayer(sp, new NpcInfoPayload(getId(), lord, Component.literal(r.fullName()),
+                subtitle, Math.round(r.food()), rel.trust(), rel.level().displayName(), about, sheet.skillXp(),
+                sheet.memories(), fr.colonie.quest.QuestService.offers(sp, this)));
     }
 
     // ---------- sauvegarde ----------

@@ -133,6 +133,8 @@ public class PlayerProfile {
     // État temporaire (non sauvegardé)
     private long backstabUntil;
     private long eloquenceUntil;
+    /** Fin du marchandage (compétence du marchand) : meilleurs prix aux échoppes. Non sauvegardé. */
+    private long bargainUntil;
     private boolean dirty = true;
 
     public int tutorialStep() {
@@ -281,6 +283,14 @@ public class PlayerProfile {
 
     public void setEloquenceUntil(long tick) {
         this.eloquenceUntil = tick;
+    }
+
+    public long bargainUntil() {
+        return bargainUntil;
+    }
+
+    public void setBargainUntil(long tick) {
+        this.bargainUntil = tick;
     }
 
     public fr.colonie.quest.QuestLog quests() {

@@ -263,6 +263,7 @@ public final class TownLife {
                 c.lastSupplyDay = day;
                 data.markDirty();
             }
+            if (site.kind == SiteKind.VILLE && guildMasters(sl, c, people)) data.markDirty();
             NpcRecord mayor = null;
             for (NpcRecord r : people) if (r.role() == NpcRole.CHEF) mayor = r;
             if (mayor == null) {
@@ -323,6 +324,41 @@ public final class TownLife {
             add -= n;
         }
         if (farmers > 0 && seeds < 16) Economy.insert(shops.get(0), new ItemStack(Items.WHEAT_SEEDS, 16 - seeds));
+    }
+
+    /**
+     * Une grande ville a ses deux guildes : si le maître de la guilde des marchands (ou des aventuriers) est mort,
+     * le plus doué des habitants prend sa suite (le commerce pour les marchands, le combat pour les aventuriers),
+     * et la guilde est de nouveau signalée. Vrai si quelqu'un a été nommé.
+     */
+    private static boolean guildMasters(ServerLevel sl, ColonyData.Colony c, List<NpcRecord> people) {
+        boolean named = false;
+        long now = ColonieCalendar.get(sl.getServer()).totalTicks();
+        for (NpcRole role : new NpcRole[]{NpcRole.MERCHANT_MASTER, NpcRole.ADVENTURER_MASTER}) {
+            boolean has = false;
+            for (NpcRecord r : people) if (r.role() == role) has = true;
+            if (has) continue;
+            Skill skill = role == NpcRole.MERCHANT_MASTER ? Skill.COMMERCE : Skill.COMBAT;
+            NpcRecord best = null;
+            for (NpcRecord r : people) {
+                if (r.role() != NpcRole.NONE || r.job() == JobType.GUARD || r.caravan() != 0 || r.clan() != 0 || r.fence()
+                        || r.stage(now) == NpcRecord.LifeStage.ENFANT || !(sl.getEntity(r.id()) instanceof ColonistEntity)) continue;
+                // un marchand est tout désigné pour la guilde des marchands
+                int score = r.skills().level(skill) + (role == NpcRole.MERCHANT_MASTER && r.job() == JobType.MERCHANT ? 20 : 0);
+                int bestScore = best == null ? -1 : best.skills().level(skill)
+                        + (role == NpcRole.MERCHANT_MASTER && best.job() == JobType.MERCHANT ? 20 : 0);
+                if (score > bestScore) best = r;
+            }
+            if (best == null || !(sl.getEntity(best.id()) instanceof ColonistEntity e)) continue;
+            e.assignJob(null);
+            best.setRole(role);
+            e.refreshName();
+            c.laidOut = false; // la guilde sera de nouveau signalée, et son maître y travaillera
+            named = true;
+            tell(sl, c, Component.translatable("town.colonie.guild_master", best.fullName(), role.displayName(best.female()),
+                    ColonyData.displayName(c)).withStyle(ChatFormatting.GOLD));
+        }
+        return named;
     }
 
     /** Sagesse d'un habitant : éloquence, sens des affaires, savoir, et l'expérience de l'âge. */
