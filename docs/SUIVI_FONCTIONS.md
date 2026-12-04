@@ -38,3 +38,18 @@ et ne sont pas remplacés — comportement déjà présent avant ces ajouts, à 
 Code : `colony/TownLife.java` (lieux de travail, grenier, maire), `world/GarrisonService.java` (garde des villages),
 `world/TownLayout.java` (bâtiments, déménagement de l'hôtel de ville, panneaux), `world/TownEvents.java` (vie de tous les jours).
 Commandes de test (op) : `/colonie activite` (ce que font les habitants), `/colonie plan` et `/colonie plan refaire`.
+
+# Suivi : classe Marchand (troisième série)
+
+| # | Demande | État |
+|---|---|---|
+| 1 | Acheter / vendre aux échoppes depuis la fiche du marchand, payé en pépites, lingots d'or et émeraudes | fait, testé en jeu (achat d'une pioche, vente de blé et de fer) |
+| 2 | Meilleurs prix pour le Marchand (classe, rang de guilde, Marchandage, amitié, Commerce), sans boucle d'achat-revente au même endroit | fait, testé (remise 12 % → 17 % en entrant dans la guilde) |
+| 3 | S'acheter des amis : dons d'argent doublés, embauche à prix d'or | fait (embauche : il faut une colonie, non testée en jeu) |
+| 4 | Le cercle : Estimation sans cible ou `/colonie cercle` | fait |
+| 5 | Guilde des marchands : maîtres remplacés, guilde indiquée au Marchand qui arrive en ville | fait, testé (Odile Barbier, « à 35 blocs vers le nord ») |
+| 6 | Écran « Marché » de la maquette | pas fait : la fiche du marchand sert d'écran d'achat pour l'instant |
+
+Code : `social/Commerce.java`. Remarque : des habitants de Pierrenoue sont mis à terre par des zombies et des
+creepers en ville (journal « X à terre (…, par Y) ») : les monstres apparaissent dans les grands bâtiments sombres.
+

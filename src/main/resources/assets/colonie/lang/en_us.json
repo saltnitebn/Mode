@@ -899,5 +899,5 @@
   "msg.colonie.bargain": "You haggle: better stall prices for a minute.",
   "msg.colonie.appraise.deal": "Relation: %s – hiring bonus: %s coins",
   "town.colonie.guild_master": "%s becomes %s in %s.",
-  "talk.colonie.guild_here": "The merchants' guild of %s: %s is waiting for you, %s blocks to the %s (glowing for a while)."
+  "talk.colonie.guild_here": "The merchants' guild of %s: %s is waiting for you, %s blocks to the %s (their outline glows for a while)."
 }

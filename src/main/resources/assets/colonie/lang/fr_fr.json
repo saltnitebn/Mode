@@ -899,5 +899,5 @@
   "msg.colonie.bargain": "Vous marchandez : meilleurs prix aux échoppes pendant une minute.",
   "msg.colonie.appraise.deal": "Relation : %s – prime pour l'engager : %s pièces",
   "town.colonie.guild_master": "%s devient %s à %s.",
-  "talk.colonie.guild_here": "La guilde des marchands de %s : %s vous attend, à %s blocs vers %s (il brille un moment)."
+  "talk.colonie.guild_here": "La guilde des marchands de %s : %s vous attend, à %s blocs vers %s (sa silhouette brille un moment)."
 }

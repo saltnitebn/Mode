@@ -36,6 +36,30 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 ## Nouveautés de cette version
 
+### La classe Marchand, revue (dernière mise à jour)
+
+- **Acheter et vendre aux échoppes** : parlez à un marchand (clic droit) ; sa fiche liste ce qu'il a en
+  échoppe (« Acheter 8 × Pain (9 pièces) »…) et propose de lui **vendre ce que vous tenez en main**. On paie
+  avec ses pépites d'or (1 pièce), lingots d'or (9) et émeraudes (10) ; la monnaie est rendue en pépites. Le
+  marchand vous paie avec sa propre bourse : s'il est à court, il en prend moins.
+- **Le Marchand a de meilleurs prix** que les autres classes ; la remise grandit avec le rang dans la guilde
+  des marchands, le **Marchandage** (une minute de prix cassés), l'amitié du vendeur et la compétence
+  Commerce (jusqu'à 40 %). Le marchand ne vend jamais sous le cours de la ville et ne rachète jamais plus
+  de 90 % de ce cours : **le bénéfice se fait en revendant dans une autre ville**, là où les prix sont plus
+  hauts (le cours de chaque ville est indiqué dans la fiche).
+- **S'acheter des amis** : l'argent offert à un habitant (accroupi + clic droit avec des pépites, un lingot
+  d'or ou une émeraude) compte **double** pour un Marchand. Et si vous avez une colonie, vous pouvez
+  **engager à prix d'or** un habitant d'une autre ville, même s'il n'est pas encore votre ami (il suffit
+  qu'il ne se méfie pas de vous) : la prime est pour lui, et elle baisse s'il vous apprécie.
+- **Votre cercle** : la compétence **Estimation** sans personne en vue (ou la commande `/colonie cercle`)
+  liste les gens qui vous apprécient, leurs métiers, leurs villes et leur niveau d'amitié. Sur quelqu'un,
+  l'Estimation donne aussi sa prime d'embauche.
+- **La guilde des marchands se trouve** : en arrivant dans une grande ville, un Marchand apprend où est le
+  maître de la guilde (distance et direction) et le maître brille un moment. Si le maître est mort, le plus
+  doué des habitants (un marchand de préférence) prend sa suite, et la guilde est de nouveau signalée. Membre
+  de la guilde (5 émeraudes) : remise aux échoppes qui grandit avec le rang, **un point de guilde pour
+  40 pièces échangées**, caravanes vers les autres villes.
+
 ### Des villes vivantes (dernière mise à jour, valable aussi pour les mondes déjà commencés)
 
 - **Chacun fait son métier** dans les villes et villages des PNJ : le bûcheron part couper du bois dans la
