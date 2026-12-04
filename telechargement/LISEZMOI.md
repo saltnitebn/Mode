@@ -36,7 +36,31 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 ## Nouveautés de cette version
 
-### Des blocs plus beaux (dernière mise à jour)
+### La journée de travail des habitants (dernière mise à jour)
+
+Les habitants suivent maintenant un vrai horaire :
+
+- **De 7 h à 18 h, chacun est au travail.** Quand il n'a rien d'urgent à faire, il reste à son poste et s'y
+  occupe, au lieu de flâner autour de l'hôtel de ville. Le forgeron reste à son fourneau, la marchande à son
+  étal, le bûcheron dans les bois, le mineur à la mine, le maire à l'hôtel de ville et le prêtre à l'église.
+  Sa fiche indique « au travail ».
+- **Les fermiers** ont chacun leur champ. Entre deux récoltes, ils vont de rang en rang soigner leurs
+  cultures, qui poussent alors un peu plus vite (petites étincelles vertes).
+- **Les bûcherons des villes** vont vraiment couper en forêt. Avant, certains restaient bloqués en pleine
+  ville, sans arbre, et du coup personne n'avait de bois. Maintenant le bois circule : les artisans font
+  leurs coffres et les marchandes ouvrent leur échoppe.
+- **Les mineurs** n'abandonnent plus en route quand ils remontent vendre leur minerai ou chercher à manger.
+- **Le soir (18 h – 19 h)**, chacun rentre chez lui. **La nuit (19 h – 5 h)**, tout le monde dort, sauf les
+  gardes qui veillent. C'est l'heure qui compte : un orage en plein jour n'envoie plus personne au lit.
+- **Les enfants** passent la journée près du poste de leur mère ou de leur père (ils apprennent le métier),
+  sinon près de la maison.
+- **Les sans-abri** (« SDF »), les gens de passage (caravanes, bandits) et vos compagnons ne sont pas
+  concernés : ils vivent comme avant.
+
+Pour voir où en est chacun : `/colonie habitants`, près d'une ville. Elle montre ce que
+fait chaque habitant, son poste et à quelle distance il s'en trouve.
+
+### Des blocs plus beaux
 
 L'hôtel de ville, les huttes et le cimetière ne sont plus de simples cubes : chacun est un petit meuble en 3D,
 fait avec les textures du jeu, en main comme posé.

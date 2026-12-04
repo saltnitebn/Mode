@@ -106,6 +106,22 @@ public abstract class Action {
         return moveTicks;
     }
 
+    /**
+     * Le temps qu'on se donne pour arriver (ticks) : 45 secondes, et plus pour aller loin (le mineur ou le
+     * bûcheron qui rapporte sa production en ville marche longtemps : il ne doit pas abandonner en route).
+     */
+    protected int travelLimit(BlockPos target) {
+        // calculé au départ (sinon la marge fondrait à mesure qu'il approche) ; à comparer à {@link #ticks}
+        if (!target.equals(limitTarget)) {
+            limitTarget = target;
+            limit = ticks + (int) Math.max(900, Math.sqrt(npc.blockPosition().distSqr(target)) * 30);
+        }
+        return limit;
+    }
+
+    private BlockPos limitTarget;
+    private int limit;
+
     /** Replace le colon sur une case libre la plus proche possible de la destination (la case elle-même d'abord). */
     private void teleportNear(BlockPos target) {
         Level level = npc.level();

@@ -86,7 +86,7 @@ public class DepositAction extends Action {
         if (stall != null) return sellToStall(stall);
         BlockPos chestPos = WorkSite.utility(npc, WorkSite.Utility.CHEST);
         if (chestPos == null) return sellToHall();
-        if (!moveNear(chestPos, 2.5)) return ticks > 900 ? Status.FAILURE : Status.RUNNING;
+        if (!moveNear(chestPos, 2.5)) return ticks > travelLimit(chestPos) ? Status.FAILURE : Status.RUNNING;
         Container chest = WorkSite.container(npc.level(), chestPos);
         if (chest == null) return Status.FAILURE;
         ColonyData.Colony colony = npc.colony();
@@ -123,7 +123,7 @@ public class DepositAction extends Action {
     private Status sellToHall() {
         ColonyData.Colony colony = npc.colony();
         if (colony == null) return Status.FAILURE;
-        if (!moveNear(colony.hall, 2.5)) return ticks > 900 ? Status.FAILURE : Status.RUNNING;
+        if (!moveNear(colony.hall, 2.5)) return ticks > travelLimit(colony.hall) ? Status.FAILURE : Status.RUNNING;
         Container hall = WorkSite.container(npc.level(), colony.hall);
         if (hall == null) return Status.FAILURE;
         NpcRecord r = npc.record();
@@ -158,7 +158,7 @@ public class DepositAction extends Action {
      * pour le revendre plus cher. La part des taxes va d'abord à l'hôtel de ville.
      */
     private Status sellToStall(WorkSite.Seller st) {
-        if (!moveNear(st.pos(), 2.5)) return ticks > 900 ? Status.FAILURE : Status.RUNNING;
+        if (!moveNear(st.pos(), 2.5)) return ticks > travelLimit(st.pos()) ? Status.FAILURE : Status.RUNNING;
         if (!(npc.level() instanceof net.minecraft.server.level.ServerLevel sl)) return Status.FAILURE;
         NpcRecord merchant = fr.colonie.npc.NpcRegistry.get(sl.getServer()).find(st.owner());
         if (merchant == null) return Status.FAILURE;

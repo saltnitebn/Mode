@@ -37,7 +37,6 @@ public class EatAction extends Action {
     /** Le garde-manger du foyer, ou null : on mange où l'on est. */
     @Nullable
     private BlockPos pantry;
-    private int stepTicks;
     /** Nourriture prise ou achetée pendant ce repas : ce qui en reste va au garde-manger (pas la récolte du travail). */
     private int acquired;
 
@@ -70,7 +69,6 @@ public class EatAction extends Action {
     @Override
     public void start() {
         seller = null;
-        stepTicks = 0;
         acquired = 0;
         NpcRecord r = npc.record();
         pantry = r.house() != null && npc.level().isLoaded(r.house()) ? r.house() : null;
@@ -94,12 +92,11 @@ public class EatAction extends Action {
 
     @Override
     protected Status tick() {
-        stepTicks++;
         switch (step) {
             case FETCH_CHEST -> {
                 BlockPos chest = WorkSite.utility(npc, WorkSite.Utility.CHEST);
                 if (chest == null) return Status.FAILURE;
-                if (!moveNear(chest, 2.5)) return stepTicks > 900 ? Status.FAILURE : Status.RUNNING;
+                if (!moveNear(chest, 2.5)) return ticks > travelLimit(chest) ? Status.FAILURE : Status.RUNNING;
                 Container c = WorkSite.container(npc.level(), chest);
                 if (c == null) return Status.FAILURE;
                 ItemStack got = Economy.take(c, JobRules::isFood, 4);
@@ -111,7 +108,7 @@ public class EatAction extends Action {
             }
             case BUY -> {
                 if (seller == null) return Status.FAILURE;
-                if (!moveNear(seller.pos(), 2.5)) return stepTicks > 900 ? Status.FAILURE : Status.RUNNING;
+                if (!moveNear(seller.pos(), 2.5)) return ticks > travelLimit(seller.pos()) ? Status.FAILURE : Status.RUNNING;
                 int bought = WorkSite.buy(npc, seller, JobRules::isFood, 4);
                 seller = null;
                 if (bought <= 0) return Status.FAILURE;
@@ -126,7 +123,7 @@ public class EatAction extends Action {
                 }
                 boolean starving = npc.record().food() <= 3 && npc.count(JobRules::isFood) > 0;
                 if (!starving && !moveNear(pantry, 2.5)) {
-                    if (stepTicks <= 900) return Status.RUNNING;
+                    if (ticks <= travelLimit(pantry)) return Status.RUNNING;
                     // impossible de rentrer : on mange où l'on est ce qu'on a sur soi
                     pantry = null;
                     next(Step.EAT);
@@ -150,7 +147,6 @@ public class EatAction extends Action {
 
     private void next(Step s) {
         step = s;
-        stepTicks = 0;
     }
 
     private Status eat() {

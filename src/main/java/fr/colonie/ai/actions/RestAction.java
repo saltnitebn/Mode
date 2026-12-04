@@ -6,9 +6,9 @@ import fr.colonie.population.PopulationService;
 import net.minecraft.core.BlockPos;
 
 /**
- * La nuit : ceux qui ont un lit rentrent s'y coucher ; ceux qui ont un foyer sans lit libre (un enfant dans une
- * maison pleine, un réfugié quand le refuge est plein) dorment chez eux, par terre ; les autres près de leur
- * lieu de travail. Les gardes, eux, veillent.
+ * La nuit (d'après l'horloge, voir {@link fr.colonie.ai.WorkDay}) : ceux qui ont un lit rentrent s'y coucher ;
+ * ceux qui ont un foyer sans lit libre (un enfant dans une maison pleine, un réfugié quand le refuge est plein)
+ * dorment chez eux, par terre ; les autres près de leur lieu de travail. Les gardes, eux, veillent.
  */
 public class RestAction extends Action {
     public RestAction(ColonistEntity npc) {
@@ -17,7 +17,7 @@ public class RestAction extends Action {
 
     @Override
     public double score() {
-        return npc.level().isNight() ? 0.8 : 0;
+        return fr.colonie.ai.WorkDay.night(npc.level()) ? 0.8 : 0;
     }
 
     @Override
@@ -27,7 +27,7 @@ public class RestAction extends Action {
 
     @Override
     protected Status tick() {
-        if (!npc.level().isNight()) return Status.SUCCESS;
+        if (!fr.colonie.ai.WorkDay.night(npc.level())) return Status.SUCCESS;
         BlockPos bed = PopulationService.ensureHome(npc);
         if (bed != null && npc.level().isLoaded(bed)) {
             if (npc.isSleeping()) return Status.RUNNING;

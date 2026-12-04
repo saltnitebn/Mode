@@ -1,12 +1,23 @@
 package fr.colonie.ai.actions;
 
 import fr.colonie.ai.Action;
+import fr.colonie.ai.WorkDay;
+import fr.colonie.npc.NpcRecord;
+import fr.colonie.npc.NpcRegistry;
 import fr.colonie.npc.ColonistEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.phys.Vec3;
 
-/** Flâner près de son lieu de travail quand il n'y a rien à faire. */
+import javax.annotation.Nullable;
+import java.util.UUID;
+
+/**
+ * Flâner quand il n'y a rien à faire : près de son lieu de travail pendant la journée, chez soi le soir et à
+ * l'aube. Les enfants passent la journée près d'un parent au travail (ils apprennent le métier), sinon
+ * près de la maison.
+ */
 public class IdleAction extends Action {
     public IdleAction(ColonistEntity npc) {
         super(npc);
@@ -22,15 +33,62 @@ public class IdleAction extends Action {
         return "idle";
     }
 
+    @Nullable
+    private BlockPos goal;
+    /** Loin de là où il veut être (sorti de chez lui, la mère partie aux champs…) : il y va d'abord. */
+    private boolean travelling;
+    private int strollStart;
+
     @Override
     protected Status tick() {
         if (ticks == 1) {
-            BlockPos wp = npc.record().workplace() != null ? npc.record().workplace() : npc.getTownHall();
-            if (wp != null) {
-                Vec3 p = LandRandomPos.getPosTowards(npc, 6, 3, Vec3.atBottomCenterOf(wp));
-                if (p != null) npc.getNavigation().moveTo(p.x, p.y, p.z, 0.7);
+            goal = target();
+            if (goal == null) return Status.SUCCESS;
+            travelling = npc.blockPosition().distSqr(goal) > 12 * 12;
+            if (!travelling) stroll();
+        }
+        if (travelling) {
+            if (!moveNear(goal, 6.0)) return ticks > travelLimit(goal) ? Status.SUCCESS : Status.RUNNING;
+            travelling = false;
+            stroll();
+        }
+        return ticks - strollStart > 120 ? Status.SUCCESS : Status.RUNNING;
+    }
+
+    /** Quelques pas tranquilles du côté de là où il veut être. */
+    private void stroll() {
+        strollStart = ticks;
+        Vec3 p = LandRandomPos.getPosTowards(npc, 6, 3, Vec3.atBottomCenterOf(goal));
+        if (p != null) npc.getNavigation().moveTo(p.x, p.y, p.z, 0.7);
+    }
+
+    private BlockPos target() {
+        NpcRecord r = npc.record();
+        if (r.hunting() != null) return r.workplace() != null ? r.workplace() : npc.getTownHall(); // chasseur de primes
+        boolean work = WorkDay.workTime(npc.level());
+        if (npc.isChild()) {
+            if (work) {
+                BlockPos parent = parentAtWork(r);
+                if (parent != null) return parent;
+            }
+            return r.home() != null ? r.home() : npc.getTownHall();
+        }
+        if (!work && r.home() != null) return r.home(); // la journée finie, on rentre chez soi
+        return r.workplace() != null ? r.workplace() : npc.getTownHall();
+    }
+
+    /** Le lieu de travail de sa mère ou de son père (dans la même ville), ou null. */
+    @Nullable
+    private BlockPos parentAtWork(NpcRecord r) {
+        if (!(npc.level() instanceof ServerLevel sl)) return null;
+        for (UUID id : new UUID[]{r.mother(), r.father()}) {
+            if (id == null) continue;
+            NpcRecord p = NpcRegistry.get(sl.getServer()).find(id);
+            if (p != null && p.status() == NpcRecord.Status.VIVANT && p.workplace() != null && p.home() != null
+                    && p.hall() != null && p.hall().equals(r.hall()) && p.caravan() == 0 && p.companion() == null) {
+                return p.workplace();
             }
         }
-        return ticks > 120 ? Status.SUCCESS : Status.RUNNING;
+        return null;
     }
 }

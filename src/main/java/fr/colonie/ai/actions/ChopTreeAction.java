@@ -143,13 +143,24 @@ public class ChopTreeAction extends Action {
         if (last instanceof Long t && now - t < 200) return null;
         npc.brain().memory().put(MEM_SEARCH, now);
         BlockPos center = npc.record().workplace() != null ? npc.record().workplace() : npc.blockPosition();
+        BlockPos best = search(level, center, RADIUS, 1);
+        // plus d'arbre autour de sa coupe : il va plus loin dans les bois plutôt que de rester les bras croisés
+        if (best == null) best = search(level, center, RADIUS * 2, 2);
+        if (best != null) npc.brain().memory().put(MEM_TREE, best);
+        return best;
+    }
+
+    /** Le pied d'arbre naturel le plus proche du bûcheron, à moins de {@code radius} blocs du centre (une colonne sur {@code step}). */
+    @Nullable
+    private BlockPos search(Level level, BlockPos center, int radius, int step) {
         BlockPos best = null;
         double bestD = Double.MAX_VALUE;
         int tested = 0;
-        for (int dx = -RADIUS; dx <= RADIUS; dx++) {
-            for (int dz = -RADIUS; dz <= RADIUS; dz++) {
+        for (int dx = -radius; dx <= radius; dx += step) {
+            for (int dz = -radius; dz <= radius; dz += step) {
                 int x = center.getX() + dx;
                 int z = center.getZ() + dz;
+                if (step > 1 && !level.hasChunkAt(new BlockPos(x, center.getY(), z))) continue; // terrain pas chargé : on n'y va pas
                 int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                 for (int y = top - 1; y >= top - 3; y--) {
                     BlockPos p = new BlockPos(x, y, z);
@@ -170,7 +181,6 @@ public class ChopTreeAction extends Action {
                 }
             }
         }
-        if (best != null) npc.brain().memory().put(MEM_TREE, best);
         return best;
     }
 
