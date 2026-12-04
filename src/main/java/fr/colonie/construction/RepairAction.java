@@ -211,8 +211,9 @@ public class RepairAction extends Action {
     }
 
     /**
-     * Un matériau introuvable : s'il se fabrique (planches, vitres, escaliers, portes…), le bâtisseur ira le
-     * fabriquer ou l'acheter (voir {@link fr.colonie.ai.Candidates}) ; sinon (terre, pavés…), le seigneur est prévenu.
+     * Un matériau introuvable : le bâtisseur ira l'acheter à un habitant (pavés au mineur…) ou le fabriquer
+     * (planches, vitres, escaliers…), comme pour un chantier (voir {@link fr.colonie.ai.Candidates}) ; s'il reste
+     * bloqué, le seigneur est prévenu.
      */
     private void lacking(ServerLevel level, ColonyData.Colony c, @Nullable Item m, boolean stuck) {
         Repairs.Town t = Repairs.get(level).town(c.hall);
@@ -221,12 +222,8 @@ public class RepairAction extends Action {
             t.missing = null;
             return;
         }
-        if (fr.colonie.ai.CraftPlanner.hasRecipe(level, m)) {
-            t.missing = m;
-            t.missingCount = demand(level, c, m);
-        } else {
-            t.missing = null;
-        }
+        t.missing = m;
+        t.missingCount = demand(level, c, m);
         if (stuck) warnMissing(level, c, m);
     }
 

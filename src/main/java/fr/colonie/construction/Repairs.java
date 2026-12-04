@@ -225,14 +225,16 @@ public final class Repairs extends SavedData {
     @Nullable
     public static Item material(BlockState s) {
         if (secondHalf(s)) return null;
-        if (s.is(Blocks.FARMLAND) || s.is(Blocks.MYCELIUM) || s.is(Blocks.ROOTED_DIRT)) return Items.DIRT;
+        if (s.is(Blocks.FARMLAND) || s.is(Blocks.MYCELIUM) || s.is(Blocks.ROOTED_DIRT) || s.is(Blocks.GRASS_BLOCK)
+                || s.is(Blocks.PODZOL)) return Items.DIRT;
         if (s.is(Blocks.STONE)) return Items.COBBLESTONE;
         if (s.is(Blocks.DEEPSLATE)) return Items.COBBLED_DEEPSLATE;
         return ConstructionService.itemFor(s);
     }
 
-    /** Le bloc qu'on pose vraiment : la roche détruite est rebouchée avec des pavés. */
+    /** Le bloc qu'on pose vraiment : la roche détruite est rebouchée avec des pavés, l'herbe avec de la terre (elle repousse). */
     public static BlockState placed(BlockState s) {
+        if (s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.MYCELIUM) || s.is(Blocks.PODZOL)) return Blocks.DIRT.defaultBlockState();
         if (s.is(Blocks.STONE)) return Blocks.COBBLESTONE.defaultBlockState();
         if (s.is(Blocks.DEEPSLATE)) return Blocks.COBBLED_DEEPSLATE.defaultBlockState();
         return s;
