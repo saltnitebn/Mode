@@ -1200,5 +1200,21 @@
   "holy.colonie.feast": "Aujourd'hui, c'est %1$s à %2$s ! Messe ce matin à l'église, banquet ce soir devant l'hôtel de ville.",
   "holy.colonie.lean": "Aujourd'hui, c'est %1$s à %2$s : messe ce matin, mais pas de banquet, le grenier est trop maigre.",
   "pilgrim.colonie.leave": "%1$s part de %2$s en pèlerinage à %3$s pour %4$s.",
-  "pilgrim.colonie.arrive": "%1$s, pèlerin venu de %2$s, arrive à %3$s et laisse %4$s pièces d'offrande à l'église."
+  "pilgrim.colonie.arrive": "%1$s, pèlerin venu de %2$s, arrive à %3$s et laisse %4$s pièces d'offrande à l'église.",
+  "trust_event.colonie.murder_witness": "M'a vu tuer quelqu'un",
+  "trust_event.colonie.hearsay_good": "On m'a dit du bien de lui",
+  "trust_event.colonie.hearsay_bad": "On m'a raconté ses méfaits",
+  "reputation.colonie.rumor.help": "%1$s a défendu %2$s contre un monstre, près de %3$s.",
+  "reputation.colonie.rumor.heal": "%1$s a soigné %2$s, à %3$s.",
+  "reputation.colonie.rumor.assault": "%1$s a frappé %2$s sans raison, à %3$s.",
+  "reputation.colonie.rumor.theft": "%1$s a été pris à voler %2$s, près de %3$s.",
+  "reputation.colonie.rumor.murder": "%1$s a tué %2$s de sang-froid, à %3$s.",
+  "reputation.colonie.known_good": "On en parlera à %s.",
+  "reputation.colonie.known_bad": "Des témoins vous ont vu. On en parlera à %s.",
+  "reputation.colonie.refuse_trade": "%s refuse de faire affaire avec vous : on sait ce que vous avez fait.",
+  "reputation.colonie.greet.hostile": "%s vous tourne le dos et refuse de vous parler.",
+  "reputation.colonie.greet.wary": "%s vous regarde de travers et garde la main sur sa bourse.",
+  "reputation.colonie.greet.friend": "%s vous accueille chaleureusement.",
+  "reputation.colonie.greet.famous": "%s vous reconnaît : « On parle de vous en ville ! »",
+  "talk.colonie.welcome.cold": "On sait ce que vous avez fait à %1$s. Passez votre chemin, étranger. (%2$s)"
 }

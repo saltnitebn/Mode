@@ -280,6 +280,10 @@ public final class AbilityEffects {
         p.serverLevel().playSound(null, target.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.4f);
         if (wasHurt && target instanceof ColonistEntity npc) {
             NpcInteractions.witness(p, npc, npc.record(), TrustEvent.SOIN);
+            java.util.Set<java.util.UUID> seen = fr.colonie.social.Reputation.ids(fr.colonie.social.Reputation.witnesses(p.serverLevel(), npc, 16));
+            seen.add(npc.getUUID());
+            fr.colonie.social.Reputation.deed(p, npc.blockPosition(), npc.getTownHall(), fr.colonie.social.Reputation.Deed.SOIN,
+                    Component.literal(npc.record().fullName()), seen);
         }
         return true;
     }
@@ -350,10 +354,18 @@ public final class AbilityEffects {
             Outlaw.theft(p, Outlaw.THEFT);
         } else {
             NpcInteractions.witness(p, npc, r, TrustEvent.VOL);
+            java.util.Set<java.util.UUID> seen = new java.util.HashSet<>();
+            seen.add(npc.getUUID());
             for (LivingEntity w : around(p, 16, e -> e instanceof ColonistEntity && e != npc)) {
                 ColonistEntity other = (ColonistEntity) w;
-                if (other.hasLineOfSight(p)) NpcInteractions.witness(p, other, other.record(), TrustEvent.VOL_TEMOIN);
+                if (other.hasLineOfSight(p)) {
+                    NpcInteractions.witness(p, other, other.record(), TrustEvent.VOL_TEMOIN);
+                    seen.add(other.getUUID());
+                }
             }
+            // pris la main dans le sac : la ville le saura
+            fr.colonie.social.Reputation.deed(p, npc.blockPosition(), npc.getTownHall(), fr.colonie.social.Reputation.Deed.VOL,
+                    Component.literal(r.fullName()), seen);
             p.sendSystemMessage(Component.translatable("msg.colonie.pickpocket_caught", r.firstName()).withStyle(ChatFormatting.RED));
             Outlaw.theft(p, Outlaw.THEFT);
         }

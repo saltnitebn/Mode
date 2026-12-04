@@ -622,6 +622,11 @@ public class ColonistEntity extends PathfinderMob {
                 if (downedBy != null && downedInnocent && level() instanceof ServerLevel sl
                         && sl.getServer().getPlayerList().getPlayer(downedBy) instanceof ServerPlayer killer) {
                     fr.colonie.player.Outlaw.murder(killer);
+                    // ceux qui l'ont vu achever ne l'oublieront pas, et toute la ville en parlera
+                    java.util.List<ColonistEntity> saw = fr.colonie.social.Reputation.witnesses(sl, this, 16);
+                    for (ColonistEntity w : saw) NpcInteractions.witness(killer, w, w.record(), TrustEvent.MEURTRE_TEMOIN);
+                    fr.colonie.social.Reputation.deed(killer, blockPosition(), townHall, fr.colonie.social.Reputation.Deed.MEURTRE,
+                            Component.literal(record().fullName()), fr.colonie.social.Reputation.ids(saw));
                     // la nouvelle se répand dans sa ville
                     fr.colonie.world.Wanderers.tellNear(sl, blockPosition(), 128,
                             Component.translatable("outlaw.colonie.murder_news", record().fullName(), killer.getDisplayName())
@@ -754,6 +759,11 @@ public class ColonistEntity extends PathfinderMob {
                     if (!player.getAbilities().instabuild) held.shrink(1);
                     revive();
                     NpcInteractions.witness(sp, this, r, TrustEvent.SOIN);
+                    java.util.Set<java.util.UUID> seen = fr.colonie.social.Reputation.ids(
+                            fr.colonie.social.Reputation.witnesses((ServerLevel) level(), this, 16));
+                    seen.add(getUUID());
+                    fr.colonie.social.Reputation.deed(sp, blockPosition(), townHall, fr.colonie.social.Reputation.Deed.SOIN,
+                            Component.literal(r.fullName()), seen);
                 } else {
                     player.displayClientMessage(Component.translatable("msg.colonie.downed_hint", r.firstName(), downedTicks / 20), true);
                 }
@@ -771,7 +781,8 @@ public class ColonistEntity extends PathfinderMob {
             } else if (player.isShiftKeyDown() && fr.colonie.colony.Recruitment.canTryRecruit(sp, this)) {
                 fr.colonie.colony.Recruitment.recruitColonist(sp, this);
             } else {
-                NpcInteractions.chat(sp, r);
+                // l'accueil dépend de ce qu'il sait de vous ; s'il vous hait, il ne vous parle pas
+                if (fr.colonie.social.Reputation.greet(sp, r)) NpcInteractions.chat(sp, r);
                 showSheet(sp);
             }
         }
