@@ -662,7 +662,10 @@ public class ColonistEntity extends PathfinderMob {
         }
 
         // faim
-        if (maintainTimer % 1200 == 0) r.setFood(r.food() - FOOD_PER_MINUTE);
+        if (maintainTimer % 1200 == 0) {
+            // l'hiver, le froid creuse : un quart de faim en plus
+            r.setFood(r.food() - (float) (FOOD_PER_MINUTE * fr.colonie.time.Season.current(sl.getServer()).hunger));
+        }
 
         // âge : taille des enfants, mort de vieillesse
         long now = ColonieCalendar.get(sl.getServer()).totalTicks();

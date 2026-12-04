@@ -130,7 +130,8 @@ public final class Commerce {
 
     /** Le même prix, sans avoir le marchand sous la main (il peut être loin de son échoppe). */
     public static int buyPrice(ServerPlayer p, NpcRecord merchant, @Nullable net.minecraft.core.BlockPos hall, ItemStack sample) {
-        double base = Economy.price(sample) * fr.colonie.world.Caravans.priceFactor(p.serverLevel(), hall);
+        double base = Economy.price(sample) * fr.colonie.world.Caravans.priceFactor(p.serverLevel(), hall)
+                * fr.colonie.colony.Seasons.factor(p.serverLevel(), hall, sample);
         double price = Math.max(base, base * 1.25 * (1 - discount(p, merchant)));
         return Math.max(1, (int) Math.ceil(price - 1e-9));
     }
@@ -140,7 +141,8 @@ public final class Commerce {
      * vendent par lots). Il garde de quoi gagner sa vie en le revendant.
      */
     public static double sellPrice(ServerPlayer p, ColonistEntity merchant, ItemStack sample) {
-        double base = Economy.price(sample) * fr.colonie.world.Caravans.priceFactor(p.serverLevel(), merchant.getTownHall());
+        double base = Economy.price(sample) * fr.colonie.world.Caravans.priceFactor(p.serverLevel(), merchant.getTownHall())
+                * fr.colonie.colony.Seasons.factor(p.serverLevel(), merchant.getTownHall(), sample);
         // au plus 90 % du cours : il ne rachète jamais plus cher qu'il ne revend
         double rate = 0.55 + discount(p, merchant.record());
         return Math.max(0, base * Math.min(0.9, rate));
@@ -175,7 +177,8 @@ public final class Commerce {
         if (stall != null) {
             int pct = (int) Math.round(discount(p, npc.record()) * 100);
             Component why = Component.translatable("action.colonie.stall.discount", pct)
-                    .append("\n").append(fr.colonie.world.Caravans.marketLine(p.serverLevel(), npc.getTownHall()));
+                    .append("\n").append(fr.colonie.world.Caravans.marketLine(p.serverLevel(), npc.getTownHall()))
+                    .append("\n").append(fr.colonie.colony.Seasons.stockLine(p.serverLevel(), npc.getTownHall()));
             // ce que le joueur tient : le vendre au marchand
             ItemStack held = p.getMainHandItem();
             if (!held.isEmpty() && NpcInteractions.moneyValue(held) == 0 && !fr.colonie.player.Justice.isStolen(held)) {

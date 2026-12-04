@@ -1,0 +1,9 @@
+-d
+/tmp/jc
+-proc:none
+-sourcepath
+src/main/java
+src/main/java/fr/colonie/ai/actions/ProvisionAction.java
+src/main/java/fr/colonie/colony/Seasons.java
+src/main/java/fr/colonie/time/Season.java
+src/main/java/fr/colonie/ai/actions/FarmAction.java
