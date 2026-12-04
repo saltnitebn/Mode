@@ -61,6 +61,7 @@ public final class NpcActions {
                 }
                 else {
                     out.addAll(adventurer(p, npc, prof));
+                    out.addAll(Contracts.actions(p, npc)); // le tableau des contrats des habitants
                     out.addAll(escorts(p, npc));
                     out.add(action("hire", Component.translatable("action.colonie.hire", HIRE_COST),
                             Component.translatable("action.colonie.hire.tip", Guilds.rankName(guild, HIRE_RANK), HIRE_TRUST)));
@@ -173,7 +174,8 @@ public final class NpcActions {
         PlayerProfile prof = PlayerData.get(p);
         ServerLevel level = p.serverLevel();
         if (Commerce.handle(p, npc, a) || fr.colonie.player.Justice.handle(p, npc, a) || fr.colonie.player.Bounties.handle(p, npc, a)
-                || fr.colonie.world.Bandits.handle(p, npc, a) || fr.colonie.transport.Coaches.handle(p, npc, a)) return;
+                || fr.colonie.world.Bandits.handle(p, npc, a) || fr.colonie.transport.Coaches.handle(p, npc, a)
+                || Contracts.handle(p, npc, a)) return;
         if (a.equals("party_invite")) {
             fr.colonie.player.Party.invite(p, npc);
             return;
