@@ -104,6 +104,7 @@ public final class Candidates {
             case ENGINEER -> { } // métier retiré : le maire lui en donne un autre
             case ARTISAN -> addArtisan(npc, list);
             case MERCHANT -> addMerchant(npc, list);
+            case BREEDER -> addBreeder(npc, list);
             case BUILDER -> {
                 list.add(new fr.colonie.construction.BuildAction(npc));
                 // un matériau manque : le fabriquer, l'acheter, ou le commander
@@ -124,16 +125,32 @@ public final class Candidates {
     }
 
     /**
-     * Le marchand : la tournée des postes de travail avec son âne ; sans âne, en apprivoiser un sauvage des alentours
-     * (il lui faut un coffre pour le bâter).
+     * Le marchand : la tournée des postes de travail avec son âne ; sans âne, en acheter un à l'éleveur, ou en
+     * apprivoiser un sauvage des alentours (il lui faut un coffre pour le bâter).
      */
     private static void addMerchant(ColonistEntity npc, List<Action> list) {
         list.add(new fr.colonie.ai.actions.PeddleAction(npc));
         if (!fr.colonie.ai.actions.PackAnimalAction.wants(npc)) return;
         list.add(new fr.colonie.ai.actions.PackAnimalAction(npc));
-        if (npc.count(s -> s.is(Items.CHEST)) == 0 && fr.colonie.ai.actions.PackAnimalAction.spotted(npc) != null) {
+        if (npc.count(s -> s.is(Items.CHEST)) == 0 && fr.colonie.ai.actions.PackAnimalAction.available(npc)) {
             list.add(new ObtainAction(npc, List.of(Items.CHEST), 1, true, 0.3, "pack_saddle", null));
         }
+    }
+
+    /**
+     * L'éleveur : attraper ce qui manque à ses couples, et marier ses bêtes. Il lui faut du foin (un ballot par bête) :
+     * il l'achète au marché, ou le fait de blé, quand un couple est prêt.
+     */
+    private static void addBreeder(ColonistEntity npc, List<Action> list) {
+        list.add(new fr.colonie.ai.actions.BreedAction(npc));
+        if (!(npc.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        int hay = fr.colonie.ai.actions.BreedAction.hay(npc);
+        if (hay >= fr.colonie.social.Breeders.HAY_PER_PAIR) return;
+        NpcRecord r = npc.record();
+        net.minecraft.core.BlockPos pen = fr.colonie.social.Breeders.pen(sl, r);
+        if (pen == null || !sl.isLoaded(pen)) return;
+        if (fr.colonie.social.Breeders.pair(sl, r, fr.colonie.social.Breeders.herd(sl, r, pen)) == null) return;
+        list.add(new ObtainAction(npc, List.of(Items.HAY_BLOCK), fr.colonie.social.Breeders.HAY_PER_PAIR, true, 0.42, "hay", null));
     }
 
     private static void addCook(ColonistEntity npc, List<Action> list) {

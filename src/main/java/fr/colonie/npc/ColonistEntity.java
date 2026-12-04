@@ -729,6 +729,8 @@ public class ColonistEntity extends PathfinderMob {
         if (r.job() != null && r.workplace() == null) r.setWorkplace(WorkSite.pickWorkplace(this, sl));
         // le marchand et son âne : la bête reste près de l'échoppe entre deux tournées
         if (r.packAnimal() != null && maintainTimer % 100 == 60) fr.colonie.social.Peddlers.tend(this, sl);
+        // l'éleveur et son enclos : les petits adoptés, les bêtes ramenées, les bêtes à vendre en trop à l'écurie
+        if (r.job() == fr.colonie.colony.JobType.BREEDER && maintainTimer % 100 == 80) fr.colonie.social.Breeders.tend(this, sl);
         // dans une ville de PNJ : le bûcheron en forêt, le fermier aux champs, le mineur hors des rues
         ColonyData.Colony home = data.colony(townHall);
         if (home != null && home.npcOwned && r.job() != null && maintainTimer % 100 == 40) {

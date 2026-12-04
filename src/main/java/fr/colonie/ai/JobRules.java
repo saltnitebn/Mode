@@ -50,6 +50,8 @@ public final class JobRules {
             // l'artisan garde son bois, ses clous et ses roues pour les commandes
             case ARTISAN -> s.is(net.minecraft.tags.ItemTags.PLANKS) || s.is(Items.STICK) || s.is(Items.IRON_NUGGET)
                     || s.is(fr.colonie.core.Reg.WHEEL.get());
+            // l'éleveur garde le foin (et le blé dont il le fait) pour ses bêtes, et ses longes
+            case BREEDER -> s.is(Items.HAY_BLOCK) || s.is(Items.WHEAT) || s.is(Items.LEAD);
             default -> false;
         };
     }

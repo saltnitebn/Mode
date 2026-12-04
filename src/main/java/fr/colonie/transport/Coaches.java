@@ -12,6 +12,7 @@ import fr.colonie.npc.NpcRegistry;
 import fr.colonie.npc.NpcRole;
 import fr.colonie.player.PlayerData;
 import fr.colonie.player.PlayerProfile;
+import fr.colonie.social.Breeders;
 import fr.colonie.social.Commerce;
 import fr.colonie.social.NpcActions;
 import fr.colonie.world.Caravans;
@@ -94,10 +95,15 @@ public class Coaches extends SavedData {
         @Nullable
         UUID coachman;
         ItemStack coach = ItemStack.EMPTY;
+        /** Le cheval de trait, acheté à l'éleveur, gardé à la remise (sauvegardé) quand la voiture n'est pas dehors. */
+        @Nullable
+        CompoundTag horseTag;
         /** Sur la route du retour jusqu'à ce moment (temps de jeu). */
         long busyUntil;
         @Nullable
         transient UUID cart, horse;
+        /** Essais d'achat d'un cheval sans succès (au-delà, la ville prête un cheval, comme avant). */
+        transient int horseWait;
         /** Secondes passées sans voyageur, loin de chez elle. */
         transient int idle;
 
@@ -108,6 +114,7 @@ public class Coaches extends SavedData {
             t.putUUID("owner", owner);
             if (coachman != null) t.putUUID("coachman", coachman);
             if (!coach.isEmpty()) t.put("coach", coach.save(reg));
+            if (horseTag != null) t.put("horse", horseTag);
             t.putLong("busy", busyUntil);
             return t;
         }
@@ -120,6 +127,7 @@ public class Coaches extends SavedData {
             if (t.hasUUID("coachman")) c.coachman = t.getUUID("coachman");
             if (t.contains("coach")) c.coach = ItemStack.parse(reg, t.get("coach")).orElse(ItemStack.EMPTY);
             c.busyUntil = t.getLong("busy");
+            if (t.contains("horse", Tag.TAG_COMPOUND)) c.horseTag = t.getCompound("horse");
             return c;
         }
     }
@@ -279,6 +287,10 @@ public class Coaches extends SavedData {
             hireDriver(level, c, home, owner);
             return;
         }
+        if (c.horseTag == null && !buyHorse(level, c, home, owner) && Breeders.hasBreeder(level, home.hall)
+                && ++c.horseWait < 60) {
+            return; // l'éleveur n'a pas encore de cheval à vendre : la voiture attend (une demi-heure au plus)
+        }
         if (Wanderers.playerNear(level, home.hall, 96)) spawn(level, c, home, driver);
     }
 
@@ -316,6 +328,34 @@ public class Coaches extends SavedData {
         setDirty();
     }
 
+    /** Le patron achète un cheval de trait à l'éleveur de la ville (l'argent va à l'éleveur). */
+    private boolean buyHorse(ServerLevel level, Company c, Site home, NpcRecord owner) {
+        Breeders.Offer o = Breeders.find(level, home.hall, k -> k == Breeders.Kind.HORSE, owner.coins());
+        if (o == null) return false;
+        CompoundTag t = Breeders.buyTag(level, o, owner.id(), price -> {
+            if (owner.coins() < price) return false;
+            owner.addCoins(-price);
+            return true;
+        });
+        if (t == null) return false;
+        c.horseTag = t;
+        setDirty();
+        return true;
+    }
+
+    /** Le cheval de la compagnie est mort : il faudra en racheter un. */
+    public static void horseDied(ServerLevel level, UUID id) {
+        Coaches d = get(level);
+        for (Company c : d.companies) {
+            if (!id.equals(c.horse)) continue;
+            c.horse = null;
+            c.horseTag = null;
+            LIVE.remove(id);
+            d.setDirty();
+            return;
+        }
+    }
+
     /** Le patron engage un cocher parmi les habitants libres (le plus éloquent : il parle aux voyageurs). */
     private void hireDriver(ServerLevel level, Company c, Site home, NpcRecord owner) {
         long now = level.getGameTime();
@@ -336,7 +376,14 @@ public class Coaches extends SavedData {
     private void spawn(ServerLevel level, Company c, Site home, NpcRecord driver) {
         BlockPos at = Wanderers.homeSpot(level, home.hall, Math.max(16, home.radius() / 2));
         if (at == null) return;
-        AbstractHorse horse = EntityType.HORSE.create(level);
+        // son cheval, sorti de la remise ; une ville sans éleveur prête encore un cheval (comme avant)
+        AbstractHorse horse = null;
+        if (c.horseTag != null) {
+            CompoundTag ht = c.horseTag.copy();
+            if (ht.hasUUID("UUID") && level.getEntity(ht.getUUID("UUID")) != null) ht.putUUID("UUID", UUID.randomUUID());
+            Entity loaded = EntityType.loadEntityRecursive(ht, level, e -> e);
+            if (loaded instanceof AbstractHorse h) horse = h;
+        } else horse = EntityType.HORSE.create(level);
         CartEntity cart = Reg.CART_ENTITY.get().create(level);
         if (horse == null || cart == null) return;
         horse.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0f, 0f);
@@ -372,6 +419,12 @@ public class Coaches extends SavedData {
         for (UUID u : new UUID[]{c.cart, c.horse}) {
             if (u == null) continue;
             Entity e = level.getEntity(u);
+            if (e != null && u.equals(c.horse) && c.horseTag != null && e.isAlive()) {
+                // le cheval rentre à la remise, tel qu'il est
+                e.ejectPassengers();
+                CompoundTag t = new CompoundTag();
+                if (e.save(t)) c.horseTag = t;
+            }
             if (e != null) {
                 e.ejectPassengers();
                 e.discard();
@@ -394,6 +447,9 @@ public class Coaches extends SavedData {
         NpcRecord driver = c.coachman == null ? null : NpcRegistry.get(level.getServer()).find(c.coachman);
         despawn(level, c, driver);
         if (driver != null && driver.role() == NpcRole.COACHMAN) driver.setRole(NpcRole.NONE);
+        // le cheval retourne à l'éleveur de la ville (ou il est lâché en ville) : il ne disparaît pas
+        if (c.horseTag != null && home != null) Breeders.giveBack(level, home.hall, c.horseTag);
+        c.horseTag = null;
         if (!c.coach.isEmpty() && home != null && home.hall != null && level.getBlockEntity(home.hall) instanceof TownHallBlockEntity hall) {
             ItemStack rest = Economy.insert(hall, c.coach);
             if (!rest.isEmpty()) net.minecraft.world.level.block.Block.popResource(level, home.hall.above(), rest);

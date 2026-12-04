@@ -36,8 +36,8 @@ import java.util.UUID;
  * poste, hors de la ville, et rentrent chez eux le soir. Le marchand qui a un âne (ou une mule) va les trouver à leur
  * poste, leur propose un prix, marchande, charge sa bête, rentre et met la marchandise en vente dans son échoppe.
  * <p>
- * Rien n'y est créé ni perdu : l'âne est une bête sauvage des alentours que le marchand apprivoise et bâte avec un
- * vrai coffre ; les marchandises passent du coffre du poste au coffre de l'âne, puis à l'échoppe ; les pièces passent
+ * Rien n'y est créé ni perdu : l'âne est acheté à l'éleveur de la ville (voir Breeders) ou, faute d'éleveur, c'est
+ * une bête sauvage des alentours que le marchand apprivoise ; il la bâte avec un vrai coffre ; les marchandises passent du coffre du poste au coffre de l'âne, puis à l'échoppe ; les pièces passent
  * de la bourse du marchand à celle du travailleur, qui paie l'impôt de la ville sur ce qu'il a gagné. Si l'âne meurt,
  * le jeu fait tomber son coffre et sa charge par terre.
  * <p>
@@ -110,7 +110,16 @@ public final class Peddlers {
 
     /** Le marchand apprivoise la bête et la bâte avec un coffre de son sac. */
     public static boolean tame(ColonistEntity merchant, AbstractChestedHorse d) {
-        if (d.isTamed() || d.hasChest() || merchant.remove(s -> s.is(net.minecraft.world.item.Items.CHEST), 1) < 1) return false;
+        if (d.isTamed()) return false;
+        return saddle(merchant, d);
+    }
+
+    /**
+     * Le marchand bâte sa bête (sauvage qu'il vient d'apprivoiser, ou achetée à l'éleveur) avec un coffre de son sac
+     * (une bête qui porte déjà un coffre le garde).
+     */
+    public static boolean saddle(ColonistEntity merchant, AbstractChestedHorse d) {
+        if (!d.hasChest() && merchant.remove(s -> s.is(net.minecraft.world.item.Items.CHEST), 1) < 1) return false;
         d.setTamed(true);
         d.setOwnerUUID(merchant.getUUID());
         d.setChest(true);
@@ -124,7 +133,7 @@ public final class Peddlers {
     }
 
     /** La bête suit son maître (au trot s'il s'éloigne). */
-    public static void follow(ServerLevel level, AbstractChestedHorse d, Entity master) {
+    public static void follow(ServerLevel level, net.minecraft.world.entity.animal.horse.AbstractHorse d, Entity master) {
         double dd = d.distanceToSqr(master);
         if (d.isInWall()) d.teleportTo(master.getX(), master.getY(), master.getZ());
         else if (dd > 24 * 24 && fr.colonie.world.Wanderers.unseen(level, d) && fr.colonie.world.Wanderers.unseen(level, master)) {

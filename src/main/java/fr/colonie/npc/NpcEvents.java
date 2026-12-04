@@ -63,6 +63,10 @@ public final class NpcEvents {
         if (victim.getTags().contains("colonie.caravan") && victim.level() instanceof ServerLevel sl) {
             fr.colonie.world.Caravans.donkeyDied(sl, victim.getUUID());
         }
+        // le cheval d'une compagnie de transport : la compagnie devra en racheter un à l'éleveur
+        if (victim.getTags().contains("colonie.company") && victim.level() instanceof ServerLevel sl2) {
+            fr.colonie.transport.Coaches.horseDied(sl2, victim.getUUID());
+        }
         boolean bandit = victim instanceof ColonistEntity c && c.isBandit();
         if (!(victim instanceof Enemy || bandit) || !(event.getSource().getEntity() instanceof ServerPlayer player)) return;
         if (bandit) fr.colonie.player.Outlaw.goodDeed(player, 10); // un brigand de moins sur les routes

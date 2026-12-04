@@ -25,6 +25,7 @@ public final class ServerEvents {
         if (t % 1200 == 0) fr.colonie.population.PopulationService.tick(server);
         if (t % 100 == 50) fr.colonie.world.GarrisonService.tick(server.overworld());
         if (t % 1200 == 300) fr.colonie.player.Justice.tickFences(server.overworld());
+        if (t % 600 == 450) fr.colonie.social.Breeders.tick(server.overworld()); // écuries des éleveurs disparus
         if (t % 20 == 7) {
             fr.colonie.world.Caravans.tick(server.overworld());
             fr.colonie.transport.Coaches.tick(server.overworld());
