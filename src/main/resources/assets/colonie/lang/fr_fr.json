@@ -1187,5 +1187,19 @@
   "feast.colonie.cancelled": "Pas de fête du mois à %s : le grenier est trop maigre pour un banquet.",
   "wedding.colonie.local": "Noces à %3$s : %1$s épouse %2$s. Toute la ville fait la fête ce soir.",
   "wedding.colonie.between": "%1$s, de %2$s, épouse %3$s, de %4$s, et part vivre là-bas. Noces ce soir à %4$s.",
-  "wedding.colonie.newcomer": "%1$s, de %2$s, a épousé %3$s : il ou elle arrive à pied pour vivre dans votre colonie."
+  "wedding.colonie.newcomer": "%1$s, de %2$s, a épousé %3$s : il ou elle arrive à pied pour vivre dans votre colonie.",
+  "action.colonie.repair": "répare la ville",
+  "work.colonie.repair": "remet en place : %s",
+  "msg.colonie.repair.damaged": "%1$s est abîmée : %2$s blocs perdus. Le bâtisseur va réparer.",
+  "msg.colonie.repair.damaged_nobuilder": "%1$s est abîmée : %2$s blocs perdus. Il faut un bâtisseur pour réparer (posez son atelier).",
+  "msg.colonie.repair.missing": "Pour réparer %1$s, il manque : %2$s. Mettez-en au grenier de l'hôtel de ville (ou vendez-en à l'échoppe).",
+  "msg.colonie.repair.done": "%1$s est réparée : %2$s a remis %3$s blocs, et %4$s l'a payé %5$s pièces.",
+  "msg.colonie.repair.done_unpaid": "%1$s est réparée : %2$s a remis %3$s blocs. Le trésor était presque vide : %4$s n'a pu lui payer que %5$s pièces.",
+  "msg.colonie.repair.appointed": "%1$s nomme %2$s bâtisseur : il réparera les dégâts de %3$s.",
+  "repair.colonie.payer.king": "le roi %s",
+  "repair.colonie.payer.lord": "le seigneur %s",
+  "repair.colonie.payer.mayor": "le maire %s",
+  "repair.colonie.payer.town": "le trésor de la ville",
+  "cmd.colonie.damage.line": "%1$s : %2$s blocs à réparer (déjà remis : %3$s, payés %4$s pièces) — bâtisseur : %5$s",
+  "cmd.colonie.damage.none": "Aucune ville n'a de dégâts à réparer."
 }
