@@ -1,0 +1,24 @@
+{
+  "title": "L'armurerie du château",
+  "description": "Il faut des épées et des boucliers pour la garnison.",
+  "giver": "lord",
+  "repeatable": true,
+  "cooldown_days": 6,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:iron_sword",
+      "count": 4
+    },
+    {
+      "type": "deliver",
+      "item": "minecraft:shield",
+      "count": 4
+    }
+  ],
+  "rewards": {
+    "treasury": 180,
+    "renown": 12,
+    "reputation": 6
+  }
+}

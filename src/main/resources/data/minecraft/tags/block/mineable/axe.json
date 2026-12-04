@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "colonie:town_hall",
+    "colonie:hut_lumberjack",
+    "colonie:hut_miner",
+    "colonie:hut_farmer",
+    "colonie:hut_smith",
+    "colonie:hut_cook",
+    "colonie:hut_guard",
+    "colonie:hut_builder",
+    "colonie:cemetery",
+    "colonie:hut_engineer",
+    "colonie:hut_merchant",
+    "colonie:hut_artisan"
+  ]
+}

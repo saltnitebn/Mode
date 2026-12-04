@@ -1,0 +1,41 @@
+package fr.colonie.ai;
+
+import fr.colonie.npc.ColonistEntity;
+import net.minecraft.world.entity.ai.goal.Goal;
+
+import java.util.EnumSet;
+
+/** Branche le cerveau utilitaire dans le système de buts de Minecraft. */
+public class BrainGoal extends Goal {
+    private final ColonistEntity npc;
+
+    public BrainGoal(ColonistEntity npc) {
+        this.npc = npc;
+        setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+    }
+
+    @Override
+    public boolean canUse() {
+        return (npc.getTownHall() != null || npc.ephemeral()) && npc.getTarget() == null && !npc.isDowned() && !npc.isCompanion();
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        return canUse();
+    }
+
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
+    }
+
+    @Override
+    public void tick() {
+        npc.brain().tick();
+    }
+
+    @Override
+    public void stop() {
+        npc.brain().interrupt();
+    }
+}

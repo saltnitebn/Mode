@@ -1,0 +1,19 @@
+{
+  "title": "Contrat : rampants",
+  "description": "Ils font sauter les granges.",
+  "giver": "adventurer_guild",
+  "min_rank": 1,
+  "repeatable": true,
+  "cooldown_days": 3,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:creeper",
+      "count": 8
+    }
+  ],
+  "rewards": {
+    "treasury": 90,
+    "guild_points": 3
+  }
+}

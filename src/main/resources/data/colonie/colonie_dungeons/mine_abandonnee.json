@@ -1,0 +1,32 @@
+{
+  "name": "La Mine maudite",
+  "rooms": 5,
+  "wall": "minecraft:deepslate_bricks",
+  "wall_alt": "minecraft:cobbled_deepslate",
+  "floor": "minecraft:polished_deepslate",
+  "light": "minecraft:lantern",
+  "mobs": [
+    "minecraft:zombie",
+    "minecraft:cave_spider",
+    "minecraft:skeleton"
+  ],
+  "boss": {
+    "entity": "minecraft:vindicator",
+    "name": "Le Contremaître maudit",
+    "health": 220,
+    "damage": 11,
+    "armor": 6,
+    "speed": 0.32,
+    "weapon": "minecraft:iron_axe",
+    "minions": "minecraft:zombie",
+    "minion_count": 5
+  },
+  "loot": "minecraft:chests/abandoned_mineshaft",
+  "boss_loot": "minecraft:chests/buried_treasure",
+  "depth": 24,
+  "distance": [
+    250,
+    500
+  ],
+  "renown": 70
+}

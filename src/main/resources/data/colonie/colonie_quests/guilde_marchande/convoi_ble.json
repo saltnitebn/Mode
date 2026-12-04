@@ -1,0 +1,23 @@
+{
+  "title": "Convoi de blé",
+  "description": "Une ville voisine manque de blé. Livrez-le à la guilde d'une autre ville.",
+  "giver": "merchant_guild",
+  "repeatable": true,
+  "cooldown_days": 3,
+  "deliver_elsewhere": true,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:wheat",
+      "count": 64
+    }
+  ],
+  "rewards": {
+    "treasury": 60,
+    "guild_points": 3,
+    "xp": {
+      "skill": "trade",
+      "amount": 200
+    }
+  }
+}

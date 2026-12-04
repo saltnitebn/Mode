@@ -1,0 +1,18 @@
+{
+  "title": "Contrat : araignées",
+  "description": "Nettoyez les bois de leurs araignées.",
+  "giver": "adventurer_guild",
+  "repeatable": true,
+  "cooldown_days": 2,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:spider",
+      "count": 12
+    }
+  ],
+  "rewards": {
+    "treasury": 55,
+    "guild_points": 2
+  }
+}

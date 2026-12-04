@@ -1,0 +1,23 @@
+{
+  "title": "Les noyés de la rivière",
+  "description": "Abattez des noyés : ils rendent les rives dangereuses.",
+  "giver": "adventurer_guild",
+  "min_rank": 2,
+  "repeatable": true,
+  "cooldown_days": 3,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:drowned",
+      "count": 10
+    }
+  ],
+  "rewards": {
+    "treasury": 120,
+    "guild_points": 4,
+    "xp": {
+      "skill": "combat",
+      "amount": 300
+    }
+  }
+}

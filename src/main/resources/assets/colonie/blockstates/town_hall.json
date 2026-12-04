@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "colonie:block/town_hall"
+    },
+    "facing=east": {
+      "model": "colonie:block/town_hall",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "colonie:block/town_hall",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "colonie:block/town_hall",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "title": "Toiles et crocs",
+  "description": "Les araignées pullulent à la lisière du bois.",
+  "job": "guard",
+  "repeatable": true,
+  "cooldown_days": 3,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:spider",
+      "count": 6
+    }
+  ],
+  "rewards": {
+    "treasury": 35,
+    "renown": 4
+  }
+}

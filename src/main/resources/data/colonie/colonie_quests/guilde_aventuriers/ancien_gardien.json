@@ -1,0 +1,23 @@
+{
+  "title": "Le vieux gardien",
+  "description": "Abattez un gardien ancien, maître d'un monument sous-marin.",
+  "giver": "adventurer_guild",
+  "min_rank": 5,
+  "repeatable": true,
+  "cooldown_days": 10,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:elder_guardian",
+      "count": 1
+    }
+  ],
+  "rewards": {
+    "treasury": 700,
+    "guild_points": 20,
+    "xp": {
+      "skill": "combat",
+      "amount": 600
+    }
+  }
+}

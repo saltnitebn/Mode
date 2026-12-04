@@ -1,0 +1,25 @@
+{
+  "title": "La mine maudite",
+  "description": "Une vieille mine où les mineurs ne remontaient plus. Son contremaître la hanterait.",
+  "job": "miner",
+  "min_trust": 40,
+  "requires": [
+    "colonie:donjon/crypte"
+  ],
+  "objectives": [
+    {
+      "type": "dungeon",
+      "dungeon": "colonie:mine_abandonnee"
+    }
+  ],
+  "rewards": {
+    "treasury": 250,
+    "renown": 30,
+    "items": [
+      {
+        "item": "minecraft:diamond",
+        "count": 4
+      }
+    ]
+  }
+}

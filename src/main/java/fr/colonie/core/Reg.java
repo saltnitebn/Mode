@@ -1,0 +1,160 @@
+package fr.colonie.core;
+
+import fr.colonie.colony.JobType;
+import fr.colonie.population.CemeteryBlock;
+import fr.colonie.population.GraveBlock;
+import fr.colonie.population.GraveBlockEntity;
+import fr.colonie.ColonieMod;
+import fr.colonie.colony.block.HutBlock;
+import fr.colonie.colony.block.TownHallBlock;
+import fr.colonie.colony.block.TownHallBlockEntity;
+import fr.colonie.npc.ColonistEntity;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.block.Block;
+import net.minecraftforge.common.ForgeSpawnEggItem;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+import java.util.function.Function;
+
+/** Tous les enregistrements du mod. */
+public final class Reg {
+    private Reg() {}
+
+    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, ColonieMod.MODID);
+    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ColonieMod.MODID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, ColonieMod.MODID);
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ColonieMod.MODID);
+
+    private static <B extends Block> RegistryObject<B> block(String name, Function<BlockBehaviour.Properties, B> factory,
+                                                              BlockBehaviour.Properties props) {
+        return BLOCKS.register(name, () -> factory.apply(props));
+    }
+
+    private static RegistryObject<BlockItem> blockItem(String name, RegistryObject<? extends Block> block) {
+        return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+    }
+    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ColonieMod.MODID);
+
+    // ---- blocs ----
+    public static final RegistryObject<TownHallBlock> TOWN_HALL = block("town_hall", TownHallBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(2.5f).sound(SoundType.WOOD).noOcclusion());
+
+    public static final RegistryObject<HutBlock> HUT_LUMBERJACK = registerHut("hut_lumberjack", JobType.LUMBERJACK);
+    public static final RegistryObject<HutBlock> HUT_MINER = registerHut("hut_miner", JobType.MINER);
+    public static final RegistryObject<HutBlock> HUT_FARMER = registerHut("hut_farmer", JobType.FARMER);
+    public static final RegistryObject<HutBlock> HUT_SMITH = registerHut("hut_smith", JobType.SMITH);
+    public static final RegistryObject<HutBlock> HUT_COOK = registerHut("hut_cook", JobType.COOK);
+    public static final RegistryObject<HutBlock> HUT_GUARD = registerHut("hut_guard", JobType.GUARD);
+    public static final RegistryObject<HutBlock> HUT_BUILDER = registerHut("hut_builder", JobType.BUILDER);
+    public static final RegistryObject<HutBlock> HUT_ENGINEER = registerHut("hut_engineer", JobType.ENGINEER);
+    public static final RegistryObject<HutBlock> HUT_MERCHANT = registerHut("hut_merchant", JobType.MERCHANT);
+    public static final RegistryObject<HutBlock> HUT_ARTISAN = registerHut("hut_artisan", JobType.ARTISAN);
+
+    private static RegistryObject<HutBlock> registerHut(String name, JobType job) {
+        return block(name, props -> new HutBlock(props, job),
+                BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.0f).sound(SoundType.WOOD).noOcclusion());
+    }
+
+    public static final RegistryObject<CemeteryBlock> CEMETERY = block("cemetery", CemeteryBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.0f).sound(SoundType.STONE).noOcclusion());
+    public static final RegistryObject<GraveBlock> GRAVE = block("grave", GraveBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.0f).sound(SoundType.STONE).noOcclusion());
+
+    // ---- objets ----
+    public static final RegistryObject<BlockItem> TOWN_HALL_ITEM = blockItem("town_hall", TOWN_HALL);
+    public static final RegistryObject<BlockItem> HUT_LUMBERJACK_ITEM = blockItem("hut_lumberjack", HUT_LUMBERJACK);
+    public static final RegistryObject<BlockItem> HUT_MINER_ITEM = blockItem("hut_miner", HUT_MINER);
+    public static final RegistryObject<BlockItem> HUT_FARMER_ITEM = blockItem("hut_farmer", HUT_FARMER);
+    public static final RegistryObject<BlockItem> HUT_SMITH_ITEM = blockItem("hut_smith", HUT_SMITH);
+    public static final RegistryObject<BlockItem> HUT_COOK_ITEM = blockItem("hut_cook", HUT_COOK);
+    public static final RegistryObject<BlockItem> HUT_GUARD_ITEM = blockItem("hut_guard", HUT_GUARD);
+    public static final RegistryObject<BlockItem> HUT_BUILDER_ITEM = blockItem("hut_builder", HUT_BUILDER);
+    public static final RegistryObject<BlockItem> HUT_ENGINEER_ITEM = blockItem("hut_engineer", HUT_ENGINEER);
+    public static final RegistryObject<BlockItem> HUT_MERCHANT_ITEM = blockItem("hut_merchant", HUT_MERCHANT);
+    public static final RegistryObject<BlockItem> HUT_ARTISAN_ITEM = blockItem("hut_artisan", HUT_ARTISAN);
+
+    /** La roue de charrette (bois et un clou de fer) et la charrette, faites par l'artisan ou par le joueur. */
+    public static final RegistryObject<Item> WHEEL = ITEMS.register("wheel", () -> new Item(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> CART = ITEMS.register("cart",
+            () -> new fr.colonie.transport.CartItem(fr.colonie.transport.CartEntity.CART, new Item.Properties().stacksTo(1)));
+    /** Des voitures de plus en plus grandes (et chères) : deux coffres doubles, quatre, puis huit. */
+    public static final RegistryObject<Item> WAGON = ITEMS.register("wagon",
+            () -> new fr.colonie.transport.CartItem(fr.colonie.transport.CartEntity.WAGON, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> CHARIOT = ITEMS.register("chariot",
+            () -> new fr.colonie.transport.CartItem(fr.colonie.transport.CartEntity.CHARIOT, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> FOURGON = ITEMS.register("fourgon",
+            () -> new fr.colonie.transport.CartItem(fr.colonie.transport.CartEntity.FOURGON, new Item.Properties().stacksTo(1)));
+    /** Le carrosse : une charrette couverte, avec deux roues de plus, pour voyager à quatre. */
+    public static final RegistryObject<Item> COACH = ITEMS.register("coach",
+            () -> new fr.colonie.transport.CartItem(fr.colonie.transport.CartEntity.COACH, new Item.Properties().stacksTo(1)));
+
+    public static final RegistryObject<BlockItem> CEMETERY_ITEM = blockItem("cemetery", CEMETERY);
+    public static final RegistryObject<BlockItem> GRAVE_ITEM = blockItem("grave", GRAVE);
+
+    // ---- entité ----
+    public static final RegistryObject<EntityType<ColonistEntity>> COLONIST = ENTITIES.register("colonist",
+            () -> EntityType.Builder.of(ColonistEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 1.8f)
+                    .clientTrackingRange(10)
+                    .build("colonist"));
+
+    /** La voiture posée au sol (charrette ou carrosse). */
+    public static final RegistryObject<EntityType<fr.colonie.transport.CartEntity>> CART_ENTITY = ENTITIES.register("cart",
+            () -> EntityType.Builder.<fr.colonie.transport.CartEntity>of(fr.colonie.transport.CartEntity::new, MobCategory.MISC)
+                    .sized(1.6f, 1.0f)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build("cart"));
+
+    public static final RegistryObject<Item> COLONIST_SPAWN_EGG = ITEMS.register("colonist_spawn_egg",
+            () -> new ForgeSpawnEggItem(COLONIST, 0xC8A064, 0x2F7D32, new Item.Properties()));
+
+    // ---- bloc-entité ----
+    public static final RegistryObject<BlockEntityType<TownHallBlockEntity>> TOWN_HALL_BE = BLOCK_ENTITIES.register("town_hall",
+            () -> BlockEntityType.Builder.of(TownHallBlockEntity::new, TOWN_HALL.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<GraveBlockEntity>> GRAVE_BE = BLOCK_ENTITIES.register("grave",
+            () -> BlockEntityType.Builder.of(GraveBlockEntity::new, GRAVE.get()).build(null));
+
+    // ---- onglet créatif ----
+    public static final RegistryObject<CreativeModeTab> TAB = TABS.register("colonie",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.colonie"))
+                    .icon(() -> new ItemStack(TOWN_HALL_ITEM.get()))
+                    .displayItems((params, output) -> {
+                        output.accept(TOWN_HALL_ITEM.get());
+                        output.accept(HUT_LUMBERJACK_ITEM.get());
+                        output.accept(HUT_MINER_ITEM.get());
+                        output.accept(HUT_FARMER_ITEM.get());
+                        output.accept(HUT_SMITH_ITEM.get());
+                        output.accept(HUT_COOK_ITEM.get());
+                        output.accept(HUT_GUARD_ITEM.get());
+                        output.accept(HUT_BUILDER_ITEM.get());
+                        output.accept(HUT_MERCHANT_ITEM.get());
+                        output.accept(HUT_ENGINEER_ITEM.get());
+                        output.accept(HUT_ARTISAN_ITEM.get());
+                        output.accept(WHEEL.get());
+                        output.accept(CART.get());
+                        output.accept(WAGON.get());
+                        output.accept(CHARIOT.get());
+                        output.accept(FOURGON.get());
+                        output.accept(COACH.get());
+                        output.accept(CEMETERY_ITEM.get());
+                        output.accept(COLONIST_SPAWN_EGG.get());
+                    })
+                    .build());
+}

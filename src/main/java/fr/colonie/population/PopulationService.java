@@ -1,0 +1,323 @@
+package fr.colonie.population;
+
+import fr.colonie.ai.WorkSite;
+import fr.colonie.colony.ColonyData;
+import fr.colonie.core.ColonieConfig;
+import fr.colonie.core.Reg;
+import fr.colonie.npc.ColonistEntity;
+import fr.colonie.npc.NpcRecord;
+import fr.colonie.npc.NpcRegistry;
+import fr.colonie.time.ColonieCalendar;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Population d'une colonie : logements (lits), couples par affinité, grossesses et naissances,
+ * enterrements, et arrivées spontanées (rares, selon l'attrait de la colonie).
+ */
+public final class PopulationService {
+    private PopulationService() {}
+
+    private static final int MINUTES_PER_DAY = 20;
+
+    // ================= logement =================
+
+    /**
+     * Le lit du colon s'il existe encore (null : il n'en a pas). L'attribution des logements, une famille par
+     * maison et le refuge pour les autres, est faite par {@link Households#settle} chaque minute ; ici on vérifie
+     * seulement que le lit est toujours là, et on case tout de suite un colon qui n'a encore rien.
+     */
+    @Nullable
+    public static BlockPos ensureHome(ColonistEntity npc) {
+        if (!(npc.level() instanceof ServerLevel sl) || npc.getTownHall() == null) return null;
+        NpcRecord r = npc.record();
+        BlockPos home = r.home();
+        if (home != null) {
+            if (!sl.isLoaded(home)) return home;
+            BlockState st = sl.getBlockState(home);
+            if (st.getBlock() instanceof BedBlock && st.getValue(BedBlock.PART) == BedPart.HEAD) return home;
+            sl.getPoiManager().release(home);
+            Households.forget(home);
+            r.setHome(null);
+        }
+        if (r.house() == null && (npc.tickCount + npc.getId()) % 200 == 0) Households.settle(sl, npc.getTownHall(), npc);
+        return r.home();
+    }
+
+    static boolean inManor(ServerLevel level, BlockPos hall, BlockPos p) {
+        ColonyData.Colony c = ColonyData.get(level).colony(hall);
+        if (c == null) return false;
+        for (var b : c.manors) if (b.isInside(p)) return true;
+        return false;
+    }
+
+    /** Libère le lit d'un colon qui meurt ou s'en va. */
+    public static void releaseHome(ServerLevel level, NpcRecord r) {
+        if (r.home() != null) {
+            level.getPoiManager().release(r.home());
+            r.setHome(null);
+        }
+        r.setHouse(null);
+    }
+
+    // ================= mort et enterrement =================
+
+    /**
+     * Le colon est mort : il est enterré au cimetière de sa colonie (une tombe en rangées autour de la croix),
+     * son lit est libéré, son conjoint devient veuf, le seigneur est prévenu.
+     */
+    public static void onDeath(ServerLevel level, NpcRecord r, String causeKey) {
+        MinecraftServer server = level.getServer();
+        long now = ColonieCalendar.get(server).totalTicks();
+        r.setStatus(NpcRecord.Status.MORT, now);
+        r.setCauseOfDeath(causeKey);
+        releaseHome(level, r);
+        if (r.partner() != null) {
+            NpcRecord p = NpcRegistry.get(server).find(r.partner());
+            if (p != null) p.setPartner(null);
+            r.setPartner(null);
+        }
+        ColonyData data = ColonyData.get(level);
+        ColonyData.Colony c = data.colony(r.hall());
+        if (c == null) return;
+        BlockPos grave = c.cemetery != null && level.isLoaded(c.cemetery) ? graveSpot(level, c.cemetery) : null;
+        if (grave != null) {
+            Direction facing = Direction.NORTH;
+            level.setBlockAndUpdate(grave, Reg.GRAVE.get().defaultBlockState().setValue(GraveBlock.FACING, facing));
+            if (level.getBlockEntity(grave) instanceof GraveBlockEntity g) {
+                g.engrave(r.fullName(), r.years(now), r.job() == null ? "" : "job.colonie." + r.job().id(), causeKey,
+                        now / ColonieCalendar.TICKS_PER_DAY);
+            }
+            r.setBuried(true);
+        } else {
+            c.unburied++;
+            data.markDirty();
+        }
+        Component msg = Component.translatable(grave != null ? "msg.colonie.death_buried" : "msg.colonie.death_unburied",
+                r.fullName(), r.years(now), Component.translatable(causeKey)).withStyle(ChatFormatting.GRAY);
+        tellLord(server, c, msg);
+    }
+
+    /** Une place libre en rangées devant la croix du cimetière (2 blocs d'écart). */
+    @Nullable
+    private static BlockPos graveSpot(ServerLevel level, BlockPos cross) {
+        for (int row = 1; row <= 6; row++) {
+            for (int col = 0; col <= 8; col++) {
+                int dx = (col % 2 == 0 ? 1 : -1) * ((col + 1) / 2) * 2;
+                int x = cross.getX() + dx;
+                int z = cross.getZ() + row * 2;
+                BlockPos p = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+                if (Math.abs(p.getY() - cross.getY()) > 3) continue;
+                if (level.getBlockState(p).canBeReplaced() && level.getFluidState(p).isEmpty()
+                        && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) {
+                    return p;
+                }
+            }
+        }
+        return null;
+    }
+
+    public static void tellLord(MinecraftServer server, ColonyData.Colony c, Component msg) {
+        if (c.owner == null) return;
+        ServerPlayer lord = server.getPlayerList().getPlayer(c.owner);
+        if (lord != null) lord.sendSystemMessage(msg);
+    }
+
+    // ================= couples et naissances =================
+
+    /** Appelé chaque minute de jeu. */
+    public static void tick(MinecraftServer server) {
+        ServerLevel level = server.overworld();
+        ColonyData data = ColonyData.get(level);
+        long now = ColonieCalendar.get(server).totalTicks();
+        long day = now / ColonieCalendar.TICKS_PER_DAY;
+        for (BlockPos hall : data.townHalls()) {
+            ColonyData.Colony c = data.colony(hall);
+            if (c == null || !level.isLoaded(hall)) continue;
+            int r = ColonyData.radius(hall) + 32;
+            List<ColonistEntity> people = level.getEntitiesOfClass(ColonistEntity.class, new AABB(hall).inflate(r, 96, r),
+                    n -> hall.equals(n.getTownHall()) && n.isAlive());
+            for (ColonistEntity n : people) Households.settle(level, hall, n); // une maison par famille, le refuge pour les autres
+            socialize(level, people, now);
+            if (c.founded) conceive(level, people, now);
+            births(level, hall, people, now);
+            if (c.lastArrivalDay != day) {
+                c.lastArrivalDay = day;
+                data.markDirty();
+                arrival(level, c, people.size());
+                fr.colonie.colony.Nobility.daily(level, c, people.size());
+            }
+        }
+    }
+
+    /** Les adultes qui passent du temps ensemble s'apprécient, selon leur compatibilité ; un couple peut se former. */
+    private static void socialize(ServerLevel level, List<ColonistEntity> people, long now) {
+        int threshold = ColonieConfig.COUPLE_AFFINITY.get();
+        for (int i = 0; i < people.size(); i++) {
+            ColonistEntity a = people.get(i);
+            NpcRecord ra = a.record();
+            if (ra.stage(now) == NpcRecord.LifeStage.ENFANT) continue;
+            for (int j = i + 1; j < people.size(); j++) {
+                ColonistEntity b = people.get(j);
+                NpcRecord rb = b.record();
+                if (rb.stage(now) == NpcRecord.LifeStage.ENFANT || a.distanceToSqr(b) > 10 * 10) continue;
+                double compat = ra.personality().compatibility(rb.personality());
+                int gain = (int) Math.round(compat * 3 + level.random.nextDouble());
+                ra.addAffinity(rb.id(), gain);
+                rb.addAffinity(ra.id(), gain);
+                if (ra.partner() == null && rb.partner() == null && ra.female() != rb.female() && !ra.isFamilyOf(rb)
+                        && ra.affinity(rb.id()) >= threshold && rb.affinity(ra.id()) >= threshold) {
+                    ra.setPartner(rb.id());
+                    rb.setPartner(ra.id());
+                    ColonyData.Colony c = ColonyData.get(level).colony(a.getTownHall());
+                    if (c != null) {
+                        tellLord(level.getServer(), c, Component.translatable("msg.colonie.couple", ra.fullName(), rb.fullName())
+                                .withStyle(ChatFormatting.LIGHT_PURPLE));
+                    }
+                }
+            }
+        }
+    }
+
+    /** Un couple dont la femme est logée et nourrie peut attendre un enfant (chance quotidienne, config). */
+    private static void conceive(ServerLevel level, List<ColonistEntity> people, long now) {
+        double perDay = ColonieConfig.BIRTH_CHANCE_PER_DAY.get();
+        double perMinute = 1 - Math.pow(1 - perDay, 1.0 / MINUTES_PER_DAY);
+        NpcRegistry reg = NpcRegistry.get(level.getServer());
+        for (ColonistEntity n : people) {
+            NpcRecord r = n.record();
+            if (!r.female() || r.pregnant() || r.partner() == null || r.home() == null || r.food() < 6) continue;
+            if (r.stage(now) != NpcRecord.LifeStage.ADULTE) continue;
+            NpcRecord p = reg.find(r.partner());
+            if (p == null || p.status() != NpcRecord.Status.VIVANT) continue;
+            if (level.random.nextDouble() < perMinute) {
+                r.setPregnant(now, p.id());
+                ColonyData.Colony c = ColonyData.get(level).colony(n.getTownHall());
+                if (c != null) {
+                    tellLord(level.getServer(), c, Component.translatable("msg.colonie.pregnant", r.fullName())
+                            .withStyle(ChatFormatting.LIGHT_PURPLE));
+                }
+            }
+        }
+    }
+
+    /** Les grossesses arrivées à terme donnent naissance à un enfant, à côté de sa mère. */
+    private static void births(ServerLevel level, BlockPos hall, List<ColonistEntity> people, long now) {
+        long term = ColonieConfig.minutesToTicks(ColonieConfig.PREGNANCY_MINUTES.get());
+        for (ColonistEntity mother : people) {
+            NpcRecord r = mother.record();
+            if (!r.pregnant() || now - r.pregnantSince() < term) continue;
+            giveBirth(level, mother, now);
+        }
+    }
+
+    public static void giveBirth(ServerLevel level, ColonistEntity mother, long now) {
+        NpcRegistry reg = NpcRegistry.get(level.getServer());
+        NpcRecord r = mother.record();
+        NpcRecord father = r.babyFather() == null ? null : reg.find(r.babyFather());
+        r.clearPregnancy();
+        ColonistEntity baby = Reg.COLONIST.get().create(level);
+        if (baby == null) return;
+        NpcRecord child = NpcRecord.child(baby.getUUID(), level.random, now, r, father);
+        reg.register(child);
+        baby.moveTo(mother.getX(), mother.getY(), mother.getZ(), level.random.nextFloat() * 360f, 0f);
+        baby.setTownHall(mother.getTownHall());
+        level.addFreshEntity(baby);
+        baby.initName();
+        ColonyData.Colony c = ColonyData.get(level).colony(mother.getTownHall());
+        if (c != null) {
+            tellLord(level.getServer(), c, Component.translatable("msg.colonie.birth", child.firstName(), r.fullName(),
+                    father == null ? "?" : father.fullName()).withStyle(ChatFormatting.GREEN));
+        }
+    }
+
+    // ================= arrivées =================
+
+    /**
+     * Attrait de la colonie (0 à ~1,5) : nourriture en réserve, gardes, lits libres ; moins attirante
+     * avec des sans-abri, des morts non enterrés et des impôts lourds.
+     */
+    public static double attractiveness(ServerLevel level, ColonyData.Colony c, int population) {
+        double a = 0.2;
+        Container hall = WorkSite.container(level, c.hall);
+        if (hall != null) {
+            int food = fr.colonie.colony.Economy.count(hall, fr.colonie.ai.JobRules::isFood);
+            a += Math.min(0.5, food / 64.0);
+        }
+        int guards = 0;
+        int homeless = 0;
+        for (NpcRecord r : WorkSite.members(level, c.hall)) {
+            if (r.job() == fr.colonie.colony.JobType.GUARD) guards++;
+            if (r.home() == null) homeless++;
+        }
+        a += Math.min(0.3, guards * 0.15);
+        long beds = level.getPoiManager().getCountInRange(h -> h.is(PoiTypes.HOME), c.hall, ColonyData.radius(c.hall),
+                net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.HAS_SPACE);
+        a += Math.min(0.4, beds * 0.2);
+        a -= homeless * 0.1;
+        a -= c.unburied * 0.3;
+        a -= Math.max(0, c.taxRate - 0.1) * 2;
+        return Math.max(0, a);
+    }
+
+    /** Une fois par jour : un voyageur peut décider de s'installer (rare). */
+    private static void arrival(ServerLevel level, ColonyData.Colony c, int population) {
+        if (population >= ColonieConfig.MAX_COLONISTS.get()) return;
+        double p = ColonieConfig.ARRIVAL_CHANCE_PER_DAY.get() * attractiveness(level, c, population);
+        if (level.random.nextDouble() < p) spawnArrival(level, c);
+    }
+
+    /** Fait arriver un voyageur adulte à l'hôtel de ville. */
+    @Nullable
+    public static ColonistEntity spawnArrival(ServerLevel level, ColonyData.Colony c) {
+        ColonistEntity npc = spawnNewcomer(level, c);
+        if (npc != null) tellLord(level.getServer(), c, Component.translatable("msg.colonie.arrival", npc.record().fullName())
+                .withStyle(ChatFormatting.GREEN));
+        return npc;
+    }
+
+    /** Fait apparaître un nouvel adulte près de l'hôtel de ville, sans annonce. */
+    @Nullable
+    public static ColonistEntity spawnNewcomer(ServerLevel level, ColonyData.Colony c) {
+        ColonistEntity npc = Reg.COLONIST.get().create(level);
+        if (npc == null) return null;
+        BlockPos spawn = c.hall;
+        for (int i = 0; i < 16; i++) {
+            BlockPos q = c.hall.offset(level.random.nextInt(9) - 4, 0, level.random.nextInt(9) - 4);
+            q = new BlockPos(q.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, q.getX(), q.getZ()), q.getZ());
+            if (WorkSite.standable(level, q)) {
+                spawn = q;
+                break;
+            }
+        }
+        npc.moveTo(spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, level.random.nextFloat() * 360f, 0f);
+        npc.setTownHall(c.hall);
+        level.addFreshEntity(npc);
+        npc.initName();
+        return npc;
+    }
+
+    /** Pour le débogage : nombre de membres sans logement. */
+    public static List<UUID> homeless(ServerLevel level, BlockPos hall) {
+        List<UUID> out = new ArrayList<>();
+        for (NpcRecord r : WorkSite.members(level, hall)) if (r.home() == null) out.add(r.id());
+        return out;
+    }
+}

@@ -1,0 +1,17 @@
+{
+  "title": "Un toit pour chacun",
+  "description": "Posez des lits : chaque colon en réclame un. Logez 5 habitants.",
+  "giver": "colony",
+  "requires_founded": true,
+  "objectives": [
+    {
+      "type": "colony",
+      "stat": "homes",
+      "count": 5
+    }
+  ],
+  "rewards": {
+    "treasury": 50,
+    "renown": 10
+  }
+}

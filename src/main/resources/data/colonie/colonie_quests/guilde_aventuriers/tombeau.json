@@ -1,0 +1,25 @@
+{
+  "title": "Mission : le tombeau",
+  "description": "Seuls les meilleurs de la guilde peuvent affronter le Chevalier sans repos.",
+  "giver": "adventurer_guild",
+  "min_rank": 3,
+  "repeatable": true,
+  "cooldown_days": 10,
+  "objectives": [
+    {
+      "type": "dungeon",
+      "dungeon": "colonie:tombeau_chevalier"
+    }
+  ],
+  "rewards": {
+    "treasury": 700,
+    "guild_points": 15,
+    "renown": 40,
+    "items": [
+      {
+        "item": "minecraft:diamond",
+        "count": 4
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "title": "Du bois pour l'hiver",
+  "description": "L'hiver sera rude. Apportez-moi des bûches, de n'importe quel arbre.",
+  "job": "lumberjack",
+  "repeatable": true,
+  "cooldown_days": 3,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "#minecraft:logs",
+      "count": 64
+    }
+  ],
+  "rewards": {
+    "treasury": 30,
+    "renown": 3,
+    "xp": {
+      "skill": "woodcutting",
+      "amount": 150
+    }
+  }
+}

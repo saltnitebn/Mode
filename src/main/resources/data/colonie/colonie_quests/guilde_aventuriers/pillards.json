@@ -1,0 +1,20 @@
+{
+  "title": "Tête des pillards",
+  "description": "Une bande de pillards rôde.",
+  "giver": "adventurer_guild",
+  "min_rank": 1,
+  "repeatable": true,
+  "cooldown_days": 4,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:pillager",
+      "count": 8
+    }
+  ],
+  "rewards": {
+    "treasury": 130,
+    "guild_points": 4,
+    "renown": 5
+  }
+}

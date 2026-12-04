@@ -1,0 +1,22 @@
+{
+  "title": "Du charbon pour la forge",
+  "description": "Sans charbon, pas de fer. Rapportez-en.",
+  "job": "smith",
+  "repeatable": true,
+  "cooldown_days": 3,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:coal",
+      "count": 32
+    }
+  ],
+  "rewards": {
+    "treasury": 30,
+    "renown": 3,
+    "xp": {
+      "skill": "smithing",
+      "amount": 120
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "title": "Le grenier plein",
+  "description": "Ayez 32 pains en réserve dans l'hôtel de ville.",
+  "giver": "colony",
+  "requires_founded": true,
+  "requires": [
+    "colonie:colonie/toits"
+  ],
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:bread",
+      "count": 32
+    }
+  ],
+  "rewards": {
+    "renown": 10
+  }
+}

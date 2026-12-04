@@ -1,0 +1,22 @@
+{
+  "title": "Des nuits tranquilles",
+  "description": "Les morts-vivants rôdent autour des maisons. Débarrassez-nous-en.",
+  "job": "guard",
+  "repeatable": true,
+  "cooldown_days": 2,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:zombie",
+      "count": 10
+    }
+  ],
+  "rewards": {
+    "treasury": 40,
+    "renown": 5,
+    "xp": {
+      "skill": "combat",
+      "amount": 200
+    }
+  }
+}

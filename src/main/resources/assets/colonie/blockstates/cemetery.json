@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "colonie:block/cemetery"
+    },
+    "facing=east": {
+      "model": "colonie:block/cemetery",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "colonie:block/cemetery",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "colonie:block/cemetery",
+      "y": 270
+    }
+  }
+}

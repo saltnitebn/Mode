@@ -1,0 +1,28 @@
+{
+  "title": "Des semences pour le printemps",
+  "description": "Il me faut des carottes et des pommes de terre à replanter.",
+  "job": "farmer",
+  "min_trust": 10,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:carrot",
+      "count": 12
+    },
+    {
+      "type": "deliver",
+      "item": "minecraft:potato",
+      "count": 12
+    }
+  ],
+  "rewards": {
+    "treasury": 40,
+    "renown": 4,
+    "items": [
+      {
+        "item": "minecraft:golden_carrot",
+        "count": 4
+      }
+    ]
+  }
+}

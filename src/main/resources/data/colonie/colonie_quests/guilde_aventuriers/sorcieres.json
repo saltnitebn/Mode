@@ -1,0 +1,19 @@
+{
+  "title": "Chasse aux sorcières",
+  "description": "Trois sorcières empoisonnent les puits.",
+  "giver": "adventurer_guild",
+  "min_rank": 1,
+  "repeatable": true,
+  "cooldown_days": 4,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:witch",
+      "count": 3
+    }
+  ],
+  "rewards": {
+    "treasury": 120,
+    "guild_points": 4
+  }
+}

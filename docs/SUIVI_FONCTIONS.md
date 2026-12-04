@@ -1,0 +1,118 @@
+# Suivi des fonctions demandées (brigands, justice, caravanes)
+
+Ordre de travail : 5 → 1 → 7 → 3 → 4 → 6 → 8 → 9.
+
+| # | Fonction | État |
+|---|---|---|
+| 5 | Receleur, objets « Volé » refusés par la guilde marchande | fait, testé en jeu |
+| 1 | Pardon : amende au prévôt, pèlerinage à pied jusqu'au pape | fait, testé en jeu |
+| 7 | Prison : cachot sous l'hôtel de ville, peine ou amende, évasion possible | fait, testé en jeu (capture par chasseur) |
+| 3 | Primes : affiche « Recherché » à la guilde des aventuriers, chasseurs de primes PNJ, prime pour les joueurs | fait, testé en jeu |
+| 4 | Rejoindre un clan de bandits : part du butin, embuscades menées avec la bande | fait ; adhésion testée en jeu, embuscade non testable en monde plat |
+| 6 | Escortes plus vivantes : phrases du marchand, campement du soir autour d'un feu, lenteur sous la pluie | fait, testé en jeu |
+| 8 | Économie visible : cours du marché par ville, baisse à l'arrivée d'une caravane, hausse quand elle est pillée | fait, testé en jeu (receleur) |
+| 9 | Caravanes vers châteaux, mines et ports (chemin muletier depuis la ville la plus proche) | fait, testé en jeu |
+| 10 | Vraies marchandises : le marchand achète au grenier de départ ce que la ville a en trop (hors argent, outils et réserve de nourriture), les porte dans le coffre de l'âne et les revend au grenier d'arrivée ; ce qu'on prend dans le coffre manque à la cargaison, l'âne tué lâche son coffre, le marchand mort laisse sa cargaison sur la route (ou à la ville la plus proche), sa bourse revient à sa ville | fait, pas encore compilé ni testé en jeu |
+| 11 | Charrette des marchands riches : achetée (ou commandée) à l'artisan de la ville, vraie charrette attelée à l'âne avec un coffre (15 + 27 places), un peu plus lente ; rendue au grenier si le marchand renonce ou meurt | fait, pas encore compilé ni testé en jeu |
+| 12 | Objets « Roue de charrette » (bâtons, planches, pépite de fer → 2 roues) et « Charrette » (planches, coffre, 2 roues), craftables ; métier d'artisan (atelier : planches + roue) qui fabrique sur commande les objets du mod pour les habitants, un artisan par ville | fait, pas encore compilé ni testé en jeu |
+| 13 | Charrette et carrosse visibles (entité « colonie:cart », modèle 3D) : on les pose au sol, on les attelle à un cheval, un âne ou une mule en cliquant dessus en selle, et on conduit soi-même ; la charrette a son coffre et on peut en poser un second ; le carrosse (recette : charrette + 2 roues + laine + or) a quatre places assises ; accroupi, un coup la démonte et tout tombe par terre | fait, pas encore compilé ni testé en jeu |
+| 14 | Charrettes de plus en plus grandes et chères : charrette (2 coffres), grande charrette (2 coffres doubles, 140 pièces), chariot (4 doubles, 320), fourgon (8 doubles, 700). Chacune se fait avec la précédente, plus de roues et de fer ; on y pose les coffres un à un ; clic droit ouvre un coffre double, accroupi + clic droit passe au suivant | fait, pas encore compilé ni testé en jeu |
+| 15 | Cocher : le joueur qui a un carrosse engage un habitant libre (2 émeraudes par jour, 7 jours d'avance, dans la bourse du cocher) ; assis sur le siège, il conduit jusqu'à une ville découverte ; gages finis ou congé : il rentre chez lui à pied | fait, pas encore compilé ni testé en jeu |
+| 16 | Compagnies de transport : dans une ville ou un bourg, l'habitant le plus riche (250 pièces) en fonde une, achète un carrosse à l'artisan (ou le commande), engage un cocher ; la voiture attend près de l'hôtel de ville ; la place coûte selon la distance, 70 % au patron, 30 % au cocher ; patron mort : le carrosse revient au grenier | fait, pas encore compilé ni testé en jeu |
+
+Code : `player/Justice.java` (volé, receleur, amende, pèlerinage, prison), `player/Bounties.java` (primes, chasseurs).
+Commandes de test (op) : `/colonie joueur <j> meurtre | chasseur | vole | receleurs | approcher <rôle|fence> | action <id|liste>`,
+et pour tous : `/colonie prison payer`.
+
+Remarque : dans le monde de test, les maîtres de la guilde marchande sont morts pendant des nuits (zombies)
+et ne sont pas remplacés — comportement déjà présent avant ces ajouts, à regarder plus tard.
+
+# Suivi : villes vivantes (deuxième série de demandes)
+
+| # | Demande | État |
+|---|---|---|
+| 1 | Les villes de PNJ tournent : chacun fait son métier, grenier commun, plus de famine, un maire (le plus avisé, remplacé à sa mort) | fait, testé en jeu (Pierrenoue : fermiers, mineurs, bûcheron au travail) |
+| 2 | Garde des villages : un garde par sortie (4 au plus) + une ronde, 5 gardes ; remplacement ; aller-retour entre deux portes en attendant | fait, testé en jeu (Pierrenoue : 4 portes + ronde ; Lounoue : 2 sorties) |
+| 3 | Hôtel de ville dans le plus grand bâtiment (jamais l'église), aussi pour les villes existantes | fait (déménagement avec le grenier) |
+| 4 | Prêtres à l'église ; panneaux « Hôtel de ville », « Église », « Guilde des marchands », « Guilde des aventuriers » | fait |
+| 5 | Amitié et recrutement plus faciles ; quêtes selon le métier (donjons : gardes et mineurs seulement) | fait |
+| 6 | Début plus vivant : accueil par le maire, habitants qui parlent, appels à l'aide, disputes, cadeaux | fait |
+| 7 | Économie sans cadeau : bourse de 64 pièces, bûcheron à la main au départ, forgeron qui achète bois et minerai et vend les outils, troc, nouveau métier ingénieur (commandes à son atelier) | fait |
+| 8 | Marchand et échoppe : il achète à qui veut vendre et revend plus cher ; 1 à 3 échoppes selon la taille de la ville ; le forgeron ne fait que fondre et forger (outils, armes, armures) | fait |
+| 9 | Tout passe par les échoppes (plus de grenier ni de vente entre habitants dans les villes à marchand), pain livré aux échoppes, aide aux pauvres payée par le maire, impôt en pièces ; le forgeron compare lingot et minerai + charbon | fait |
+| 10 | Ingénieur retiré (tout le monde fabrique à l'établi ; fondre et semer restent réservés au forgeron et au fermier) | fait |
+
+Code : `colony/TownLife.java` (lieux de travail, grenier, maire), `world/GarrisonService.java` (garde des villages),
+`world/TownLayout.java` (bâtiments, déménagement de l'hôtel de ville, panneaux), `world/TownEvents.java` (vie de tous les jours).
+Commandes de test (op) : `/colonie activite` (ce que font les habitants), `/colonie plan` et `/colonie plan refaire`.
+
+# Suivi : classe Marchand (troisième série)
+
+| # | Demande | État |
+|---|---|---|
+| 1 | Acheter / vendre aux échoppes depuis la fiche du marchand, payé en pépites, lingots d'or et émeraudes | fait, testé en jeu (achat d'une pioche, vente de blé et de fer) |
+| 2 | Meilleurs prix pour le Marchand (classe, rang de guilde, Marchandage, amitié, Commerce), sans boucle d'achat-revente au même endroit | fait, testé (remise 12 % → 17 % en entrant dans la guilde) |
+| 3 | S'acheter des amis : dons d'argent doublés, embauche à prix d'or | fait (embauche : il faut une colonie, non testée en jeu) |
+| 4 | Le cercle : Estimation sans cible ou `/colonie cercle` | fait |
+| 5 | Guilde des marchands : maîtres remplacés, guilde indiquée au Marchand qui arrive en ville | fait, testé (Odile Barbier, « à 35 blocs vers le nord ») |
+| 6 | Écran « Marché » de la maquette | pas fait : la fiche du marchand sert d'écran d'achat pour l'instant |
+
+Code : `social/Commerce.java`. Remarque : des habitants de Pierrenoue sont mis à terre par des zombies et des
+creepers en ville (journal « X à terre (…, par Y) ») : les monstres apparaissent dans les grands bâtiments sombres.
+
+
+# Suivi : monde « isekai » (quatrième série, sans 12, 14 et 16)
+
+| # | Demande | État |
+|---|---|---|
+| 1 | Le réveil (écran noir, lignes qui apparaissent) avant le choix de classe | fait, testé en jeu |
+| 2 | Un don unique utile au départ (Œil du Sage, Sac sans fond, Croissance rapide, Corps de héros, Fortune, Seconde vie) | fait, testé en jeu |
+| 3 | Fenêtres « système », niveau de héros, fiche K (niveau, don, titre, exploits) | fait, testé en jeu |
+| 4 | Titres avec bonus, au choix dans la fiche K | fait, testé en jeu (Tueur de boss, Noble) |
+| 5 | Évaluation des créatures (Œil du Sage, Estimation) | fait, testé en jeu |
+| 6 | Rangs F → S et carte de guilde | fait, testé en jeu |
+| 7 | Tableau de la guilde : contrats des rangs au-dessus visibles mais verrouillés | fait, testé en jeu |
+| 8 | Examen de rang (épreuve de combat hors de la ville, 10 minutes) | fait, testé en jeu (rang E obtenu) |
+| 9 | Les habitants réagissent au rang et à la noblesse | fait |
+| 10 | Pierres magiques : mana, enchantement, rachat par la guilde | fait, testé en jeu |
+| 11 | Donjons à étages, boss tous les 5 étages, débordement sur la ville voisine | fait, testé en jeu (étage 5, horde à Pierrenoue) |
+| 13 | Groupe d'aventuriers : 3 compagnons qui suivent, se battent, montent en niveau, rentrent chez eux | fait, testé en jeu (engagement à la guilde, suivi, combat, retour après redémarrage, renvoi) |
+| 15 | Boutique / ferme / auberge du joueur, clients selon la réputation | fait, testé en jeu (vente de carottes à Pierrenoue) |
+| 17 | Anoblissement par un seigneur pour ses exploits : chevalier, puis baron avec une terre | fait, testé en jeu (Chênebois) |
+
+Code : `player/Gift.java`, `player/GiftEffects.java`, `player/Title.java`, `player/Status.java`, `player/ManaStones.java`,
+`player/Party.java`, `social/GuildExam.java`, `social/GuildCard.java`, `social/PlayerShops.java`, `social/Vassalage.java`
+(anoblissement), `dungeon/DungeonLife.java` (étages, débordement), `client/AwakeningScreen.java`, `client/GiftChoiceScreen.java`,
+`client/StatusHud.java`.
+
+## Suivi : la journée de travail des habitants
+
+Demande : « la journée, chaque PNJ est au travail (hors SDF) ».
+
+| Point | État |
+|---|---|
+| Horaire d'après l'horloge : travail 7 h – 18 h, soirée chez soi, nuit au lit 19 h – 5 h (un orage ne couche plus personne) | fait, testé en jeu |
+| Rien de pressé à faire : l'habitant logé reste à son poste et s'y occupe (au lieu de flâner autour de l'hôtel de ville) | fait, testé en jeu (bourg : tous au travail sauf les enfants) |
+| Fermier : chacun son champ ; entre deux récoltes, il soigne ses cultures (elles poussent un peu plus vite) | fait, testé en jeu |
+| Bûcheron et mineur des villes : poste rechoisi quand la forêt ou la roche est chargée (avant : bloqués en ville sans arbre) | fait, testé en jeu (bois → coffres → échoppes ouvertes en 4 minutes) |
+| Bûcheron sans arbre autour de sa coupe : il va jusqu'à 48 blocs | fait |
+| Livrer, manger : le temps de trajet dépend de la distance (les mineurs au fond de la mine n'abandonnent plus en route) | fait |
+| Enfants : la journée près du poste d'un parent (ils apprennent le métier), sinon près de la maison | fait, testé en jeu |
+| Sans-abri, gens de passage, compagnons : non concernés | fait |
+
+Code : `ai/WorkDay.java` (horaire), `ai/actions/WorkShiftAction.java` (au poste), `ai/actions/FarmAction.java` (champs, soins),
+`ai/actions/IdleAction.java` (soirée, enfants), `colony/TownLife.java` (postes des villes), `ai/actions/ChopTreeAction.java`.
+Débogage : `/colonie habitants` montre le poste de chacun, sa distance et les parents des enfants.
+
+# Suivi : le marchand démarche les travailleurs (décembre 2026)
+
+| # | Demande | État |
+|---|---------|------|
+| 1 | Les travailleurs dont le poste est hors de la ville (bûcheron aux bois, mineur, fermier aux champs, et tout autre métier dont le coffre est au-delà des dernières maisons) rangent leur production dans le coffre de leur poste et rentrent dormir en ville | fait, non compilé |
+| 2 | Le marchand apprivoise un âne ou une mule sauvage des alentours et le bâte avec un vrai coffre (aucune bête n'apparaît de rien) | fait, non compilé |
+| 3 | Avec son âne, il va au poste le plus garni, attend le travailleur, lui propose un prix ; ils marchandent tour par tour (le travailleur cède selon son goût de l'argent, sa bourse, son coffre plein ; un bon marchand cède moins vite) | fait, non compilé |
+| 4 | Marché conclu : le marchand charge son âne, paie le travailleur (qui paie l'impôt de la ville en pièces), rentre et range la marchandise dans son échoppe | fait, non compilé |
+| 5 | Sans marchand à âne, ou coffre du poste plein : le travailleur vend à l'échoppe comme avant | fait, non compilé |
+
+Code : `social/Peddlers.java` (bête, postes, marchandage, règlement), `ai/actions/PeddleAction.java` (la tournée),
+`ai/actions/PackAnimalAction.java` (apprivoiser l'âne), `ai/actions/DepositAction.java` (production gardée au poste).

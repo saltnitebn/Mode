@@ -1,0 +1,7 @@
+/.gradle/
+/build/
+/run/
+*.iml
+.idea/
+/Colonie-*.jar
+tools/__pycache__/

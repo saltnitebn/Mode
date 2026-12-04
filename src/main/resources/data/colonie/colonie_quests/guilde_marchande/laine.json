@@ -1,0 +1,22 @@
+{
+  "title": "Laine pour les tisserands",
+  "description": "Les tisserands réclament de la laine, de toutes les couleurs.",
+  "giver": "merchant_guild",
+  "repeatable": true,
+  "cooldown_days": 3,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "#minecraft:wool",
+      "count": 32
+    }
+  ],
+  "rewards": {
+    "treasury": 50,
+    "guild_points": 2,
+    "xp": {
+      "skill": "trade",
+      "amount": 150
+    }
+  }
+}

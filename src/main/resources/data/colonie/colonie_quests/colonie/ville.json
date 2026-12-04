@@ -1,0 +1,25 @@
+{
+  "title": "Vers la ville",
+  "description": "Atteignez 25 habitants.",
+  "giver": "colony",
+  "requires_founded": true,
+  "requires": [
+    "colonie:colonie/bourg"
+  ],
+  "objectives": [
+    {
+      "type": "colony",
+      "stat": "population",
+      "count": 25
+    }
+  ],
+  "rewards": {
+    "renown": 80,
+    "items": [
+      {
+        "item": "minecraft:diamond",
+        "count": 3
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "title": "Commande du joaillier",
+  "description": "Diamants et émeraudes pour un riche client, à livrer dans une autre ville.",
+  "giver": "merchant_guild",
+  "min_rank": 2,
+  "repeatable": true,
+  "cooldown_days": 7,
+  "deliver_elsewhere": true,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:diamond",
+      "count": 4
+    },
+    {
+      "type": "deliver",
+      "item": "minecraft:emerald",
+      "count": 8
+    }
+  ],
+  "rewards": {
+    "treasury": 400,
+    "guild_points": 8,
+    "renown": 10
+  }
+}

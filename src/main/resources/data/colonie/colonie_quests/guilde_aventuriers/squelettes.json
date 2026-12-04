@@ -1,0 +1,22 @@
+{
+  "title": "Contrat : squelettes",
+  "description": "Les archers d'os harcèlent les routes.",
+  "giver": "adventurer_guild",
+  "repeatable": true,
+  "cooldown_days": 2,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:skeleton",
+      "count": 15
+    }
+  ],
+  "rewards": {
+    "treasury": 60,
+    "guild_points": 2,
+    "xp": {
+      "skill": "archery",
+      "amount": 250
+    }
+  }
+}

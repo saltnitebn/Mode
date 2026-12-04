@@ -1,0 +1,511 @@
+package fr.colonie.colony;
+
+import fr.colonie.ai.WorkSite;
+import fr.colonie.colony.block.TownHallBlockEntity;
+import fr.colonie.npc.ColonistEntity;
+import fr.colonie.npc.NpcRecord;
+import fr.colonie.npc.NpcRole;
+import fr.colonie.skills.Skill;
+import fr.colonie.time.ColonieCalendar;
+import fr.colonie.world.Site;
+import fr.colonie.world.SiteKind;
+import fr.colonie.world.WorldPlan;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * La vie des villes de PNJ : chacun travaille là où son métier a du sens (le bûcheron en forêt,
+ * le fermier aux champs, le mineur hors des rues), les fermes des alentours remplissent le grenier
+ * de l'hôtel de ville, et un maire (le plus avisé des habitants) veille à ce qu'aucun métier
+ * vital ne manque. S'il meurt, le plus avisé des autres le remplace.
+ */
+public final class TownLife {
+    private TownLife() {}
+
+    /** Habitants dont le lieu de travail a été choisi depuis le démarrage du serveur. */
+    private static final Set<UUID> PLACED = new HashSet<>();
+    /** Pas encore de bon endroit (les environs n'étaient pas chargés) : quand réessayer (temps du jeu). */
+    private static final Map<UUID, Long> RETRY = new java.util.HashMap<>();
+    /** Métiers sans lesquels une ville ne tourne pas, du plus urgent au moins urgent. */
+    private static final JobType[] VITAL = {JobType.FARMER, JobType.LUMBERJACK, JobType.MERCHANT, JobType.SMITH,
+            JobType.COOK, JobType.MINER, JobType.ARTISAN};
+
+    // ---------- lieux de travail ----------
+
+    /** Appelé régulièrement pour chaque habitant d'une ville de PNJ (voir ColonistEntity.maintain). */
+    public static void place(ColonistEntity npc, ServerLevel sl, ColonyData.Colony home) {
+        NpcRecord r = npc.record();
+        JobType job = r.job();
+        if (job == null || r.hut() != null || PLACED.contains(npc.getUUID())) return;
+        if (job != JobType.LUMBERJACK && job != JobType.FARMER && job != JobType.MINER) {
+            PLACED.add(npc.getUUID());
+            return;
+        }
+        if (!sl.isLoaded(home.hall)) return;
+        Long retry = RETRY.get(npc.getUUID());
+        if (retry != null && sl.getGameTime() < retry) return;
+        BlockPos wp = workplace(sl, home, job, npc.getUUID());
+        if (wp == null) {
+            // la forêt, la roche ou le pré ne sont peut-être pas encore chargés : on réessaiera dans une minute
+            // (avant, il restait toute la partie avec un coin de travail en pleine ville, sans arbre ni champ)
+            RETRY.put(npc.getUUID(), sl.getGameTime() + 1200);
+            return;
+        }
+        RETRY.remove(npc.getUUID());
+        r.setWorkplace(wp);
+        npc.brain().memory().clear(); // oublie le champ, l'arbre ou la mine d'avant
+        npc.setMineStep(0);
+        npc.setMineDone(false);
+        PLACED.add(npc.getUUID());
+    }
+
+    /** Un panneau « Échoppe de … » au-dessus du coffre du marchand, pour qu'on la trouve. */
+    public static void stallSign(ColonistEntity npc, ServerLevel sl) {
+        NpcRecord r = npc.record();
+        BlockPos chest = r.chest();
+        if (r.job() != JobType.MERCHANT || chest == null || !sl.isLoaded(chest)) return;
+        if (!sl.getBlockState(chest).is(Blocks.CHEST)) return;
+        BlockPos at = chest.above();
+        // le panneau regarde le côté libre du coffre (là où l'on se tient pour acheter)
+        int rot = 0;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            BlockPos front = chest.relative(d);
+            if (sl.getBlockState(front).isAir() && sl.getBlockState(front.above()).isAir()) {
+                rot = net.minecraft.world.level.block.state.properties.RotationSegment.convertToSegment(d);
+                break;
+            }
+        }
+        var rotation = net.minecraft.world.level.block.StandingSignBlock.ROTATION;
+        if (sl.getBlockState(at).is(BlockTags.STANDING_SIGNS)) {
+            // un panneau déjà posé (avant cette version, il pouvait regarder un mur) : on le tourne vers l'allée
+            if (sl.getBlockState(at).getValue(rotation) != rot) sl.setBlock(at, sl.getBlockState(at).setValue(rotation, rot), 3);
+            return;
+        }
+        if (!sl.getBlockState(at).isAir()) return;
+        sl.setBlock(at, Blocks.SPRUCE_SIGN.defaultBlockState().setValue(rotation, rot), 3);
+        if (sl.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.SignBlockEntity be) {
+            var text = new net.minecraft.world.level.block.entity.SignText()
+                    .setMessage(1, Component.translatable("sign.colonie.stall.1"))
+                    .setMessage(2, Component.translatable("sign.colonie.stall.2", r.firstName()));
+            be.setText(text, true);
+            be.setText(text, false);
+            be.setWaxed(true);
+            be.setChanged();
+            sl.sendBlockUpdated(at, be.getBlockState(), be.getBlockState(), 3);
+        }
+    }
+
+    /** Un métier vient de changer : il faudra rechoisir le lieu de travail. */
+    public static void forget(UUID id) {
+        PLACED.remove(id);
+        RETRY.remove(id);
+    }
+
+    @Nullable
+    static BlockPos workplace(ServerLevel sl, ColonyData.Colony home, JobType job, UUID self) {
+        int extent = extent(sl, home);
+        return switch (job) {
+            case LUMBERJACK -> ring(sl, home.hall, extent + 2, extent + 90, p -> tree(sl, p));
+            case FARMER -> {
+                // chaque fermier son champ : pas sur celui d'un autre
+                List<BlockPos> taken = new ArrayList<>();
+                for (NpcRecord o : WorkSite.members(sl, home.hall)) {
+                    if (o.job() == JobType.FARMER && !o.id().equals(self) && PLACED.contains(o.id()) && o.workplace() != null) {
+                        taken.add(o.workplace());
+                    }
+                }
+                BlockPos field = farmland(sl, home.hall, extent + 12, taken);
+                yield field != null ? field : ring(sl, home.hall, extent + 4, extent + 45, p -> meadow(sl, p) && free(p, taken));
+            }
+            case MINER -> {
+                BlockPos rock = ring(sl, home.hall, extent + 8, extent + 60, p -> rock(sl, p, true));
+                yield rock != null ? rock : ring(sl, home.hall, extent + 8, extent + 50, p -> rock(sl, p, false));
+            }
+            default -> null;
+        };
+    }
+
+    /** Distance des dernières maisons à l'hôtel de ville : au-delà, c'est la campagne. */
+    public static int extent(ServerLevel sl, ColonyData.Colony home) {
+        double max = 12;
+        for (NpcRecord r : WorkSite.members(sl, home.hall)) {
+            if (r.home() != null) max = Math.max(max, Math.sqrt(r.home().distSqr(home.hall)));
+        }
+        Site site = WorldPlan.get(sl).byId(home.siteId);
+        if (site != null) max = Math.max(max, site.kind.radius * 0.6);
+        return (int) Math.min(max, 90);
+    }
+
+    /** Le premier endroit (en s'éloignant) qui convient, parmi les terrains chargés. */
+    @Nullable
+    private static BlockPos ring(ServerLevel sl, BlockPos center, int from, int to, java.util.function.Predicate<BlockPos> ok) {
+        for (int d = from; d <= to; d += 4) {
+            int steps = Math.max(8, (int) (2 * Math.PI * d / 4));
+            int offset = sl.random.nextInt(steps);
+            for (int i = 0; i < steps; i++) {
+                double a = 2 * Math.PI * (i + offset) / steps;
+                int x = center.getX() + (int) Math.round(Math.cos(a) * d);
+                int z = center.getZ() + (int) Math.round(Math.sin(a) * d);
+                if (!sl.hasChunkAt(new BlockPos(x, 0, z))) continue;
+                int y = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                if (Math.abs(y - center.getY()) > 24) continue;
+                BlockPos p = new BlockPos(x, y, z);
+                if (ok.test(p)) return p;
+            }
+        }
+        return null;
+    }
+
+    /** Un arbre de la forêt (tronc sur la terre, feuillage au-dessus), loin des constructions. */
+    private static boolean tree(ServerLevel sl, BlockPos top) {
+        BlockPos log = top.below();
+        if (!sl.getBlockState(log).is(BlockTags.LOGS)) return false;
+        BlockPos foot = log;
+        while (sl.getBlockState(foot.below()).is(BlockTags.LOGS) && log.getY() - foot.getY() < 20) foot = foot.below();
+        if (!sl.getBlockState(foot.below()).is(BlockTags.DIRT)) return false;
+        boolean leaves = false;
+        for (int k = 0; k < 4 && !leaves; k++) {
+            leaves = sl.getBlockState(top.above(k)).is(BlockTags.LEAVES) || sl.getBlockState(log.above(k).east()).is(BlockTags.LEAVES);
+        }
+        return leaves && !built(sl, foot, 4);
+    }
+
+    /** Assez loin des champs déjà pris (un champ fait 5×5, et chacun choisit le sien à côté de son poste). */
+    private static boolean free(BlockPos p, List<BlockPos> taken) {
+        for (BlockPos t : taken) {
+            if (Math.max(Math.abs(t.getX() - p.getX()), Math.abs(t.getZ() - p.getZ())) < 8) return false;
+        }
+        return true;
+    }
+
+    /** Champ déjà labouré dans la ville (les jardins et les fermes des plans), pas encore pris par un autre fermier. */
+    @Nullable
+    private static BlockPos farmland(ServerLevel sl, BlockPos hall, int radius, List<BlockPos> taken) {
+        BlockPos best = null;
+        double bestD = Double.MAX_VALUE;
+        for (int dx = -radius; dx <= radius; dx += 2) {
+            for (int dz = -radius; dz <= radius; dz += 2) {
+                int x = hall.getX() + dx, z = hall.getZ() + dz;
+                if (!sl.hasChunkAt(new BlockPos(x, 0, z))) continue;
+                int y = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                BlockPos p = new BlockPos(x, y, z);
+                BlockPos ground = sl.getBlockState(p.below()).is(Blocks.FARMLAND) ? p.below()
+                        : sl.getBlockState(p.below(2)).is(Blocks.FARMLAND) ? p.below(2) : null;
+                if (ground == null || !free(ground, taken)) continue;
+                double d = dx * dx + dz * dz;
+                if (d < bestD) {
+                    bestD = d;
+                    best = ground.above();
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Un pré plat et dégagé, pour ouvrir un champ. */
+    private static boolean meadow(ServerLevel sl, BlockPos p) {
+        if (!sl.getBlockState(p.below()).is(Blocks.GRASS_BLOCK)) return false;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                int y = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX() + dx, p.getZ() + dz);
+                if (Math.abs(y - p.getY()) > 1) return false;
+                if (!sl.getFluidState(new BlockPos(p.getX() + dx, y - 1, p.getZ() + dz)).isEmpty()) return false;
+            }
+        }
+        return !built(sl, p, 5);
+    }
+
+    /** La roche à nu (une colline), ou à défaut un terrain naturel, pour ouvrir une mine. */
+    private static boolean rock(ServerLevel sl, BlockPos p, boolean stone) {
+        BlockState ground = sl.getBlockState(p.below());
+        boolean ok = stone ? ground.is(BlockTags.BASE_STONE_OVERWORLD)
+                : ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.DIRT) || ground.is(BlockTags.BASE_STONE_OVERWORLD);
+        return ok && sl.getFluidState(p.below()).isEmpty() && !built(sl, p, 6);
+    }
+
+    /** Y a-t-il une construction tout près (planches, pavés, chemins, murets…) ? */
+    private static boolean built(ServerLevel sl, BlockPos c, int r) {
+        for (int dx = -r; dx <= r; dx += 2) {
+            for (int dz = -r; dz <= r; dz += 2) {
+                for (int dy = -1; dy <= 3; dy++) {
+                    BlockState s = sl.getBlockState(c.offset(dx, dy, dz));
+                    if (s.is(BlockTags.PLANKS) || s.is(BlockTags.STAIRS) || s.is(BlockTags.SLABS) || s.is(BlockTags.WALLS)
+                            || s.is(BlockTags.FENCES) || s.is(BlockTags.DOORS) || s.is(BlockTags.BEDS)
+                            || s.is(Blocks.DIRT_PATH) || s.is(Blocks.COBBLESTONE) || s.is(Blocks.STONE_BRICKS)
+                            || s.is(Blocks.MOSSY_COBBLESTONE) || s.is(Blocks.BRICKS) || s.is(Blocks.TORCH)
+                            || s.is(Blocks.LANTERN) || s.is(Blocks.GLASS_PANE) || s.is(Blocks.HAY_BLOCK)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // ---------- grenier et maire (toutes les minutes) ----------
+
+    public static void run(MinecraftServer server) {
+        ServerLevel sl = server.overworld();
+        ColonyData data = ColonyData.get(sl);
+        long day = ColonieCalendar.get(server).totalTicks() / ColonieCalendar.TICKS_PER_DAY;
+        WorldPlan plan = WorldPlan.get(sl);
+        for (BlockPos hallPos : new ArrayList<>(data.townHalls())) {
+            ColonyData.Colony c = data.colony(hallPos);
+            if (c == null || !c.npcOwned || !sl.isLoaded(c.hall)) continue;
+            Site site = plan.byId(c.siteId);
+            if (site == null || site.kind == SiteKind.CHATEAU || site.kind == SiteKind.ABBAYE
+                    || site.kind == SiteKind.RUINE || site.kind == SiteKind.DONJON) continue;
+            if (!c.laidOut) {
+                // hôtel de ville dans le plus grand bâtiment, prêtres à l'église, guildes signalées
+                fr.colonie.world.TownLayout.ensure(sl, c);
+                c = data.colony(c.hall);
+                if (c == null) continue;
+            }
+            List<NpcRecord> people = WorkSite.members(sl, c.hall);
+            if (people.isEmpty()) continue;
+            for (NpcRecord r : people) {
+                if (r.caravan() == 0 && r.clan() == 0 && r.hunting() == null && r.givePurse()) data.markDirty();
+            }
+            if (c.lastSupplyDay != day) {
+                supply(sl, c, people);
+                c.lastSupplyDay = day;
+                data.markDirty();
+            }
+            if (site.kind == SiteKind.VILLE && guildMasters(sl, c, people)) data.markDirty();
+            NpcRecord mayor = null;
+            for (NpcRecord r : people) if (r.role() == NpcRole.CHEF) mayor = r;
+            if (mayor == null) {
+                elect(sl, c, people);
+            } else {
+                boolean daily = c.lastOrderDay != day;
+                orders(sl, c, people, mayor, daily);
+                if (daily) {
+                    c.lastOrderDay = day;
+                    data.markDirty();
+                }
+            }
+        }
+    }
+
+    /**
+     * Les fermes et les moulins des alentours livrent du pain (et des graines) aux échoppes de la ville,
+     * d'autant plus que la ville a de fermiers et de cuisiniers : une ville qui perd ses fermiers finit par
+     * avoir faim. Sans échoppe, ils livrent au grenier de l'hôtel de ville.
+     */
+    private static void supply(ServerLevel sl, ColonyData.Colony c, List<NpcRecord> people) {
+        List<net.minecraft.world.Container> shops = new ArrayList<>();
+        for (NpcRecord r : people) {
+            if (r.job() != JobType.MERCHANT || r.chest() == null) continue;
+            net.minecraft.world.Container ct = fr.colonie.ai.WorkSite.container(sl, r.chest());
+            if (ct != null) shops.add(ct);
+        }
+        if (shops.isEmpty()) {
+            if (!(sl.getBlockEntity(c.hall) instanceof TownHallBlockEntity be)) return;
+            shops.add(be);
+        }
+        int farmers = 0, cooks = 0;
+        for (NpcRecord r : people) {
+            if (r.job() == JobType.FARMER) farmers++;
+            else if (r.job() == JobType.COOK) cooks++;
+        }
+        int have = 0, seeds = 0;
+        for (net.minecraft.world.Container ct : shops) {
+            have += Economy.count(ct, s -> s.is(Items.BREAD));
+            seeds += Economy.count(ct, s -> s.is(Items.WHEAT_SEEDS));
+        }
+        int want = people.size() * 5;
+        int add = Math.min(want - have, 4 + farmers * 10 + cooks * 6);
+        // chaque livraison va à l'échoppe la moins garnie
+        while (add > 0) {
+            net.minecraft.world.Container to = shops.get(0);
+            int least = Integer.MAX_VALUE;
+            for (net.minecraft.world.Container ct : shops) {
+                int n = Economy.count(ct, s -> s.is(Items.BREAD));
+                if (n < least) {
+                    least = n;
+                    to = ct;
+                }
+            }
+            int n = Math.min(16, add);
+            ItemStack rest = Economy.insert(to, new ItemStack(Items.BREAD, n));
+            if (!rest.isEmpty()) break;
+            add -= n;
+        }
+        if (farmers > 0 && seeds < 16) Economy.insert(shops.get(0), new ItemStack(Items.WHEAT_SEEDS, 16 - seeds));
+    }
+
+    /**
+     * Une grande ville a ses deux guildes : si le maître de la guilde des marchands (ou des aventuriers) est mort,
+     * le plus doué des habitants prend sa suite (le commerce pour les marchands, le combat pour les aventuriers),
+     * et la guilde est de nouveau signalée. Vrai si quelqu'un a été nommé.
+     */
+    private static boolean guildMasters(ServerLevel sl, ColonyData.Colony c, List<NpcRecord> people) {
+        boolean named = false;
+        long now = ColonieCalendar.get(sl.getServer()).totalTicks();
+        for (NpcRole role : new NpcRole[]{NpcRole.MERCHANT_MASTER, NpcRole.ADVENTURER_MASTER}) {
+            boolean has = false;
+            for (NpcRecord r : people) if (r.role() == role) has = true;
+            if (has) continue;
+            Skill skill = role == NpcRole.MERCHANT_MASTER ? Skill.COMMERCE : Skill.COMBAT;
+            NpcRecord best = null;
+            for (NpcRecord r : people) {
+                if (r.role() != NpcRole.NONE || r.job() == JobType.GUARD || r.caravan() != 0 || r.clan() != 0 || r.fence() || r.companion() != null
+                        || r.stage(now) == NpcRecord.LifeStage.ENFANT || !(sl.getEntity(r.id()) instanceof ColonistEntity)) continue;
+                // un marchand est tout désigné pour la guilde des marchands
+                int score = r.skills().level(skill) + (role == NpcRole.MERCHANT_MASTER && r.job() == JobType.MERCHANT ? 20 : 0);
+                int bestScore = best == null ? -1 : best.skills().level(skill)
+                        + (role == NpcRole.MERCHANT_MASTER && best.job() == JobType.MERCHANT ? 20 : 0);
+                if (score > bestScore) best = r;
+            }
+            if (best == null || !(sl.getEntity(best.id()) instanceof ColonistEntity e)) continue;
+            e.assignJob(null);
+            best.setRole(role);
+            e.refreshName();
+            c.laidOut = false; // la guilde sera de nouveau signalée, et son maître y travaillera
+            named = true;
+            tell(sl, c, Component.translatable("town.colonie.guild_master", best.fullName(), role.displayName(best.female()),
+                    ColonyData.displayName(c)).withStyle(ChatFormatting.GOLD));
+        }
+        return named;
+    }
+
+    /** Sagesse d'un habitant : éloquence, sens des affaires, savoir, et l'expérience de l'âge. */
+    private static int wisdom(ServerLevel sl, NpcRecord r) {
+        long now = ColonieCalendar.get(sl.getServer()).totalTicks();
+        return r.skills().level(Skill.PERSUASION) * 2 + r.skills().level(Skill.COMMERCE) + r.skills().level(Skill.SOIN)
+                + (r.stage(now) == NpcRecord.LifeStage.ANCIEN ? 15 : 0);
+    }
+
+    /** Le maire est mort ou parti : le plus avisé des habitants prend sa place. */
+    private static void elect(ServerLevel sl, ColonyData.Colony c, List<NpcRecord> people) {
+        long now = ColonieCalendar.get(sl.getServer()).totalTicks();
+        NpcRecord best = null;
+        ColonistEntity bestE = null;
+        for (NpcRecord r : people) {
+            if (r.role() != NpcRole.NONE || r.job() == JobType.GUARD || r.stage(now) == NpcRecord.LifeStage.ENFANT) continue;
+            if (r.caravan() != 0 || r.clan() != 0 || r.hunting() != null || r.fence() || r.companion() != null) continue;
+            if (!(sl.getEntity(r.id()) instanceof ColonistEntity e)) continue;
+            if (best == null || wisdom(sl, r) > wisdom(sl, best)) {
+                best = r;
+                bestE = e;
+            }
+        }
+        if (bestE == null) return;
+        bestE.assignJob(null);
+        best.setRole(NpcRole.CHEF);
+        best.setWorkplace(c.hall);
+        bestE.addTag("colonie." + NpcRole.CHEF.id);
+        bestE.refreshName();
+        tell(sl, c, Component.translatable("town.colonie.mayor_elected", best.fullName(), ColonyData.displayName(c))
+                .withStyle(ChatFormatting.GOLD));
+    }
+
+    /** Combien de personnes de ce métier il faut à la ville (marchands et ingénieurs selon sa taille). */
+    private static int want(JobType job, @Nullable SiteKind kind) {
+        boolean city = kind == SiteKind.VILLE, bourg = kind == SiteKind.BOURG;
+        return switch (job) {
+            case MERCHANT -> city ? 3 : bourg ? 2 : 1;
+            case ENGINEER -> 0; // métier retiré
+            case ARTISAN -> city ? 1 : 0; // un artisan dans les villes (charrettes des marchands, objets du mod)
+            default -> 1;
+        };
+    }
+
+    /**
+     * Les ordres du maire. D'abord, chaque habitant sans travail reçoit un métier qui manque (ou, sinon, le
+     * métier où il est le plus doué) ; ensuite, une fois par jour, si un métier vital manque encore, il y affecte
+     * quelqu'un du métier le plus nombreux, de préférence le plus doué pour ce travail.
+     */
+    private static void orders(ServerLevel sl, ColonyData.Colony c, List<NpcRecord> people, NpcRecord mayor, boolean daily) {
+        Map<JobType, List<NpcRecord>> byJob = new EnumMap<>(JobType.class);
+        List<NpcRecord> idle = new ArrayList<>();
+        long now = ColonieCalendar.get(sl.getServer()).totalTicks();
+        for (NpcRecord r : people) {
+            if (r.role() != NpcRole.NONE || r.caravan() != 0 || r.clan() != 0 || r.hunting() != null || r.fence()) continue;
+            if (r.job() != null && r.job() != JobType.ENGINEER) byJob.computeIfAbsent(r.job(), k -> new ArrayList<>()).add(r);
+            else if (r.job() == JobType.ENGINEER && sl.getEntity(r.id()) instanceof ColonistEntity) idle.add(r); // l'ancien ingénieur change de métier
+            else if (r.stage(now) != NpcRecord.LifeStage.ENFANT && sl.getEntity(r.id()) instanceof ColonistEntity) idle.add(r);
+        }
+        SiteKind kind = site(sl, c);
+        // 1) les sans-emploi
+        for (NpcRecord r : idle) {
+            JobType need = null;
+            for (JobType j : VITAL) {
+                if (byJob.getOrDefault(j, List.of()).size() < want(j, kind)) {
+                    need = j;
+                    break;
+                }
+            }
+            if (need == null) {
+                // rien ne manque : le métier où il est le plus doué (hors garde et bâtisseur)
+                for (JobType j : VITAL) if (need == null || r.skills().level(j.skill()) > r.skills().level(need.skill())) need = j;
+            }
+            if (!(sl.getEntity(r.id()) instanceof ColonistEntity e)) continue;
+            e.assignJob(need);
+            forget(r.id());
+            byJob.computeIfAbsent(need, k -> new ArrayList<>()).add(r);
+            tell(sl, c, Component.translatable("town.colonie.mayor_hire", mayor.fullName(), r.fullName(), need.displayName())
+                    .withStyle(ChatFormatting.YELLOW));
+        }
+        if (!daily) return;
+        // 2) un métier vital manque encore : on prend quelqu'un du métier le plus nombreux (3 ordres par jour au plus)
+        int orders = 0;
+        for (JobType need : VITAL) {
+            while (orders < 3 && byJob.getOrDefault(need, List.of()).size() < want(need, kind)) {
+                JobType crowded = null;
+                int most = 2; // on ne prend pas le dernier d'un métier
+                for (Map.Entry<JobType, List<NpcRecord>> e : byJob.entrySet()) {
+                    if (e.getKey() == JobType.GUARD || e.getKey() == JobType.BUILDER || e.getKey() == need) continue;
+                    if (e.getValue().size() - want(e.getKey(), kind) + 1 >= most) {
+                        most = e.getValue().size() - want(e.getKey(), kind) + 1;
+                        crowded = e.getKey();
+                    }
+                }
+                if (crowded == null) return;
+                NpcRecord pick = null;
+                for (NpcRecord r : byJob.get(crowded)) {
+                    if (!(sl.getEntity(r.id()) instanceof ColonistEntity)) continue;
+                    if (pick == null || r.skills().level(need.skill()) > pick.skills().level(need.skill())) pick = r;
+                }
+                if (pick == null || !(sl.getEntity(pick.id()) instanceof ColonistEntity e)) return;
+                e.assignJob(need);
+                forget(pick.id());
+                byJob.get(crowded).remove(pick);
+                byJob.computeIfAbsent(need, k -> new ArrayList<>()).add(pick);
+                tell(sl, c, Component.translatable("town.colonie.mayor_order", mayor.fullName(), pick.fullName(), need.displayName())
+                        .withStyle(ChatFormatting.YELLOW));
+                orders++;
+            }
+        }
+    }
+
+    @Nullable
+    private static SiteKind site(ServerLevel sl, ColonyData.Colony c) {
+        Site s = WorldPlan.get(sl).byId(c.siteId);
+        return s == null ? null : s.kind;
+    }
+
+    /** Les nouvelles de la ville, pour les joueurs qui s'y trouvent. */
+    private static void tell(ServerLevel sl, ColonyData.Colony c, Component msg) {
+        for (ServerPlayer p : sl.players()) {
+            if (p.blockPosition().distSqr(c.hall) < 120 * 120) p.sendSystemMessage(msg);
+        }
+    }
+}

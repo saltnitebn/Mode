@@ -1,0 +1,18 @@
+{
+  "title": "Inspection des frontières",
+  "description": "Allez voir un village du royaume et rapportez-en des nouvelles.",
+  "giver": "lord",
+  "repeatable": true,
+  "cooldown_days": 3,
+  "objectives": [
+    {
+      "type": "visit",
+      "site": "village"
+    }
+  ],
+  "rewards": {
+    "treasury": 70,
+    "renown": 6,
+    "reputation": 4
+  }
+}

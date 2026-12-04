@@ -1,0 +1,23 @@
+{
+  "title": "Des os dans la plaine",
+  "description": "Des squelettes tirent sur nos fermiers.",
+  "job": "guard",
+  "min_trust": 10,
+  "repeatable": true,
+  "cooldown_days": 3,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:skeleton",
+      "count": 8
+    }
+  ],
+  "rewards": {
+    "treasury": 45,
+    "renown": 5,
+    "xp": {
+      "skill": "archery",
+      "amount": 200
+    }
+  }
+}

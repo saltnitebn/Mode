@@ -1,0 +1,22 @@
+{
+  "title": "Les rumeurs de la crypte",
+  "description": "On raconte qu'une crypte s'est ouverte non loin d'ici, et qu'un roi mort y règne encore.",
+  "job": "guard",
+  "min_trust": 30,
+  "objectives": [
+    {
+      "type": "dungeon",
+      "dungeon": "colonie:crypte_oubliee"
+    }
+  ],
+  "rewards": {
+    "treasury": 150,
+    "renown": 20,
+    "items": [
+      {
+        "item": "minecraft:diamond",
+        "count": 2
+      }
+    ]
+  }
+}

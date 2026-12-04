@@ -1,0 +1,23 @@
+{
+  "title": "Le service d'ost",
+  "description": "Votre suzerain lève l'ost contre les pillards du domaine.",
+  "giver": "lord",
+  "repeatable": true,
+  "cooldown_days": 5,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:pillager",
+      "count": 6
+    }
+  ],
+  "rewards": {
+    "treasury": 120,
+    "renown": 10,
+    "reputation": 5,
+    "xp": {
+      "skill": "combat",
+      "amount": 300
+    }
+  }
+}

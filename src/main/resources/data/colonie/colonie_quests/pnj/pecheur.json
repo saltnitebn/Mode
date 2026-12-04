@@ -1,0 +1,19 @@
+{
+  "title": "Le poisson du vendredi",
+  "description": "Rapportez-moi du cabillaud cru.",
+  "job": "cook",
+  "min_trust": 10,
+  "repeatable": true,
+  "cooldown_days": 5,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:cod",
+      "count": 10
+    }
+  ],
+  "rewards": {
+    "treasury": 30,
+    "renown": 3
+  }
+}

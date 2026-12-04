@@ -1,0 +1,7 @@
+-d
+/tmp/claude-0/jc
+-sourcepath
+src/main/java
+src/main/java/fr/colonie/population/Households.java
+src/main/java/fr/colonie/ai/actions/EatAction.java
+src/main/java/fr/colonie/ai/actions/RestAction.java

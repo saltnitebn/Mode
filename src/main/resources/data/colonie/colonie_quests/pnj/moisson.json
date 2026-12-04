@@ -1,0 +1,22 @@
+{
+  "title": "La moisson",
+  "description": "Les greniers sont bas. Rapportez-moi du blé.",
+  "job": "farmer",
+  "repeatable": true,
+  "cooldown_days": 3,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "minecraft:wheat",
+      "count": 32
+    }
+  ],
+  "rewards": {
+    "treasury": 30,
+    "renown": 3,
+    "xp": {
+      "skill": "farming",
+      "amount": 150
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "title": "Contrat : morts-vivants",
+  "description": "Abattez des zombies, où que ce soit.",
+  "giver": "adventurer_guild",
+  "repeatable": true,
+  "cooldown_days": 2,
+  "objectives": [
+    {
+      "type": "kill",
+      "entity": "minecraft:zombie",
+      "count": 20
+    }
+  ],
+  "rewards": {
+    "treasury": 60,
+    "guild_points": 2,
+    "xp": {
+      "skill": "combat",
+      "amount": 250
+    }
+  }
+}

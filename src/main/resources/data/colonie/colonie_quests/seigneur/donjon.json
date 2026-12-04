@@ -1,0 +1,18 @@
+{
+  "title": "Le fléau du domaine",
+  "description": "Un mal ancien s'est réveillé sous les terres du domaine.",
+  "giver": "lord",
+  "repeatable": true,
+  "cooldown_days": 10,
+  "objectives": [
+    {
+      "type": "dungeon",
+      "dungeon": "colonie:mine_abandonnee"
+    }
+  ],
+  "rewards": {
+    "treasury": 350,
+    "renown": 30,
+    "reputation": 10
+  }
+}

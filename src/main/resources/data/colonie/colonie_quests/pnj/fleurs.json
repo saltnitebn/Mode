@@ -1,0 +1,16 @@
+{
+  "title": "Des fleurs pour la fête",
+  "description": "Il faudrait des fleurs pour décorer la place.",
+  "min_trust": 10,
+  "objectives": [
+    {
+      "type": "deliver",
+      "item": "#minecraft:small_flowers",
+      "count": 16
+    }
+  ],
+  "rewards": {
+    "treasury": 20,
+    "renown": 3
+  }
+}
