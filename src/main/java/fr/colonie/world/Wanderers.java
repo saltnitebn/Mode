@@ -78,9 +78,28 @@ public final class Wanderers {
         return playerNear(level, pos.getX() + 0.5, pos.getZ() + 0.5, r);
     }
 
-    /** Une nouvelle pour tous les joueurs (ce qu'on raconte dans les auberges). */
+    /** Une nouvelle pour tous les joueurs, d'un coup (réservé aux annonces qui ne sont pas des nouvelles du monde). */
     public static void news(ServerLevel level, Component msg) {
         for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) p.sendSystemMessage(msg);
+    }
+
+    /** Ceux qui voient ce qui se passe l'apprennent sur-le-champ ; à cette distance, on est témoin. */
+    public static final int WITNESS = 160;
+
+    /**
+     * Une nouvelle arrivée à {@code at} : les joueurs témoins (à moins de {@link #WITNESS} blocs) l'apprennent tout de
+     * suite ; pour les autres, elle devient une rumeur qui naît dans la ville la plus proche et voyage de ville en ville
+     * (bouche-à-oreille, caravanes). On l'entend en passant dans une ville qui la connaît (voir
+     * {@link fr.colonie.social.SocialLife}).
+     */
+    public static void news(ServerLevel level, BlockPos at, Component msg) {
+        tellNear(level, at, WITNESS, msg);
+        if (fr.colonie.core.ColonieConfig.NEWS_BY_RUMOR.get()) fr.colonie.social.SocialLife.rumor(level, at, msg);
+        else {
+            for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
+                if (p.level() != level || p.blockPosition().distSqr(at) >= (double) WITNESS * WITNESS) p.sendSystemMessage(msg);
+            }
+        }
     }
 
     /** Un message pour les joueurs à moins de {@code r} blocs. */

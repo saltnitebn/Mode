@@ -250,7 +250,7 @@ public class Bandits extends SavedData {
         clans.add(c);
         setDirty();
         Site near = nearestSite(plan, spot);
-        Wanderers.news(level, Component.translatable("bandits.colonie.founded", near == null ? "?" : near.name, c.name, chief.fullName())
+        Wanderers.news(level, spot, Component.translatable("bandits.colonie.founded", near == null ? "?" : near.name, c.name, chief.fullName())
                 .withStyle(ChatFormatting.DARK_RED));
         ColonieMod.LOGGER.info("Bandits : nouveau clan « {} » en {} {} (chef {})", c.name, spot.getX(), spot.getZ(), chief.fullName());
         return c;
@@ -444,7 +444,7 @@ public class Bandits extends SavedData {
         c.alive = false;
         c.order = ORDER_NONE;
         setDirty();
-        Wanderers.news(level, Component.translatable("bandits.colonie.destroyed", c.name).withStyle(ChatFormatting.GOLD));
+        Wanderers.news(level, c.camp, Component.translatable("bandits.colonie.destroyed", c.name).withStyle(ChatFormatting.GOLD));
         ColonieMod.LOGGER.info("Bandits : {} anéantis", c.name);
     }
 
@@ -492,13 +492,13 @@ public class Bandits extends SavedData {
                 else Ranks.fight(e, 30);
             }
             for (NpcRecord r : party) Ranks.fight(r, 40);
-            Wanderers.news(level, Component.translatable("bandits.colonie.robbed", Caravans.describe(level, car), c.name, place)
+            Wanderers.news(level, c.camp, Component.translatable("bandits.colonie.robbed", Caravans.describe(level, car), c.name, place)
                     .withStyle(ChatFormatting.RED));
         } else {
             NpcRecord dead = weakest(party);
             if (dead != null) kill(level, dead);
             for (NpcRecord e : escorts) Ranks.fight(e, 80);
-            Wanderers.news(level, Component.translatable("bandits.colonie.repelled_caravan", Caravans.describe(level, car), c.name, place)
+            Wanderers.news(level, c.camp, Component.translatable("bandits.colonie.repelled_caravan", Caravans.describe(level, car), c.name, place)
                     .withStyle(ChatFormatting.GREEN));
         }
         setDirty();
@@ -700,7 +700,7 @@ public class Bandits extends SavedData {
             c.loot += g;
             share(c, g);
             c.robberies++;
-            Wanderers.news(level, Component.translatable("bandits.colonie.robbed", Caravans.describe(level, car), c.name,
+            Wanderers.news(level, c.camp, Component.translatable("bandits.colonie.robbed", Caravans.describe(level, car), c.name,
                     placeOf(level, c)).withStyle(ChatFormatting.RED));
             c.order = ORDER_NONE;
         } else if (!fighters) {
@@ -778,7 +778,7 @@ public class Bandits extends SavedData {
                     arm(Wanderers.spawn(level, r, Wanderers.dry(level, p) && Wanderers.unseen(level, p) ? p : spot), r, level.random);
                 }
             }
-            Wanderers.news(level, Component.translatable("bandits.colonie.raid", c.name, town.name, m.size()).withStyle(ChatFormatting.DARK_RED));
+            Wanderers.news(level, town.hall, Component.translatable("bandits.colonie.raid", c.name, town.name, m.size()).withStyle(ChatFormatting.DARK_RED));
             ColonieMod.LOGGER.info("Bandits : « {} » attaque {} ({} brigands)", c.name, town.name, m.size());
             return;
         }
@@ -793,13 +793,13 @@ public class Bandits extends SavedData {
             virtualRaid(level, c, town, m);
             c.order = ORDER_NONE;
         } else if (fighting == 0) {
-            Wanderers.news(level, Component.translatable("bandits.colonie.raid_lost", town.name, c.name).withStyle(ChatFormatting.GREEN));
+            Wanderers.news(level, town.hall, Component.translatable("bandits.colonie.raid_lost", town.name, c.name).withStyle(ChatFormatting.GREEN));
             c.order = ORDER_NONE;
         } else if (level.getGameTime() > c.orderEnd) {
             long stolen = steal(level, town, 0.1);
             c.loot += stolen / 10;
             share(c, stolen / 10);
-            Wanderers.news(level, Component.translatable("bandits.colonie.raid_won", c.name, town.name, stolen).withStyle(ChatFormatting.RED));
+            Wanderers.news(level, town.hall, Component.translatable("bandits.colonie.raid_won", c.name, town.name, stolen).withStyle(ChatFormatting.RED));
             for (NpcRecord r : m) {
                 ColonistEntity b = Wanderers.body(level, r.id());
                 Wanderers.fade(level, b); // ils s'enfuient avec le butin (et disparaissent hors de vue)
@@ -866,7 +866,7 @@ public class Bandits extends SavedData {
             }
             for (NpcRecord g : guards) Ranks.fight(g, 30);
             for (NpcRecord r : m) Ranks.fight(r, 50);
-            Wanderers.news(level, Component.translatable("bandits.colonie.raid_won", c.name, town.name, stolen).withStyle(ChatFormatting.RED));
+            Wanderers.news(level, town.hall, Component.translatable("bandits.colonie.raid_won", c.name, town.name, stolen).withStyle(ChatFormatting.RED));
             ColonieMod.LOGGER.info("Bandits : victoire, {} pièces volées", stolen);
         } else {
             ColonieMod.LOGGER.info("Bandits : repoussés");
@@ -878,7 +878,7 @@ public class Bandits extends SavedData {
                 m.remove(dead);
             }
             for (int i = 0; i < Math.min(8, guards.size()); i++) Ranks.fight(guards.get(i), 60);
-            Wanderers.news(level, Component.translatable("bandits.colonie.raid_lost", town.name, c.name).withStyle(ChatFormatting.GREEN));
+            Wanderers.news(level, town.hall, Component.translatable("bandits.colonie.raid_lost", town.name, c.name).withStyle(ChatFormatting.GREEN));
         }
         setDirty();
     }

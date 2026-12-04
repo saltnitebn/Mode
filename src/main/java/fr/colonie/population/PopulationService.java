@@ -211,6 +211,8 @@ public final class PopulationService {
                 fr.colonie.colony.Nobility.daily(level, c, people.size());
             }
         }
+        // la vie sociale : rumeurs, fêtes du mois, mariages entre villes (une fois par jour)
+        fr.colonie.social.SocialLife.tick(server);
     }
 
     /** Les adultes qui passent du temps ensemble s'apprécient, selon leur compatibilité ; un couple peut se former. */
@@ -236,6 +238,7 @@ public final class PopulationService {
                     if (c != null) {
                         tellLord(level.getServer(), c, Component.translatable("msg.colonie.couple", ra.fullName(), rb.fullName())
                                 .withStyle(ChatFormatting.LIGHT_PURPLE));
+                        fr.colonie.social.Marriages.localWedding(level, c.hall, ra, rb); // la noce, ce soir
                     }
                 }
             }

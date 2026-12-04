@@ -1169,5 +1169,16 @@
   "action.colonie.coach_dismiss": "Congédier le cocher",
   "action.colonie.coach_dismiss.tip": "Il quitte son siège et rentre chez lui ; ce qui est payé reste payé.",
   "action.colonie.coach_hire": "Engager comme cocher (%s émeraudes)",
-  "action.colonie.coach_hire.tip": "%s émeraudes par jour, %s jours payés d'avance. Il conduira votre carrosse."
+  "action.colonie.coach_hire.tip": "%s émeraudes par jour, %s jours payés d'avance. Il conduira votre carrosse.",
+  "action.colonie.evening": "passe la soirée",
+  "evening.colonie.tavern": "à la taverne",
+  "evening.colonie.feast": "à la fête",
+  "rumor.colonie.today": "On raconte, aujourd'hui même : %1$s",
+  "rumor.colonie.yesterday": "On racontait hier : %1$s",
+  "rumor.colonie.days_ago": "On dit, depuis %2$s jours : %1$s",
+  "feast.colonie.month": "Ce soir, c'est la fête du mois à %s ! Banquet devant l'hôtel de ville.",
+  "feast.colonie.cancelled": "Pas de fête du mois à %s : le grenier est trop maigre pour un banquet.",
+  "wedding.colonie.local": "Noces à %3$s : %1$s épouse %2$s. Toute la ville fait la fête ce soir.",
+  "wedding.colonie.between": "%1$s, de %2$s, épouse %3$s, de %4$s, et part vivre là-bas. Noces ce soir à %4$s.",
+  "wedding.colonie.newcomer": "%1$s, de %2$s, a épousé %3$s : il ou elle arrive à pied pour vivre dans votre colonie."
 }
