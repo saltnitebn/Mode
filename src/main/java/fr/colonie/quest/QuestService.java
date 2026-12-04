@@ -262,6 +262,8 @@ public final class QuestService {
     private static void finish(ServerPlayer player, QuestDef def, QuestLog.Active a, @Nullable ColonistEntity npc) {
         ServerLevel level = player.serverLevel();
         log(player).complete(def.id(), today(level));
+        PlayerData.get(player).addQuestDone();
+        fr.colonie.player.Status.checkTitles(player);
         save(player);
         fr.colonie.player.Outlaw.goodDeed(player, 10); // service rendu
         QuestDef.Rewards rw = def.rewards();

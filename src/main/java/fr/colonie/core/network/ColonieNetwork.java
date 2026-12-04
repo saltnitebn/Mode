@@ -21,7 +21,7 @@ import net.minecraftforge.network.PacketDistributor;
 public final class ColonieNetwork {
     private ColonieNetwork() {}
 
-    public static final int VERSION = 7;
+    public static final int VERSION = 8;
 
     /** {@link QuestActionPayload#entityId()} spécial : abandonner la quête depuis le journal. */
     public static final int ABANDON = -1;
@@ -44,6 +44,8 @@ public final class ColonieNetwork {
                 .addMain(OpenClassChoicePayload.TYPE, play(OpenClassChoicePayload.STREAM_CODEC), (payload, ctx) -> ClientHooks.openClassChoice())
                 .addMain(BuildOrdersPayload.TYPE, BuildOrdersPayload.STREAM_CODEC, (payload, ctx) -> ClientHooks.openBuildOrders(payload))
                 .addMain(JournalPayload.TYPE, JournalPayload.STREAM_CODEC, (payload, ctx) -> ClientHooks.openJournal(payload))
+                .addMain(OpenScreenPayload.TYPE, play(OpenScreenPayload.STREAM_CODEC), (payload, ctx) -> ClientHooks.openScreen(payload.screen()))
+                .addMain(SystemNoticePayload.TYPE, SystemNoticePayload.STREAM_CODEC, (payload, ctx) -> ClientHooks.notice(payload.text(), payload.big()))
                 .serverbound()
                 .addMain(ChooseClassPayload.TYPE, play(ChooseClassPayload.STREAM_CODEC), (payload, ctx) -> {
                     PlayerClass c = PlayerClass.byId(payload.classId());
@@ -90,6 +92,10 @@ public final class ColonieNetwork {
                     if (id == null) return;
                     if (payload.turnIn()) fr.colonie.quest.QuestService.turnIn(sp, npc, id);
                     else fr.colonie.quest.QuestService.accept(sp, npc, id);
+                })
+                .addMain(PlayerChoicePayload.TYPE, play(PlayerChoicePayload.STREAM_CODEC), (payload, ctx) -> {
+                    ServerPlayer sp = ctx.getSender();
+                    if (sp != null) fr.colonie.player.Status.choice(sp, payload.kind(), payload.value());
                 })
                 .addMain(SpendTalentPayload.TYPE, play(SpendTalentPayload.STREAM_CODEC), (payload, ctx) -> {
                     ServerPlayer sp = ctx.getSender();

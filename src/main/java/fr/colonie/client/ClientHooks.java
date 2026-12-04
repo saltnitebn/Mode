@@ -36,13 +36,27 @@ public final class ClientHooks {
         else mc.setScreen(new JournalScreen(payload));
     }
 
+    /** À la toute première arrivée, le réveil d'abord ; le choix de la classe ensuite. */
     public static void openClassChoice() {
-        Minecraft.getInstance().setScreen(new ClassChoiceScreen());
+        Minecraft.getInstance().setScreen(profile.playerClass() == null
+                ? new AwakeningScreen() : new ClassChoiceScreen());
+    }
+
+    public static void openScreen(String name) {
+        Minecraft mc = Minecraft.getInstance();
+        if ("gift".equals(name) && profile.gift() == null) {
+            if (mc.screen == null || mc.screen instanceof ColonieScreen) mc.setScreen(new GiftChoiceScreen());
+        }
+    }
+
+    public static void notice(net.minecraft.network.chat.Component text, boolean big) {
+        StatusHud.push(text, big);
     }
 
     /** Touche « fiche de personnage » : choix de classe si le joueur n'en a pas encore. */
     public static void openCharacter() {
         Minecraft mc = Minecraft.getInstance();
-        mc.setScreen(profile.playerClass() == null ? new ClassChoiceScreen() : new CharacterScreen());
+        mc.setScreen(profile.playerClass() == null ? new ClassChoiceScreen()
+                : profile.gift() == null ? new GiftChoiceScreen() : new CharacterScreen());
     }
 }

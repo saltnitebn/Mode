@@ -115,6 +115,7 @@ public final class Commerce {
         if (trust >= TrustLevel.AMI.min()) d += 0.10;
         else if (trust >= TrustLevel.CONFIANCE.min()) d += 0.05;
         d += 0.002 * (prof.level(Skill.COMMERCE) - 1);
+        if (prof.hasTitle(fr.colonie.player.Title.MERCHANT_FRIEND)) d += 0.03;
         return Math.min(0.4, d);
     }
 
@@ -311,6 +312,8 @@ public final class Commerce {
         NpcInteractions.witness(p, npc, npc.record(), TrustEvent.COMMERCE_HONNETE);
         fr.colonie.player.ProfileService.grantXp(p, Skill.COMMERCE, Math.max(1, volume));
         PlayerProfile prof = PlayerData.get(p);
+        prof.addTrade();
+        fr.colonie.player.Status.checkTitles(p);
         if (prof.guildMember(Guilds.MERCHANT)) {
             // un point de guilde pour 40 pièces de marchandises échangées
             double pts = volume / 40.0;

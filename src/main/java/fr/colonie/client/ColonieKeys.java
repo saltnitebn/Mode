@@ -22,6 +22,7 @@ public final class ColonieKeys {
     public static final KeyMapping CHARACTER = key("key.colonie.character", GLFW.GLFW_KEY_K);
     public static final KeyMapping JOURNAL = key("key.colonie.journal", GLFW.GLFW_KEY_J);
     public static final KeyMapping TUTORIAL = key("key.colonie.tutorial", GLFW.GLFW_KEY_H);
+    public static final KeyMapping BAG = key("key.colonie.bag", GLFW.GLFW_KEY_Y);
 
     private static KeyMapping key(String name, int code) {
         return new KeyMapping(name, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, code, CATEGORY);
@@ -35,6 +36,7 @@ public final class ColonieKeys {
             while (ABILITIES[i].consumeClick()) fr.colonie.core.network.ColonieNetwork.toServer(new CastAbilityPayload(i));
         }
         while (CHARACTER.consumeClick()) ClientHooks.openCharacter();
+        while (BAG.consumeClick()) fr.colonie.core.network.ColonieNetwork.toServer(new fr.colonie.core.network.PlayerChoicePayload("bag", ""));
         while (TUTORIAL.consumeClick()) TutorialHud.hidden = !TutorialHud.hidden;
         while (JOURNAL.consumeClick()) fr.colonie.core.network.ColonieNetwork.toServer(fr.colonie.core.network.RequestJournalPayload.INSTANCE);
     }

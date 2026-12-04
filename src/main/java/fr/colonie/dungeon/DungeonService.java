@@ -239,6 +239,10 @@ public final class DungeonService {
                 Nobility.addRenown(level, c, def != null ? def.renown() : 40, "renown.colonie.dungeon");
             }
             fr.colonie.quest.QuestService.onDungeonCleared(p, inst);
+            fr.colonie.player.PlayerProfile prof = fr.colonie.player.PlayerData.get(p);
+            prof.addBossKill();
+            prof.addDungeon();
+            fr.colonie.player.Status.checkTitles(p);
         }
     }
 }

@@ -374,7 +374,11 @@ public final class AbilityEffects {
     // ================= Marchand =================
 
     static boolean appraise(ServerPlayer p, PlayerProfile prof, double power) {
-        Entity t = lookTarget(p, 16, e -> e instanceof ColonistEntity);
+        Entity t = lookTarget(p, 16, e -> e instanceof net.minecraft.world.entity.LivingEntity && e != p);
+        if (t instanceof net.minecraft.world.entity.LivingEntity le && !(t instanceof ColonistEntity)) {
+            Status.appraiseCreature(p, le); // une créature : sa fiche (niveau, forces, danger)
+            return true;
+        }
         if (!(t instanceof ColonistEntity npc)) {
             // sans personne en vue : le marchand passe en revue son cercle de relations
             fr.colonie.social.Commerce.showCircle(p);
@@ -387,6 +391,7 @@ public final class AbilityEffects {
         // ce qu'il faudrait pour s'en faire un ami, ou l'engager
         p.sendSystemMessage(Component.translatable("msg.colonie.appraise.deal", r.relation(p.getUUID()).level().displayName(),
                 fr.colonie.social.Commerce.hireCost(p, r)).withStyle(ChatFormatting.YELLOW));
+        Status.appraiseCreature(p, npc);
         return true;
     }
 
