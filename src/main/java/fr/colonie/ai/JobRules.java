@@ -47,8 +47,23 @@ public final class JobRules {
             case SMITH -> isSmeltableOre(s) || s.is(Items.COAL) || s.is(Items.CHARCOAL) || s.is(Items.COBBLESTONE);
             // le bâtisseur garde ses matériaux de chantier (et les lingots des améliorations)
             case BUILDER -> s.getItem() instanceof net.minecraft.world.item.BlockItem || s.is(Items.IRON_INGOT) || s.is(Items.GOLD_INGOT);
+            // l'artisan garde son bois, ses clous et ses roues pour les commandes
+            case ARTISAN -> s.is(net.minecraft.tags.ItemTags.PLANKS) || s.is(Items.STICK) || s.is(Items.IRON_NUGGET)
+                    || s.is(fr.colonie.core.Reg.WHEEL.get());
             default -> false;
         };
+    }
+
+    /**
+     * Qui prend une commande dans une ville où vivent ces métiers : l'artisan les objets du mod (charrettes, roues,
+     * ateliers…), le forgeron tout le reste. S'il manque l'un des deux, l'autre s'en charge.
+     */
+    @Nullable
+    public static JobType maker(net.minecraft.world.item.Item item, java.util.Set<JobType> present) {
+        boolean mod = fr.colonie.ColonieMod.MODID.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getNamespace());
+        if (mod && present.contains(JobType.ARTISAN)) return JobType.ARTISAN;
+        if (present.contains(JobType.SMITH)) return JobType.SMITH;
+        return present.contains(JobType.ARTISAN) ? JobType.ARTISAN : null;
     }
 
     /** Travail du forgeron : outils, armes, armures et lingots (le reste est pour l'ingénieur). */

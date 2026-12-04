@@ -23,7 +23,9 @@ public enum JobType implements StringRepresentable {
     /** Retiré : chacun fabrique ce dont il a besoin. Gardé pour les mondes existants, plus jamais attribué. */
     ENGINEER("engineer", Skill.CONSTRUCTION, ToolKind.NONE, false),
     /** Tient une échoppe : achète ce que les habitants veulent vendre, le revend un peu plus cher. */
-    MERCHANT("merchant", Skill.COMMERCE, ToolKind.NONE, true);
+    MERCHANT("merchant", Skill.COMMERCE, ToolKind.NONE, true),
+    /** Fabrique pour les habitants les objets du mod (charrettes, roues, ateliers…), sur commande, à son établi. */
+    ARTISAN("artisan", Skill.CONSTRUCTION, ToolKind.NONE, true);
 
     public static final Codec<JobType> CODEC = StringRepresentable.fromEnum(JobType::values);
 

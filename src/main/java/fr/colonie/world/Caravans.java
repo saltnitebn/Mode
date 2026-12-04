@@ -3,7 +3,9 @@ package fr.colonie.world;
 import fr.colonie.ColonieMod;
 import fr.colonie.colony.ColonyData;
 import fr.colonie.colony.JobType;
+import fr.colonie.colony.Economy;
 import fr.colonie.colony.Ranks;
+import fr.colonie.colony.block.TownHallBlockEntity;
 import fr.colonie.npc.ColonistEntity;
 import fr.colonie.npc.NpcRecord;
 import fr.colonie.npc.NpcRegistry;
@@ -11,6 +13,7 @@ import fr.colonie.npc.NpcRole;
 import fr.colonie.skills.Skill;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -18,13 +21,14 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
+import fr.colonie.transport.CartEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import javax.annotation.Nullable;
@@ -52,6 +56,10 @@ import java.util.UUID;
  *       seul, à ses risques ;</li>
  *   <li>l'escorte engagée est payée à l'arrivée et rentre chez elle.</li>
  * </ul>
+ * Les marchandises sont de vrais objets : le marchand les achète au grenier de l'hôtel de ville de départ (ce
+ * que la ville a en trop), les paie au trésor, les porte dans le coffre de son âne et les revend au grenier de la
+ * ville d'arrivée. Ce que l'on prend dans le coffre de l'âne manque à la cargaison ; si l'âne meurt, son coffre
+ * tombe sur la route ; si le marchand meurt, sa cargaison reste là où il est tombé.
  * Personne n'apparaît ni ne disparaît sous les yeux d'un joueur (voir {@link Wanderers#unseen}).
  */
 public class Caravans extends SavedData {
@@ -64,6 +72,12 @@ public class Caravans extends SavedData {
     private static final long REST = 6000, CONTRACT_WAIT = 6000;
     /** Une bourse de cette taille (en pièces) fait un marchand renommé, qui a sa propre garde. */
     public static final long RENOWN = 400;
+    /** Places dans le coffre de l'âne bâté (la charrette en ajoute {@link CartEntity#CHEST_SLOTS}). */
+    public static final int SLOTS = 15;
+    /** Le marchand garde toujours de quoi payer une escorte (en pièces). */
+    private static final long RESERVE = 40;
+    /** À l'arrivée, il vend au grenier de la ville un peu plus cher qu'il n'a acheté : c'est son gagne-pain. */
+    private static final double MARGIN = 1.3;
     /** Code de « caravane » d'un habitant qui rentre chez lui (son corps n'est pas sauvegardé en route). */
     public static final int HOMEWARD = -1;
 
@@ -91,8 +105,17 @@ public class Caravans extends SavedData {
         public final List<UUID> escorts = new ArrayList<>();
         /** Les gardes à demeure : gardes du roi, ou garde d'un marchand renommé. */
         public final Set<UUID> sworn = new HashSet<>();
-        /** Valeur des marchandises (en émeraudes) : ce que les bandits peuvent voler. */
-        public int goods;
+        /**
+         * Les marchandises, de vrais objets, place par place : les {@link #SLOTS} premières sont le coffre de l'âne,
+         * les suivantes celui de la charrette (places vides : {@link ItemStack#EMPTY}).
+         */
+        public final List<ItemStack> cargo = new ArrayList<>();
+        /** Marchand riche : sa charrette (l'objet, acheté à l'artisan), attelée à l'âne, avec un coffre de plus. */
+        public ItemStack cartItem = ItemStack.EMPTY;
+
+        public boolean cart() {
+            return !cartItem.isEmpty();
+        }
         /** La bourse du marchand (en pièces). */
         public long purse;
         /** Repos au marché, jusqu'à ce moment (temps de jeu), ou 0 en route. */
@@ -111,6 +134,9 @@ public class Caravans extends SavedData {
         transient double[] lengths;
         @Nullable
         public transient UUID donkey;
+        /** La charrette (l'entité), quand la caravane est visible. */
+        @Nullable
+        public transient UUID wagon;
         public transient boolean live;
         /** Déjà payé et vendu à l'arrivée (le reste attend que personne ne regarde). */
         transient boolean settled;
@@ -128,6 +154,83 @@ public class Caravans extends SavedData {
 
         public boolean royal() {
             return kind == ROYAL;
+        }
+
+        /** Places de la caravane : un coffre, deux avec la charrette. */
+        public int capacity() {
+            return cart() ? SLOTS + CartEntity.CHEST_SLOTS : SLOTS;
+        }
+
+        /** Une place par case de coffre (les vides sont {@link ItemStack#EMPTY}). */
+        void fit() {
+            for (int i = 0; i < cargo.size(); i++) if (cargo.get(i).isEmpty()) cargo.set(i, ItemStack.EMPTY);
+            while (cargo.size() < capacity()) cargo.add(ItemStack.EMPTY);
+            while (cargo.size() > capacity() && cargo.get(cargo.size() - 1).isEmpty()) cargo.remove(cargo.size() - 1);
+        }
+
+        /** Porte-t-elle quelque chose (ce que les bandits viennent chercher) ? */
+        public boolean laden() {
+            for (ItemStack s : cargo) if (!s.isEmpty()) return true;
+            return false;
+        }
+
+        /** Nombre de piles portées. */
+        public int stacks() {
+            int n = 0;
+            for (ItemStack s : cargo) if (!s.isEmpty()) n++;
+            return n;
+        }
+
+        /** Places libres. */
+        int free() {
+            fit();
+            return capacity() - stacks();
+        }
+
+        /** Valeur des marchandises en émeraudes (au prix courant entre colons), au moins 1 si elle est chargée. */
+        public int goods() {
+            long coins = 0;
+            for (ItemStack s : cargo) if (!s.isEmpty()) coins += (long) Economy.price(s) * s.getCount();
+            return laden() ? (int) Math.max(1, coins / 10) : 0;
+        }
+
+        /** Range une pile dans la cargaison (avec les piles semblables, puis dans une place libre) ; retourne le reste. */
+        ItemStack stow(ItemStack stack) {
+            fit();
+            ItemStack rest = stack.copy();
+            for (ItemStack s : cargo) {
+                if (rest.isEmpty()) break;
+                if (s.isEmpty() || !ItemStack.isSameItemSameComponents(s, rest)) continue;
+                int moved = Math.min(s.getMaxStackSize() - s.getCount(), rest.getCount());
+                if (moved > 0) {
+                    s.grow(moved);
+                    rest.shrink(moved);
+                }
+            }
+            for (int i = 0; i < cargo.size() && !rest.isEmpty(); i++) {
+                if (!cargo.get(i).isEmpty()) continue;
+                int moved = Math.min(rest.getMaxStackSize(), rest.getCount());
+                cargo.set(i, rest.copyWithCount(moved));
+                rest.shrink(moved);
+            }
+            return rest;
+        }
+
+        /** Combien d'objets de cette sorte tiennent encore. */
+        int room(ItemStack sample) {
+            int n = free() * sample.getMaxStackSize();
+            for (ItemStack s : cargo) if (!s.isEmpty() && ItemStack.isSameItemSameComponents(s, sample)) n += s.getMaxStackSize() - s.getCount();
+            return n;
+        }
+
+        /** Vide la cargaison et la retourne (sans les places vides). */
+        List<ItemStack> takeAll() {
+            List<ItemStack> out = new ArrayList<>();
+            for (int i = 0; i < cargo.size(); i++) {
+                if (!cargo.get(i).isEmpty()) out.add(cargo.get(i));
+                cargo.set(i, ItemStack.EMPTY);
+            }
+            return out;
         }
 
         /** Le lieu d'où part le trajet en cours (ou celui qui se prépare). */
@@ -171,7 +274,7 @@ public class Caravans extends SavedData {
             return best;
         }
 
-        CompoundTag save() {
+        CompoundTag save(HolderLookup.Provider registries) {
             CompoundTag t = new CompoundTag();
             t.putInt("id", id);
             t.putInt("kind", kind);
@@ -188,7 +291,17 @@ public class Caravans extends SavedData {
                 l.add(e);
             }
             t.put("escorts", l);
-            t.putInt("goods", goods);
+            ListTag wares = new ListTag();
+            for (int i = 0; i < cargo.size(); i++) {
+                ItemStack s = cargo.get(i);
+                if (s.isEmpty()) continue;
+                CompoundTag w = new CompoundTag();
+                w.putByte("Slot", (byte) i);
+                w.put("item", s.save(registries));
+                wares.add(w);
+            }
+            t.put("cargo", wares);
+            if (!cartItem.isEmpty()) t.put("cartItem", cartItem.save(registries));
             t.putLong("purse", purse);
             t.putLong("rest", restUntil);
             t.putBoolean("ambushed", ambushed);
@@ -199,7 +312,7 @@ public class Caravans extends SavedData {
             return t;
         }
 
-        static Caravan load(CompoundTag t) {
+        static Caravan load(CompoundTag t, HolderLookup.Provider registries) {
             Caravan c = new Caravan();
             c.id = t.getInt("id");
             c.kind = t.getInt("kind");
@@ -213,8 +326,24 @@ public class Caravans extends SavedData {
                 c.escorts.add(e.getUUID("id"));
                 if (e.getBoolean("sworn")) c.sworn.add(e.getUUID("id"));
             }
-            c.goods = t.getInt("goods");
+            if (t.contains("cartItem")) c.cartItem = ItemStack.parse(registries, t.get("cartItem")).orElse(ItemStack.EMPTY);
+            c.fit();
+            for (Tag raw : t.getList("cargo", Tag.TAG_COMPOUND)) {
+                CompoundTag w = (CompoundTag) raw;
+                if (!w.contains("item")) {
+                    ItemStack.parse(registries, w).ifPresent(c::stow); // première version : une simple liste
+                    continue;
+                }
+                int slot = w.getByte("Slot") & 255;
+                ItemStack.parse(registries, w.get("item")).ifPresent(st -> {
+                    if (slot < c.cargo.size() && c.cargo.get(slot).isEmpty()) c.cargo.set(slot, st);
+                    else c.stow(st);
+                });
+            }
             c.purse = t.getLong("purse");
+            // ancienne sauvegarde : des marchandises « sur le papier », sans objets ; le marchand les avait payées
+            // dix pièces l'unité, il retrouve cet argent (rien ne se perd)
+            if (t.contains("goods")) c.purse += t.getInt("goods") * 10L;
             c.restUntil = t.getLong("rest");
             c.ambushed = t.getBoolean("ambushed");
             c.contract = t.getInt("contract");
@@ -443,6 +572,7 @@ public class Caravans extends SavedData {
             c.live = true;
             if (!c.entering) c.progress = c.project(m.getX(), m.getZ());
             followDonkey(level, c, m);
+            pull(level, c); // ce qu'un joueur a pris (ou mis) dans le coffre de l'âne
             talk(level, c, m);
             if (!Wanderers.playerNear(level, m.getX(), m.getZ(), HIDE)) hide(level, c);
         } else {
@@ -458,7 +588,8 @@ public class Caravans extends SavedData {
                 }
             } else if (!c.entering) {
                 // la nuit, on campe au bord de la route ; sous la pluie, on avance moins vite
-                if (!camping(level, c)) c.progress += level.isRaining() ? SPEED * 0.6 : SPEED;
+                // sous la pluie, on avance moins vite ; une charrette aussi
+                if (!camping(level, c)) c.progress += (level.isRaining() ? SPEED * 0.6 : SPEED) * (c.cart() ? 0.85 : 1.0);
                 BlockPos p = c.at(c.progress);
                 Bandits.onCaravanPassing(level, c, p);
                 if (c.progress < c.total() - 4 && level.isPositionEntityTicking(p) && Wanderers.playerNear(level, p, SHOW)) {
@@ -492,8 +623,11 @@ public class Caravans extends SavedData {
             ColonistEntity e = Wanderers.body(level, u);
             if (e != null && !Wanderers.unseen(level, e)) return false;
         }
-        Entity d = c.donkey == null ? null : level.getEntity(c.donkey);
-        return d == null || Wanderers.unseen(level, d.blockPosition());
+        for (UUID a : new UUID[]{c.donkey, c.wagon}) {
+            Entity d = a == null ? null : level.getEntity(a);
+            if (d != null && !Wanderers.unseen(level, d.blockPosition())) return false;
+        }
+        return true;
     }
 
     // ---------------------------------------------------------------- au marché
@@ -532,15 +666,12 @@ public class Caravans extends SavedData {
             town.treasury -= more;
             c.purse += more;
         }
-        // achats : de quoi remplir l'âne, en gardant de quoi payer une escorte
-        int buy = (int) Math.min(40 - c.goods, Math.max(0, c.purse - 40) / 10);
-        if (buy > 0) {
-            c.goods += buy;
-            c.purse -= buy * 10L;
-            if (town != null && town.npcOwned) town.treasury += buy * 10L;
-        }
+        // devenu riche, il achète une charrette à l'artisan de sa ville (ou la lui commande)
+        if (!c.cart() && here != null && here.id == c.from) buyCart(level, here, town, c);
+        // achats : ce que la ville a en trop, de quoi remplir l'âne, en gardant de quoi payer une escorte
+        buy(level, here, town, c);
         data.markDirty();
-        if (!c.royal() && c.goods <= 0 && c.purse < 10) {
+        if (!c.royal() && !c.laden() && c.purse < 10) {
             retire(level, plan, c);
             return;
         }
@@ -597,13 +728,7 @@ public class Caravans extends SavedData {
         Site dest = plan.byId(c.dest());
         ColonyData data = ColonyData.get(level);
         ColonyData.Colony town = dest == null ? null : data.colony(dest.hall);
-        if (town != null && town.npcOwned && c.goods > 0) {
-            market(level, dest, -Math.min(0.25, 0.05 + c.goods * 0.01), CAUSE_ARRIVAL);
-            long value = Math.min(town.treasury, Math.round(c.goods * 10 * 1.3));
-            town.treasury -= value;
-            c.purse += value;
-            c.goods = 0;
-        }
+        sell(level, dest, town, c);
         NpcRegistry reg = NpcRegistry.get(level.getServer());
         // l'escorte engagée est payée et rentre chez elle ; la garde à demeure a sa solde
         for (UUID u : new ArrayList<>(c.escorts)) {
@@ -640,6 +765,158 @@ public class Caravans extends SavedData {
         setDirty();
     }
 
+    // ---------------------------------------------------------------- le grenier : achats et ventes
+
+    /**
+     * Le coffre de l'hôtel de ville (le grenier) de ce lieu. S'il dort loin des joueurs, son terrain est chargé un
+     * instant : cela n'arrive qu'une fois par voyage, au départ ou à l'arrivée d'une caravane.
+     */
+    @Nullable
+    private static TownHallBlockEntity granary(ServerLevel level, @Nullable Site s) {
+        if (s == null || s.hall == null) return null;
+        return level.getBlockEntity(s.hall) instanceof TownHallBlockEntity be ? be : null;
+    }
+
+    /** Ce que la ville garde pour elle de chaque sorte : de quoi nourrir ses gens, et un fond de réserve. */
+    private static int reserve(ItemStack s, int people) {
+        return s.get(DataComponents.FOOD) != null ? Math.max(16, people * 5) : 16;
+    }
+
+    /**
+     * Au départ : le marchand achète au grenier ce que la ville a en trop (la moitié du surplus de chaque sorte, les
+     * plus abondantes d'abord), au cours du marché de la ville, et paie le trésor. Ni argent (émeraudes, pépites)
+     * ni outils : ceux-là, la ville en a besoin.
+     */
+    private void buy(ServerLevel level, @Nullable Site here, @Nullable ColonyData.Colony town, Caravan c) {
+        if (here == null || town == null || !town.npcOwned || c.free() == 0 || c.purse <= RESERVE) return;
+        TownHallBlockEntity hall = granary(level, here);
+        if (hall == null) return;
+        int people = fr.colonie.ai.WorkSite.members(level, town.hall).size();
+        Map<Item, Integer> stock = new HashMap<>();
+        Map<Item, ItemStack> sample = new HashMap<>();
+        for (int i = 0; i < hall.getContainerSize(); i++) {
+            ItemStack s = hall.getItem(i);
+            if (s.isEmpty() || s.is(Items.EMERALD) || s.is(Items.GOLD_NUGGET) || s.getMaxStackSize() == 1) continue;
+            stock.merge(s.getItem(), s.getCount(), Integer::sum);
+            sample.putIfAbsent(s.getItem(), s.copyWithCount(1));
+        }
+        List<Item> kinds = new ArrayList<>(stock.keySet());
+        kinds.sort(Comparator.comparingInt((Item it) -> stock.get(it) - reserve(sample.get(it), people)).reversed());
+        double factor = 1.0 + pressure.getOrDefault(here.id, 0.0);
+        for (Item it : kinds) {
+            ItemStack like = sample.get(it);
+            int surplus = stock.get(it) - reserve(like, people);
+            if (surplus < 2) break; // triées : les suivantes n'en ont pas plus
+            long unit = Math.max(1, Math.round(Economy.price(like) * factor));
+            long budget = c.purse - RESERVE;
+            int want = (int) Math.min(Math.min(surplus / 2, budget / unit), c.room(like));
+            if (want <= 0) continue;
+            ItemStack got = Economy.take(hall, st -> st.is(it), want);
+            if (got.isEmpty()) continue;
+            ItemStack rest = c.stow(got);
+            if (!rest.isEmpty()) hall.insert(rest); // pas la place : ça reste au grenier
+            long cost = unit * (got.getCount() - rest.getCount());
+            c.purse -= cost;
+            town.treasury += cost;
+            if (c.free() == 0 || c.purse - RESERVE < 1) break;
+        }
+        push(level, c);
+    }
+
+    /**
+     * À l'arrivée : le marchand vend sa cargaison au grenier, au cours du marché de la ville (avec sa marge), tant que
+     * le trésor peut payer et que le grenier a de la place. Ce qui ne se vend pas reste dans le coffre de l'âne.
+     */
+    private void sell(ServerLevel level, @Nullable Site dest, @Nullable ColonyData.Colony town, Caravan c) {
+        if (dest == null || town == null || !town.npcOwned || !c.laden()) return;
+        TownHallBlockEntity hall = granary(level, dest);
+        if (hall == null) return;
+        double factor = MARGIN * (1.0 + pressure.getOrDefault(dest.id, 0.0));
+        long earned = 0;
+        for (ItemStack s : c.cargo) {
+            if (s.isEmpty()) continue;
+            long unit = Math.max(1, Math.round(Economy.price(s) * factor));
+            int afford = (int) Math.min(s.getCount(), town.treasury / unit);
+            if (afford <= 0) continue;
+            ItemStack rest = hall.insert(s.copyWithCount(afford));
+            int sold = afford - rest.getCount();
+            if (sold <= 0) continue;
+            s.shrink(sold);
+            town.treasury -= sold * unit;
+            c.purse += sold * unit;
+            earned += sold * unit;
+        }
+        c.fit();
+        push(level, c);
+        // l'abondance fait baisser les prix, d'autant plus que l'arrivage est gros
+        if (earned > 0) market(level, dest, -Math.min(0.25, 0.05 + earned / 10 * 0.01), CAUSE_ARRIVAL);
+    }
+
+    /**
+     * La charrette : le marchand riche l'achète, toute faite, à l'artisan de sa ville (à son étal) ou au grenier,
+     * au prix de l'artisan. S'il n'y en a pas, il la commande : l'artisan la fabriquera (bois, fer, coffre, roues)
+     * et elle l'attendra à son prochain passage. Pour la caravane du roi, c'est le trésor qui paie.
+     */
+    private void buyCart(ServerLevel level, Site here, @Nullable ColonyData.Colony town, Caravan c) {
+        if (town == null || !town.npcOwned) return;
+        Item cart = fr.colonie.core.Reg.CART.get();
+        long price = Economy.price(new ItemStack(cart));
+        if (c.royal() ? town.treasury < price : c.purse < RENOWN + price) return;
+        // à l'étal d'un artisan (son coffre), sinon au grenier
+        ItemStack got = ItemStack.EMPTY;
+        NpcRecord seller = null;
+        for (NpcRecord r : fr.colonie.ai.WorkSite.members(level, town.hall)) {
+            if (r.chest() == null || r.status() != NpcRecord.Status.VIVANT) continue;
+            if (!(level.getBlockEntity(r.chest()) instanceof net.minecraft.world.Container box)) continue;
+            got = Economy.take(box, st -> st.is(cart), 1);
+            if (!got.isEmpty()) {
+                seller = r;
+                break;
+            }
+        }
+        TownHallBlockEntity hall = got.isEmpty() ? granary(level, here) : null;
+        if (hall != null) got = Economy.take(hall, st -> st.is(cart), 1);
+        ColonyData data = ColonyData.get(level);
+        if (got.isEmpty()) {
+            // rien de prêt : il passe commande, à son nom ; l'artisan s'y mettra
+            data.request(town.hall, cart, c.merchant, level.getGameTime());
+            return;
+        }
+        if (c.royal()) town.treasury -= price;
+        else c.purse -= price;
+        if (seller != null) seller.addCoins(price);
+        else town.treasury += price;
+        data.clearRequests(town.hall, c.merchant, cart);
+        data.markDirty();
+        c.cartItem = got;
+        c.fit();
+        setDirty();
+        tellTown(level, here, Component.translatable("caravan.colonie.cart", describe(level, c)));
+    }
+
+    /** Des marchandises qui reviennent à une ville (marchand mort en route) : au grenier, et le reste devant la porte. */
+    private static void deposit(ServerLevel level, @Nullable Site s, List<ItemStack> wares) {
+        TownHallBlockEntity hall = granary(level, s);
+        if (hall == null || s == null) return;
+        for (ItemStack w : wares) {
+            if (w.isEmpty()) continue;
+            ItemStack rest = hall.insert(w);
+            if (!rest.isEmpty()) Block.popResource(level, s.hall.above(), rest);
+        }
+    }
+
+    /** La bourse d'un marchand qui s'arrête (mort ou ruiné) revient au trésor de sa ville, qui l'avait avancée. */
+    private static void refund(ServerLevel level, WorldPlan plan, Caravan c) {
+        Site home = plan.byId(c.from);
+        ColonyData data = ColonyData.get(level);
+        ColonyData.Colony town = home == null || home.hall == null ? null : data.colony(home.hall);
+        if (town != null && c.purse > 0) {
+            town.treasury += c.purse;
+            data.markDirty();
+        }
+        c.purse = 0;
+    }
+
     /** Ruiné (plus rien à vendre ni de quoi acheter) : le marchand renonce et rentre chez lui. */
     private void retire(ServerLevel level, WorldPlan plan, Caravan c) {
         NpcRegistry reg = NpcRegistry.get(level.getServer());
@@ -654,6 +931,9 @@ public class Caravans extends SavedData {
             NpcRecord r = reg.find(u);
             if (r != null) sendHome(level, r, at, false);
         }
+        refund(level, plan, c);
+        // il revend sa charrette à la ville (elle va au grenier)
+        if (c.cart()) deposit(level, here, List.of(c.cartItem));
         caravans.remove(c);
         lostUntil.put(routeKey(c.kind, c.from, c.to), level.getDayTime() / 24000L + 1);
         setDirty();
@@ -673,7 +953,20 @@ public class Caravans extends SavedData {
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(c.contractor);
             if (p != null) p.sendSystemMessage(Component.translatable("caravan.colonie.contract_failed", describe(level, c)).withStyle(ChatFormatting.RED));
         }
-        if (c.goods > 0) market(level, plan.byId(c.dest()), 0.1, CAUSE_ROBBED);
+        pull(level, c);
+        if (c.laden()) {
+            market(level, plan.byId(c.dest()), 0.1, CAUSE_ROBBED);
+            if (c.donkey != null && level.getEntity(c.donkey) instanceof AbstractChestedHorse d && d.isAlive()) {
+                // sous les yeux de quelqu'un : le chargement de l'âne tombe sur la route, à qui le ramassera
+                for (ItemStack s : c.takeAll()) d.spawnAtLocation(s);
+            } else {
+                // sur le papier : ses biens reviennent à la ville la plus proche sur la route
+                deposit(level, plan.byId(c.progress < c.total() / 2 ? c.origin() : c.dest()), c.takeAll());
+            }
+        }
+        // la charrette abandonnée est ramenée à la ville la plus proche
+        if (c.cart()) deposit(level, plan.byId(c.progress < c.total() / 2 ? c.origin() : c.dest()), List.of(c.cartItem));
+        refund(level, plan, c);
         hideDonkey(level, c);
         caravans.remove(c);
         lostUntil.put(routeKey(c.kind, c.from, c.to), level.getDayTime() / 24000L + 2);
@@ -951,36 +1244,17 @@ public class Caravans extends SavedData {
             k++;
         }
         c.donkey = spawnDonkey(level, c, at);
+        if (c.cart()) c.wagon = spawnWagon(level, c);
         c.live = true;
     }
 
-    /** L'âne bâté, chargé de marchandises (et d'un étendard pour la caravane du roi). */
+    /** L'âne bâté : son coffre porte la première part de la cargaison, objet pour objet. */
     @Nullable
     private static UUID spawnDonkey(ServerLevel level, Caravan c, BlockPos at) {
         CompoundTag t = new CompoundTag();
         t.putString("id", "minecraft:donkey");
         t.putBoolean("ChestedHorse", true);
         t.putBoolean("Tame", true);
-        ListTag items = new ListTag();
-        RandomSource rnd = level.random;
-        Item[] wares = {Items.WHITE_WOOL, Items.WHEAT, Items.LEATHER, Items.IRON_INGOT, Items.BREAD, Items.PAPER, Items.HONEY_BOTTLE, Items.SALMON};
-        int slot = 2;
-        if (c.goods > 0) {
-            // les marchandises achetées (leur valeur en émeraudes), et la bourse du marchand
-            int purseEm = (int) Math.min(64, c.purse / 10);
-            if (purseEm > 0) {
-                CompoundTag it = (CompoundTag) new ItemStack(Items.EMERALD, purseEm).save(level.registryAccess());
-                it.putByte("Slot", (byte) slot++);
-                items.add(it);
-            }
-            for (int i = 0; i < 2 + c.goods / 8 && slot < 17; i++) {
-                ItemStack s = new ItemStack(wares[rnd.nextInt(wares.length)], 4 + rnd.nextInt(12));
-                CompoundTag w = (CompoundTag) s.save(level.registryAccess());
-                w.putByte("Slot", (byte) slot++);
-                items.add(w);
-            }
-        }
-        t.put("Items", items);
         UUID id = UUID.randomUUID();
         t.putUUID("UUID", id);
         LIVE_DONKEYS.add(id);
@@ -998,6 +1272,8 @@ public class Caravans extends SavedData {
             return null;
         }
         e.addTag("colonie.caravan");
+        // la bourse reste à la ceinture du marchand : le coffre ne porte que les marchandises
+        fill(e, c, 0);
         e.setCustomName(Component.translatable(c.royal() ? "entity.colonie.royal_donkey" : "entity.colonie.caravan_donkey"));
         if (!level.addFreshEntity(e)) {
             LIVE_DONKEYS.remove(id);
@@ -1006,8 +1282,33 @@ public class Caravans extends SavedData {
         return id;
     }
 
+    /** La charrette du marchand riche, attelée à l'âne, avec un coffre : la seconde part de la cargaison. */
+    @Nullable
+    private static UUID spawnWagon(ServerLevel level, Caravan c) {
+        Entity d = c.donkey == null ? null : level.getEntity(c.donkey);
+        if (d == null) return null;
+        CartEntity w = new CartEntity(fr.colonie.core.Reg.CART_ENTITY.get(), level);
+        w.setKind(CartEntity.CART);
+        w.setChests(1);
+        w.moveTo(d.getX(), d.getY(), d.getZ() - 2.8, d.getYRot(), 0f);
+        w.hitch(d);
+        w.addTag("colonie.caravan");
+        w.setCustomName(Component.translatable("entity.colonie.caravan_cart"));
+        fill(w, c, 1);
+        LIVE_DONKEYS.add(w.getUUID());
+        if (!level.addFreshEntity(w)) {
+            LIVE_DONKEYS.remove(w.getUUID());
+            return null;
+        }
+        return w.getUUID();
+    }
+
     private static void followDonkey(ServerLevel level, Caravan c, ColonistEntity m) {
-        if (c.donkey == null || !(level.getEntity(c.donkey) instanceof AbstractChestedHorse d) || !d.isAlive()) return;
+        // l'âne suit le marchand ; la charrette, attelée, suit l'âne toute seule
+        if (carrier(level, c, 0) instanceof AbstractChestedHorse d) follow(level, d, m);
+    }
+
+    private static void follow(ServerLevel level, AbstractChestedHorse d, ColonistEntity m) {
         double dd = d.distanceToSqr(m);
         if (d.isInWall()) d.teleportTo(m.getX(), m.getY(), m.getZ());
         else if (dd > 20 * 20 && Wanderers.unseen(level, d.blockPosition()) && Wanderers.unseen(level, m.blockPosition())) {
@@ -1023,29 +1324,126 @@ public class Caravans extends SavedData {
             ColonistEntity e = Wanderers.body(level, u);
             if (e != null) e.vanish();
         }
+        pull(level, c);
         hideDonkey(level, c);
         c.live = false;
     }
 
-    private static void hideDonkey(ServerLevel level, Caravan c) {
-        if (c.donkey != null) {
-            Entity d = level.getEntity(c.donkey);
-            if (d != null) d.discard();
-            LIVE_DONKEYS.remove(c.donkey);
-            c.donkey = null;
+    /** Première place de la cargaison portée par l'âne ({@code k = 0}) ou la charrette ({@code k = 1}), et leur nombre. */
+    private static int base(int k) {
+        return k == 0 ? 0 : SLOTS;
+    }
+
+    private static int size(int k) {
+        return k == 0 ? SLOTS : CartEntity.CHEST_SLOTS;
+    }
+
+    /** L'âne ({@code k = 0}) ou la charrette ({@code k = 1}), s'ils sont là. */
+    @Nullable
+    private static Entity carrier(ServerLevel level, Caravan c, int k) {
+        UUID id = k == 0 ? c.donkey : c.wagon;
+        Entity e = id == null ? null : level.getEntity(id);
+        if (e instanceof AbstractChestedHorse d) return d.isAlive() && d.hasChest() ? d : null;
+        return e instanceof CartEntity w && !w.isRemoved() ? w : null;
+    }
+
+    private static ItemStack slot(Entity e, int i) {
+        return e instanceof CartEntity w ? w.cargo.getItem(i) : ((AbstractChestedHorse) e).getSlot(500 + i).get();
+    }
+
+    private static void setSlot(Entity e, int i, ItemStack s) {
+        if (e instanceof CartEntity w) w.cargo.setItem(i, s);
+        else if (e instanceof AbstractChestedHorse d) d.getSlot(500 + i).set(s);
+    }
+
+    /** Remplit le coffre de l'âne ou de la charrette avec sa part de la cargaison. */
+    private static void fill(Entity e, Caravan c, int k) {
+        c.fit();
+        for (int i = 0; i < size(k); i++) {
+            int at = base(k) + i;
+            setSlot(e, i, at < c.cargo.size() ? c.cargo.get(at).copy() : ItemStack.EMPTY);
         }
     }
 
-    /** Les bandits ont pillé la caravane : marchandises et bourse (l'âne est vidé). */
-    static int rob(ServerLevel level, Caravan c) {
-        if (c.goods > 0) get(level).market(level, WorldPlan.get(level).byId(c.dest()), 0.15, CAUSE_ROBBED);
-        int g = c.goods + (int) (c.purse / 20); // la moitié de la bourse y passe aussi
-        c.goods = 0;
-        c.purse -= c.purse / 2;
-        if (c.donkey != null && level.getEntity(c.donkey) instanceof AbstractChestedHorse d) {
-            for (int i = 0; i < 15; i++) d.getSlot(500 + i).set(ItemStack.EMPTY);
+    /** La cargaison, c'est ce qu'il y a dans les coffres (un joueur a pu y prendre ou y mettre quelque chose). */
+    private static void pull(ServerLevel level, Caravan c) {
+        c.fit();
+        for (int k = 0; k < 2; k++) {
+            Entity e = carrier(level, c, k);
+            if (e == null) continue;
+            for (int i = 0; i < size(k) && base(k) + i < c.cargo.size(); i++) {
+                ItemStack s = slot(e, i);
+                c.cargo.set(base(k) + i, s.isEmpty() ? ItemStack.EMPTY : s.copy());
+            }
         }
+    }
+
+    /** Les coffres suivent la cargaison (après une vente, un achat, un pillage). */
+    private static void push(ServerLevel level, Caravan c) {
+        for (int k = 0; k < 2; k++) {
+            Entity e = carrier(level, c, k);
+            if (e != null) fill(e, c, k);
+        }
+    }
+
+    /**
+     * L'âne est mort, ou la charrette a été démontée : son coffre est tombé par terre (le jeu, ou la charrette, s'en
+     * charge), sa part de la cargaison avec. Une charrette démontée tombe en objet : le marchand n'en a plus.
+     */
+    public static void donkeyDied(ServerLevel level, UUID id) {
+        Caravans data = get(level);
+        for (Caravan c : data.caravans) {
+            int k = id.equals(c.donkey) ? 0 : id.equals(c.wagon) ? 1 : -1;
+            if (k < 0) continue;
+            c.fit();
+            boolean lost = false;
+            for (int i = base(k); i < base(k) + size(k) && i < c.cargo.size(); i++) {
+                lost |= !c.cargo.get(i).isEmpty();
+                c.cargo.set(i, ItemStack.EMPTY);
+            }
+            if (lost) data.market(level, WorldPlan.get(level).byId(c.dest()), 0.1, CAUSE_ROBBED);
+            LIVE_DONKEYS.remove(id);
+            if (k == 0) c.donkey = null;
+            else {
+                c.wagon = null;
+                c.cartItem = ItemStack.EMPTY;
+                c.fit();
+            }
+            data.setDirty();
+            return;
+        }
+    }
+
+    private static void hideDonkey(ServerLevel level, Caravan c) {
+        for (UUID a : new UUID[]{c.donkey, c.wagon}) {
+            if (a == null) continue;
+            Entity d = level.getEntity(a);
+            if (d != null) d.discard();
+            LIVE_DONKEYS.remove(a);
+        }
+        c.donkey = null;
+        c.wagon = null;
+    }
+
+    /** On vide l'âne et la charrette : toute la cargaison est emportée (les coffres sont vidés). */
+    static List<ItemStack> unload(ServerLevel level, Caravan c) {
+        pull(level, c);
+        if (c.laden()) get(level).market(level, WorldPlan.get(level).byId(c.dest()), 0.15, CAUSE_ROBBED);
+        List<ItemStack> out = c.takeAll();
+        push(level, c);
         get(level).setDirty();
+        return out;
+    }
+
+    /**
+     * Les bandits ont pillé la caravane : marchandises et moitié de la bourse. Retourne la valeur du butin en
+     * émeraudes, que le clan garde (son butin n'est encore qu'un compte, pas des objets).
+     */
+    static int rob(ServerLevel level, Caravan c) {
+        int g = c.goods();
+        unload(level, c);
+        g += (int) (c.purse / 20); // la moitié de la bourse y passe aussi
+        c.purse -= c.purse / 2;
         return g;
     }
 
@@ -1063,7 +1461,7 @@ public class Caravans extends SavedData {
             p.displayClientMessage(Component.translatable("msg.colonie.holdup_own"), true);
             return false;
         }
-        if (c.goods <= 0 && c.purse < 10) {
+        if (!c.laden() && c.purse < 10) {
             p.displayClientMessage(Component.translatable("msg.colonie.holdup_empty", describe(level, c)), true);
             return false;
         }
@@ -1091,15 +1489,12 @@ public class Caravans extends SavedData {
             fr.colonie.player.Outlaw.theft(p, fr.colonie.player.Outlaw.HOLDUP); // c'est tout de même un vol à main armée
             return true;
         }
-        // le marchand se rend : la moitié de la bourse et les marchandises de l'âne
-        long coins = c.purse / 2;
-        int goods = c.goods;
-        rob(level, c);
-        int em = (int) (coins / 10);
+        // le marchand se rend : la moitié de sa bourse (en émeraudes) et toute la cargaison de l'âne
+        int em = (int) (c.purse / 2 / 10);
+        c.purse -= em * 10L;
         List<ItemStack> loot = new ArrayList<>();
-        if (em > 0) loot.add(new ItemStack(Items.EMERALD, Math.min(64, em)));
-        Item[] wares = {Items.WHITE_WOOL, Items.WHEAT, Items.LEATHER, Items.IRON_INGOT, Items.BREAD, Items.PAPER, Items.HONEY_BOTTLE, Items.SALMON};
-        for (int i = 0; i < 1 + goods / 8; i++) loot.add(fr.colonie.player.Justice.markStolen(new ItemStack(wares[level.random.nextInt(wares.length)], 4 + level.random.nextInt(12))));
+        for (int left = em; left > 0; left -= 64) loot.add(new ItemStack(Items.EMERALD, Math.min(64, left)));
+        for (ItemStack it : unload(level, c)) loot.add(fr.colonie.player.Justice.markStolen(it));
         for (ItemStack it : loot) if (!p.getInventory().add(it)) p.drop(it, false);
         for (ColonistEntity g : guards) g.setTarget(null);
         merchant.getNavigation().stop();
@@ -1143,7 +1538,7 @@ public class Caravans extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag l = new ListTag();
-        for (Caravan c : caravans) l.add(c.save());
+        for (Caravan c : caravans) l.add(c.save(registries));
         tag.put("caravans", l);
         tag.putInt("next", nextId);
         CompoundTag lost = new CompoundTag();
@@ -1171,7 +1566,7 @@ public class Caravans extends SavedData {
 
     public static Caravans load(CompoundTag tag, HolderLookup.Provider registries) {
         Caravans d = new Caravans();
-        for (Tag raw : tag.getList("caravans", Tag.TAG_COMPOUND)) d.caravans.add(Caravan.load((CompoundTag) raw));
+        for (Tag raw : tag.getList("caravans", Tag.TAG_COMPOUND)) d.caravans.add(Caravan.load((CompoundTag) raw, registries));
         d.nextId = Math.max(1, tag.getInt("next"));
         CompoundTag lost = tag.getCompound("lost");
         for (String k : lost.getAllKeys()) d.lostUntil.put(k, lost.getLong(k));

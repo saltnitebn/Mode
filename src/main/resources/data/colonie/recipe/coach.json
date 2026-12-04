@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LGL",
+    "PCP",
+    "W W"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:white_wool"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "C": {
+      "item": "colonie:cart"
+    },
+    "W": {
+      "item": "colonie:wheel"
+    }
+  },
+  "result": {
+    "id": "colonie:coach",
+    "count": 1
+  }
+}

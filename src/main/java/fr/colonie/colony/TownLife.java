@@ -47,7 +47,7 @@ public final class TownLife {
     private static final Map<UUID, Long> RETRY = new java.util.HashMap<>();
     /** Métiers sans lesquels une ville ne tourne pas, du plus urgent au moins urgent. */
     private static final JobType[] VITAL = {JobType.FARMER, JobType.LUMBERJACK, JobType.MERCHANT, JobType.SMITH,
-            JobType.COOK, JobType.MINER};
+            JobType.COOK, JobType.MINER, JobType.ARTISAN};
 
     // ---------- lieux de travail ----------
 
@@ -423,6 +423,7 @@ public final class TownLife {
         return switch (job) {
             case MERCHANT -> city ? 3 : bourg ? 2 : 1;
             case ENGINEER -> 0; // métier retiré
+            case ARTISAN -> city ? 1 : 0; // un artisan dans les villes (charrettes des marchands, objets du mod)
             default -> 1;
         };
     }

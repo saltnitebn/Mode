@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IPI",
+    "WCW",
+    "IWI"
+  ],
+  "key": {
+    "P": {
+      "tag": "minecraft:logs"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "W": {
+      "item": "colonie:wheel"
+    },
+    "C": {
+      "item": "colonie:wagon"
+    }
+  },
+  "result": {
+    "id": "colonie:chariot",
+    "count": 1
+  }
+}

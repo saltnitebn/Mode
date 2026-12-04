@@ -40,6 +40,11 @@ public final class NpcEvents {
             event.setCanceled(true);
             return;
         }
+        // une voiture de compagnie (ou son cheval) revenue d'une vieille sauvegarde : elle est rentrée à la remise
+        if (e.getTags().contains("colonie.company") && !fr.colonie.transport.Coaches.isLive(e.getUUID())) {
+            event.setCanceled(true);
+            return;
+        }
         // l'ancien corps d'un habitant parti (en caravane, au maquis) : il est ailleurs maintenant
         if (e instanceof ColonistEntity c && event.loadedFromDisk() && c.ephemeral()) {
             event.setCanceled(true);
@@ -54,6 +59,10 @@ public final class NpcEvents {
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();
+        // l'âne d'une caravane : son coffre tombe par terre, la caravane n'a plus rien à vendre
+        if (victim.getTags().contains("colonie.caravan") && victim.level() instanceof ServerLevel sl) {
+            fr.colonie.world.Caravans.donkeyDied(sl, victim.getUUID());
+        }
         boolean bandit = victim instanceof ColonistEntity c && c.isBandit();
         if (!(victim instanceof Enemy || bandit) || !(event.getSource().getEntity() instanceof ServerPlayer player)) return;
         if (bandit) fr.colonie.player.Outlaw.goodDeed(player, 10); // un brigand de moins sur les routes

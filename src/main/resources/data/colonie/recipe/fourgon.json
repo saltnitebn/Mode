@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IBI",
+    "WCW",
+    "IWI"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:iron_block"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "W": {
+      "item": "colonie:wheel"
+    },
+    "C": {
+      "item": "colonie:chariot"
+    }
+  },
+  "result": {
+    "id": "colonie:fourgon",
+    "count": 1
+  }
+}

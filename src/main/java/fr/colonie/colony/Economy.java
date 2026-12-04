@@ -20,6 +20,13 @@ public final class Economy {
     public static int price(ItemStack stack) {
         Item item = stack.getItem();
         if (item == Items.DIAMOND) return 40;
+        // le travail de l'artisan : bois, fer et façon
+        if (item == fr.colonie.core.Reg.CART.get()) return 60;
+        if (item == fr.colonie.core.Reg.COACH.get()) return 150;
+        if (item == fr.colonie.core.Reg.WAGON.get()) return 140;
+        if (item == fr.colonie.core.Reg.CHARIOT.get()) return 320;
+        if (item == fr.colonie.core.Reg.FOURGON.get()) return 700;
+        if (item == fr.colonie.core.Reg.WHEEL.get()) return 8;
         if (item == Items.EMERALD) return 10;
         if (stack.is(Tags.Items.INGOTS)) return item == Items.GOLD_INGOT ? 9 : 6;
         if (stack.is(Tags.Items.RAW_MATERIALS)) return 4;

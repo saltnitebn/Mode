@@ -62,6 +62,7 @@ public final class Reg {
     public static final RegistryObject<HutBlock> HUT_BUILDER = registerHut("hut_builder", JobType.BUILDER);
     public static final RegistryObject<HutBlock> HUT_ENGINEER = registerHut("hut_engineer", JobType.ENGINEER);
     public static final RegistryObject<HutBlock> HUT_MERCHANT = registerHut("hut_merchant", JobType.MERCHANT);
+    public static final RegistryObject<HutBlock> HUT_ARTISAN = registerHut("hut_artisan", JobType.ARTISAN);
 
     private static RegistryObject<HutBlock> registerHut(String name, JobType job) {
         return block(name, props -> new HutBlock(props, job),
@@ -84,6 +85,22 @@ public final class Reg {
     public static final RegistryObject<BlockItem> HUT_BUILDER_ITEM = blockItem("hut_builder", HUT_BUILDER);
     public static final RegistryObject<BlockItem> HUT_ENGINEER_ITEM = blockItem("hut_engineer", HUT_ENGINEER);
     public static final RegistryObject<BlockItem> HUT_MERCHANT_ITEM = blockItem("hut_merchant", HUT_MERCHANT);
+    public static final RegistryObject<BlockItem> HUT_ARTISAN_ITEM = blockItem("hut_artisan", HUT_ARTISAN);
+
+    /** La roue de charrette (bois et un clou de fer) et la charrette, faites par l'artisan ou par le joueur. */
+    public static final RegistryObject<Item> WHEEL = ITEMS.register("wheel", () -> new Item(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> CART = ITEMS.register("cart",
+            () -> new fr.colonie.transport.CartItem(fr.colonie.transport.CartEntity.CART, new Item.Properties().stacksTo(1)));
+    /** Des voitures de plus en plus grandes (et chères) : deux coffres doubles, quatre, puis huit. */
+    public static final RegistryObject<Item> WAGON = ITEMS.register("wagon",
+            () -> new fr.colonie.transport.CartItem(fr.colonie.transport.CartEntity.WAGON, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> CHARIOT = ITEMS.register("chariot",
+            () -> new fr.colonie.transport.CartItem(fr.colonie.transport.CartEntity.CHARIOT, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> FOURGON = ITEMS.register("fourgon",
+            () -> new fr.colonie.transport.CartItem(fr.colonie.transport.CartEntity.FOURGON, new Item.Properties().stacksTo(1)));
+    /** Le carrosse : une charrette couverte, avec deux roues de plus, pour voyager à quatre. */
+    public static final RegistryObject<Item> COACH = ITEMS.register("coach",
+            () -> new fr.colonie.transport.CartItem(fr.colonie.transport.CartEntity.COACH, new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<BlockItem> CEMETERY_ITEM = blockItem("cemetery", CEMETERY);
     public static final RegistryObject<BlockItem> GRAVE_ITEM = blockItem("grave", GRAVE);
@@ -94,6 +111,14 @@ public final class Reg {
                     .sized(0.6f, 1.8f)
                     .clientTrackingRange(10)
                     .build("colonist"));
+
+    /** La voiture posée au sol (charrette ou carrosse). */
+    public static final RegistryObject<EntityType<fr.colonie.transport.CartEntity>> CART_ENTITY = ENTITIES.register("cart",
+            () -> EntityType.Builder.<fr.colonie.transport.CartEntity>of(fr.colonie.transport.CartEntity::new, MobCategory.MISC)
+                    .sized(1.6f, 1.0f)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build("cart"));
 
     public static final RegistryObject<Item> COLONIST_SPAWN_EGG = ITEMS.register("colonist_spawn_egg",
             () -> new ForgeSpawnEggItem(COLONIST, 0xC8A064, 0x2F7D32, new Item.Properties()));
@@ -120,6 +145,14 @@ public final class Reg {
                         output.accept(HUT_GUARD_ITEM.get());
                         output.accept(HUT_BUILDER_ITEM.get());
                         output.accept(HUT_MERCHANT_ITEM.get());
+                        output.accept(HUT_ENGINEER_ITEM.get());
+                        output.accept(HUT_ARTISAN_ITEM.get());
+                        output.accept(WHEEL.get());
+                        output.accept(CART.get());
+                        output.accept(WAGON.get());
+                        output.accept(CHARIOT.get());
+                        output.accept(FOURGON.get());
+                        output.accept(COACH.get());
                         output.accept(CEMETERY_ITEM.get());
                         output.accept(COLONIST_SPAWN_EGG.get());
                     })

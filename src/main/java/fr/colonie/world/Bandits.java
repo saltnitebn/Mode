@@ -433,7 +433,7 @@ public class Bandits extends SavedData {
 
     /** Une caravane passe près d'un camp (sur le papier) : embuscade, tirée au sort. */
     static void onCaravanPassing(ServerLevel level, Caravans.Caravan car, BlockPos p) {
-        if (car.ambushed || car.goods <= 0) return;
+        if (car.ambushed || !car.laden()) return;
         Bandits data = get(level);
         for (Clan c : data.clans) {
             if (!c.alive || c.order != ORDER_NONE) continue;
@@ -494,7 +494,7 @@ public class Bandits extends SavedData {
         }
         if (bodies < 2) return;
         for (Caravans.Caravan car : Caravans.get(level).all()) {
-            if (!car.live || car.ambushed || car.goods <= 0) continue;
+            if (!car.live || car.ambushed || !car.laden()) continue;
             ColonistEntity m = Wanderers.body(level, car.merchant);
             if (m == null || m.distanceToSqr(c.camp.getX(), m.getY(), c.camp.getZ()) > 110 * 110) continue;
             car.ambushed = true;
@@ -613,7 +613,7 @@ public class Bandits extends SavedData {
             }
             for (Caravans.Caravan car : Caravans.get(level).all()) {
                 ColonistEntity m = Wanderers.body(level, car.merchant);
-                if (m == null || car.goods <= 0 || car.ambushed || m.distanceToSqr(p) > 40 * 40) continue;
+                if (m == null || !car.laden() || car.ambushed || m.distanceToSqr(p) > 40 * 40) continue;
                 if (forceAmbush(level, c, m.blockPosition())) {
                     leading.remove(e.getKey());
                     p.sendSystemMessage(Component.translatable("clan.colonie.ambush_now", c.name).withStyle(ChatFormatting.DARK_RED));
@@ -635,7 +635,7 @@ public class Bandits extends SavedData {
                 bestM = m;
             }
         }
-        if (best == null || best.goods <= 0) return false;
+        if (best == null || !best.laden()) return false;
         // ils sortent du bois, à une vingtaine de pas de la route
         // ils sortent du bois, hors de vue, à vingt ou quarante pas de la route
         BlockPos from0 = null;

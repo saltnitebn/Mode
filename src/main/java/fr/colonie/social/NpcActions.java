@@ -77,6 +77,7 @@ public final class NpcActions {
         out.addAll(fr.colonie.player.Justice.actions(p, npc));
         out.addAll(fr.colonie.player.Bounties.actions(p, npc));
         out.addAll(fr.colonie.world.Bandits.actions(p, npc));
+        out.addAll(fr.colonie.transport.Coaches.actions(p, npc));
         if (npc.record().job() == fr.colonie.colony.JobType.BUILDER) {
             ColonyData.Colony c = npc.colony();
             if (c != null && c.isLord(p.getUUID())) {
@@ -172,7 +173,7 @@ public final class NpcActions {
         PlayerProfile prof = PlayerData.get(p);
         ServerLevel level = p.serverLevel();
         if (Commerce.handle(p, npc, a) || fr.colonie.player.Justice.handle(p, npc, a) || fr.colonie.player.Bounties.handle(p, npc, a)
-                || fr.colonie.world.Bandits.handle(p, npc, a)) return;
+                || fr.colonie.world.Bandits.handle(p, npc, a) || fr.colonie.transport.Coaches.handle(p, npc, a)) return;
         if (a.equals("party_invite")) {
             fr.colonie.player.Party.invite(p, npc);
             return;
