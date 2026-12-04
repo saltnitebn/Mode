@@ -177,3 +177,16 @@ d'un joueur), `npc/TrustEvent.java`, `npc/NpcEvents.java`, `npc/ColonistEntity.j
 `world/Caravans.java`, `social/Commerce.java`, `world/TownEvents.java`.
 Reste : la réputation ne s'efface pas avec le temps ; le pardon de la justice (amende, pèlerinage) n'efface pas
 encore la réputation des villes, seulement le statut de hors-la-loi.
+
+## Religion, calendrier et pèlerinages (décembre 2026)
+
+| # | Demande | État |
+|---|---------|------|
+| 1 | Messe le dimanche (un jour sur sept) et les jours saints, 9 h – 10 h 30 : le prêtre (ou le pape) célèbre à son église, les cloches sonnent, les habitants y vont selon leur foi (les gardes restent à leur poste) | fait, non compilé |
+| 2 | La quête : chaque fidèle donne 1 à 3 pièces selon sa bourse, de sa bourse à celle du prêtre ; le pauvre ne donne rien. Le lendemain, l'aumône : ce que le prêtre a au-delà de 120 pièces va, 2 par 2, aux habitants qui ont moins de 10 pièces | fait, non compilé |
+| 3 | Un jour saint au milieu de chaque saison : Pâques, la Saint-Jean, la fête des Moissons, Noël. Messe le matin, banquet le soir (le banquet du grenier des fêtes, au-delà de la réserve ; pas de banquet si le grenier est maigre) | fait, non compilé |
+| 4 | Pèlerinages : chaque jour saint, jusqu'à 2 habitants pieux par ville partent à pied vers la ville du pape (moins de 3000 blocs), sinon l'église voisine (moins de 1200 blocs). Ils laissent 5 pièces d'offrande au clergé du sanctuaire, échangent les nouvelles, prient à l'église si un joueur est là, puis rentrent à pied | fait, non compilé |
+
+Rien ne se crée : la quête, l'aumône et l'offrande passent d'une bourse à une autre ; sans clergé au sanctuaire, l'offrande va au trésor de la ville.
+Option de configuration : `religion` (section monde).
+Code : `social/Religion.java`, `ai/actions/MassAction.java`, `ai/actions/PilgrimAction.java`.

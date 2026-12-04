@@ -1,0 +1,6 @@
+-d
+/tmp/out
+-proc:none
+fr/colonie/social/Religion.java
+fr/colonie/ai/actions/MassAction.java
+fr/colonie/ai/actions/PilgrimAction.java

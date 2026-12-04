@@ -274,11 +274,13 @@ public class SocialLife extends SavedData {
         ServerLevel level = server.overworld();
         SocialLife s = get(level);
         long day = today(server);
+        Religion.tick(server); // les pèlerins en route
         if (s.lastDay == day) return;
         s.lastDay = day;
         s.festivals.values().removeIf(f -> f.day < day);
         s.dailyRumors(level, day);
         Festivals.daily(level, day);
+        Religion.daily(level, day); // l'aumône, les jours saints et les pèlerinages
         Marriages.daily(level, day);
         s.setDirty();
     }
