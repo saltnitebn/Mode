@@ -443,6 +443,8 @@ public class ColonistEntity extends PathfinderMob {
                 downedBy = null;
             }
             deathCause = source.getEntity() != null ? "death.colonie.killed" : "death.colonie.accident";
+            fr.colonie.ColonieMod.LOGGER.info("{} à terre ({}, par {})", record().fullName(), source.getMsgId(),
+                    source.getEntity() == null ? "-" : source.getEntity().getName().getString());
             setHealth(1.0f);
             setTarget(null);
             brain.interrupt();
