@@ -45,7 +45,7 @@ public class SmeltAction extends Action {
         if (f != null && f.getItem(SLOT_INPUT).isEmpty() && npc.count(JobRules::isSmeltableOre) == 0) {
             Container chest = WorkSite.ownChest(npc);
             if (chest != null && Economy.count(chest, JobRules::isSmeltableOre) > 0) return 0.45;
-            if (WorkSite.findSeller(npc, JobRules::isSmeltableOre) != null) return 0.4;
+            if (WorkSite.findSeller(npc, JobRules::isSmeltableOre) != null && !ingotsCheaper(npc)) return 0.4;
         }
         return 0;
     }
@@ -53,6 +53,42 @@ public class SmeltAction extends Action {
     @Override
     public String key() {
         return "smelt";
+    }
+
+    private static final java.util.function.Predicate<ItemStack> COAL =
+            st -> st.is(net.minecraft.world.item.Items.COAL) || st.is(net.minecraft.world.item.Items.CHARCOAL);
+
+    /**
+     * Le forgeron fait ses comptes : un lingot tout fait à l'échoppe coûte-t-il moins cher que le minerai brut
+     * plus le charbon pour le fondre (un charbon fond huit minerais) ? Alors il achète les lingots.
+     */
+    private static boolean ingotsCheaper(ColonistEntity npc) {
+        if (!(npc.level() instanceof net.minecraft.server.level.ServerLevel sl)) return false;
+        WorkSite.Seller ingots = WorkSite.findSeller(npc, st -> st.is(net.minecraftforge.common.Tags.Items.INGOTS));
+        WorkSite.Seller ore = WorkSite.findSeller(npc, JobRules::isSmeltableOre);
+        if (ingots == null || ore == null) return false;
+        double ingot = WorkSite.askingPrice(sl, ingots, sample(ingots.container(), st -> st.is(net.minecraftforge.common.Tags.Items.INGOTS)));
+        double raw = WorkSite.askingPrice(sl, ore, sample(ore.container(), JobRules::isSmeltableOre));
+        WorkSite.Seller coal = npc.count(JobRules::burns) > 0 ? null : WorkSite.findSeller(npc, COAL);
+        double fuel = coal == null ? 0 : WorkSite.askingPrice(sl, coal, sample(coal.container(), COAL)) / 8.0;
+        return ingot < raw + fuel;
+    }
+
+    private static ItemStack sample(Container c, java.util.function.Predicate<ItemStack> what) {
+        for (int i = 0; i < c.getContainerSize(); i++) if (what.test(c.getItem(i))) return c.getItem(i);
+        return ItemStack.EMPTY;
+    }
+
+    /** Pas de quoi chauffer le fourneau : il achète du charbon à l'échoppe (à défaut, du bois). */
+    private void buyFuel(Container furnace) {
+        if (npc.count(JobRules::burns) > 0 || !furnace.getItem(SLOT_FUEL).isEmpty()) return;
+        WorkSite.Seller s = WorkSite.findSeller(npc, COAL);
+        if (s != null) {
+            WorkSite.buy(npc, s, COAL, 4);
+            return;
+        }
+        s = WorkSite.findSeller(npc, st -> st.is(net.minecraft.tags.ItemTags.LOGS));
+        if (s != null) WorkSite.buy(npc, s, st -> st.is(net.minecraft.tags.ItemTags.LOGS), 4);
     }
 
     @Override
@@ -74,6 +110,8 @@ public class SmeltAction extends Action {
         if (!stocked && seller != null) {
             if (!moveNear(seller.pos(), 2.5)) return ticks > 900 ? Status.FAILURE : Status.RUNNING;
             WorkSite.buy(npc, seller, JobRules::isSmeltableOre, 16);
+            Container fc = WorkSite.container(npc.level(), WorkSite.utility(npc, WorkSite.Utility.FURNACE));
+            if (fc != null) buyFuel(fc); // au même marché, de quoi fondre
             seller = null;
             stocked = true;
         }

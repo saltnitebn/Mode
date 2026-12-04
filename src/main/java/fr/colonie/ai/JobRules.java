@@ -38,7 +38,7 @@ public final class JobRules {
     /** Objets que le colon garde toujours (hors nourriture, gérée à part). */
     public static boolean keeps(@Nullable JobType job, ItemStack s) {
         // l'artisan vend coffres, établis et fourneaux (les siens sont déjà posés)
-        if (s.is(Items.CRAFTING_TABLE) || s.is(Items.CHEST) || s.is(Items.FURNACE)) return job != JobType.ENGINEER && job != JobType.SMITH;
+        if (s.is(Items.CRAFTING_TABLE) || s.is(Items.CHEST) || s.is(Items.FURNACE)) return job != JobType.SMITH;
         if (job == null) return false;
         if (job.tool() != ToolKind.NONE && job.tool().matches(s)) return true;
         return switch (job) {

@@ -34,8 +34,9 @@ public class RestAction extends Action {
             npc.startSleeping(bed);
             return Status.RUNNING;
         }
-        BlockPos hall = npc.getTownHall();
-        if (hall != null && !moveNear(hall, 5.0)) return Status.RUNNING;
+        // sans lit : il dort près de son lieu de travail (pas tous en tas devant l'hôtel de ville)
+        BlockPos spot = npc.record().workplace() != null ? npc.record().workplace() : npc.getTownHall();
+        if (spot != null && !moveNear(spot, 5.0)) return Status.RUNNING;
         npc.getNavigation().stop();
         return Status.RUNNING;
     }

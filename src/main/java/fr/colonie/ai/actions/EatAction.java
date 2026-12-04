@@ -38,7 +38,7 @@ public class EatAction extends Action {
         Container chest = WorkSite.ownChest(npc);
         if (chest != null && Economy.count(chest, JobRules::isFood) > 0) return true;
         WorkSite.Seller seller = WorkSite.findSeller(npc, JobRules::isFood);
-        return seller != null && (seller.owner() == null || npc.record().coins() > 0);
+        return seller != null; // l'échoppe fait crédit à qui a faim ; ailleurs findSeller ne garde que ce qu'il peut payer
     }
 
     @Override

@@ -17,8 +17,9 @@ import javax.annotation.Nullable;
 import java.util.Iterator;
 
 /**
- * Ranger sa production dans son coffre. La part des taxes part à l'hôtel de ville
- * (le stock du seigneur) ; le reste appartient au colon, qui pourra le vendre aux autres.
+ * Écouler sa production : dans une ville à échoppes, il la vend au marchand (l'impôt est payé en pièces) ;
+ * sinon il la range dans son coffre (la part des taxes part au grenier de l'hôtel de ville) pour la vendre
+ * aux autres, ou, sans coffre, la vend à l'hôtel de ville.
  */
 public class DepositAction extends Action {
     public DepositAction(ColonistEntity npc) {
@@ -52,12 +53,14 @@ public class DepositAction extends Action {
             return products >= 4 ? 0.3 : 0.1;
         }
         if (WorkSite.utility(npc, WorkSite.Utility.CHEST) == null) {
-            // pas de coffre : il vend sa production à l'hôtel de ville
-            if (npc.colony() == null || products < 8) return 0;
+            // pas de coffre : il vend sa production à l'hôtel de ville (seulement là où il n'y a pas d'échoppe)
+            if (npc.colony() == null || products < 8 || stallTown()) return 0;
             return npc.emptySlots() <= 2 ? 0.8 : 0.4;
         }
         if (!npc.record().pending().isEmpty()) return 0.6;
         if (products == 0) return 0;
+        // ville à échoppes, marchand sans le sou : il garde sa production pour la lui vendre plus tard
+        if (npc.record().job() != JobType.MERCHANT && npc.emptySlots() > 2 && stallTown()) return 0;
         if (npc.emptySlots() <= 2) return 0.85;
         if (products >= 24) return 0.5;
         return products >= 8 ? 0.3 : 0.1;
@@ -66,6 +69,12 @@ public class DepositAction extends Action {
     @Override
     public String key() {
         return "deposit";
+    }
+
+    /** Une ville à échoppes : tout s'y vend au marchand, rien ne va au grenier de l'hôtel de ville. */
+    private boolean stallTown() {
+        return npc.level() instanceof net.minecraft.server.level.ServerLevel sl && npc.getTownHall() != null
+                && WorkSite.hasStalls(sl, npc.getTownHall());
     }
 
     @Nullable
@@ -81,7 +90,8 @@ public class DepositAction extends Action {
         Container chest = WorkSite.container(npc.level(), chestPos);
         if (chest == null) return Status.FAILURE;
         ColonyData.Colony colony = npc.colony();
-        double rate = colony == null || !colony.founded ? 0 : colony.taxRate;
+        // dans une ville à échoppes, l'impôt se paie en pièces à la vente, pas en marchandises au grenier
+        double rate = colony == null || !colony.founded || stallTown() ? 0 : colony.taxRate;
         Container hall = colony == null ? null : WorkSite.container(npc.level(), colony.hall);
         NpcRecord r = npc.record();
 
@@ -154,7 +164,6 @@ public class DepositAction extends Action {
         if (merchant == null) return Status.FAILURE;
         ColonyData.Colony colony = npc.colony();
         double rate = colony == null || !colony.founded ? 0 : colony.taxRate;
-        Container hall = colony == null ? null : WorkSite.container(sl, colony.hall);
         NpcRecord r = npc.record();
         JobType job = r.job();
         int food = 0;
@@ -166,11 +175,6 @@ public class DepositAction extends Action {
                 food += s.getCount();
                 continue;
             }
-            if (hall != null && rate > 0) {
-                int tax = Economy.taxShare(s.getCount(), rate, npc.getRandom());
-                if (tax > 0) s.shrink(tax - Economy.insert(hall, s.copyWithCount(tax)).getCount());
-                if (s.isEmpty()) continue;
-            }
             int unit = Math.max(1, Economy.price(s));
             int n = (int) Math.min(s.getCount(), merchant.coins() / unit);
             if (n <= 0) break; // le marchand n'a plus de quoi payer
@@ -181,6 +185,15 @@ public class DepositAction extends Action {
             merchant.addCoins(-(long) n * unit);
             r.addCoins((long) n * unit);
             earned += (long) n * unit;
+        }
+        // l'impôt de la ville, en pièces, sur ce qu'il a gagné
+        if (earned > 0 && colony != null && rate > 0) {
+            long tax = Math.round(earned * rate);
+            if (tax > 0) {
+                r.addCoins(-tax);
+                colony.treasury += tax;
+                ColonyData.get(sl).markDirty();
+            }
         }
         npc.playSound(SoundEvents.VILLAGER_TRADE, 0.6f, 1.0f);
         return earned > 0 ? Status.SUCCESS : Status.FAILURE;

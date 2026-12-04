@@ -119,7 +119,6 @@ public final class Reg {
                         output.accept(HUT_COOK_ITEM.get());
                         output.accept(HUT_GUARD_ITEM.get());
                         output.accept(HUT_BUILDER_ITEM.get());
-                        output.accept(HUT_ENGINEER_ITEM.get());
                         output.accept(HUT_MERCHANT_ITEM.get());
                         output.accept(CEMETERY_ITEM.get());
                         output.accept(COLONIST_SPAWN_EGG.get());

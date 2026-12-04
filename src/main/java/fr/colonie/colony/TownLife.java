@@ -44,7 +44,7 @@ public final class TownLife {
     /** Habitants dont le lieu de travail a été choisi depuis le démarrage du serveur. */
     private static final Set<UUID> PLACED = new HashSet<>();
     /** Métiers sans lesquels une ville ne tourne pas, du plus urgent au moins urgent. */
-    private static final JobType[] VITAL = {JobType.FARMER, JobType.LUMBERJACK, JobType.MERCHANT, JobType.SMITH, JobType.ENGINEER,
+    private static final JobType[] VITAL = {JobType.FARMER, JobType.LUMBERJACK, JobType.MERCHANT, JobType.SMITH,
             JobType.COOK, JobType.MINER};
 
     // ---------- lieux de travail ----------
@@ -279,31 +279,50 @@ public final class TownLife {
     }
 
     /**
-     * Les fermes et les moulins des alentours livrent du pain au grenier, d'autant plus que la ville
-     * a de fermiers et de cuisiniers : une ville qui perd ses fermiers finit par avoir faim.
+     * Les fermes et les moulins des alentours livrent du pain (et des graines) aux échoppes de la ville,
+     * d'autant plus que la ville a de fermiers et de cuisiniers : une ville qui perd ses fermiers finit par
+     * avoir faim. Sans échoppe, ils livrent au grenier de l'hôtel de ville.
      */
     private static void supply(ServerLevel sl, ColonyData.Colony c, List<NpcRecord> people) {
-        if (!(sl.getBlockEntity(c.hall) instanceof TownHallBlockEntity be)) return;
+        List<net.minecraft.world.Container> shops = new ArrayList<>();
+        for (NpcRecord r : people) {
+            if (r.job() != JobType.MERCHANT || r.chest() == null) continue;
+            net.minecraft.world.Container ct = fr.colonie.ai.WorkSite.container(sl, r.chest());
+            if (ct != null) shops.add(ct);
+        }
+        if (shops.isEmpty()) {
+            if (!(sl.getBlockEntity(c.hall) instanceof TownHallBlockEntity be)) return;
+            shops.add(be);
+        }
         int farmers = 0, cooks = 0;
         for (NpcRecord r : people) {
             if (r.job() == JobType.FARMER) farmers++;
             else if (r.job() == JobType.COOK) cooks++;
         }
         int have = 0, seeds = 0;
-        for (int i = 0; i < be.getContainerSize(); i++) {
-            ItemStack s = be.getItem(i);
-            if (s.is(Items.BREAD)) have += s.getCount();
-            if (s.is(Items.WHEAT_SEEDS)) seeds += s.getCount();
+        for (net.minecraft.world.Container ct : shops) {
+            have += Economy.count(ct, s -> s.is(Items.BREAD));
+            seeds += Economy.count(ct, s -> s.is(Items.WHEAT_SEEDS));
         }
         int want = people.size() * 5;
         int add = Math.min(want - have, 4 + farmers * 10 + cooks * 6);
+        // chaque livraison va à l'échoppe la moins garnie
         while (add > 0) {
-            int n = Math.min(64, add);
-            ItemStack rest = be.insert(new ItemStack(Items.BREAD, n));
+            net.minecraft.world.Container to = shops.get(0);
+            int least = Integer.MAX_VALUE;
+            for (net.minecraft.world.Container ct : shops) {
+                int n = Economy.count(ct, s -> s.is(Items.BREAD));
+                if (n < least) {
+                    least = n;
+                    to = ct;
+                }
+            }
+            int n = Math.min(16, add);
+            ItemStack rest = Economy.insert(to, new ItemStack(Items.BREAD, n));
             if (!rest.isEmpty()) break;
             add -= n;
         }
-        if (farmers > 0 && seeds < 16) be.insert(new ItemStack(Items.WHEAT_SEEDS, 16 - seeds));
+        if (farmers > 0 && seeds < 16) Economy.insert(shops.get(0), new ItemStack(Items.WHEAT_SEEDS, 16 - seeds));
     }
 
     /** Sagesse d'un habitant : éloquence, sens des affaires, savoir, et l'expérience de l'âge. */
@@ -342,7 +361,7 @@ public final class TownLife {
         boolean city = kind == SiteKind.VILLE, bourg = kind == SiteKind.BOURG;
         return switch (job) {
             case MERCHANT -> city ? 3 : bourg ? 2 : 1;
-            case ENGINEER -> city ? 2 : 1;
+            case ENGINEER -> 0; // métier retiré
             default -> 1;
         };
     }
@@ -358,7 +377,8 @@ public final class TownLife {
         long now = ColonieCalendar.get(sl.getServer()).totalTicks();
         for (NpcRecord r : people) {
             if (r.role() != NpcRole.NONE || r.caravan() != 0 || r.clan() != 0 || r.hunting() != null || r.fence()) continue;
-            if (r.job() != null) byJob.computeIfAbsent(r.job(), k -> new ArrayList<>()).add(r);
+            if (r.job() != null && r.job() != JobType.ENGINEER) byJob.computeIfAbsent(r.job(), k -> new ArrayList<>()).add(r);
+            else if (r.job() == JobType.ENGINEER && sl.getEntity(r.id()) instanceof ColonistEntity) idle.add(r); // l'ancien ingénieur change de métier
             else if (r.stage(now) != NpcRecord.LifeStage.ENFANT && sl.getEntity(r.id()) instanceof ColonistEntity) idle.add(r);
         }
         SiteKind kind = site(sl, c);

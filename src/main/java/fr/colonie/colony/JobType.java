@@ -20,7 +20,8 @@ public enum JobType implements StringRepresentable {
     GUARD("guard", Skill.COMBAT, ToolKind.SWORD, true),
     BUILDER("builder", Skill.CONSTRUCTION, ToolKind.NONE, false),
     /** Fabrique à la demande, dans son atelier (établi et coffre), contre de l'argent ou du troc. */
-    ENGINEER("engineer", Skill.CONSTRUCTION, ToolKind.NONE, true),
+    /** Retiré : chacun fabrique ce dont il a besoin. Gardé pour les mondes existants, plus jamais attribué. */
+    ENGINEER("engineer", Skill.CONSTRUCTION, ToolKind.NONE, false),
     /** Tient une échoppe : achète ce que les habitants veulent vendre, le revend un peu plus cher. */
     MERCHANT("merchant", Skill.COMMERCE, ToolKind.NONE, true);
 

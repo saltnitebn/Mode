@@ -76,22 +76,8 @@ public class ObtainAction extends Action {
         return "obtain:" + reason;
     }
 
-    /** Atelier où l'on va passer commande (forgeron ou ingénieur), ou null. */
-    @Nullable
-    private BlockPos ordering;
-
     @Override
     protected Status tick() {
-        if (ordering != null) {
-            // on va voir l'artisan à son atelier pour lui commander l'objet
-            if (!moveNear(ordering, 3.0) && ticks < MAX_TICKS + 900) return Status.RUNNING;
-            if (npc.level() instanceof ServerLevel sl) {
-                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, npc.getX(), npc.getEyeY() + 0.3, npc.getZ(), 3, 0.3, 0.2, 0.3, 0);
-            }
-            npc.swing(InteractionHand.MAIN_HAND);
-            request();
-            return Status.FAILURE;
-        }
         if (ticks > MAX_TICKS) return Status.FAILURE;
         if (step == null) {
             step = next();
@@ -101,11 +87,8 @@ public class ObtainAction extends Action {
         Boolean done = run(step);
         if (done == null) return Status.RUNNING;
         if (!done) {
-            if (step.kind() == Kind.FAIL && orderable()) {
-                ordering = workshop();
-                if (ordering != null) return Status.RUNNING;
-                request();
-            }
+            // ni à vendre, ni de quoi le fabriquer : on le commande (le forgeron le fera et le vendra à l'échoppe)
+            if (step.kind() == Kind.FAIL && orderable()) request();
             return Status.FAILURE;
         }
         if (step.kind() == Kind.DONE) {
@@ -300,26 +283,6 @@ public class ObtainAction extends Action {
 
     private Item wanted() {
         return targets.size() >= 2 ? targets.get(targets.size() - 2) : targets.get(0);
-    }
-
-    /** L'atelier de l'artisan qui fera l'objet (forgeron pour le métal, ingénieur pour le reste), s'il n'est pas déjà commandé. */
-    @Nullable
-    private BlockPos workshop() {
-        if (!(npc.level() instanceof ServerLevel sl) || npc.getTownHall() == null) return null;
-        ColonyData.Colony c = ColonyData.get(sl).colony(npc.getTownHall());
-        Item wanted = wanted();
-        if (c == null) return null;
-        for (ColonyData.Request r : c.requests) if (r.item() == wanted && r.requester().equals(npc.getUUID())) return null;
-        boolean metal = fr.colonie.ai.JobRules.metalwork(wanted);
-        BlockPos best = null, fallback = null;
-        for (fr.colonie.npc.NpcRecord r : WorkSite.members(sl, npc.getTownHall())) {
-            BlockPos at = r.chest() != null ? r.chest() : r.workplace();
-            if (at == null || r.id().equals(npc.getUUID())) continue;
-            if (r.job() == (metal ? fr.colonie.colony.JobType.SMITH : fr.colonie.colony.JobType.ENGINEER)) best = at;
-            else if (r.job() == fr.colonie.colony.JobType.SMITH || r.job() == fr.colonie.colony.JobType.ENGINEER) fallback = at;
-        }
-        BlockPos at = best != null ? best : fallback;
-        return at != null && at.distSqr(npc.blockPosition()) < 160 * 160 ? at : null;
     }
 
     /** Échec : on passe commande à la colonie (l'artisan s'en chargera, on la lui achètera à son étal). */

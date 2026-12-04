@@ -62,8 +62,8 @@ public final class Candidates {
         list.add(new GatherItemsAction(npc));
 
         // un coffre à soi pour ranger sa production
-        // (l'artisan qui vend, forgeron ou ingénieur, en a toujours besoin : c'est son étal)
-        boolean shop = job == JobType.SMITH || job == JobType.ENGINEER || job == JobType.MERCHANT;
+        // (le forgeron et le marchand en ont toujours besoin : son stock, son échoppe)
+        boolean shop = job == JobType.SMITH || job == JobType.MERCHANT;
         if (WorkSite.utility(npc, WorkSite.Utility.CHEST) == null && (shop || DepositAction.products(npc) > 0)) {
             list.add(new ObtainAction(npc, List.of(Items.CHEST), 1, true,
                     npc.emptySlots() <= 4 ? 0.75 : 0.45, "chest", WorkSite.Utility.CHEST));
@@ -99,7 +99,7 @@ public final class Candidates {
             }
             case COOK -> addCook(npc, list);
             case SMITH -> addSmith(npc, list);
-            case ENGINEER -> addEngineer(npc, list);
+            case ENGINEER -> { } // métier retiré : le maire lui en donne un autre
             case BUILDER -> {
                 list.add(new fr.colonie.construction.BuildAction(npc));
                 // un matériau manque : le fabriquer, l'acheter, ou le commander
@@ -165,36 +165,14 @@ public final class Candidates {
         return WorkSite.findSeller(npc, what) != null;
     }
 
-    /** L'ingénieur : un établi et un coffre à son atelier, les commandes des habitants, un coffre et un établi en vente. */
-    private static void addEngineer(ColonistEntity npc, List<Action> list) {
-        if (WorkSite.utility(npc, WorkSite.Utility.TABLE) == null) {
-            list.add(new ObtainAction(npc, List.of(Items.CRAFTING_TABLE), 1, true, 0.6, "table", WorkSite.Utility.TABLE));
-        }
-        orders(npc, list, false);
-        if (WorkSite.ownChest(npc) == null) return;
-        for (Item item : new Item[]{Items.CHEST, Items.CRAFTING_TABLE, Items.BUCKET}) {
-            if (onMarket(npc, s -> s.is(item))) continue;
-            list.add(new ObtainAction(npc, List.of(item), 1, false, 0.3, "make", null));
-            break;
-        }
-    }
-
-    /**
-     * Les commandes de la colonie : au forgeron le métal (outils, armes, armures, lingots), à l'ingénieur tout
-     * le reste. S'il n'y a pas l'un des deux, l'autre prend tout.
-     */
+    /** Les commandes de la colonie (ce que personne n'a pu acheter ni fabriquer) : le forgeron s'en charge. */
     private static void orders(ColonistEntity npc, List<Action> list, boolean smith) {
         ColonyData.Colony colony = npc.colony();
-        if (colony == null || colony.requests.isEmpty() || !(npc.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
-        boolean other = false;
-        for (NpcRecord r : WorkSite.members(sl, colony.hall)) {
-            if (r.job() == (smith ? JobType.ENGINEER : JobType.SMITH)) other = true;
-        }
+        if (colony == null || colony.requests.isEmpty()) return;
         Container chest = WorkSite.ownChest(npc);
         for (ColonyData.Request req : colony.requests) {
             Item item = req.item();
             if (req.requester().equals(npc.getUUID())) continue;
-            if (other && JobRules.metalwork(item) != smith) continue;
             boolean inStock = npc.count(s -> s.is(item)) > 0 || (chest != null && Economy.count(chest, s -> s.is(item)) > 0);
             if (inStock) continue;
             list.add(new ObtainAction(npc, List.of(item), 1, false, 0.6, "order", null));
