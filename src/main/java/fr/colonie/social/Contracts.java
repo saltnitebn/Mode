@@ -65,7 +65,7 @@ public class Contracts extends SavedData {
     private static final String NAME = "colonie_contracts";
 
     /** Valeur du champ « caravane » d'un enfant perdu : il n'est plus en ville et attend qu'on le retrouve. */
-    public static final int LOST = -3;
+    public static final int LOST = -4; // -1 retour, -2 cocher, -3 pèlerin
     /** Contrats affichés au plus dans une même guilde. */
     private static final int MAX_BOARD = 5;
     /** Contrats en cours au plus pour un même joueur. */
