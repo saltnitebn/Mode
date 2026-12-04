@@ -28,6 +28,10 @@ public enum TrustEvent {
     CHARME("charmed", 5, Motivation.COMMUNAUTE),
     MENSONGE("lie", -15, Motivation.HONNEUR),
     ABANDON("abandoned", -20, Motivation.COMMUNAUTE),
+    /** Guilde des bâtisseurs : le seigneur a accepté (ou refusé) sa requête, ou la ville inaugure un bâtiment. */
+    REQUETE_ACCEPTEE("request_accepted", 5, null),
+    REQUETE_REFUSEE("request_refused", -3, null),
+    INAUGURATION("inauguration", 5, null),
     /** A vu le joueur achever un habitant. */
     MEURTRE_TEMOIN("murder_witness", -40, Motivation.SECURITE),
     /** N'a rien vu, mais on lui a raconté une bonne action du joueur (voir social/Reputation). */

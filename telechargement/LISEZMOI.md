@@ -1,6 +1,6 @@
 # Télécharger le mod Colonie
 
-**[Télécharger Colonie-0.2.0-forge-1.21.1.jar](https://github.com/saltnitebn/Mode/raw/claude/colonie-medieval-rpg-mod-jujqrv/telechargement/Colonie-0.2.0-forge-1.21.1.jar)**
+**[Télécharger Colonie-0.2.0-forge-1.21.1.jar](https://github.com/saltnitebn/Mode/raw/main/telechargement/Colonie-0.2.0-forge-1.21.1.jar)**
 
 Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
@@ -36,7 +36,37 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 ## Nouveautés de cette version
 
-### La journée de travail des habitants (dernière mise à jour)
+### Les bâtisseurs réparent les dégâts (dernière mise à jour)
+
+Un creeper explose au milieu de la ville ? Un zombie enfonce une porte ? La ville se répare toute seule :
+
+- **Le jeu retient chaque bloc perdu** dans une ville (explosion de creeper, de TNT, boule de feu, Wither, bloc
+  emporté par un enderman, porte enfoncée par un zombie) et ce qu'il était : planches, pierre, vitres, escaliers,
+  porte, lit, panneau avec son texte…
+- **Le bâtisseur de la ville vient tout remettre**, bloc par bloc, en commençant par le bas, exactement comme
+  avant (les portes et les lits avec leurs deux moitiés, les panneaux avec leur texte). Sa fiche indique
+  « répare la ville ». Réparer passe avant les chantiers neufs. La nuit, il dort comme tout le monde.
+- **Rien ne se crée** : il ramasse d'abord les débris tombés autour, puis prend ce qu'il faut dans son coffre ou
+  au grenier de l'hôtel de ville, et sinon l'achète à l'échoppe ou à un habitant (des pavés au mineur…). Ce qui
+  se fabrique (planches, vitres, escaliers, portes…), il le fabrique. S'il ne trouve pas un matériau, il passe
+  au suivant et revient au premier plus tard. La terre arrachée est remise en terre (l'herbe repousse), la roche
+  est rebouchée avec des pavés.
+- **Il est payé par le maire, le seigneur ou le roi** : une pièce par bloc remis, prise sur le trésor de la ville.
+  À la fin, un message dit qui a réparé, combien de blocs, et qui a payé combien.
+- **Les villes de PNJ** sans bâtisseur en nomment un (le plus doué en construction d'un métier où l'on est
+  plusieurs, ou un habitant sans travail).
+- **Dans votre colonie**, c'est votre bâtisseur qui répare, payé sur le trésor de la colonie. Sans bâtisseur, un
+  message vous prévient qu'il en faut un. S'il est bloqué faute d'un matériau que personne n'a (de la terre, des
+  pavés…), un message vous dit lequel : mettez-en au grenier de l'hôtel de ville.
+  Ce que **vous** faites sauter vous-même dans votre colonie n'est pas « réparé » : c'est voulu.
+- **L'hôtel de ville, les ateliers, le cimetière et les tombes ne sautent plus** : une explosion ne peut plus
+  détruire une ville entière d'un coup.
+- La végétation (herbes, fleurs, feuilles, cultures) n'est pas remise : elle repousse toute seule.
+- Un dégât qu'on n'a pas pu réparer en dix jours (matériau introuvable) est oublié.
+
+Pour voir ce qui reste à réparer : commande `/colonie degats`.
+
+### La journée de travail des habitants
 
 Les habitants suivent maintenant un vrai horaire :
 

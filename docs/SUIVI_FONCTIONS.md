@@ -161,6 +161,29 @@ Code : `social/Breeders.java` (enclos, écurie, vente), `ai/actions/BreedAction.
 `ai/actions/PackAnimalAction.java`, `transport/Coaches.java`, `world/Caravans.java`.
 Reste : les ânes « de louage » des caravanes et les chevaux prêtés des compagnies sans éleveur viennent encore de rien.
 
+# Suivi : les bâtisseurs réparent les dégâts (décembre 2026)
+
+Demande : « il faut que les bâtisseurs réparent les dégâts : un creeper pète, ils réparent (payés par le maire / seigneur / roi) ».
+
+| Point | État |
+|---|---|
+| Les blocs détruits dans une ville sont notés avec ce qu'ils étaient (explosions : creeper, TNT, boule de feu, Wither ; monstres : enderman, zombie qui enfonce une porte, Wither qui creuse) | fait, testé en jeu (TNT au bourg : 108 blocs notés) |
+| Ce que le seigneur fait sauter lui-même dans sa colonie n'est pas noté ; la végétation non plus (elle repousse) | fait |
+| Hôtel de ville, ateliers, cimetière et tombes ne sautent plus | fait, testé en jeu |
+| Le bâtisseur remet les blocs par le bas, tels qu'ils étaient (portes et lits en deux moitiés, texte des panneaux) ; réparer passe avant les chantiers neufs | fait, testé en jeu |
+| Rien ne se crée : débris ramassés, puis coffre du bâtisseur et grenier de l'hôtel de ville, puis achat à l'échoppe sur le trésor ; ce qui se fabrique est fabriqué ; sinon achat à un habitant (pavés au mineur) | fait, testé en jeu (débris, grenier) |
+| Un matériau que personne n'a ne bloque pas les autres : le bâtisseur cherche chaque matériau à tour de rôle | fait, testé en jeu (terre puis pavés) |
+| Test complet : TNT au bourg + maison de test (porte, lit, panneau, torche, vitre, toit) → 176 blocs remis, 176 pièces payées, plus aucun dégât ; porte, lit, panneau (avec son texte), torche et vitre remis à l'identique ; un bâtisseur mort étouffé dans le cratère → corrigé (il ne pose plus de bloc sur quelqu'un) | testé en jeu |
+| Payé une pièce par bloc sur le trésor ; message de fin : qui a réparé, combien de blocs, qui a payé (roi, seigneur ou maire) | fait, testé en jeu |
+| Ville de PNJ sans bâtisseur : le maire / seigneur / roi en nomme un | fait |
+| Colonie du joueur : message s'il n'y a pas de bâtisseur, ou s'il manque un matériau qu'on ne fabrique pas | fait |
+
+Code : `construction/Repairs.java` (dégâts notés, sauvegarde, nomination), `construction/RepairAction.java` (la réparation),
+`ai/Candidates.java` (le bâtisseur répare, fabrique le matériau manquant). Débogage : `/colonie degats`.
+
+Limites connues : le bois est remis avec les planches qu'a le bâtisseur (toit de chêne refait en sapin s'il n'a que du
+sapin) ; les vitres ne tombent pas quand elles explosent, il faut en fabriquer ou en acheter ; un dégât non réparé en
+dix jours est oublié.
 ## Contrats de la guilde des aventuriers (décembre 2026)
 
 | # | Demande | État |
@@ -242,3 +265,14 @@ Code : `politics/Realms.java` (puissances, terres, armées), `politics/Diplomacy
 `politics/Wars.java` (chaque jour), `politics/Politics.java` (joueur, commande, liens avec les caravanes et les fermes).
 Reste : les armées se battent sur le papier (les soldats restent visibles chez eux entre deux batailles) ; pas encore de
 bataille jouée en vrai sous les yeux du joueur.
+
+## Guilde des bâtisseurs (décembre 2026, non compilé)
+
+| Fonction | Où | État |
+|---|---|---|
+| Table des plans (clic droit sur la hutte du bâtisseur), 3 commandes max, paiement bloqué en séquestre | construction/Guild, client/GuildPlansScreen | à tester en jeu |
+| Parchemin de chantier + hologramme vert/rouge, rotation shift + molette | construction/SiteScrollItem, client/Hologram | à tester en jeu |
+| Requêtes des habitants (sans-abri, refuge plein, gardes, atelier trop petit), acceptées +5 / refusées −3 | Guild.needs/dailyRequests, hôtel de ville shift + clic droit | à tester en jeu |
+| Villes PNJ : le chef commande seul tous les 5 jours (ColonieConfig.DAYS_PER_MONTH) | Guild.chiefReview, TownLife.run | à tester en jeu |
+| Chantier vivant : palissade, panneau, échafaudage, pause faute de matériaux, badauds | construction/SiteLife, BuildAction, WatchSiteAction | à tester en jeu |
+| Inauguration : cloche, feux d'artifice du grenier, confiance +5 | SiteLife.inaugurate | à tester en jeu |

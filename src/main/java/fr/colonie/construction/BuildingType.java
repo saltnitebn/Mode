@@ -24,7 +24,17 @@ public enum BuildingType {
     STALL("stall", false),
     BARRACKS("barracks", false),
     /** Améliorer les ateliers d'un métier (count = niveau visé). */
-    UPGRADE("upgrade", true);
+    UPGRADE("upgrade", true),
+    // ---- Guilde des bâtisseurs : bourg (seigneur) et cité (roi) ----
+    /** La forge : l'atelier du forgeron, commandé tout fait. */
+    FORGE("forge", false),
+    /** Un pan de remparts. */
+    WALLS("walls", false),
+    WATCHTOWER("watchtower", false),
+    /** La grande église de la cité (le plan de l'abbatiale). */
+    CATHEDRAL("cathedral", false),
+    /** Le port : un quai de bois sur l'eau. */
+    PORT("port", false);
 
     public final String id;
     public final boolean needsJob;
@@ -62,6 +72,11 @@ public enum BuildingType {
             case STALL -> Buildings.stall(p, r);
             case BARRACKS -> Buildings.dormitory(p, r, 4, net.minecraft.world.level.block.Blocks.RED_BED, JobType.GUARD);
             case UPGRADE -> null;
+            case FORGE -> Buildings.workshop(p, r, JobType.SMITH);
+            case WALLS -> Buildings.rampart(p, r);
+            case WATCHTOWER -> Buildings.watchtower(p, r);
+            case CATHEDRAL -> Buildings.church(p, r, true);
+            case PORT -> Buildings.dock(p, r);
         };
     }
 }

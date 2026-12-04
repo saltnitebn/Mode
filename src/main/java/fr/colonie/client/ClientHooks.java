@@ -30,6 +30,16 @@ public final class ClientHooks {
         Minecraft.getInstance().setScreen(new BuildOrdersScreen(payload));
     }
 
+    /** Guilde des bâtisseurs : la Table des plans (ou le tableau des requêtes), mise à jour si elle est déjà ouverte. */
+    public static void openGuild(CompoundTag tag) {
+        Minecraft.getInstance().setScreen(new GuildPlansScreen(tag));
+    }
+
+    /** Guilde des bâtisseurs : le plan reçu pour l'hologramme du parchemin. */
+    public static void hologram(CompoundTag tag) {
+        Hologram.receive(tag);
+    }
+
     public static void openJournal(fr.colonie.core.network.JournalPayload payload) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof JournalScreen js) js.update(payload);
