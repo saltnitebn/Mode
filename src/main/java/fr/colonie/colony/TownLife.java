@@ -76,10 +76,23 @@ public final class TownLife {
         if (r.job() != JobType.MERCHANT || chest == null || !sl.isLoaded(chest)) return;
         if (!sl.getBlockState(chest).is(Blocks.CHEST)) return;
         BlockPos at = chest.above();
-        if (sl.getBlockState(at).is(BlockTags.STANDING_SIGNS) || !sl.getBlockState(at).isAir()) return;
-        int rot = Math.floorMod(Math.round((npc.getYRot() + 180f) * 16f / 360f), 16); // face à la rue (là où il se tient)
-        sl.setBlock(at, Blocks.SPRUCE_SIGN.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.StandingSignBlock.ROTATION, rot), 3);
+        // le panneau regarde le côté libre du coffre (là où l'on se tient pour acheter)
+        int rot = 0;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            BlockPos front = chest.relative(d);
+            if (sl.getBlockState(front).isAir() && sl.getBlockState(front.above()).isAir()) {
+                rot = net.minecraft.world.level.block.state.properties.RotationSegment.convertToSegment(d);
+                break;
+            }
+        }
+        var rotation = net.minecraft.world.level.block.StandingSignBlock.ROTATION;
+        if (sl.getBlockState(at).is(BlockTags.STANDING_SIGNS)) {
+            // un panneau déjà posé (avant cette version, il pouvait regarder un mur) : on le tourne vers l'allée
+            if (sl.getBlockState(at).getValue(rotation) != rot) sl.setBlock(at, sl.getBlockState(at).setValue(rotation, rot), 3);
+            return;
+        }
+        if (!sl.getBlockState(at).isAir()) return;
+        sl.setBlock(at, Blocks.SPRUCE_SIGN.defaultBlockState().setValue(rotation, rot), 3);
         if (sl.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.SignBlockEntity be) {
             var text = new net.minecraft.world.level.block.entity.SignText()
                     .setMessage(1, Component.translatable("sign.colonie.stall.1"))

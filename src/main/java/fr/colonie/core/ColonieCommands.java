@@ -68,7 +68,9 @@ public final class ColonieCommands {
                             if (r.job() != null && r.job() != fr.colonie.colony.JobType.GUARD && r.workplace() != null) {
                                 var tk = r.job().tool();
                                 acts.merge("~" + job + " wp" + (int) Math.sqrt(r.workplace().distSqr(hall)) + " outil"
-                                        + (tk == fr.colonie.colony.ToolKind.NONE ? "-" : String.valueOf(e.count(tk::matches))), 1, Integer::sum);
+                                        + (tk == fr.colonie.colony.ToolKind.NONE ? "-" : String.valueOf(e.count(tk::matches)))
+                                        + (r.chest() == null ? " sanscoffre" : " pieces" + r.coins()
+                                                + (r.job() == fr.colonie.colony.JobType.MERCHANT ? " echoppe " + r.chest().toShortString() : "")), 1, Integer::sum);
                             }
                             String f = e.brain().lastFailure();
                             if (f != null && !f.isEmpty()) fails.merge(job + ":" + f, 1, Integer::sum);
