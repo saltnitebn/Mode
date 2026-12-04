@@ -165,6 +165,14 @@ public final class TownEvents {
                 return true;
             }
         }
+        if (pick == 2 || pick == 3) {
+            // une nouvelle qui court en ville (venue d'ailleurs par les caravanes, ou née ici)
+            Component news = fr.colonie.social.SocialLife.tell(level, c.hall, rnd, fr.colonie.social.SocialLife.lastTold(level));
+            if (news != null) {
+                say(p, npc, news);
+                return true;
+            }
+        }
         if (pick == 1) {
             for (NpcRecord r : fr.colonie.ai.WorkSite.members(level, c.hall)) {
                 if (r.role() == NpcRole.CHEF && !r.id().equals(npc.getUUID())) {

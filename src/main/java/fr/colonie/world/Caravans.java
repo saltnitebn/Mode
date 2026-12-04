@@ -729,6 +729,9 @@ public class Caravans extends SavedData {
         ColonyData data = ColonyData.get(level);
         ColonyData.Colony town = dest == null ? null : data.colony(dest.hall);
         sell(level, dest, town, c);
+        // le marchand apporte les nouvelles de la ville d'où il vient
+        Site from = plan.byId(c.origin());
+        if (from != null && dest != null) fr.colonie.social.SocialLife.carry(level, from.hall, dest.hall);
         NpcRegistry reg = NpcRegistry.get(level.getServer());
         // l'escorte engagée est payée et rentre chez elle ; la garde à demeure a sa solde
         for (UUID u : new ArrayList<>(c.escorts)) {

@@ -111,7 +111,7 @@ public final class Bounties {
         // le sang est payé ; reste la méfiance
         v.setBlood(0);
         v.setLarceny(Math.max(v.larceny(), Outlaw.THEFT));
-        Wanderers.news(victim.serverLevel(), Component.translatable("msg.colonie.bounty_news", victim.getDisplayName(), hunter.getDisplayName())
+        Wanderers.news(victim.serverLevel(), victim.blockPosition(), Component.translatable("msg.colonie.bounty_news", victim.getDisplayName(), hunter.getDisplayName())
                 .withStyle(ChatFormatting.GRAY));
     }
 

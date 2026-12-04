@@ -1153,5 +1153,16 @@
   "action.colonie.coach_dismiss": "Dismiss the coachman",
   "action.colonie.coach_dismiss.tip": "They leave the seat and walk home; what's paid stays paid.",
   "action.colonie.coach_hire": "Hire as coachman (%s emeralds)",
-  "action.colonie.coach_hire.tip": "%s emeralds a day, %s days paid up front. They will drive your coach."
+  "action.colonie.coach_hire.tip": "%s emeralds a day, %s days paid up front. They will drive your coach.",
+  "action.colonie.evening": "spending the evening",
+  "evening.colonie.tavern": "at the tavern",
+  "evening.colonie.feast": "at the feast",
+  "rumor.colonie.today": "Word today is: %1$s",
+  "rumor.colonie.yesterday": "Word yesterday was: %1$s",
+  "rumor.colonie.days_ago": "Word going round for %2$s days: %1$s",
+  "feast.colonie.month": "Tonight is the monthly feast in %s! Banquet in front of the town hall.",
+  "feast.colonie.cancelled": "No monthly feast in %s: the granary is too lean for a banquet.",
+  "wedding.colonie.local": "Wedding in %3$s: %1$s marries %2$s. The whole town celebrates tonight.",
+  "wedding.colonie.between": "%1$s of %2$s marries %3$s of %4$s and moves there. Wedding feast tonight in %4$s.",
+  "wedding.colonie.newcomer": "%1$s of %2$s has married %3$s and is walking over to live in your colony."
 }
