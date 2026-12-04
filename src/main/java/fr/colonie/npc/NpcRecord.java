@@ -125,6 +125,9 @@ public class NpcRecord {
     /** Où l'on a vu la bête pour la dernière fois (pour savoir si elle est perdue ou seulement hors de portée). */
     @javax.annotation.Nullable
     private BlockPos packSeen;
+    /** Son rêve et son épargne (voir {@link Ambition}), ou null : il n'en a pas (ou pas encore). */
+    @Nullable
+    private Ambition ambition;
 
     public NpcRecord(UUID id) {
         this.id = id;
@@ -407,6 +410,34 @@ public class NpcRecord {
         coins = Math.max(0, coins + amount);
     }
 
+    // ---- rêve et épargne ----
+
+    @Nullable
+    public Ambition ambition() {
+        return ambition;
+    }
+
+    public void setAmbition(@Nullable Ambition a) {
+        this.ambition = a;
+    }
+
+    /** Ce qu'il possède en tout : sa bourse et son épargne. */
+    public long wealth() {
+        return coins + (ambition == null ? 0 : ambition.saved());
+    }
+
+    /**
+     * Renonce à son rêve : l'épargne retourne dans sa bourse, les objets réunis vont avec ses affaires
+     * (à ranger à son retour, ou à ses héritiers). Rien ne se perd.
+     */
+    public void dropAmbition() {
+        if (ambition == null) return;
+        coins += ambition.empty();
+        for (ItemStack s : ambition.kit()) if (!s.isEmpty()) pending.add(s);
+        ambition.kit().clear();
+        ambition = null;
+    }
+
     // ---- travail ----
 
     @Nullable
@@ -585,6 +616,7 @@ public class NpcRecord {
 
     /** Classe sociale selon la bourse. */
     public String wealthClass() {
+        long coins = wealth();
         if (coins < 20) return "poor";
         if (coins < 100) return "modest";
         if (coins < 300) return "comfortable";
@@ -642,6 +674,7 @@ public class NpcRecord {
         if (purse) tag.putBoolean("purse", true);
         if (packAnimal != null) tag.putUUID("pack", packAnimal);
         putPos(tag, "packSeen", packSeen);
+        if (ambition != null) tag.put("ambition", ambition.save(registries));
         tag.putString("familyName", familyName);
         tag.putBoolean("female", female);
         tag.putLong("birth", birthTick);
@@ -697,6 +730,7 @@ public class NpcRecord {
         r.purse = tag.getBoolean("purse");
         if (tag.hasUUID("pack")) r.packAnimal = tag.getUUID("pack");
         r.packSeen = getPos(tag, "packSeen");
+        if (tag.contains("ambition", Tag.TAG_COMPOUND)) r.ambition = Ambition.load(tag.getCompound("ambition"), registries);
         if (tag.contains("class")) try {
             r.fightClass = fr.colonie.player.PlayerClass.valueOf(tag.getString("class"));
         } catch (IllegalArgumentException e) {

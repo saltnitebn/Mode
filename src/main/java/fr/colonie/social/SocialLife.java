@@ -282,6 +282,7 @@ public class SocialLife extends SavedData {
         Festivals.daily(level, day);
         Religion.daily(level, day); // l'aumône, les jours saints et les pèlerinages
         Marriages.daily(level, day);
+        Ambitions.daily(level, day);
         s.setDirty();
     }
 

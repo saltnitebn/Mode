@@ -190,3 +190,18 @@ encore la réputation des villes, seulement le statut de hors-la-loi.
 Rien ne se crée : la quête, l'aumône et l'offrande passent d'une bourse à une autre ; sans clergé au sanctuaire, l'offrande va au trésor de la ville.
 Option de configuration : `religion` (section monde).
 Code : `social/Religion.java`, `ai/actions/MassAction.java`, `ai/actions/PilgrimAction.java`.
+
+# Suivi : les ambitions des habitants (décembre 2026)
+
+| # | Demande | État |
+|---|---------|------|
+| 1 | Chaque adulte peut avoir un rêve, choisi selon sa personnalité, son métier, ses compétences, sa famille et sa ville : ouvrir sa boutique, sa forge, sa taverne ou son élevage (un journalier, dans le métier où il est le meilleur) ; devenir chevalier (un garde aguerri, combat 12 ou plus, dans une ville qui a un seigneur ou dans la colonie d'un joueur) ; quitter sa ville pour une ville voisine plus prospère (un célibataire libre d'une ville de PNJ) ; doter son enfant | fait, non compilé |
+| 2 | Il économise avec ses vraies pièces : chaque jour, une part de ce qu'il a au-delà de 20 pièces (80 pour un marchand), plus s'il aime l'argent. En cas de coup dur (moins de 5 pièces), il reprend de quoi vivre dans son épargne | fait, non compilé |
+| 3 | Le rêve se réalise avec de vrais échanges : le droit d'établissement va au trésor de la ville et il prend un atelier libre de ce métier ; le futur chevalier achète son épée et sa cotte de fer au forgeron ou à l'échoppe (objets réels du coffre, payés au vendeur), puis paie l'adoubement au seigneur ; celui qui part emporte son épargne et fait le chemin à pied ; la dot va dans la bourse de l'enfant devenu grand | fait, non compilé |
+| 4 | Rien ne se perd : s'il renonce (rien n'avance pendant 120 jours, ou il devient autre chose), s'il part ou s'il meurt, l'épargne retourne dans sa bourse (donc à ses héritiers) et l'équipement réuni rejoint ses affaires | fait, non compilé |
+| 5 | Le joueur peut aider : le rêve s'affiche sur la fiche ; l'habitant en parle au joueur qu'il connaît (confiance 10 ou plus) quand il passe tout près, une fois par jour au plus ; boutons « donner 10 pièces » et « donner ce qui manque » ; un don d'argent (Maj + clic) va dans l'épargne, l'épée ou la cotte offerte au futur chevalier rejoint son paquetage. Quand le rêve se réalise, ceux qui l'ont aidé gagnent beaucoup de confiance | fait, non compilé |
+| 6 | Dans une colonie de joueur : le seigneur adoube lui-même le garde prêt (bouton « Adouber », le prix va au trésor), et on le prévient quand il manque un atelier à celui qui veut ouvrir le sien | fait, non compilé |
+
+Code : `npc/Ambition.java` (le rêve, l'épargne, le paquetage, les aides), `social/Ambitions.java` (tout le reste),
+appelé chaque jour depuis `social/SocialLife.java`, et toutes les 5 secondes pour un habitant chargé (`ColonistEntity`).
+À vérifier en jeu : l'équipement du nouveau chevalier (épée en main, cotte portée) et sa garde.
