@@ -64,6 +64,7 @@ public final class ColonieCommands {
                             src.sendSuccess(() -> Component.literal("épidémie lancée : " + d.id), true);
                             return 1;
                         })))
+                .then(Commands.literal("politique").executes(ctx -> fr.colonie.politics.Politics.command(ctx.getSource())))
                 .then(Commands.literal("activite").requires(s -> s.hasPermission(2)).executes(ctx -> {
                     var src = ctx.getSource();
                     var level = src.getLevel();

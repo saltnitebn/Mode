@@ -24,6 +24,7 @@ import fr.colonie.npc.ColonistEntity;
 import fr.colonie.npc.NpcRecord;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
@@ -42,6 +43,11 @@ public final class Candidates {
         JobType job = r.job();
 
         // les gens de passage : caravanes et bandits ne vivent que leur vie de voyageurs ou de brigands
+        if (r.caravan() == fr.colonie.social.Religion.PILGRIM) { // un pèlerin au sanctuaire : il prie à l'église
+            list.add(new fr.colonie.ai.actions.PilgrimAction(npc));
+            list.add(new IdleAction(npc));
+            return list;
+        }
         if (r.caravan() != 0) {
             list.add(new fr.colonie.ai.actions.TravelAction(npc));
             return list;
@@ -55,12 +61,18 @@ public final class Candidates {
             return list;
         }
         list.add(new IdleAction(npc));
+        // un chantier de la Guilde des bâtisseurs : on s'arrête quelques secondes pour regarder
+        if (npc.brain().memory().containsKey(fr.colonie.construction.SiteLife.WATCH)) {
+            list.add(new fr.colonie.construction.WatchSiteAction(npc));
+        }
         if (job != JobType.GUARD || r.training() > 0) list.add(new RestAction(npc)); // les recrues dorment
         list.add(new EatAction(npc));
         // la soirée : la taverne, ou la fête de la ville (enfants compris)
         list.add(new fr.colonie.ai.actions.EveningAction(npc));
         // malade : il garde le lit (le guérisseur vient à son chevet)
         if (r.sick()) list.add(new fr.colonie.ai.actions.SickAction(npc));
+        // le dimanche et les jours saints : la messe à l'église (le prêtre la célèbre)
+        list.add(new fr.colonie.ai.actions.MassAction(npc));
         if (npc.isChild()) return list; // les enfants jouent, mangent et dorment
         list.add(new fr.colonie.ai.actions.ProvisionAction(npc)); // à l'automne : les réserves pour l'hiver
         list.add(new DepositAction(npc));
@@ -112,9 +124,13 @@ public final class Candidates {
             case BREEDER -> addBreeder(npc, list);
             case HEALER -> addHealer(npc, list);
             case BUILDER -> {
+                // réparer la ville (explosion, porte enfoncée…) passe avant les chantiers neufs
+                list.add(new fr.colonie.construction.RepairAction(npc));
+                addRepairMaterial(npc, list);
                 list.add(new fr.colonie.construction.BuildAction(npc));
                 // un matériau manque : le fabriquer, l'acheter, ou le commander
                 ColonyData.Colony colony = npc.colony();
+                addSiteKit(npc, colony, list);
                 if (colony != null && colony.project != null && colony.project.missing != null) {
                     Item m = colony.project.missing;
                     if (npc.count(fr.colonie.construction.ConstructionService.accepts(m)) == 0) {
@@ -177,6 +193,49 @@ public final class Candidates {
             list.add(new ObtainAction(npc, n.items(), n.count() * 2, true, 0.55, "herbs_buy", null));
             return;
         }
+    }
+
+    /**
+     * Guilde des bâtisseurs : avant d'ouvrir un chantier, le bâtisseur réunit des barrières pour la palissade et un
+     * panneau (il les fabrique ou les achète, rien ne se crée). S'il n'y arrive pas, le chantier se fait sans.
+     */
+    private static void addSiteKit(ColonistEntity npc, @javax.annotation.Nullable ColonyData.Colony colony, List<Action> list) {
+        if (colony == null || colony.project != null || !(npc.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        fr.colonie.construction.ProjectOrder next = fr.colonie.construction.Guild.next(colony);
+        if (next == null) return;
+        fr.colonie.build.Blueprint bp = fr.colonie.construction.Guild.blueprint(sl, colony, next);
+        if (bp == null) return;
+        int fences = fr.colonie.construction.SiteLife.fencesFor(bp);
+        java.util.function.Predicate<ItemStack> isFence = st -> st.is(net.minecraft.tags.ItemTags.WOODEN_FENCES);
+        int have = npc.count(isFence);
+        Container own = WorkSite.ownChest(npc), hall = WorkSite.container(sl, colony.hall);
+        if (own != null) have += fr.colonie.colony.Economy.count(own, isFence);
+        if (hall != null) have += fr.colonie.colony.Economy.count(hall, isFence);
+        if (have < fences) {
+            list.add(new ObtainAction(npc, fr.colonie.construction.ConstructionService.alternatives(Items.OAK_FENCE),
+                    Math.min(64, fences - have), true, 0.58, "site_fences", null));
+        }
+        java.util.function.Predicate<ItemStack> isSign = st -> st.is(net.minecraft.tags.ItemTags.SIGNS);
+        int signs = npc.count(isSign) + (own == null ? 0 : fr.colonie.colony.Economy.count(own, isSign))
+                + (hall == null ? 0 : fr.colonie.colony.Economy.count(hall, isSign));
+        if (signs == 0) list.add(new ObtainAction(npc, List.of(Items.OAK_SIGN, Items.SPRUCE_SIGN, Items.BIRCH_SIGN), 1, true, 0.57,
+                "site_sign", null));
+    }
+
+    /** Il manque un matériau pour réparer la ville, qui se fabrique (planches, vitres…) : le fabriquer ou l'acheter. */
+    private static void addRepairMaterial(ColonistEntity npc, List<Action> list) {
+        ColonyData.Colony colony = npc.colony();
+        if (colony == null || !(npc.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        fr.colonie.construction.Repairs.Town town = fr.colonie.construction.Repairs.get(sl).town(colony.hall);
+        if (town == null || town.missing == null) return;
+        Item m = town.missing;
+        if (npc.count(fr.colonie.construction.ConstructionService.accepts(m)) > 0) {
+            town.missing = null; // il l'a : retour aux réparations
+            return;
+        }
+        int n = m.getDefaultMaxStackSize() == 1 ? 1 : Math.max(1, Math.min(64, town.missingCount));
+        list.add(new ObtainAction(npc, fr.colonie.construction.ConstructionService.alternatives(m), n, true, 0.6,
+                "repair_material", null));
     }
 
     private static void addCook(ColonistEntity npc, List<Action> list) {

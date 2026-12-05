@@ -106,6 +106,10 @@ public final class Reg {
     public static final RegistryObject<Item> COACH = ITEMS.register("coach",
             () -> new fr.colonie.transport.CartItem(fr.colonie.transport.CartEntity.COACH, new Item.Properties().stacksTo(1)));
 
+    /** Guilde des bâtisseurs : le parchemin de chantier, pour placer un bâtiment commandé (hologramme). */
+    public static final RegistryObject<Item> SITE_SCROLL = ITEMS.register("site_scroll",
+            () -> new fr.colonie.construction.SiteScrollItem(new Item.Properties().stacksTo(1)));
+
     public static final RegistryObject<BlockItem> CEMETERY_ITEM = blockItem("cemetery", CEMETERY);
     public static final RegistryObject<BlockItem> GRAVE_ITEM = blockItem("grave", GRAVE);
 

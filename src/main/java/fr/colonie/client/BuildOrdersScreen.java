@@ -61,6 +61,11 @@ public class BuildOrdersScreen extends ColonieScreen {
             case STALL -> new ItemStack(Items.EMERALD);
             case BARRACKS -> new ItemStack(Items.SHIELD);
             case UPGRADE -> new ItemStack(Items.EXPERIENCE_BOTTLE);
+            case FORGE -> new ItemStack(Items.ANVIL);
+            case WALLS -> new ItemStack(Items.STONE_BRICK_WALL);
+            case WATCHTOWER -> new ItemStack(Items.CROSSBOW);
+            case CATHEDRAL -> new ItemStack(Items.BELL);
+            case PORT -> new ItemStack(Items.OAK_BOAT);
         };
     }
 

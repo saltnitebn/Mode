@@ -23,6 +23,12 @@ public final class ColonySimulation {
         NpcRegistry reg = NpcRegistry.get(server);
         RandomSource rnd = level.random;
         data.expireRequests(level.getGameTime());
+        fr.colonie.construction.Repairs.tick(level);
+        // Guilde des bâtisseurs : les habitants des colonies des joueurs affichent leurs requêtes (une fois par jour)
+        for (net.minecraft.core.BlockPos hall : new java.util.ArrayList<>(data.townHalls())) {
+            ColonyData.Colony c = data.colony(hall);
+            if (c != null && !c.npcOwned && level.isLoaded(hall)) fr.colonie.construction.Guild.dailyRequests(level, c);
+        }
         data.releaseMissing(id -> {
             NpcRecord r = reg.find(id);
             return r != null && r.status() == NpcRecord.Status.VIVANT;

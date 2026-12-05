@@ -71,9 +71,16 @@ public final class NpcEvents {
         if (!(victim instanceof Enemy || bandit) || !(event.getSource().getEntity() instanceof ServerPlayer player)) return;
         if (bandit) fr.colonie.player.Outlaw.goodDeed(player, 10); // un brigand de moins sur les routes
         LivingEntity target = victim instanceof Mob mob ? mob.getTarget() : null;
-        for (ColonistEntity npc : witnesses(player.serverLevel(), victim)) {
+        List<ColonistEntity> saw = witnesses(player.serverLevel(), victim);
+        for (ColonistEntity npc : saw) {
             TrustEvent e = npc == target ? TrustEvent.DEFENSE : TrustEvent.DEFENSE_TEMOIN;
             NpcInteractions.witness(player, npc, npc.record(), e);
+        }
+        // on parlera en ville de celui qui a défendu un habitant (pas de chaque monstre tué au loin)
+        if (target instanceof ColonistEntity defended && !defended.isBandit()) {
+            fr.colonie.social.Reputation.deed(player, victim.blockPosition(), defended.getTownHall(),
+                    fr.colonie.social.Reputation.Deed.AIDE, net.minecraft.network.chat.Component.literal(defended.record().fullName()),
+                    fr.colonie.social.Reputation.ids(saw));
         }
     }
 
@@ -86,9 +93,15 @@ public final class NpcEvents {
         if (now - victim.lastAggressionTick() < AGGRESSION_COOLDOWN) return;
         victim.setLastAggressionTick(now);
         NpcInteractions.witness(player, victim, victim.record(), TrustEvent.AGRESSION);
-        for (ColonistEntity npc : witnesses(player.serverLevel(), victim)) {
+        List<ColonistEntity> saw = witnesses(player.serverLevel(), victim);
+        for (ColonistEntity npc : saw) {
             if (npc != victim) NpcInteractions.witness(player, npc, npc.record(), TrustEvent.AGRESSION_TEMOIN);
         }
+        // la victime elle-même est témoin : elle ira le raconter
+        java.util.Set<java.util.UUID> seen = fr.colonie.social.Reputation.ids(saw);
+        seen.add(victim.getUUID());
+        fr.colonie.social.Reputation.deed(player, victim.blockPosition(), victim.getTownHall(),
+                fr.colonie.social.Reputation.Deed.AGRESSION, net.minecraft.network.chat.Component.literal(victim.record().fullName()), seen);
     }
 
     private static List<ColonistEntity> witnesses(ServerLevel level, LivingEntity around) {

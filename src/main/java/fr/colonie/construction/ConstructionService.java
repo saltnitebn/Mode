@@ -229,7 +229,7 @@ public final class ConstructionService {
     }
 
     /** Sol naturel (pas une construction du joueur). */
-    static boolean natural(BlockState s) {
+    public static boolean natural(BlockState s) {
         return s.isAir() || s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(Blocks.GRAVEL)
                 || s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS) || s.is(Blocks.SNOW) || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.GRASS_BLOCK)
                 || s.is(Blocks.PODZOL) || s.is(Blocks.CLAY) || (s.canBeReplaced() && s.getFluidState().isEmpty())
@@ -237,7 +237,7 @@ public final class ConstructionService {
                 || s.is(Blocks.MOSS_BLOCK) || s.is(Blocks.TERRACOTTA) || s.is(BlockTags.TERRACOTTA);
     }
 
-    static int ground(ServerLevel level, int x, int z) {
+    public static int ground(net.minecraft.world.level.Level level, int x, int z) {
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, y, z);
         while (p.getY() > level.getMinBuildHeight()) {
@@ -251,6 +251,67 @@ public final class ConstructionService {
     /** Hauteur du plancher si l'emplacement convient, sinon null. */
     @Nullable
     private static Integer validate(ServerLevel level, ColonyData.Colony c, Blueprint bp, BlockPos origin, Rotation rot) {
+        return validate(level, c, bp, origin, rot, bp.use == Blueprint.Use.DOCK);
+    }
+
+    /**
+     * Guilde des bâtisseurs : l'emplacement convient-il (dans la ville, sur un terrain libre et assez plat, sans
+     * chevaucher de bâtiment ni de chantier) ? Hauteur du plancher, ou null. Un port se pose sur l'eau.
+     */
+    @Nullable
+    public static Integer validateAt(ServerLevel level, ColonyData.Colony c, Blueprint bp, BlockPos origin, Rotation rot) {
+        return validate(level, c, bp, origin, rot);
+    }
+
+    /** Un emplacement choisi : origine du plan et rotation. */
+    public record Placed(BlockPos origin, Rotation rotation) {}
+
+    /**
+     * Le chef d'une ville de PNJ choisit seul l'emplacement : parmi les emplacements libres (ni route ni bâtiment
+     * dessous), le terrain le plus plat, et à égalité le plus proche du centre. Null s'il n'y a pas de place.
+     */
+    @Nullable
+    public static Placed autoPlace(ServerLevel level, ColonyData.Colony c, Blueprint bp, int ignoreGuildId) {
+        List<Candidate> cands = new ArrayList<>(grid(c, bp));
+        cands.addAll(random(level, c, bp, level.random));
+        cands.sort(Comparator.comparingDouble(Candidate::dist));
+        Placed best = null;
+        int bestFlat = Integer.MAX_VALUE;
+        double bestDist = Double.MAX_VALUE;
+        int tested = 0, found = 0;
+        for (Candidate cand : cands) {
+            if (++tested > 160 || found >= 12) break;
+            Integer floor = validate(level, c, bp, cand.origin, cand.rot);
+            if (floor == null) continue;
+            BlockPos o = cand.origin.atY(floor);
+            if (Guild.overlapsPlanned(level, c, bp, o, cand.rot, ignoreGuildId)) continue;
+            found++;
+            int flat = unevenness(level, bp, cand.origin, cand.rot);
+            if (flat < bestFlat || flat == bestFlat && cand.dist < bestDist) {
+                bestFlat = flat;
+                bestDist = cand.dist;
+                best = new Placed(o, cand.rot);
+            }
+        }
+        return best;
+    }
+
+    /** Écart de hauteur du sol sous l'emprise (0 = parfaitement plat). */
+    private static int unevenness(ServerLevel level, Blueprint bp, BlockPos origin, Rotation rot) {
+        int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE;
+        for (int x = 0; x < bp.w; x++) {
+            for (int z = 0; z < bp.d; z++) {
+                BlockPos w = origin.offset(Blueprint.rotate(new BlockPos(x, 0, z), rot));
+                int g = ground(level, w.getX(), w.getZ());
+                min = Math.min(min, g);
+                max = Math.max(max, g);
+            }
+        }
+        return max - min;
+    }
+
+    @Nullable
+    private static Integer validate(ServerLevel level, ColonyData.Colony c, Blueprint bp, BlockPos origin, Rotation rot, boolean water) {
         int r = ColonyData.radius(c.hall) - 2;
         List<Integer> hs = new ArrayList<>();
         int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE;
@@ -264,9 +325,10 @@ public final class ConstructionService {
                 BlockPos gp = new BlockPos(w.getX(), g, w.getZ());
                 BlockState gs = level.getBlockState(gp);
                 boolean inside = x >= 0 && z >= 0 && x < bp.w && z < bp.d;
-                if (!gs.getFluidState().isEmpty()) return null;
-                if (inside && !natural(gs)) return null;
-                if (!inside && !natural(gs) && !isPath(gs)) return null;
+                boolean wet = !gs.getFluidState().isEmpty();
+                if (wet && !water) return null;
+                if (inside && !wet && !natural(gs)) return null;
+                if (!inside && !wet && !natural(gs) && !isPath(gs)) return null;
                 // rien de construit au-dessus
                 for (int y = 1; y <= Math.min(8, bp.h); y++) {
                     if (!natural(level.getBlockState(gp.above(y)))) return null;
@@ -281,7 +343,7 @@ public final class ConstructionService {
         int limit = bp.use == Blueprint.Use.FARM || bp.use == Blueprint.Use.CEMETERY ? 2 : 3;
         if (hs.isEmpty() || max - min > limit) return null;
         // pas sur un autre chantier
-        if (c.project != null && c.project.type != BuildingType.UPGRADE) {
+        if (c.project != null && c.project.type != BuildingType.UPGRADE && c.project.origin != null) {
             Blueprint other = blueprint(level, c, c.project);
             if (other != null && overlaps(origin, rot, bp, c.project.origin, c.project.rotation, other)) return null;
         }
@@ -303,10 +365,17 @@ public final class ConstructionService {
 
     @Nullable
     public static Blueprint blueprint(ServerLevel level, ColonyData.Colony c, Project p) {
-        return BLUEPRINTS.computeIfAbsent(p, k -> {
-            Palette pal = Palette.forBiome(level.getBiome(c.hall), false);
-            return p.type.blueprint(pal, p.seed, p.job);
-        });
+        return BLUEPRINTS.computeIfAbsent(p, k -> blueprint(level, c, p.type, p.job, p.seed, p.level));
+    }
+
+    /**
+     * Le plan d'un bâtiment de la Guilde à son niveau : niveau 1, la palette du village (bois, pavés) ; à partir du
+     * niveau 2, celle de la ville (soubassement en pierre taillée, chemins pavés). Même graine = même plan.
+     */
+    @Nullable
+    public static Blueprint blueprint(ServerLevel level, ColonyData.Colony c, BuildingType type, @Nullable JobType job, long seed, int lvl) {
+        Palette pal = Palette.forBiome(level.getBiome(c.hall), lvl >= 2);
+        return type.blueprint(pal, seed, job);
     }
 
     public static List<Step> steps(ServerLevel level, ColonyData.Colony c, Project p) {
@@ -359,12 +428,12 @@ public final class ConstructionService {
         return out;
     }
 
-    private static BlockPos world(Project p, int x, int y, int z) {
+    static BlockPos world(Project p, int x, int y, int z) {
         return p.origin.offset(Blueprint.rotate(new BlockPos(x, y, z), p.rotation));
     }
 
     /** Moitiés posées avec leur partenaire (haut de porte, pied de lit, haut de grande fleur). */
-    static boolean secondary(BlockState s) {
+    public static boolean secondary(BlockState s) {
         if (s.getBlock() instanceof BedBlock) return s.getValue(BedBlock.PART) == BedPart.FOOT;
         if (s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) return s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER;
         return false;
@@ -473,8 +542,10 @@ public final class ConstructionService {
             BlockPos door = world(p, bp.doorX, 0, -1);
             layPath(level, door, c.hall);
         }
-        PopulationService.tellLord(level.getServer(), c, Component.translatable("msg.colonie.build_done",
-                p.type.displayName(p.job)).withStyle(ChatFormatting.GREEN));
+        if (p.guildId < 0) { // la Guilde des bâtisseurs annonce elle-même la fin (qui a bâti, qui a payé)
+            PopulationService.tellLord(level.getServer(), c, Component.translatable("msg.colonie.build_done",
+                    p.type.displayName(p.job)).withStyle(ChatFormatting.GREEN));
+        }
         c.project = null;
         STEPS.remove(p);
         BLUEPRINTS.remove(p);

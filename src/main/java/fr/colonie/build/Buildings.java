@@ -783,6 +783,68 @@ public final class Buildings {
 
     // ================= port, mine =================
 
+    // ================= Guilde des bâtisseurs : ouvrages de cité =================
+
+    /**
+     * Un pan de remparts (commandé à la Guilde des bâtisseurs par le roi) : un mur de pierre plein de 15 blocs, un
+     * chemin de ronde sur le dessus, des créneaux des deux côtés, et un escalier pour y monter.
+     */
+    public static Blueprint rampart(Palette p, RandomSource r) {
+        int w = 15, d = 3, wallTop = 4;
+        Blueprint b = new Blueprint("remparts", Blueprint.Use.DECOR, w, wallTop + 2, d + 2);
+        BlockState stone = p.stone().defaultBlockState();
+        b.fill(0, 0, 0, w - 1, wallTop, d - 1, stone);
+        // créneaux : un merlon sur deux, des deux côtés du chemin de ronde
+        for (int x = 0; x < w; x += 2) {
+            b.set(x, wallTop + 1, 0, stone);
+            b.set(x, wallTop + 1, d - 1, stone);
+        }
+        // l'escalier, contre la face intérieure (côté z = d), monte jusqu'au chemin de ronde
+        BlockState st = p.stoneStairsBlock().defaultBlockState();
+        for (int i = 0; i < wallTop; i++) {
+            b.set(1 + i, i + 1, d, st.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST));
+            if (i > 0) b.fill(1 + i, 1, d, 1 + i, i, d, stone);
+        }
+        b.set(w / 2, wallTop + 1, 1, lantern());
+        b.doorX = 1;
+        return b;
+    }
+
+    /** Tour de garde : une tour de pierre de 5×5, une échelle intérieure et une plate-forme crénelée au sommet. */
+    public static Blueprint watchtower(Palette p, RandomSource r) {
+        int w = 5, d = 5, top = 10;
+        Blueprint b = new Blueprint("tour_de_garde", Blueprint.Use.DECOR, w, top + 3, d);
+        BlockState stone = p.stone().defaultBlockState();
+        b.fill(0, 0, 0, w - 1, 0, d - 1, stone);
+        b.walls(0, 0, w - 1, d - 1, 1, top, stone);
+        b.air(1, 1, 1, w - 2, top - 1, d - 2);
+        b.corners(0, 0, w - 1, d - 1, 1, top + 1, Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        // archères
+        for (int y = 4; y <= top - 2; y += 3) {
+            b.set(w / 2, y, d - 1, Blocks.AIR);
+            b.set(0, y, d / 2, Blocks.AIR);
+            b.set(w - 1, y, d / 2, Blocks.AIR);
+        }
+        // plancher du sommet, avec la trappe de l'échelle
+        b.fill(1, top, 1, w - 2, top, d - 2, p.planks());
+        for (int y = 1; y <= top; y++) {
+            b.set(w / 2, y, d - 2, Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.NORTH));
+        }
+        // créneaux du sommet
+        for (int x = 0; x < w; x += 2) {
+            b.set(x, top + 1, 0, stone);
+            b.set(x, top + 1, d - 1, stone);
+        }
+        for (int z = 0; z < d; z += 2) {
+            b.set(0, top + 1, z, stone);
+            b.set(w - 1, top + 1, z, stone);
+        }
+        b.set(1, top + 1, 1, lantern());
+        b.doorX = w / 2;
+        b.door(b.doorX, 1, 0, p.door(), Direction.NORTH);
+        return b;
+    }
+
     public static Blueprint dock(Palette p, RandomSource r) {
         int w = 5, d = 18;
         Blueprint b = new Blueprint("quai", Blueprint.Use.DOCK, w, 4, d);

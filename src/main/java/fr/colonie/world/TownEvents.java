@@ -118,6 +118,12 @@ public final class TownEvents {
         prof.setWelcomed(true);
         PlayerData.store(p);
         boolean mayor = greeter.record().role() == NpcRole.CHEF;
+        if (c.reputationOf(p.getUUID()) <= fr.colonie.social.Reputation.COLD) {
+            // on sait ce que vous avez fait ici : pas de bienvenue
+            say(p, greeter, Component.translatable("talk.colonie.welcome.cold", ColonyData.displayName(c), greeter.record().firstName()));
+            NEXT.put(p.getUUID(), level.getGameTime() + 1800);
+            return;
+        }
         say(p, greeter, Component.translatable(mayor ? "talk.colonie.welcome.mayor" : "talk.colonie.welcome.someone",
                 ColonyData.displayName(c), greeter.record().firstName()));
         p.sendSystemMessage(Component.translatable("talk.colonie.welcome.tip1").withStyle(ChatFormatting.GRAY));

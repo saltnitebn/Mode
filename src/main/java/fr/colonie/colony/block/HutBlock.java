@@ -88,6 +88,15 @@ public class HutBlock extends HorizontalDirectionalBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel sl) {
+            // la hutte du bâtisseur : la Table des plans de la Guilde des bâtisseurs
+            if (job == JobType.BUILDER && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                BlockPos hall = ColonyData.get(sl).nearestTownHall(pos, ColonyData.maxRadius());
+                ColonyData.Colony c = hall == null ? null : ColonyData.get(sl).colony(hall);
+                if (c != null) {
+                    fr.colonie.construction.Guild.open(sp, c, "plans");
+                    return InteractionResult.SUCCESS;
+                }
+            }
             UUID workerId = ColonyData.get(sl).workerOf(pos);
             Entity worker = workerId == null ? null : sl.getEntity(workerId);
             Component who = worker != null && worker.isAlive()

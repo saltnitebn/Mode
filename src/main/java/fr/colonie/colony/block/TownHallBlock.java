@@ -115,6 +115,12 @@ public class TownHallBlock extends BaseEntityBlock {
                 fr.colonie.colony.Founding.tryFound(sl, c, sp);
                 return InteractionResult.SUCCESS;
             }
+            // Maj + clic : le tableau des requêtes des habitants (Guilde des bâtisseurs)
+            if (c != null && c.founded && player.isShiftKeyDown() && c.isLord(player.getUUID())
+                    && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                fr.colonie.construction.Guild.open(sp, c, "requests");
+                return InteractionResult.SUCCESS;
+            }
             player.openMenu(be);
             player.displayClientMessage(be.statusMessage(sl), true);
             if (c != null && !c.founded) {

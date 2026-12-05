@@ -31,6 +31,7 @@ public final class ColonyCommands {
         return root
                 .then(Commands.literal("colonie").executes(ctx -> info(ctx.getSource())))
                 .then(Commands.literal("habitants").executes(ctx -> residents(ctx.getSource())))
+                .then(Commands.literal("degats").executes(ctx -> damage(ctx.getSource())))
                 .then(Commands.literal("guide").executes(ctx -> {
                     fr.colonie.player.Guide.give(ctx.getSource().getPlayerOrException());
                     return 1;
@@ -418,5 +419,36 @@ public final class ColonyCommands {
         }
         npc.assignJob(JobType.byName(jobId));
         player.displayClientMessage(Component.translatable("msg.colonie.job_set", npc.record().firstName(), npc.jobName()), true);
+    }
+
+    /** Les dégâts à réparer dans chaque ville (blocs perdus, bâtisseur, ce qui a déjà été remis et payé). */
+    private static int damage(CommandSourceStack src) {
+        ServerLevel level = src.getLevel();
+        fr.colonie.construction.Repairs rep = fr.colonie.construction.Repairs.get(level);
+        ColonyData data = ColonyData.get(level);
+        int shown = 0;
+        for (BlockPos hall : rep.halls()) {
+            ColonyData.Colony c = data.colony(hall);
+            if (c == null || rep.count(hall) == 0) continue;
+            var t = rep.town(hall);
+            // les bâtisseurs de la ville : où ils sont, ce qu'ils font
+            StringBuilder who = new StringBuilder();
+            for (NpcRecord r : fr.colonie.ai.WorkSite.members(level, hall)) {
+                if (r.job() != JobType.BUILDER) continue;
+                if (!who.isEmpty()) who.append(", ");
+                who.append(r.fullName());
+                if (level.getEntity(r.id()) instanceof ColonistEntity e) {
+                    who.append(" (").append(e.brain().currentKey()).append(" @").append(e.blockPosition().toShortString()).append(")");
+                }
+            }
+            String builders = who.isEmpty() ? "-" : who.toString();
+            src.sendSuccess(() -> Component.translatableWithFallback("cmd.colonie.damage.line",
+                    "%1$s : %2$s blocs à réparer (déjà remis : %3$s, payés %4$s pièces) — bâtisseur : %5$s", ColonyData.displayName(c),
+                    rep.count(hall), t == null ? 0 : t.fixed, t == null ? 0 : t.paid, builders), false);
+            shown++;
+        }
+        if (shown == 0) src.sendSuccess(() -> Component.translatableWithFallback("cmd.colonie.damage.none",
+                "Aucune ville n'a de dégâts à réparer."), false);
+        return shown;
     }
 }

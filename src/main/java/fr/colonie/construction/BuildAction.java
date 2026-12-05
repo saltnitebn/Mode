@@ -56,8 +56,12 @@ public class BuildAction extends Action {
     @Override
     public double score() {
         ColonyData.Colony c = npc.colony();
-        if (c == null || c.npcOwned) return 0;
+        if (c == null) return 0;
         Project p = c.project;
+        // Guilde des bâtisseurs : les commandes payées passent avant les ordres classiques, dans toutes les villes
+        boolean guild = p != null ? p.guildId >= 0 : Guild.next(c) != null;
+        if (guild) return guildScore(c, p);
+        if (c.npcOwned) return 0;
         if (p == null) return ConstructionService.current(level(), c) == null ? 0 : 0.5;
         if (p.missing != null && npc.count(ConstructionService.accepts(p.missing)) == 0 && storesCount(c, p.missing) == 0) return 0.05;
         return 0.55;
@@ -91,6 +95,20 @@ public class BuildAction extends Action {
         ColonyData.Colony c = npc.colony();
         if (c == null) return Status.FAILURE;
         if (c.project == null) {
+            ProjectOrder g = Guild.next(c);
+            if (g != null) {
+                if (!foreman(level, c) || !buildingHours(level)) return Status.SUCCESS;
+                Project gp = Guild.start(level, c, g);
+                c.project = gp;
+                ColonyData.get(level).markDirty();
+                Guild.announce(level, c, Component.translatable("guild.colonie.started", g.displayName(),
+                        npc.record().fullName(), gp.origin.toShortString()).withStyle(ChatFormatting.AQUA));
+                SiteLife.setUp(level, c, gp, g, npc);
+            } else if (c.npcOwned) {
+                return Status.SUCCESS;
+            }
+        }
+        if (c.project == null) {
             BuildOrder o = ConstructionService.current(level, c);
             if (o == null) return Status.SUCCESS;
             Project p = ConstructionService.plan(level, c, o);
@@ -107,6 +125,18 @@ public class BuildAction extends Action {
                     p.type.displayName(p.job), p.origin.toShortString()).withStyle(ChatFormatting.AQUA));
         }
         Project p = c.project;
+        ProjectOrder order = p.guildId >= 0 ? Guild.byId(c, p.guildId) : null;
+        if (p.guildId >= 0) {
+            if (order == null) { // commande annulée entre-temps
+                SiteLife.packUp(level, c, p, npc);
+                c.project = null;
+                ColonyData.get(level).markDirty();
+                return Status.SUCCESS;
+            }
+            if (!foreman(level, c)) return help(level, c, p);
+            // de jour (7 h – 18 h) et pas sous l'orage : sinon le chantier attend
+            if (!buildingHours(level)) return Status.SUCCESS;
+        }
         if (p.type == BuildingType.UPGRADE) return upgrade(level, c, p);
 
         // ravitaillement en cours
@@ -120,6 +150,10 @@ public class BuildAction extends Action {
             skipped++;
         }
         if (p.step >= steps.size()) {
+            if (order != null) {
+                finishGuild(level, c, p, order);
+                return Status.SUCCESS;
+            }
             ConstructionService.finish(level, c, p, ConstructionService.current(level, c));
             return Status.SUCCESS;
         }
@@ -127,12 +161,14 @@ public class BuildAction extends Action {
         ConstructionService.Step s = steps.get(p.step);
         Item item = s.state() == null ? null : ConstructionService.itemFor(s.state());
         if (item != null && npc.count(ConstructionService.accepts(item)) == 0) {
-            boolean optional = !s.foundation() && ConstructionService.optional(s.state());
+            // au niveau 3, les décorations ne sont plus facultatives (finitions complètes)
+            boolean optional = !s.foundation() && ConstructionService.optional(s.state()) && p.level < 3;
             if (storesCount(c, item) > 0) {
                 toFetch = needs(level, c, p, steps);
                 if (!toFetch.isEmpty()) return Status.RUNNING;
                 toFetch = null;
             }
+            if (order != null && !optional) return guildMaterial(level, c, p, order, steps, item);
             if (optional) {
                 p.step++;
                 return Status.RUNNING;
@@ -158,6 +194,7 @@ public class BuildAction extends Action {
             return work(level, c, p, s, item, false);
         }
         p.missing = null;
+        if (order != null && order.paused) resume(level, c, p, order);
         return work(level, c, p, s, item, true);
     }
 
@@ -183,9 +220,16 @@ public class BuildAction extends Action {
         }
         npc.getLookControl().setLookAt(s.pos().getX() + 0.5, s.pos().getY() + 0.5, s.pos().getZ() + 0.5);
         if (--cooldown > 0) return Status.RUNNING;
-        perform(level, c, s, item);
+        perform(level, c, s, item, p.guildId >= 0);
         if (advance) p.step++;
         if (p.step % 20 == 0) ColonyData.get(level).markDirty();
+        if (p.guildId >= 0) {
+            ProjectOrder order = Guild.byId(c, p.guildId);
+            // environ un bloc par seconde, +50 % par bâtisseur de plus dans la ville
+            cooldown = Math.max(2, (int) Math.round(20 / Guild.speed(Guild.builders(level, c))));
+            if (order != null) guildProgress(level, c, p, order, s);
+            return Status.RUNNING;
+        }
         double speed = Math.max(0.3, npc.workEfficiency());
         cooldown = Math.max(2, (int) Math.round(ColonieConfig.BUILD_TICKS_PER_BLOCK.get() / speed));
         return Status.RUNNING;
@@ -277,10 +321,26 @@ public class BuildAction extends Action {
         return Status.RUNNING;
     }
 
-    private void perform(ServerLevel level, ColonyData.Colony c, ConstructionService.Step s, @Nullable Item item) {
+    private void perform(ServerLevel level, ColonyData.Colony c, ConstructionService.Step s, @Nullable Item item, boolean guild) {
         BlockPos pos = s.pos();
         BlockState cur = level.getBlockState(pos);
         npc.swing(InteractionHand.MAIN_HAND);
+        if (guild && !cur.isAir() && cur.getFluidState().isEmpty() && !cur.is(BlockTags.LEAVES) && !cur.canBeReplaced()) {
+            // Guilde : ce qu'on démonte (ancien bâtiment amélioré, souche, rocher) va au grenier, rien ne se perd
+            Item drop = cur.is(Blocks.STONE) ? Items.COBBLESTONE : cur.is(Blocks.GRASS_BLOCK) ? Items.DIRT : cur.getBlock().asItem();
+            level.destroyBlock(pos, false, npc);
+            if (drop != Items.AIR) {
+                Container hall = WorkSite.container(level, c.hall);
+                ItemStack rest = new ItemStack(drop);
+                if (hall != null) rest = Economy.insert(hall, rest);
+                if (!rest.isEmpty()) npc.storeItem(rest);
+            }
+            cur = level.getBlockState(pos);
+            if (s.state() == null) {
+                npc.practice(1);
+                return;
+            }
+        }
         if (s.state() == null) {
             // dégager : bûches et pierre vont au grenier, le reste disparaît
             Item drop = cur.getBlock().asItem();
@@ -325,7 +385,138 @@ public class BuildAction extends Action {
         }
         var sound = state.getSoundType();
         level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1f) / 2f, sound.getPitch() * 0.8f);
+        if (guild) SiteLife.hammer(level, pos, state);
         npc.record().skills().addXp(Skill.CONSTRUCTION, 3);
+    }
+
+    // ---------------- Guilde des bâtisseurs ----------------
+
+    /** De jour (7 h – 18 h) et pas sous l'orage (la pluie forte) : les heures du chantier. */
+    private static boolean buildingHours(ServerLevel level) {
+        return fr.colonie.ai.WorkDay.workTime(level) && !level.isThundering();
+    }
+
+    /**
+     * Le chef de chantier : un seul bâtisseur pose les blocs (le premier de la ville) ; les autres l'aident, ce qui
+     * accélère le chantier de 50 % chacun.
+     */
+    private boolean foreman(ServerLevel level, ColonyData.Colony c) {
+        java.util.UUID first = null;
+        for (fr.colonie.npc.NpcRecord r : WorkSite.members(level, c.hall)) {
+            if (r.job() != fr.colonie.colony.JobType.BUILDER || r.status() != fr.colonie.npc.NpcRecord.Status.VIVANT) continue;
+            if (!(level.getEntity(r.id()) instanceof ColonistEntity)) continue;
+            if (first == null || r.id().compareTo(first) < 0) first = r.id();
+        }
+        return first == null || first.equals(npc.getUUID());
+    }
+
+    private double guildScore(ColonyData.Colony c, @Nullable Project p) {
+        ServerLevel level = level();
+        if (!buildingHours(level)) return 0;
+        if (!foreman(level, c)) return p == null ? 0 : 0.5; // les aides vont au chantier
+        if (p != null && p.missing != null && npc.count(ConstructionService.accepts(p.missing)) == 0 && storesCount(c, p.missing) == 0) {
+            // chantier en pause : il essaie de fabriquer ou d'acheter (voir Candidates), et revient voir toutes les 30 s
+            return level.getGameTime() % 600 < 20 ? 0.55 : 0.05;
+        }
+        return 0.55;
+    }
+
+    /** Un aide : il se tient près du chantier et donne des coups de marteau (le chef de chantier en va plus vite). */
+    private Status help(ServerLevel level, ColonyData.Colony c, Project p) {
+        if (!buildingHours(level)) return Status.SUCCESS;
+        BlockPos at = p.type == BuildingType.UPGRADE ? p.origin : p.origin.offset(2, 0, 2);
+        if (!moveNear(at, 5.0)) return moveTicks() > 900 ? Status.FAILURE : Status.RUNNING;
+        npc.getLookControl().setLookAt(at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5);
+        if (++workTicks % 15 == 0) {
+            npc.swing(InteractionHand.MAIN_HAND);
+            level.playSound(null, npc.blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_STEP, SoundSource.BLOCKS, 0.25f, 1.7f);
+        }
+        return workTicks > 1200 ? Status.SUCCESS : Status.RUNNING;
+    }
+
+    /**
+     * Un matériau manque sur un chantier de la Guilde : exactement la chaîne des réparations. Son coffre et le
+     * grenier ont déjà été vus ; puis les débris autour du chantier, puis l'achat à l'échoppe sur le trésor ; sinon
+     * il le fabrique ou l'achète à un habitant (voir {@link fr.colonie.ai.Candidates}), et le chantier se met en
+     * pause avec une bulle au-dessus de sa tête : « Il me manque 12 pierres ».
+     */
+    private Status guildMaterial(ServerLevel level, ColonyData.Colony c, Project p, ProjectOrder order,
+                                 List<ConstructionService.Step> steps, Item item) {
+        var ok = ConstructionService.accepts(item);
+        int need = 0;
+        for (int k = p.step; k < steps.size() && k < p.step + 400; k++) {
+            var t = steps.get(k);
+            if (t.state() != null && ConstructionService.itemFor(t.state()) == item && !ConstructionService.satisfied(level, t)) need++;
+        }
+        need = Math.max(1, Math.min(64, need));
+        // 1) les débris tombés autour du chantier
+        net.minecraft.world.entity.item.ItemEntity debris = RepairAction.debrisNear(level, npc, c,
+                new net.minecraft.world.phys.AABB(p.origin).inflate(16, 8, 16), ok);
+        if (debris != null) {
+            if (moveNear(debris.blockPosition(), 1.5) || npc.distanceToSqr(debris) < 2.5) {
+                ItemStack st = debris.getItem().copy();
+                debris.discard();
+                npc.storeItem(st);
+            } else if (moveTicks() > 400) {
+                return Status.FAILURE;
+            }
+            return Status.RUNNING;
+        }
+        // 2) l'échoppe de la ville, payée sur le trésor
+        BlockPos stall = RepairAction.stallFor(npc, level, c, ok);
+        if (stall != null) {
+            if (!moveNear(stall, 2.5)) return moveTicks() > 900 ? Status.FAILURE : Status.RUNNING;
+            RepairAction.buyAt(npc, level, c, stall, ok, Math.min(16, need));
+            return Status.RUNNING;
+        }
+        // 3) le fabriquer ou l'acheter à un habitant (Candidates) : le chantier attend
+        p.missing = item;
+        p.missingCount = need;
+        warnMissing(level, c, p, item);
+        if (!order.paused || !order.missing.startsWith(need + " ")) {
+            order.paused = true;
+            order.missing = need + " × " + item.getDescription().getString();
+            ColonyData.get(level).markDirty();
+            SiteLife.updateSign(level, p, order);
+            // la bulle au-dessus de sa tête (son nom affiché commence toujours par son nom complet)
+            npc.setCustomName(Component.literal(npc.record().fullName() + " – ").append(
+                    Component.translatable("guild.colonie.bubble", need, item.getDescription()).withStyle(ChatFormatting.GOLD)));
+            npc.setCustomNameVisible(true);
+        }
+        return Status.SUCCESS;
+    }
+
+    /** Le matériau est arrivé : le chantier reprend, la bulle disparaît. */
+    private void resume(ServerLevel level, ColonyData.Colony c, Project p, ProjectOrder order) {
+        order.paused = false;
+        order.missing = "";
+        npc.refreshName();
+        SiteLife.updateSign(level, p, order);
+        ColonyData.get(level).markDirty();
+        Guild.announce(level, c, Component.translatable("guild.colonie.resumed", order.displayName()).withStyle(ChatFormatting.AQUA));
+    }
+
+    /** Après chaque bloc : le %, le salaire gagné, le panneau, les échafaudages, les passants. */
+    private void guildProgress(ServerLevel level, ColonyData.Colony c, Project p, ProjectOrder order, ConstructionService.Step s) {
+        List<ConstructionService.Step> steps = ConstructionService.steps(level, c, p);
+        int pct = steps.isEmpty() ? 100 : Math.min(99, p.step * 100 / steps.size());
+        if (pct != order.progress) {
+            Guild.progress(level, c, order, pct, npc);
+            SiteLife.updateSign(level, p, order);
+        }
+        if (p.step % 8 == 0) SiteLife.scaffold(level, c, p, npc, s.pos().getY() - p.origin.getY());
+        if (p.step % 3 == 0) SiteLife.onlookers(level, s.pos(), 10);
+    }
+
+    /** Le dernier bloc est posé : fin du chantier, solde, inauguration, la palissade et le panneau disparaissent. */
+    private void finishGuild(ServerLevel level, ColonyData.Colony c, Project p, ProjectOrder order) {
+        SiteLife.packUp(level, c, p, npc);
+        npc.refreshName();
+        ConstructionService.finish(level, c, p, null); // chemin vers l'hôtel de ville, emprise du manoir
+        Guild.complete(level, c, order, npc);
+        SiteLife.inaugurate(level, c, p, order);
+        c.project = null;
+        ColonyData.get(level).markDirty();
     }
 
     // ---------------- amélioration d'atelier ----------------
@@ -359,6 +550,14 @@ public class BuildAction extends Action {
         for (ConstructionService.Cost k : cost) npc.remove(s -> s.is(k.item()), k.count());
         hut.level = to;
         level.playSound(null, p.hut, net.minecraft.sounds.SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 1f, 1f);
+        ProjectOrder order = p.guildId >= 0 ? Guild.byId(c, p.guildId) : null;
+        if (order != null) {
+            Guild.complete(level, c, order, npc);
+            SiteLife.inaugurate(level, c, p, order);
+            c.project = null;
+            ColonyData.get(level).markDirty();
+            return Status.SUCCESS;
+        }
         PopulationService.tellLord(level.getServer(), c, Component.translatable("msg.colonie.hut_upgraded",
                 p.job == null ? Component.empty() : p.job.displayName(), to).withStyle(ChatFormatting.GREEN));
         // l'ordre reste actif tant qu'il reste des ateliers de ce métier à améliorer
