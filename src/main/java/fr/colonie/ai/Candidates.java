@@ -69,6 +69,8 @@ public final class Candidates {
         list.add(new EatAction(npc));
         // la soirée : la taverne, ou la fête de la ville (enfants compris)
         list.add(new fr.colonie.ai.actions.EveningAction(npc));
+        // malade : il garde le lit (le guérisseur vient à son chevet)
+        if (r.sick()) list.add(new fr.colonie.ai.actions.SickAction(npc));
         // le dimanche et les jours saints : la messe à l'église (le prêtre la célèbre)
         list.add(new fr.colonie.ai.actions.MassAction(npc));
         if (npc.isChild()) return list; // les enfants jouent, mangent et dorment
@@ -80,7 +82,7 @@ public final class Candidates {
 
         // un coffre à soi pour ranger sa production
         // (le forgeron et le marchand en ont toujours besoin : son stock, son échoppe)
-        boolean shop = job == JobType.SMITH || job == JobType.MERCHANT || job == JobType.ARTISAN;
+        boolean shop = job == JobType.SMITH || job == JobType.MERCHANT || job == JobType.ARTISAN || job == JobType.HEALER;
         if (WorkSite.utility(npc, WorkSite.Utility.CHEST) == null && (shop || DepositAction.products(npc) > 0)) {
             list.add(new ObtainAction(npc, List.of(Items.CHEST), 1, true,
                     npc.emptySlots() <= 4 ? 0.75 : 0.45, "chest", WorkSite.Utility.CHEST));
@@ -120,6 +122,7 @@ public final class Candidates {
             case ARTISAN -> addArtisan(npc, list);
             case MERCHANT -> addMerchant(npc, list);
             case BREEDER -> addBreeder(npc, list);
+            case HEALER -> addHealer(npc, list);
             case BUILDER -> {
                 // réparer la ville (explosion, porte enfoncée…) passe avant les chantiers neufs
                 list.add(new fr.colonie.construction.RepairAction(npc));
@@ -170,6 +173,26 @@ public final class Candidates {
         if (pen == null || !sl.isLoaded(pen)) return;
         if (fr.colonie.social.Breeders.pair(sl, r, fr.colonie.social.Breeders.herd(sl, r, pen)) == null) return;
         list.add(new ObtainAction(npc, List.of(Items.HAY_BLOCK), fr.colonie.social.Breeders.HAY_PER_PAIR, true, 0.42, "hay", null));
+    }
+
+    /**
+     * Le guérisseur : la tournée des malades, la cueillette des herbes, et au marché les herbes qu'il ne trouve pas
+     * autour de la ville (celles qu'un joueur ou une caravane y a vendues).
+     */
+    private static void addHealer(ColonistEntity npc, List<Action> list) {
+        list.add(new fr.colonie.ai.actions.HealAction(npc));
+        list.add(new fr.colonie.ai.actions.HerbAction(npc));
+        if (!(npc.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        fr.colonie.health.Disease d = fr.colonie.health.Epidemics.outbreak(sl, npc.getTownHall());
+        if (d == null) return; // il n'achète que quand une maladie est là : ses herbes, d'habitude, il les cueille
+        Container chest = WorkSite.ownChest(npc);
+        for (fr.colonie.health.Disease.Need n : d.remedy) {
+            int have = npc.count(n::matches) + (chest == null ? 0 : Economy.count(chest, n::matches));
+            if (have >= n.count() * 2) continue;
+            if (WorkSite.findSeller(npc, n::matches) == null) continue;
+            list.add(new ObtainAction(npc, n.items(), n.count() * 2, true, 0.55, "herbs_buy", null));
+            return;
+        }
     }
 
     /**

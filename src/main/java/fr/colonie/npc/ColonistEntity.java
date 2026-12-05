@@ -771,6 +771,22 @@ public class ColonistEntity extends PathfinderMob {
                 }
                 return InteractionResult.sidedSuccess(level().isClientSide);
             }
+            // un malade, et une herbe de son remède en main : le joueur le soigne avec ce qu'il a dans son sac
+            fr.colonie.health.Disease illness = fr.colonie.health.Epidemics.illness(r);
+            if (illness != null && !r.treated() && illness.herb(held)) {
+                if (fr.colonie.health.Epidemics.useRemedy(illness, sp.getInventory())) {
+                    fr.colonie.health.Epidemics.treat(r, null);
+                    NpcInteractions.witness(sp, this, r, TrustEvent.SOIN);
+                    fr.colonie.player.ProfileService.grantXp(sp, fr.colonie.skills.Skill.SOIN, 15);
+                    playSound(net.minecraft.sounds.SoundEvents.BREWING_STAND_BREW, 0.6f, 1.2f);
+                    player.displayClientMessage(Component.translatable("epidemic.colonie.player_treated", r.firstName(),
+                            illness.displayName()).withStyle(net.minecraft.ChatFormatting.GREEN), false);
+                } else {
+                    player.displayClientMessage(Component.translatable("epidemic.colonie.remedy_hint", illness.displayName(),
+                            remedyText(illness)), true);
+                }
+                return InteractionResult.sidedSuccess(level().isClientSide);
+            }
             if (player.isShiftKeyDown() && r.role() == NpcRole.TRADER && r.caravan() != 0
                     && (held.is(net.minecraft.tags.ItemTags.SWORDS) || held.is(net.minecraft.tags.ItemTags.AXES))) {
                 // « Halte-là ! » : on arrête la caravane, l'arme à la main
@@ -791,6 +807,22 @@ public class ColonistEntity extends PathfinderMob {
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 
+    /** Le remède d'une maladie, en clair : « 2 Marguerite ou Pissenlit, 1 … ». */
+    private static Component remedyText(fr.colonie.health.Disease d) {
+        net.minecraft.network.chat.MutableComponent out = Component.empty();
+        boolean first = true;
+        for (fr.colonie.health.Disease.Need n : d.remedy) {
+            if (!first) out.append(", ");
+            first = false;
+            out.append(n.count() + " ");
+            for (int i = 0; i < n.items().size(); i++) {
+                if (i > 0) out.append(Component.translatable("epidemic.colonie.or"));
+                out.append(n.items().get(i).getDescription());
+            }
+        }
+        return out;
+    }
+
     /** Envoie (ou renvoie, après un achat) la fiche de ce PNJ au joueur : qui il est, sa confiance, ses quêtes et actions. */
     public void showSheet(ServerPlayer sp) {
         NpcRecord r = record();
@@ -805,6 +837,11 @@ public class ColonistEntity extends PathfinderMob {
                 about.add(Component.translatable("npc.colonie.reputation_line", c.reputationOf(sp.getUUID()))
                         .withStyle(net.minecraft.ChatFormatting.GRAY));
             }
+        }
+        fr.colonie.health.Disease sickness = fr.colonie.health.Epidemics.illness(r);
+        if (sickness != null) {
+            about.add(Component.translatable(r.treated() ? "npc.colonie.sick_treated_line" : "npc.colonie.sick_line",
+                    sickness.displayName()).withStyle(net.minecraft.ChatFormatting.DARK_GREEN));
         }
         about.addAll(sheet.about());
         Relation rel = r.relation(sp.getUUID());

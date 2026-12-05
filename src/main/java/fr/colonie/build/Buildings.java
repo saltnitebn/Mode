@@ -58,6 +58,7 @@ public final class Buildings {
             case MERCHANT -> Reg.HUT_MERCHANT.get();
             case ARTISAN -> Reg.HUT_ARTISAN.get();
             case BREEDER -> Reg.HUT_BREEDER.get();
+            case HEALER -> Reg.HUT_HEALER.get();
         };
     }
 
@@ -260,6 +261,13 @@ public final class Buildings {
                 b.set(w - 2, 1, 2, Blocks.HAY_BLOCK);
                 b.set(w - 2, 2, 2, Blocks.HAY_BLOCK);
                 b.set(2, 1, 1, Blocks.COMPOSTER);
+            }
+            case HEALER -> { // l'officine : l'alambic, le coffre aux herbes, les simples en pot
+                b.set(w - 2, 1, d - 2, Blocks.BREWING_STAND);
+                b.set(w - 2, 1, d - 3, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+                b.set(w - 2, 1, 2, Blocks.CAULDRON);
+                b.set(2, 1, 1, Blocks.POTTED_ALLIUM);
+                b.set(3, 1, 1, Blocks.POTTED_OXEYE_DAISY);
             }
         }
         return b;

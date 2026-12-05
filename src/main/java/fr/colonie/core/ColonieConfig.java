@@ -38,6 +38,7 @@ public final class ColonieConfig {
     public static final ForgeConfigSpec.IntValue BUILD_DISTANCE;
     public static final ForgeConfigSpec.BooleanValue SITES_IN_NORMAL_WORLDS;
     public static final ForgeConfigSpec.BooleanValue NEWS_BY_RUMOR;
+    public static final ForgeConfigSpec.BooleanValue EPIDEMICS;
     public static final ForgeConfigSpec.BooleanValue RELIGION;
     public static final ForgeConfigSpec.IntValue BUILD_BUDGET_MS;
     public static final ForgeConfigSpec.DoubleValue TRIBUTE_RATE;
@@ -64,6 +65,8 @@ public final class ColonieConfig {
         BIRTH_CHANCE_PER_DAY = b.comment("Chance par jour qu'un couple éligible attende un enfant").defineInRange("chanceNaissanceParJour", 0.35, 0.0, 1.0);
         COUPLE_AFFINITY = b.comment("Affinité (0-100) à partir de laquelle deux colons forment un couple").defineInRange("affiniteCouple", 80, 1, 100);
         ARRIVAL_CHANCE_PER_DAY = b.comment("Chance de base par jour qu'un voyageur s'installe (multipliée par l'attrait de la colonie)").defineInRange("chanceArriveeParJour", 0.12, 0.0, 1.0);
+        EPIDEMICS = b.comment("Épidémies : fièvre, flux et peste, contagion, guérisseurs et quarantaines")
+                .define("epidemies", true);
         DOWNED_SECONDS = b.comment("Secondes passées « à terre » avant de mourir (un soin ou une pomme dorée le sauve)").defineInRange("aTerreSecondes", 60, 1, 3600);
         b.pop();
 

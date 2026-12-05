@@ -46,6 +46,24 @@ public final class ColonieCommands {
     public static void register(CommandDispatcher<CommandSourceStack> d) {
         d.register(fr.colonie.world.WorldCommands.extend(ColonyCommands.extend(Commands.literal("colonie")))
                 .then(Commands.literal("date").executes(ctx -> showDate(ctx.getSource())))
+                // test : la ville la plus proche tombe malade (/colonie epidemie fever|flux|plague)
+                .then(Commands.literal("epidemie").requires(s -> s.hasPermission(2))
+                        .then(Commands.argument("maladie", StringArgumentType.word()).executes(ctx -> {
+                            var src = ctx.getSource();
+                            fr.colonie.health.Disease d = fr.colonie.health.Disease.byId(StringArgumentType.getString(ctx, "maladie"));
+                            if (d == null) {
+                                src.sendFailure(Component.literal("maladie inconnue : fever, flux ou plague"));
+                                return 0;
+                            }
+                            var level = src.getServer().overworld();
+                            var hall = fr.colonie.colony.ColonyData.get(level).nearestTownHall(net.minecraft.core.BlockPos.containing(src.getPosition()), 256);
+                            if (hall == null || !fr.colonie.health.Epidemics.strike(level, hall, d)) {
+                                src.sendFailure(Component.literal("aucune ville habitée à moins de 256 blocs"));
+                                return 0;
+                            }
+                            src.sendSuccess(() -> Component.literal("épidémie lancée : " + d.id), true);
+                            return 1;
+                        })))
                 .then(Commands.literal("politique").executes(ctx -> fr.colonie.politics.Politics.command(ctx.getSource())))
                 .then(Commands.literal("activite").requires(s -> s.hasPermission(2)).executes(ctx -> {
                     var src = ctx.getSource();

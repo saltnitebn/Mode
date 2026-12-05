@@ -41,6 +41,7 @@ public class MassAction extends Action {
     public double score() {
         if (!(npc.level() instanceof ServerLevel sl) || npc.getTownHall() == null || npc.isDowned()) return 0;
         if (!Religion.churchTime(sl)) return 0;
+        if (npc.record().sick()) return 0; // malade, on garde le lit (le prêtre aussi)
         Religion.Church ch = Religion.church(sl, npc.getTownHall());
         if (ch == null) return 0;
         if (ch.priest().equals(npc.getUUID())) return 0.92; // le prêtre célèbre

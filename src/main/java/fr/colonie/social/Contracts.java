@@ -476,6 +476,8 @@ public class Contracts extends SavedData {
             case LUMBERJACK -> new ItemStack(Items.IRON_AXE, 1);
             case GUARD -> new ItemStack(Items.ARROW, 16 + rnd.nextInt(17));
             case BREEDER -> new ItemStack(Items.HAY_BLOCK, 4 + rnd.nextInt(5));
+            // le guérisseur : les herbes qu'il ne trouve pas autour de la ville (l'ail de la thériaque, les baies)
+            case HEALER -> rnd.nextBoolean() ? new ItemStack(Items.ALLIUM, 3 + rnd.nextInt(4)) : new ItemStack(Items.SWEET_BERRIES, 9 + rnd.nextInt(10));
             case ARTISAN -> new ItemStack(Items.IRON_INGOT, 4 + rnd.nextInt(5));
             case MERCHANT -> new ItemStack(Items.LEATHER, 8 + rnd.nextInt(9));
             default -> new ItemStack(Items.BREAD, 8 + rnd.nextInt(9));

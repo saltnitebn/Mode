@@ -276,3 +276,23 @@ bataille jouée en vrai sous les yeux du joueur.
 | Villes PNJ : le chef commande seul tous les 5 jours (ColonieConfig.DAYS_PER_MONTH) | Guild.chiefReview, TownLife.run | à tester en jeu |
 | Chantier vivant : palissade, panneau, échafaudage, pause faute de matériaux, badauds | construction/SiteLife, BuildAction, WatchSiteAction | à tester en jeu |
 | Inauguration : cloche, feux d'artifice du grenier, confiance +5 | SiteLife.inaugurate | à tester en jeu |
+# Suivi : épidémies, guérisseur et quarantaine (décembre 2026)
+
+| # | Demande | État |
+|---|---------|------|
+| 1 | Trois maladies : la fièvre (l'hiver, les villes serrées ; rarement mortelle sauf pour les vieux et les enfants), le flux (quand la ville a faim), la peste (n'apparaît que dans les ports, très contagieuse, souvent mortelle) | fait, non compilé |
+| 2 | Contagion une fois par jour : beaucoup sous le même toit qu'un malade, un peu en croisant des malades en ville. La faim et l'hiver aident la maladie ; un malade soigné contamine moins. Après guérison, on est immunisé un temps (90 jours pour la fièvre, 120 pour le flux, 400 pour la peste) | fait, non compilé |
+| 3 | Les caravanes : une caravane qui part d'une ville malade emporte la maladie une fois sur deux, et la donne à un habitant de la ville où elle arrive (au marché) | fait, non compilé |
+| 4 | Nouveau métier : le guérisseur (atelier « Officine du guérisseur », recette : planches, fiole vide, une fleur). Un dans les villes, le bourg, les ports et les abbayes | fait, non compilé |
+| 5 | Les remèdes sont de vraies herbes : fièvre = 2 marguerites ou pissenlits, flux = 3 baies sucrées, peste = 1 allium (l'ail), 1 coquelicot (le pavot) et 1 houstonie bleue (le bleuet). Le guérisseur les cueille autour de son officine (40 blocs : les fleurs sont arrachées, les baies cueillies sur le buisson qui repousse), et en achète au marché pendant une épidémie | fait, non compilé |
+| 6 | Le guérisseur prend le remède dans son coffre, va au chevet du malade, le soigne (les herbes sont consommées) et se fait payer la consultation (4, 6 ou 12 pièces, de la bourse du malade à la sienne ; un pauvre paie ce qu'il peut). Soigné, on guérit deux fois plus vite et l'on risque quatre fois moins de mourir | fait, non compilé |
+| 7 | Les malades gardent le lit le jour (ils se lèvent pour manger), traînent la jambe, éternuent ; on les voit sur leur fiche. Le joueur peut soigner un malade : clic droit avec une herbe du remède en main, s'il a tout le remède dans son sac | fait, non compilé |
+| 8 | La quarantaine : à 5 malades de fièvre, 3 de flux, ou 1 seul de peste, le maire ferme la ville. Les caravanes n'en sortent plus et n'y entrent plus (elles attendent au marché), la taverne et la fête sont fermées, les malades ne contaminent plus que leur maison. Levée après 3 jours sans malade | fait, non compilé |
+| 9 | Les nouvelles (épidémie, quarantaine, fin) passent par les témoins et les rumeurs ; le seigneur d'une colonie est prévenu. Les morts sont enterrés avec leur cause (« mort de la peste ») | fait, non compilé |
+
+Option `epidemies` (section population) pour tout couper. Commande de test : `/colonie epidemie fever|flux|plague`
+(la ville la plus proche tombe malade).
+Une ville que personne ne voit « dort » : sa maladie reprend quand un joueur revient, et l'on ne meurt que sous les
+yeux du monde (habitant chargé), comme pour le reste de la vie des villes.
+Code : `health/Disease.java`, `health/Epidemics.java` (contagion, quarantaine, caravanes, remède),
+`ai/actions/SickAction.java`, `ai/actions/HealAction.java`, `ai/actions/HerbAction.java`.

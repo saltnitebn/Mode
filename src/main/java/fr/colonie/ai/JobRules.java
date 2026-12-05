@@ -52,6 +52,8 @@ public final class JobRules {
                     || s.is(fr.colonie.core.Reg.WHEEL.get());
             // l'éleveur garde le foin (et le blé dont il le fait) pour ses bêtes, et ses longes
             case BREEDER -> s.is(Items.HAY_BLOCK) || s.is(Items.WHEAT) || s.is(Items.LEAD);
+            // le guérisseur garde ses herbes pour les remèdes
+            case HEALER -> fr.colonie.health.Disease.anyHerb(s);
             default -> false;
         };
     }

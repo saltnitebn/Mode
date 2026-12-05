@@ -710,7 +710,7 @@ public final class SettlementJob {
         q.add(Buildings.church(p, random, false));
         q.add(Buildings.tavern(p, random));
         for (JobType j : new JobType[]{JobType.SMITH, JobType.COOK, JobType.COOK, JobType.FARMER, JobType.FARMER,
-                JobType.LUMBERJACK, JobType.MINER, JobType.BUILDER, JobType.BREEDER}) {
+                JobType.LUMBERJACK, JobType.MINER, JobType.BUILDER, JobType.BREEDER, JobType.HEALER}) {
             q.add(Buildings.workshop(p, random, j));
         }
         q.add(Buildings.dormitory(p, random, 4, Blocks.RED_BED, JobType.GUARD));
@@ -729,6 +729,7 @@ public final class SettlementJob {
         q.add(Buildings.workshop(p, random, JobType.COOK));
         q.add(Buildings.workshop(p, random, JobType.LUMBERJACK));
         q.add(Buildings.workshop(p, random, JobType.GUARD));
+        q.add(Buildings.workshop(p, random, JobType.HEALER)); // la peste arrive par la mer
         for (int i = 0; i < 5 + random.nextInt(3); i++) q.add(Buildings.house(p, random));
         q.add(Buildings.cemetery(p, random));
         q.add(Buildings.farm(p, random));
@@ -756,6 +757,7 @@ public final class SettlementJob {
         q.add(Buildings.cloister(p, random));
         q.add(Buildings.dormitory(p, random, 5, Blocks.WHITE_BED, JobType.FARMER));
         q.add(Buildings.workshop(p, random, JobType.COOK));
+        q.add(Buildings.workshop(p, random, JobType.HEALER)); // l'infirmerie des moines
         q.add(Buildings.cemetery(p, random));
         for (int i = 0; i < 3; i++) q.add(Buildings.farm(p, random));
         return q;

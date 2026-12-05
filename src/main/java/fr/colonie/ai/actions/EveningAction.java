@@ -63,6 +63,8 @@ public class EveningAction extends Action {
     @Override
     public double score() {
         if (!(npc.level() instanceof ServerLevel sl) || npc.getTownHall() == null || npc.isDowned()) return 0;
+        // malade, on reste au lit ; en quarantaine, la taverne est fermée et la fête remise
+        if (npc.record().sick() || fr.colonie.health.Epidemics.quarantined(sl, npc.getTownHall())) return 0;
         if (Taverns.feastEvening(sl) && Festivals.tonight(sl, npc.getTownHall()) != null) return 0.9;
         if (!Taverns.evening(sl)) return 0;
         NpcRecord keeper = Taverns.keeper(sl, npc.getTownHall());
