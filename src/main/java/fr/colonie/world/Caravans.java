@@ -665,6 +665,15 @@ public class Caravans extends SavedData {
         if (now < c.restUntil) return;
         // le repos est fini : on prépare le prochain voyage, depuis la ville où l'on vient d'arriver
         Site here = plan.byId(c.dest());
+        // une ville en quarantaine (celle-ci ou la prochaine) : on attend au marché ; une ville malade : la caravane
+        // emporte peut-être la maladie avec elle
+        Site next = plan.byId(c.origin());
+        if (!fr.colonie.health.Epidemics.caravanLeaves(level, c.id, here == null ? null : here.hall, next == null ? null : next.hall)) {
+            tellTown(level, here, Component.translatable("caravan.colonie.quarantine", describe(level, c)));
+            c.restUntil = now + 6000; // on revient voir dans cinq minutes
+            setDirty();
+            return;
+        }
         c.back = !c.back;
         c.progress = 0; // désormais au départ du prochain voyage
         ColonyData data = ColonyData.get(level);
@@ -742,6 +751,8 @@ public class Caravans extends SavedData {
         // le marchand apporte les nouvelles de la ville d'où il vient
         Site from = plan.byId(c.origin());
         if (from != null && dest != null) fr.colonie.social.SocialLife.carry(level, from.hall, dest.hall);
+        // et parfois la maladie de la ville d'où il vient
+        fr.colonie.health.Epidemics.caravanArrives(level, c.id, dest == null ? null : dest.hall);
         NpcRegistry reg = NpcRegistry.get(level.getServer());
         // l'escorte engagée est payée et rentre chez elle ; la garde à demeure a sa solde
         for (UUID u : new ArrayList<>(c.escorts)) {
@@ -981,6 +992,7 @@ public class Caravans extends SavedData {
             c.beast = null;
         }
         caravans.remove(c);
+        fr.colonie.health.Epidemics.forgetCaravan(level, c.id);
         lostUntil.put(routeKey(c.kind, c.from, c.to), level.getDayTime() / 24000L + 1);
         setDirty();
         ColonieMod.LOGGER.info("Caravane {} : {} renonce au commerce", c.id, m == null ? "?" : m.fullName());
@@ -1021,6 +1033,7 @@ public class Caravans extends SavedData {
             c.beast = null;
         }
         caravans.remove(c);
+        fr.colonie.health.Epidemics.forgetCaravan(level, c.id);
         lostUntil.put(routeKey(c.kind, c.from, c.to), level.getDayTime() / 24000L + 2);
         setDirty();
         ColonieMod.LOGGER.info("Caravane {} perdue", c.id);
