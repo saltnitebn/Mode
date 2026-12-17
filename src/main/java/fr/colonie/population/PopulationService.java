@@ -210,6 +210,9 @@ public final class PopulationService {
                 data.markDirty();
                 arrival(level, c, people.size());
                 fr.colonie.colony.Nobility.daily(level, c, people.size());
+                List<NpcRecord> records = new java.util.ArrayList<>();
+                for (ColonistEntity n : people) records.add(n.record());
+                fr.colonie.social.Debts.daily(level, records); // on rembourse un peu chaque jour
             }
         }
         // la vie sociale : rumeurs, fêtes du mois, mariages entre villes (une fois par jour)
@@ -227,6 +230,7 @@ public final class PopulationService {
                 ColonistEntity b = people.get(j);
                 NpcRecord rb = b.record();
                 if (rb.stage(now) == NpcRecord.LifeStage.ENFANT || a.distanceToSqr(b) > 10 * 10) continue;
+                if (ra.isRivalOf(rb)) continue; // des rivaux ne se rapprochent pas
                 double compat = ra.personality().compatibility(rb.personality());
                 int gain = (int) Math.round(compat * 3 + level.random.nextDouble());
                 ra.addAffinity(rb.id(), gain);

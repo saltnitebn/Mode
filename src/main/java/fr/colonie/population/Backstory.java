@@ -45,7 +45,7 @@ public final class Backstory {
     /** Ce qui a été donné à une ville (pour le journal). */
     private static final class Ledger {
         int people, items;
-        long coins;
+        long coins, debts;
     }
 
     /**
@@ -53,7 +53,7 @@ public final class Backstory {
      * atelier pris, outils, stocks, bourse, foyer approvisionné, liens. À appeler une seule fois, à la fin du
      * peuplement (les habitants sont dans le monde, les blocs posés).
      */
-    public static void settle(ServerLevel level, BlockPos hall, RandomSource random) {
+    public static void settle(ServerLevel level, BlockPos hall, fr.colonie.world.SiteKind kind, RandomSource random) {
         long now = ColonieCalendar.get(level.getServer()).totalTicks();
         ColonyData data = ColonyData.get(level);
         List<ColonistEntity> people = new ArrayList<>();
@@ -95,12 +95,22 @@ public final class Backstory {
         // 3. le garde-manger de chaque foyer : ce qui reste de la dernière récolte et du dernier marché
         for (BlockPos chest : pantries) ledger.items += pantry(level, hall, chest, random);
 
-        // 4. une vie ensemble : voisins, collègues, cousins (même nom, autre maison), le marchand que tout le monde connaît
+        // 4. une vie ensemble : les rivaux d'abord (ils ne seront pas amis), puis voisins, collègues, cousins,
+        // le marchand que tout le monde connaît, et un ou deux vrais amis chacun
+        rivals(people, now, random);
         links(people, random);
+        friends(people, now, random);
+
+        // 5. les ardoises : des outils pris à crédit, une note à la taverne, des semences avancées
+        ledger.debts = debts(people, now, random);
+
+        // 6. ce que la ville pense des inconnus, selon son passé
+        ColonyData.Colony c = data.colony(hall);
+        if (c != null) c.welcome = welcome(kind, random);
 
         data.markDirty();
-        ColonieMod.LOGGER.info("Vie passée de la ville en {} : {} habitants, {} objets et {} pièces hérités du passé",
-                hall.toShortString(), ledger.people, ledger.items, ledger.coins);
+        ColonieMod.LOGGER.info("Vie passée de la ville en {} : {} habitants, {} objets et {} pièces hérités du passé, {} pièces de dettes",
+                hall.toShortString(), ledger.people, ledger.items, ledger.coins, ledger.debts);
     }
 
     // ================= savoir-faire =================
@@ -332,6 +342,7 @@ public final class Backstory {
             for (int j = i + 1; j < people.size(); j++) {
                 ColonistEntity b = people.get(j);
                 NpcRecord rb = b.record();
+                if (ra.isRivalOf(rb)) continue;
                 int bond = 0;
                 if (a.distanceToSqr(b) < 20 * 20) bond += 10 + random.nextInt(15); // voisins
                 if (ra.job() != null && ra.job() == rb.job()) bond += 15 + random.nextInt(15); // collègues
@@ -346,5 +357,98 @@ public final class Backstory {
                 rb.addAffinity(a.getUUID(), bond);
             }
         }
+    }
+
+    /**
+     * Des rivalités anciennes : deux qui font le même métier et ne s'entendent pas (deux marchands, deux
+     * forgerons), ou deux voisins brouillés. Ils ne deviennent jamais amis et ne s'achètent rien s'ils ont le choix.
+     */
+    private static void rivals(List<ColonistEntity> people, long now, RandomSource random) {
+        for (int i = 0; i < people.size(); i++) {
+            NpcRecord ra = people.get(i).record();
+            if (ra.rival() != null || ra.stage(now) == NpcRecord.LifeStage.ENFANT) continue;
+            for (int j = i + 1; j < people.size(); j++) {
+                ColonistEntity b = people.get(j);
+                NpcRecord rb = b.record();
+                if (rb.rival() != null || rb.stage(now) == NpcRecord.LifeStage.ENFANT) continue;
+                if (ra.isFamilyOf(rb) || b.getUUID().equals(ra.partner())) continue;
+                double compat = ra.personality().compatibility(rb.personality());
+                boolean trade = ra.job() != null && ra.job() == rb.job()
+                        && (ra.job() == JobType.MERCHANT || ra.job() == JobType.SMITH || ra.job() == JobType.COOK
+                        || ra.job() == JobType.ARTISAN || ra.job() == JobType.HEALER);
+                boolean neighbours = people.get(i).distanceToSqr(b) < 12 * 12;
+                if ((trade && compat < 0.5) || (neighbours && compat < 0.25 && random.nextInt(4) == 0)) {
+                    ra.setRival(rb.id());
+                    rb.setRival(ra.id());
+                    break;
+                }
+            }
+        }
+    }
+
+    /** Un ou deux vrais amis chacun, parmi ceux avec qui il s'entend le mieux (pas son conjoint, pas son rival). */
+    private static void friends(List<ColonistEntity> people, long now, RandomSource random) {
+        for (ColonistEntity a : people) {
+            NpcRecord ra = a.record();
+            if (ra.stage(now) == NpcRecord.LifeStage.ENFANT) continue;
+            int want = 1 + random.nextInt(2);
+            for (int k = 0; k < want; k++) {
+                NpcRecord best = null;
+                double bestScore = 0.55; // il faut bien s'entendre pour être amis
+                for (ColonistEntity b : people) {
+                    NpcRecord rb = b.record();
+                    if (b == a || b.getUUID().equals(ra.partner()) || ra.isRivalOf(rb) || ra.affinity(rb.id()) >= 60
+                            || rb.stage(now) == NpcRecord.LifeStage.ENFANT) continue;
+                    double score = ra.personality().compatibility(rb.personality()) + random.nextDouble() * 0.1;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        best = rb;
+                    }
+                }
+                if (best == null) break;
+                int bond = 45 + random.nextInt(20);
+                ra.addAffinity(best.id(), bond);
+                best.addAffinity(ra.id(), bond);
+            }
+        }
+    }
+
+    /**
+     * Les dettes d'une vie : un habitant modeste sur quatre doit quelques pièces au marchand (semences, sel), au
+     * forgeron (l'outil pris à crédit) ou à l'aubergiste (l'ardoise). Pas à son rival. Renvoie le total.
+     */
+    private static long debts(List<ColonistEntity> people, long now, RandomSource random) {
+        List<NpcRecord> lenders = new ArrayList<>();
+        for (ColonistEntity e : people) {
+            JobType j = e.record().job();
+            if (j == JobType.MERCHANT || j == JobType.SMITH || j == JobType.COOK) lenders.add(e.record());
+        }
+        if (lenders.isEmpty()) return 0;
+        long total = 0;
+        for (ColonistEntity e : people) {
+            NpcRecord r = e.record();
+            JobType j = r.job();
+            boolean modest = r.role() == NpcRole.NONE && (j == null || j == JobType.FARMER || j == JobType.LUMBERJACK
+                    || j == JobType.MINER || j == JobType.GUARD || j == JobType.BUILDER);
+            if (!modest || r.stage(now) == NpcRecord.LifeStage.ENFANT || random.nextInt(4) != 0) continue;
+            NpcRecord lender = lenders.get(random.nextInt(lenders.size()));
+            if (lender.id().equals(r.id()) || lender.isRivalOf(r)) continue;
+            long amount = 6 + random.nextInt(j == null ? 10 : 25);
+            r.setDebt(lender.id(), amount);
+            total += amount;
+        }
+        return total;
+    }
+
+    /** L'accueil des inconnus selon ce que la ville a vécu : on commerce dans les villes et les ports, on se méfie aux châteaux. */
+    private static int welcome(fr.colonie.world.SiteKind kind, RandomSource random) {
+        return switch (kind) {
+            case VILLE, PORT -> 8 + random.nextInt(13);      // carrefours marchands
+            case ABBAYE -> 5 + random.nextInt(11);           // l'hospitalité des moines
+            case BOURG -> random.nextInt(11);                // pauvre, mais habitué aux voyageurs
+            case VILLAGE, MINE -> -8 + random.nextInt(17);   // ça dépend des villages
+            case CHATEAU -> -15 + random.nextInt(16);        // on se méfie de qui approche des murs
+            default -> 0;
+        };
     }
 }

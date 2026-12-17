@@ -344,3 +344,27 @@ devient une nouvelle du monde (témoins, puis rumeur) et le seigneur d'une colon
 
 Limites : à la mort, les outils que le maître portait tombent par terre là où il meurt (comme avant) ; les bêtes
 de l'éleveur ne changent pas de propriétaire (seul l'âne du marchand suit).
+
+Ces trois dernières sources ont été branchées sur de vrais stocks (voir ci-dessous).
+
+# Suivi : plus rien ne naît de rien dans l'économie (décembre 2026)
+
+| # | Source créée de rien | Correction | État |
+|---|----------------------|------------|------|
+| 1 | Livraison quotidienne de pain et de graines « des fermes des alentours » (`TownLife.supply`) | Le pain vient du coffre des cuisiniers de la ville (ils en gardent 8), les graines du coffre des fermiers (ils en gardent 16). L'échoppier paie de sa bourse, le grenier de l'hôtel de ville paie avec le trésor. Sans pièces ou sans producteur, rien n'arrive : une ville sans fermiers ni cuisiniers finit par avoir faim | fait, non compilé |
+| 2 | Cuisinier hors ligne : du pain sans blé (`ColonySimulation`) | 3 blés pour 1 pain, pris dans sa réserve ou achetés en pièces à un fermier de sa ville (réserve hors ligne) ; sans blé, pas de pain | fait, non compilé |
+| 3 | Fermier hors ligne sans champ qui récoltait quand même | Sans champ (poste), pas de récolte. Le bûcheron et le mineur prennent toujours à la nature (arbres, roche), comme en jeu | fait, non compilé |
+| 4 | Récompenses en objets des quêtes données de rien | Prises dans le sac du donneur, puis son coffre de travail, puis le grenier de sa ville ; ce qui manque n'est pas donné (message « réserves maigres »). Les objectifs de la colonie, sans donneur, ne donnent plus d'objets | fait, non compilé |
+
+Volontairement gardé : la dot de départ du monde (`Backstory`, stocks du `Populator` au peuplement), une seule fois.
+
+## Une vie avant le joueur, suite : dettes, amis, rivaux, accueil (décembre 2026)
+
+| # | Demande | État |
+|---|---------|------|
+| 1 | Dettes de départ : un habitant modeste sur quatre doit 6 à 30 pièces au marchand, au forgeron ou à l'aubergiste (jamais à son rival). Chaque jour il rembourse un tiers de ce qu'il a en trop (il garde 16 pièces pour vivre), de sa bourse à celle du créancier. À sa mort, le créancier est payé sur l'héritage avant les héritiers ; si le créancier disparaît, la dette s'éteint. Une dette n'est qu'une promesse : aucun argent n'est créé | fait, non compilé |
+| 2 | Rivaux : deux artisans du même métier qui ne s'entendent pas (deux marchands, deux forgerons…), ou deux voisins brouillés. Ils ne se rapprochent jamais, ne s'épousent pas, et on n'achète chez son rival qu'en dernier recours | fait, non compilé |
+| 3 | Amis : chacun a un ou deux vrais amis parmi ceux avec qui il s'entend le mieux (amitié forte dès le départ) | fait, non compilé |
+| 4 | Réputation initiale : chaque ville a un accueil hérité de son passé (villes et ports +8 à +20, abbayes +5 à +15, bourg 0 à +10, villages et mines −8 à +8, châteaux −15 à 0). C'est la réputation de départ de tout joueur qui arrive | fait, non compilé |
+
+La fiche d'un habitant montre son rival et sa dette. Code : `population/Backstory.java`, `social/Debts.java`.
