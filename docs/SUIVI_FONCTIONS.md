@@ -368,3 +368,24 @@ Volontairement gardé : la dot de départ du monde (`Backstory`, stocks du `Popu
 | 4 | Réputation initiale : chaque ville a un accueil hérité de son passé (villes et ports +8 à +20, abbayes +5 à +15, bourg 0 à +10, villages et mines −8 à +8, châteaux −15 à 0). C'est la réputation de départ de tout joueur qui arrive | fait, non compilé |
 
 La fiche d'un habitant montre son rival et sa dette. Code : `population/Backstory.java`, `social/Debts.java`.
+
+# Suivi : l'histoire de la ville avant le jour 1 (décembre 2026)
+
+À la génération, une ville de PNJ avait des habitants mais pas de passé : pas d'enfants, pas de morts, pas de
+familles au-delà des couples, un cimetière vide. Désormais, au peuplement, `population/Chronicle.java` rejoue à
+grands traits les années d'avant (appelé par `Backstory.settle`).
+
+| # | Ce qui manquait | Ce qui est simulé | État |
+|---|-----------------|-------------------|------|
+| 1 | Couples sans histoire | Chaque couple est marié depuis N ans (après ses 18-28 ans), noté dans la fiche et la chronique | fait, non compilé |
+| 2 | Aucun enfant au départ | Les jeunes couples ont 0 à 3 enfants (vrais PNJ, nés après le mariage, mère entre 18 et 42 ans), qui dorment chez leurs parents. Pas de bourse à eux, et le garde-manger est rempli selon les bouches, enfants compris | fait, non compilé |
+| 3 | Familles réduites aux couples | Les adultes du même nom sont frères et sœurs ; le plus âgé du nom (vieux mari, veuve, veuf) est leur parent si les âges collent ; sinon leurs parents sont morts | fait, non compilé |
+| 4 | Pas de morts avant le joueur | Fiches de morts (parents, conjoints des veufs, enfants perdus en bas âge) : dates de naissance et de décès cohérentes avec les âges des vivants, vieillesse quand la vie était finie, sinon fièvre, flux, accident, blessures, guerre ; une épidémie dont la ville se souvient | fait, non compilé |
+| 5 | Cimetière vide | Chaque mort d'avant a sa tombe, en rangées, du plus ancien au plus récent, avec « il y a N ans » gravé. Pas de place : la tombe a disparu sous l'herbe | fait, non compilé |
+| 6 | Bourses sans origine | Héritages justifiés : une part de la bourse d'un orphelin ou d'un veuf vient du mort (on n'ajoute rien, on dit d'où vient l'argent) ; le fils qui a le métier de son père « a repris le métier » | fait, non compilé |
+| 7 | Aucune rancune | 1 à 3 brouilles entre familles (héritage, champ, mouton, fiançailles, rixe) : plus d'affinité entre elles, plus de mariage, elles ne se fréquentent pas | fait, non compilé |
+| 8 | Bâtiments sans date | Fondation par la plus vieille famille, maisons, église, cimetière (après le premier mort), château, taverne… datés dans la chronique | fait, non compilé |
+
+À voir en jeu : `/colonie chronique` près d'une ville (la chronique), la fiche d'un habitant (sa vie d'avant), les
+tombes du cimetière. Les « années » sont celles des PNJ (leur échelle d'âge). Seules créations : les pierres
+tombales des anciens, comptées dans la dot de départ du monde comme les maisons.

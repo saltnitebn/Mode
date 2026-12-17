@@ -136,6 +136,14 @@ public class NpcRecord {
     @Nullable
     private Ambition ambition;
 
+    /**
+     * Sa vie passée, telle qu'on la raconte (voir {@code population.Chronicle}) : « clé|argument|argument… », un
+     * argument qui commence par {@code #} est lui-même une clé de traduction.
+     */
+    private final List<String> past = new ArrayList<>();
+    /** Les familles avec lesquelles la sienne est brouillée (nom de famille → clé de la raison). */
+    private final Map<String, String> feuds = new HashMap<>();
+
     /** La maladie qu'il couve (id de {@link fr.colonie.health.Disease}), "" : en bonne santé. */
     private String illness = "";
     /** Le jour où il est tombé malade. */
@@ -305,6 +313,56 @@ public class NpcRecord {
         return r;
     }
 
+    /**
+     * Un mort d'avant l'arrivée du joueur (grand-parent, conjoint défunt, enfant perdu) : il n'a jamais eu de corps
+     * dans le monde, seulement une fiche, une tombe et une place dans l'arbre de famille. Sa bourse a déjà été
+     * partagée : elle est vide.
+     */
+    public static NpcRecord ancestor(UUID id, RandomSource random, boolean female, String familyName) {
+        NpcRecord r = new NpcRecord(id);
+        r.female = female;
+        r.firstName = NpcNames.firstName(random, female);
+        r.familyName = familyName;
+        r.lifespanTicks = randomLifespan(random);
+        r.personality = Personality.random(random);
+        r.skills = SkillSet.randomAdult(random);
+        r.coins = 0;
+        r.purse = true;
+        return r;
+    }
+
+    /** Date de naissance (ticks du calendrier, négative avant le jour 1). */
+    public void setBirthTick(long tick) {
+        this.birthTick = tick;
+    }
+
+    public void setLifespanTicks(long ticks) {
+        this.lifespanTicks = Math.max(1, ticks);
+    }
+
+    /** Mort à une date donnée (passée), sans rien régler d'autre : pour les morts d'avant le jour 1. */
+    public void setDied(long tick, String causeKey, boolean buried) {
+        this.status = Status.MORT;
+        this.deathTick = tick;
+        this.causeOfDeath = causeKey;
+        this.buried = buried;
+    }
+
+    public void setParents(@Nullable UUID mother, @Nullable UUID father) {
+        this.mother = mother;
+        this.father = father;
+    }
+
+    /** Durée de vie moyenne (config), en ticks. */
+    public static long averageLifespanTicks() {
+        return ColonieConfig.minutesToTicks((ColonieConfig.LIFESPAN_MIN_MINUTES.get() + ColonieConfig.LIFESPAN_MAX_MINUTES.get()) / 2);
+    }
+
+    /** Une « année » d'adulte moyenne, en ticks : l'unité des souvenirs (« il y a 12 ans »). */
+    public static long adultYearTicks() {
+        return Math.max(1, (averageLifespanTicks() - adulthoodTicks()) / (long) (END_YEARS - ADULT_YEARS));
+    }
+
     public static long adulthoodTicks() {
         return ColonieConfig.minutesToTicks(ColonieConfig.ADULTHOOD_MINUTES.get());
     }
@@ -353,7 +411,8 @@ public class NpcRecord {
     // ---- âge ----
 
     public long ageTicks(long now) {
-        return Math.max(0, (status == Status.MORT && deathTick >= 0 ? deathTick : now) - birthTick);
+        // un mort d'avant le jour 1 a une date de décès négative : seul -1 veut dire « pas de date »
+        return Math.max(0, (status == Status.MORT && deathTick != -1 ? deathTick : now) - birthTick);
     }
 
     public long lifespanTicks() {
@@ -373,7 +432,8 @@ public class NpcRecord {
         return (int) Math.min(99, ADULT_YEARS + (END_YEARS - ADULT_YEARS) * (age - adult) / rest);
     }
 
-    private long ticksForYears(double years) {
+    /** Ticks de vie qu'il faut à ce PNJ pour avoir {@code years} ans (son échelle d'âge à lui). */
+    public long ticksForYears(double years) {
         long adult = adulthoodTicks();
         if (years <= ADULT_YEARS) return (long) (adult * years / ADULT_YEARS);
         return adult + (long) ((lifespanTicks - adult) * (years - ADULT_YEARS) / (END_YEARS - ADULT_YEARS));
@@ -410,6 +470,11 @@ public class NpcRecord {
         long floor = startingPurse();
         if (coins < floor) coins = floor;
         return true;
+    }
+
+    /** Pas de bourse à lui : un enfant vit de celle de ses parents. */
+    public void waivePurse() {
+        purse = true;
     }
 
     /** Montant de la bourse de départ selon le statut social. */
@@ -648,6 +713,29 @@ public class NpcRecord {
                 || (mother != null && mother.equals(o.mother)) || (father != null && father.equals(o.father));
     }
 
+    /** Sa vie passée (lignes « clé|arg|arg »), voir {@link #addPast}. */
+    public List<String> past() {
+        return past;
+    }
+
+    /** Ajoute un souvenir : une clé de traduction et ses arguments ({@code #clé} pour un argument à traduire). */
+    public void addPast(String key, Object... args) {
+        StringBuilder sb = new StringBuilder(key);
+        for (Object a : args) sb.append('|').append(String.valueOf(a).replace('|', '/'));
+        past.add(sb.toString());
+    }
+
+    /** Raison de la brouille entre sa famille et celle de {@code o}, ou null s'il n'y en a pas. */
+    @Nullable
+    public String feudWith(NpcRecord o) {
+        String why = feuds.get(o.familyName);
+        return why != null ? why : o.feuds.get(familyName);
+    }
+
+    public void addFeud(String family, String reasonKey) {
+        if (!family.equals(familyName)) feuds.put(family, reasonKey);
+    }
+
     public String causeOfDeath() {
         return causeOfDeath;
     }
@@ -798,6 +886,16 @@ public class NpcRecord {
         }
         tag.putString("cause", causeOfDeath);
         tag.putBoolean("buried", buried);
+        if (!past.isEmpty()) {
+            ListTag list = new ListTag();
+            for (String l : past) list.add(net.minecraft.nbt.StringTag.valueOf(l));
+            tag.put("past", list);
+        }
+        if (!feuds.isEmpty()) {
+            CompoundTag f = new CompoundTag();
+            feuds.forEach(f::putString);
+            tag.put("feuds", f);
+        }
         if (!pending.isEmpty() && registries != null) {
             ListTag list = new ListTag();
             for (ItemStack st : pending) if (!st.isEmpty()) list.add(st.save(registries));
@@ -882,6 +980,9 @@ public class NpcRecord {
         r.immuneUntil = tag.contains("immuneUntil") ? tag.getLong("immuneUntil") : -1;
         r.causeOfDeath = tag.getString("cause");
         r.buried = tag.getBoolean("buried");
+        for (Tag raw : tag.getList("past", Tag.TAG_STRING)) r.past.add(raw.getAsString());
+        CompoundTag f = tag.getCompound("feuds");
+        for (String k : f.getAllKeys()) r.feuds.put(k, f.getString(k));
         if (registries != null) {
             for (Tag raw : tag.getList("pending", Tag.TAG_COMPOUND)) {
                 ItemStack.parse(registries, raw).ifPresent(r.pending::add);

@@ -31,6 +31,7 @@ public final class ColonyCommands {
         return root
                 .then(Commands.literal("colonie").executes(ctx -> info(ctx.getSource())))
                 .then(Commands.literal("habitants").executes(ctx -> residents(ctx.getSource())))
+                .then(Commands.literal("chronique").executes(ctx -> chronicle(ctx.getSource())))
                 .then(Commands.literal("degats").executes(ctx -> damage(ctx.getSource())))
                 .then(Commands.literal("guide").executes(ctx -> {
                     fr.colonie.player.Guide.give(ctx.getSource().getPlayerOrException());
@@ -339,6 +340,25 @@ public final class ColonyCommands {
     }
 
     /** Une ligne par colon chargé : métier, activité, faim, bourse, efficacité, contenu du sac. */
+    /** La chronique de la ville la plus proche : ce qui s'y est passé avant l'arrivée du joueur. */
+    private static int chronicle(CommandSourceStack src) {
+        ColonyData.Colony c = nearest(src);
+        if (c == null) {
+            src.sendFailure(Component.translatable("msg.colonie.no_colony"));
+            return 0;
+        }
+        if (c.chronicle.isEmpty()) {
+            src.sendSuccess(() -> Component.translatable("chronicle.colonie.none"), false);
+            return 1;
+        }
+        String name = c.name.isEmpty() ? "?" : c.name;
+        src.sendSuccess(() -> Component.translatable("chronicle.colonie.title", name).withStyle(net.minecraft.ChatFormatting.GOLD), false);
+        for (String l : c.chronicle) {
+            src.sendSuccess(() -> fr.colonie.population.Chronicle.chronicleLine(l).withStyle(net.minecraft.ChatFormatting.GRAY), false);
+        }
+        return 1;
+    }
+
     private static int residents(CommandSourceStack src) {
         ColonyData.Colony c = nearest(src);
         if (c == null) {
