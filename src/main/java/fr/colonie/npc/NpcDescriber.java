@@ -94,7 +94,15 @@ public final class NpcDescriber {
             if (mo != null || fa != null) {
                 lines.add(Component.translatable("npc.colonie.parents", mo == null ? "?" : mo.fullName(), fa == null ? "?" : fa.fullName()));
             }
-            if (r.pregnant()) {
+            NpcRecord rival = r.rival() == null ? null : reg.find(r.rival());
+            if (rival != null && rival.status() == NpcRecord.Status.VIVANT) {
+                lines.add(Component.translatable("npc.colonie.rival", rival.fullName()).withStyle(ChatFormatting.GOLD));
+            }
+            NpcRecord lender = r.creditor() == null ? null : reg.find(r.creditor());
+            if (lender != null && r.debt() > 0) {
+                lines.add(Component.translatable("npc.colonie.debt", r.debt(), lender.fullName()).withStyle(ChatFormatting.GRAY));
+            }
+
                 long term = fr.colonie.core.ColonieConfig.minutesToTicks(fr.colonie.core.ColonieConfig.PREGNANCY_MINUTES.get());
                 lines.add(Component.translatable("npc.colonie.pregnant", Math.min(100, (now - r.pregnantSince()) * 100 / Math.max(1, term)))
                         .withStyle(ChatFormatting.LIGHT_PURPLE));

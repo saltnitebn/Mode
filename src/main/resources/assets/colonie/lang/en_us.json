@@ -376,6 +376,8 @@
   "npc.colonie.downed": "DOWN – needs healing!",
   "npc.colonie.partner": "Partner: %s",
   "npc.colonie.parents": "Child of %s and %s",
+  "npc.colonie.rival": "Lifelong rival: %s",
+  "npc.colonie.debt": "Owes %s coins to %s",
   "npc.colonie.pregnant": "Expecting a child (%s%%)",
   "msg.colonie.camp_hint": "This is only a camp: no taxes, no births. Sneak + click the town hall (or /colonie fonder) to found the colony.",
   "msg.colonie.founding_progress": "Founding: %s people %s/%s (you included) – %s a builder – %s provisions %s/%s (in the town hall)",

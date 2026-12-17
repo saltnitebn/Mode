@@ -331,3 +331,14 @@ Ces trois dernières sources ont été branchées sur de vrais stocks (voir ci-d
 | 4 | Récompenses en objets des quêtes données de rien | Prises dans le sac du donneur, puis son coffre de travail, puis le grenier de sa ville ; ce qui manque n'est pas donné (message « réserves maigres »). Les objectifs de la colonie, sans donneur, ne donnent plus d'objets | fait, non compilé |
 
 Volontairement gardé : la dot de départ du monde (`Backstory`, stocks du `Populator` au peuplement), une seule fois.
+
+## Une vie avant le joueur, suite : dettes, amis, rivaux, accueil (décembre 2026)
+
+| # | Demande | État |
+|---|---------|------|
+| 1 | Dettes de départ : un habitant modeste sur quatre doit 6 à 30 pièces au marchand, au forgeron ou à l'aubergiste (jamais à son rival). Chaque jour il rembourse un tiers de ce qu'il a en trop (il garde 16 pièces pour vivre), de sa bourse à celle du créancier. À sa mort, le créancier est payé sur l'héritage avant les héritiers ; si le créancier disparaît, la dette s'éteint. Une dette n'est qu'une promesse : aucun argent n'est créé | fait, non compilé |
+| 2 | Rivaux : deux artisans du même métier qui ne s'entendent pas (deux marchands, deux forgerons…), ou deux voisins brouillés. Ils ne se rapprochent jamais, ne s'épousent pas, et on n'achète chez son rival qu'en dernier recours | fait, non compilé |
+| 3 | Amis : chacun a un ou deux vrais amis parmi ceux avec qui il s'entend le mieux (amitié forte dès le départ) | fait, non compilé |
+| 4 | Réputation initiale : chaque ville a un accueil hérité de son passé (villes et ports +8 à +20, abbayes +5 à +15, bourg 0 à +10, villages et mines −8 à +8, châteaux −15 à 0). C'est la réputation de départ de tout joueur qui arrive | fait, non compilé |
+
+La fiche d'un habitant montre son rival et sa dette. Code : `population/Backstory.java`, `social/Debts.java`.

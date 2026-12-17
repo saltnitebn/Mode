@@ -376,6 +376,8 @@
   "npc.colonie.downed": "À TERRE – il a besoin de soins !",
   "npc.colonie.partner": "En couple avec %s",
   "npc.colonie.parents": "Enfant de %s et %s",
+  "npc.colonie.rival": "Rival de toujours : %s",
+  "npc.colonie.debt": "Doit %s pièces à %s",
   "npc.colonie.pregnant": "Attend un enfant (%s %%)",
   "msg.colonie.camp_hint": "Ce n'est encore qu'un camp : ni impôts ni naissances. Accroupi + clic sur l'hôtel de ville (ou /colonie fonder) pour fonder la colonie.",
   "msg.colonie.founding_progress": "Fondation : %s personnes %s/%s (vous compris) – %s un bâtisseur – %s provisions %s/%s (dans l'hôtel de ville)",
