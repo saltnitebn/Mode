@@ -251,13 +251,19 @@ final class Populator implements BuildTask {
                 }
             }
         }
-        // provisions et trésor
+        // une vie avant : métier, atelier, outils usés, stocks, bourse, garde-manger, voisins (voir Backstory)
+        fr.colonie.population.Backstory.settle(level, hall, random);
+        // le grenier commun : les réserves d'une ville qui vit là depuis longtemps, à la mesure de ses habitants
+        // (environ une semaine de pain par tête, des semences pour ses champs, le fer et le charbon de l'hiver)
         if (level.getBlockEntity(hall) instanceof TownHallBlockEntity be) {
-            be.insert(new ItemStack(Items.BREAD, 32 + random.nextInt(32)));
-            be.insert(new ItemStack(Items.WHEAT_SEEDS, 16));
-            be.insert(new ItemStack(Items.COAL, 8 + random.nextInt(16)));
-            be.insert(new ItemStack(Items.IRON_INGOT, 2 + random.nextInt(6)));
-            be.insert(new ItemStack(Items.COOKED_BEEF, 16));
+            int mouths = Math.max(2, people);
+            int farmers = 0;
+            for (fr.colonie.npc.NpcRecord r : fr.colonie.ai.WorkSite.members(level, hall)) if (r.job() == JobType.FARMER) farmers++;
+            be.insert(new ItemStack(Items.BREAD, Math.min(256, mouths * 3 + random.nextInt(mouths + 1))));
+            be.insert(new ItemStack(Items.WHEAT_SEEDS, Math.min(128, 8 + farmers * 8)));
+            be.insert(new ItemStack(Items.COAL, Math.min(64, 4 + mouths / 2 + random.nextInt(8))));
+            be.insert(new ItemStack(Items.IRON_INGOT, Math.min(32, 1 + mouths / 6 + random.nextInt(4))));
+            be.insert(new ItemStack(Items.COOKED_BEEF, Math.min(128, mouths + random.nextInt(mouths + 1))));
         }
         c.treasury = (site.kind == SiteKind.VILLE ? 600 : site.kind == SiteKind.CHATEAU ? 900 : 150) + random.nextInt(250);
         data.markDirty();

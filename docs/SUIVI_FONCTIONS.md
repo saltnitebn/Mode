@@ -296,3 +296,28 @@ Une ville que personne ne voit « dort » : sa maladie reprend quand un joueur r
 yeux du monde (habitant chargé), comme pour le reste de la vie des villes.
 Code : `health/Disease.java`, `health/Epidemics.java` (contagion, quarantaine, caravanes, remède),
 `ai/actions/SickAction.java`, `ai/actions/HealAction.java`, `ai/actions/HerbAction.java`.
+
+# Suivi : une vie avant le joueur (décembre 2026)
+
+Check-up de cohérence « comme dans la vraie vie » : à la génération, les habitants d'une ville de PNJ naissaient
+les mains vides, avec un savoir-faire tiré au hasard, sans atelier, sans stock, et les châteaux et abbayes n'avaient
+même jamais leur bourse. Désormais ils vivent là depuis des années.
+
+| # | Incohérence trouvée | Correction | État |
+|---|---------------------|------------|------|
+| 1 | Un bûcheron pouvait être nul en bûcheronnage et bon en forge (compétences tirées au hasard) | Le savoir-faire du métier suit les années de métier (apprenti vers 16 ans) : un vieux bûcheron a de la bouteille | fait, non compilé |
+| 2 | Tout le monde démarrait le sac vide et devait fabriquer ses outils | Chacun a l'outil de son métier, usé (20 à 60 %), en fer s'il est expérimenté : hache, pioche, houe, épée ; plus ce qu'il porte (bûches et pousses, torches, semences, matériaux) et un casse-croûte | fait, non compilé |
+| 3 | Les coffres, établis et fours des ateliers n'étaient pas reconnus : l'artisan fabriquait un deuxième coffre | L'habitant prend son atelier tout de suite ; le coffre, l'établi et le four qui y sont deviennent les siens. Un métier à échoppe sans coffre en a un à son poste | fait, non compilé |
+| 4 | Échoppes et ateliers vides au démarrage | Le marchand a son étal garni (pain, semences, torches, laine, cuir, charbon, outils de pierre), le cuisinier son blé, son pain, sa viande et ses plats, le forgeron son fer et son charbon, l'artisan ses planches, le guérisseur ses simples, l'éleveur son foin | fait, non compilé |
+| 5 | Garde-mangers vides : tout le monde courait acheter à manger dès la première heure | Chaque maison a du pain, des légumes et des pommes pour quelques jours, selon le nombre de bouches | fait, non compilé |
+| 6 | Grenier de l'hôtel de ville rempli au forfait (même quantité pour un hameau et une capitale) | Réserves à la mesure de la ville : une semaine de pain par tête, des semences par fermier, charbon et fer selon la taille | fait, non compilé |
+| 7 | Bourse donnée seulement dans les villes et bourgs, jamais aux seigneurs des châteaux ni aux abbés | Bourse selon le rang donnée à tous dès le peuplement, plus l'épargne d'une vie de travail (jusqu'à +50 % pour un vieil artisan, rien pour les sans-métier) | fait, non compilé |
+| 8 | Aucun lien à part les couples | Voisins, collègues du même métier, cousins (même nom, autre maison) se connaissent ; tout le monde connaît un peu le marchand et l'aubergiste | fait, non compilé |
+
+C'est la **dot de départ du monde** : le seul moment où des objets et de l'argent apparaissent sans trace (le fruit
+de la vie passée). Tout est fait en une fois, dans `population/Backstory.java`, et compté dans le journal
+(« Vie passée de la ville… : N habitants, X objets et Y pièces hérités du passé »). Seuls les nouveaux lieux en
+profitent : une ville déjà peuplée dans une vieille sauvegarde garde son état.
+
+Restent créés de rien après le démarrage (à traiter à part) : la livraison quotidienne de pain et de graines
+(`TownLife.supply`), la production hors ligne (`ColonySimulation`), les récompenses en objets de certaines quêtes.

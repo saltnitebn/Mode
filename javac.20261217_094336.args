@@ -1,0 +1,7 @@
+-d
+/tmp/jc
+-proc:none
+-sourcepath
+src/main/java
+src/main/java/fr/colonie/population/Backstory.java
+src/main/java/fr/colonie/world/Populator.java
