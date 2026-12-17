@@ -319,5 +319,15 @@ de la vie passée). Tout est fait en une fois, dans `population/Backstory.java`,
 (« Vie passée de la ville… : N habitants, X objets et Y pièces hérités du passé »). Seuls les nouveaux lieux en
 profitent : une ville déjà peuplée dans une vieille sauvegarde garde son état.
 
-Restent créés de rien après le démarrage (à traiter à part) : la livraison quotidienne de pain et de graines
-(`TownLife.supply`), la production hors ligne (`ColonySimulation`), les récompenses en objets de certaines quêtes.
+Ces trois dernières sources ont été branchées sur de vrais stocks (voir ci-dessous).
+
+# Suivi : plus rien ne naît de rien dans l'économie (décembre 2026)
+
+| # | Source créée de rien | Correction | État |
+|---|----------------------|------------|------|
+| 1 | Livraison quotidienne de pain et de graines « des fermes des alentours » (`TownLife.supply`) | Le pain vient du coffre des cuisiniers de la ville (ils en gardent 8), les graines du coffre des fermiers (ils en gardent 16). L'échoppier paie de sa bourse, le grenier de l'hôtel de ville paie avec le trésor. Sans pièces ou sans producteur, rien n'arrive : une ville sans fermiers ni cuisiniers finit par avoir faim | fait, non compilé |
+| 2 | Cuisinier hors ligne : du pain sans blé (`ColonySimulation`) | 3 blés pour 1 pain, pris dans sa réserve ou achetés en pièces à un fermier de sa ville (réserve hors ligne) ; sans blé, pas de pain | fait, non compilé |
+| 3 | Fermier hors ligne sans champ qui récoltait quand même | Sans champ (poste), pas de récolte. Le bûcheron et le mineur prennent toujours à la nature (arbres, roche), comme en jeu | fait, non compilé |
+| 4 | Récompenses en objets des quêtes données de rien | Prises dans le sac du donneur, puis son coffre de travail, puis le grenier de sa ville ; ce qui manque n'est pas donné (message « réserves maigres »). Les objectifs de la colonie, sans donneur, ne donnent plus d'objets | fait, non compilé |
+
+Volontairement gardé : la dot de départ du monde (`Backstory`, stocks du `Populator` au peuplement), une seule fois.

@@ -294,7 +294,15 @@ public final class QuestService {
                 fr.colonie.colony.Funds.giveCoins(player, paid);
             }
         }
-        for (ItemStack s : rw.items()) give(player, s.copy());
+        // les objets aussi sortent d'une vraie réserve : celle de celui qui donne la quête, puis le grenier de sa ville
+        for (ItemStack s : rw.items()) {
+            ItemStack got = fromStock(level, npc, s);
+            if (!got.isEmpty()) give(player, got);
+            if (got.getCount() < s.getCount()) {
+                player.sendSystemMessage(Component.translatable("msg.colonie.quest_short_items", got.getCount(), s.getCount(),
+                        s.getHoverName()).withStyle(ChatFormatting.GRAY));
+            }
+        }
         if (rw.skill() != null && rw.xp() > 0) ProfileService.grantXp(player, rw.skill(), rw.xp());
         if (npc != null) {
             if (rw.trust() > 0) NpcInteractions.witness(player, npc, npc.record(), TrustEvent.QUETE);
@@ -331,6 +339,28 @@ public final class QuestService {
         if (a == null || def == null) return false;
         finish(player, def, a, null);
         return true;
+    }
+
+    /**
+     * Prend la récompense promise dans de vraies réserves : le sac du donneur, son coffre de travail, puis le grenier
+     * (hôtel de ville) de sa ville. Ce qui manque n'est pas donné : rien ne naît de rien. Sans donneur (objectifs de la
+     * colonie), il n'y a personne pour donner, donc rien.
+     */
+    private static ItemStack fromStock(ServerLevel level, @Nullable ColonistEntity npc, ItemStack promised) {
+        if (npc == null || promised.isEmpty()) return ItemStack.EMPTY;
+        int want = promised.getCount();
+        java.util.function.Predicate<ItemStack> same = s -> ItemStack.isSameItemSameComponents(s, promised)
+                && !fr.colonie.player.Justice.isStolen(s);
+        int got = npc.remove(same, want);
+        if (got < want) {
+            net.minecraft.world.Container chest = fr.colonie.ai.WorkSite.container(level, npc.record().chest());
+            if (chest != null) got += fr.colonie.colony.Economy.take(chest, same, want - got).getCount();
+        }
+        if (got < want && npc.colony() != null) {
+            net.minecraft.world.Container granary = fr.colonie.ai.WorkSite.container(level, npc.colony().hall);
+            if (granary != null) got += fr.colonie.colony.Economy.take(granary, same, want - got).getCount();
+        }
+        return got <= 0 ? ItemStack.EMPTY : promised.copyWithCount(got);
     }
 
     private static void give(ServerPlayer player, ItemStack s) {
