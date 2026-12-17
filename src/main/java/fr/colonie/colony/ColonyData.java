@@ -60,6 +60,11 @@ public class ColonyData extends SavedData {
         /** Bloc du cimetière, ou null. */
         @Nullable
         public BlockPos cemetery;
+        /**
+         * La chronique de la ville avant le jour 1 (fondation, bâtiments, mariages, deuils, brouilles) : lignes
+         * « il y a N ans|clé|arguments », voir {@code population.Chronicle}.
+         */
+        public final List<String> chronicle = new ArrayList<>();
         /** Morts qui n'ont pas pu être enterrés (pas de cimetière) : la colonie en est moins attirante. */
         public int unburied;
         /** Dernier jour du calendrier où une arrivée a été tirée au sort. */
@@ -149,6 +154,11 @@ public class ColonyData extends SavedData {
             }
             t.put("requests", reqs);
             if (cemetery != null) t.putLong("cemetery", cemetery.asLong());
+            if (!chronicle.isEmpty()) {
+                ListTag chron = new ListTag();
+                for (String l : chronicle) chron.add(net.minecraft.nbt.StringTag.valueOf(l));
+                t.put("chronicle", chron);
+            }
             t.putInt("unburied", unburied);
             t.putLong("lastArrivalDay", lastArrivalDay);
             t.putBoolean("founded", founded);
@@ -210,6 +220,7 @@ public class ColonyData extends SavedData {
                 c.requests.add(new Request(item, rt.getUUID("by"), rt.getLong("t")));
             }
             if (t.contains("cemetery")) c.cemetery = BlockPos.of(t.getLong("cemetery"));
+            for (Tag raw : t.getList("chronicle", Tag.TAG_STRING)) c.chronicle.add(raw.getAsString());
             c.unburied = t.getInt("unburied");
             c.lastArrivalDay = t.contains("lastArrivalDay") ? t.getLong("lastArrivalDay") : -1;
             // anciennes sauvegardes : les colonies existantes sont considérées comme fondées

@@ -15,6 +15,8 @@ public class GraveBlockEntity extends BlockEntity {
     private String job = "";
     private String cause = "";
     private long deathDay;
+    /** Mort avant l'arrivée du joueur : il y a combien d'années (0 : mort depuis, on donne le jour). */
+    private int yearsAgo;
 
     public GraveBlockEntity(BlockPos pos, BlockState state) {
         super(Reg.GRAVE_BE.get(), pos, state);
@@ -29,7 +31,19 @@ public class GraveBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    /** Une tombe d'avant le jour 1 : on y grave l'année plutôt que le jour. */
+    public void engravePast(String name, int age, String jobKey, String causeKey, int yearsAgo) {
+        engrave(name, age, jobKey, causeKey, 0);
+        this.yearsAgo = Math.max(1, yearsAgo);
+        setChanged();
+    }
+
     public Component epitaph() {
+        if (yearsAgo > 0) {
+            return Component.translatable("msg.colonie.epitaph_past", name, age,
+                    job.isEmpty() ? Component.translatable("job.colonie.none") : Component.translatable(job),
+                    Component.translatable(cause.isEmpty() ? "death.colonie.unknown" : cause), yearsAgo);
+        }
         return Component.translatable("msg.colonie.epitaph", name, age,
                 job.isEmpty() ? Component.translatable("job.colonie.none") : Component.translatable(job),
                 Component.translatable(cause.isEmpty() ? "death.colonie.unknown" : cause), deathDay + 1);
@@ -43,6 +57,7 @@ public class GraveBlockEntity extends BlockEntity {
         tag.putString("job", job);
         tag.putString("cause", cause);
         tag.putLong("day", deathDay);
+        if (yearsAgo > 0) tag.putInt("yearsAgo", yearsAgo);
     }
 
     @Override
@@ -53,5 +68,6 @@ public class GraveBlockEntity extends BlockEntity {
         job = tag.getString("job");
         cause = tag.getString("cause");
         deathDay = tag.getLong("day");
+        yearsAgo = tag.getInt("yearsAgo");
     }
 }

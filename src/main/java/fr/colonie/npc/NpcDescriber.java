@@ -94,6 +94,8 @@ public final class NpcDescriber {
             if (mo != null || fa != null) {
                 lines.add(Component.translatable("npc.colonie.parents", mo == null ? "?" : mo.fullName(), fa == null ? "?" : fa.fullName()));
             }
+            // sa vie d'avant : deuils, héritages, mariage, brouilles (voir population.Chronicle)
+            for (String l : r.past()) lines.add(fr.colonie.population.Chronicle.text(l).withStyle(ChatFormatting.GRAY));
             if (r.pregnant()) {
                 long term = fr.colonie.core.ColonieConfig.minutesToTicks(fr.colonie.core.ColonieConfig.PREGNANCY_MINUTES.get());
                 lines.add(Component.translatable("npc.colonie.pregnant", Math.min(100, (now - r.pregnantSince()) * 100 / Math.max(1, term)))

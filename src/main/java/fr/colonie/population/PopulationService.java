@@ -163,7 +163,7 @@ public final class PopulationService {
 
     /** Une place libre en rangées devant la croix du cimetière (2 blocs d'écart). */
     @Nullable
-    private static BlockPos graveSpot(ServerLevel level, BlockPos cross) {
+    static BlockPos graveSpot(ServerLevel level, BlockPos cross) {
         for (int row = 1; row <= 6; row++) {
             for (int col = 0; col <= 8; col++) {
                 int dx = (col % 2 == 0 ? 1 : -1) * ((col + 1) / 2) * 2;
@@ -226,6 +226,7 @@ public final class PopulationService {
                 ColonistEntity b = people.get(j);
                 NpcRecord rb = b.record();
                 if (rb.stage(now) == NpcRecord.LifeStage.ENFANT || a.distanceToSqr(b) > 10 * 10) continue;
+                if (ra.feudWith(rb) != null) continue; // familles brouillées : on ne se fréquente pas
                 double compat = ra.personality().compatibility(rb.personality());
                 int gain = (int) Math.round(compat * 3 + level.random.nextDouble());
                 ra.addAffinity(rb.id(), gain);

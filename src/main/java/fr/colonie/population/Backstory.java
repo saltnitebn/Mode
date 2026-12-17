@@ -2,6 +2,7 @@ package fr.colonie.population;
 
 import fr.colonie.ColonieMod;
 import fr.colonie.ai.WorkSite;
+import fr.colonie.build.Placer;
 import fr.colonie.colony.ColonyData;
 import fr.colonie.colony.Economy;
 import fr.colonie.colony.JobType;
@@ -51,9 +52,11 @@ public final class Backstory {
     /**
      * Donne leur passé aux habitants d'une ville tout juste peuplée : métier exercé depuis des années,
      * atelier pris, outils, stocks, bourse, foyer approvisionné, liens. À appeler une seule fois, à la fin du
-     * peuplement (les habitants sont dans le monde, les blocs posés).
+     * peuplement (les habitants sont dans le monde, les blocs posés). L'histoire de la ville (mariages, enfants,
+     * morts, tombes, brouilles, bâtiments datés) est rejouée en même temps, voir {@link Chronicle}. Renvoie le
+     * nombre d'enfants nés avant le jour 1 (des bouches de plus pour le grenier).
      */
-    public static void settle(ServerLevel level, BlockPos hall, RandomSource random) {
+    public static int settle(ServerLevel level, BlockPos hall, RandomSource random, List<Placer.Placed> placed) {
         long now = ColonieCalendar.get(level.getServer()).totalTicks();
         ColonyData data = ColonyData.get(level);
         List<ColonistEntity> people = new ArrayList<>();
@@ -61,7 +64,10 @@ public final class Backstory {
         for (ColonistEntity e : level.getEntitiesOfClass(ColonistEntity.class, box)) {
             if (hall.equals(e.getTownHall()) && e.record().caravan() == 0) people.add(e);
         }
-        if (people.isEmpty()) return;
+        if (people.isEmpty()) return 0;
+        // 0. les années d'avant : les couples mariés ont eu leurs enfants
+        Chronicle chronicle = new Chronicle(level, hall, now, random);
+        people.addAll(chronicle.births(people));
         Ledger ledger = new Ledger();
         ledger.people = people.size();
 
@@ -98,9 +104,13 @@ public final class Backstory {
         // 4. une vie ensemble : voisins, collègues, cousins (même nom, autre maison), le marchand que tout le monde connaît
         links(people, random);
 
+        // 5. le reste de l'histoire : familles, deuils et tombes, héritages, rancunes, chronique de la ville
+        chronicle.past(people, placed);
+
         data.markDirty();
-        ColonieMod.LOGGER.info("Vie passée de la ville en {} : {} habitants, {} objets et {} pièces hérités du passé",
-                hall.toShortString(), ledger.people, ledger.items, ledger.coins);
+        ColonieMod.LOGGER.info("Vie passée de la ville en {} : {} habitants (dont {} enfants), {} objets et {} pièces hérités du passé, {} tombes d'anciens",
+                hall.toShortString(), ledger.people, chronicle.kids, ledger.items, ledger.coins, chronicle.graves);
+        return chronicle.kids;
     }
 
     // ================= savoir-faire =================
