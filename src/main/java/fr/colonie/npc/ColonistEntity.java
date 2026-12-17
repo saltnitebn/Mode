@@ -722,7 +722,7 @@ public class ColonistEntity extends PathfinderMob {
         // l'ancien métier d'ingénieur n'existe plus : il en reprend un autre
         if (r.job() == JobType.ENGINEER && maintainTimer % 100 == 0) assignJob(null);
         // sans métier : un atelier libre, sinon le métier qui correspond le mieux à ses compétences
-        if (r.job() == null && !child && r.role() == NpcRole.NONE && maintainTimer % 100 == 0) {
+        if (r.job() == null && !child && !r.retired() && r.role() == NpcRole.NONE && maintainTimer % 100 == 0) {
             JobType chosen = WorkSite.chooseJob(this, sl, data);
             if (chosen != null) assignJob(chosen);
         }

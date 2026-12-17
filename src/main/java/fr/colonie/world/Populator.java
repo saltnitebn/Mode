@@ -253,7 +253,7 @@ final class Populator implements BuildTask {
         }
         // une vie avant : métier, atelier, outils usés, stocks, bourse, garde-manger, voisins (voir Backstory)
         // et l'histoire de la ville : mariages, enfants, morts et tombes, familles, rancunes (voir Chronicle)
-        people += fr.colonie.population.Backstory.settle(level, hall, random, job.placed);
+        people += fr.colonie.population.Backstory.settle(level, hall, site.kind, random, job.placed);
         // le grenier commun : les réserves d'une ville qui vit là depuis longtemps, à la mesure de ses habitants
         // (environ une semaine de pain par tête, des semences pour ses champs, le fer et le charbon de l'hiver)
         if (level.getBlockEntity(hall) instanceof TownHallBlockEntity be) {

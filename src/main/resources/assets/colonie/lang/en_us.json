@@ -376,6 +376,8 @@
   "npc.colonie.downed": "DOWN – needs healing!",
   "npc.colonie.partner": "Partner: %s",
   "npc.colonie.parents": "Child of %s and %s",
+  "npc.colonie.rival": "Lifelong rival: %s",
+  "npc.colonie.debt": "Owes %s coins to %s",
   "npc.colonie.pregnant": "Expecting a child (%s%%)",
   "msg.colonie.camp_hint": "This is only a camp: no taxes, no births. Sneak + click the town hall (or /colonie fonder) to found the colony.",
   "msg.colonie.founding_progress": "Founding: %s people %s/%s (you included) – %s a builder – %s provisions %s/%s (in the town hall)",
@@ -773,6 +775,7 @@
   "action.colonie.bounty_claim.tip": "The guild pays the bounty for the outlaws you killed.",
   "msg.colonie.bounty_paid": "%2$s gives you %1$s emeralds of bounty.",
   "msg.colonie.quest_short_pay": "Funds are short: they can only pay you %s of the %s coins promised.",
+  "msg.colonie.quest_short_items": "Stores are short: they can only give you %s of the %s × %s promised.",
   "msg.colonie.bounty_unpaid": "%s has no money left in the chest: come back later for your bounty.",
   "msg.colonie.bounty_won": "You killed %s, an outlaw: %s emeralds of bounty await you at the adventurers' guild.",
   "msg.colonie.bounty_news": "The outlaw %s was killed by %s.",
@@ -1519,5 +1522,12 @@
   "feud.colonie.field": "a field boundary",
   "feud.colonie.sheep": "a missing sheep",
   "feud.colonie.engagement": "a broken engagement",
-  "feud.colonie.brawl": "a tavern brawl"
+  "feud.colonie.brawl": "a tavern brawl",
+  "apprentice.colonie.taken": "%s takes %s as an apprentice (%s).",
+  "apprentice.colonie.journeyman": "%s has learned the %s trade from %s and is now a journeyman.",
+  "apprentice.colonie.retired": "%s retires and hands the workshop to %s, a former apprentice (%s): chest, stock and tools change hands.",
+  "apprentice.colonie.inherited": "After the death of %s, the workshop goes to %s (%s): chest, stock and tools stay in the trade.",
+  "apprentice.colonie.line.pupil": "Apprentice of %s (%s), level %s",
+  "apprentice.colonie.line.retired": "Retired craftsman: has handed over the workshop",
+  "apprentice.colonie.line.master": "Master of %s, an apprentice"
 }

@@ -316,51 +316,101 @@ public final class TownLife {
         }
     }
 
+    /** Pain que le cuisinier garde dans son coffre pour sa propre table et ses clients de passage. */
+    private static final int COOK_KEEPS = 8;
+    /** Graines que le fermier garde pour ressemer ses champs. */
+    private static final int FARMER_KEEPS_SEEDS = 16;
+
     /**
-     * Les fermes et les moulins des alentours livrent du pain (et des graines) aux échoppes de la ville,
-     * d'autant plus que la ville a de fermiers et de cuisiniers : une ville qui perd ses fermiers finit par
-     * avoir faim. Sans échoppe, ils livrent au grenier de l'hôtel de ville.
+     * Approvisionnement des échoppes, une fois par jour : rien n'arrive plus « des fermes des alentours ».
+     * Le pain vient du coffre des cuisiniers de la ville (cuit avec le blé des fermiers), les graines du coffre des
+     * fermiers, et tout est payé : l'échoppier paie de sa bourse, le grenier de l'hôtel de ville paie avec le trésor.
+     * Une ville sans fermiers ni cuisiniers n'a donc plus de pain que ce qu'elle a déjà : elle finit par avoir faim.
      */
     private static void supply(ServerLevel sl, ColonyData.Colony c, List<NpcRecord> people) {
+        // les acheteurs : chaque échoppe avec son marchand, sinon le grenier de l'hôtel de ville (payé par le trésor)
         List<net.minecraft.world.Container> shops = new ArrayList<>();
+        List<NpcRecord> owners = new ArrayList<>();
         for (NpcRecord r : people) {
             if (r.job() != JobType.MERCHANT || r.chest() == null) continue;
             net.minecraft.world.Container ct = fr.colonie.ai.WorkSite.container(sl, r.chest());
-            if (ct != null) shops.add(ct);
+            if (ct != null) {
+                shops.add(ct);
+                owners.add(r);
+            }
         }
         if (shops.isEmpty()) {
             if (!(sl.getBlockEntity(c.hall) instanceof TownHallBlockEntity be)) return;
             shops.add(be);
+            owners.add(null);
         }
-        int farmers = 0, cooks = 0;
-        for (NpcRecord r : people) {
-            if (r.job() == JobType.FARMER) farmers++;
-            else if (r.job() == JobType.COOK) cooks++;
-        }
+        // les vendeurs : les coffres des cuisiniers (pain) et des fermiers (graines)
         int have = 0, seeds = 0;
         for (net.minecraft.world.Container ct : shops) {
             have += Economy.count(ct, s -> s.is(Items.BREAD));
             seeds += Economy.count(ct, s -> s.is(Items.WHEAT_SEEDS));
         }
-        int want = people.size() * 5;
-        int add = Math.min(want - have, 4 + farmers * 10 + cooks * 6);
-        // chaque livraison va à l'échoppe la moins garnie
-        while (add > 0) {
-            net.minecraft.world.Container to = shops.get(0);
-            int least = Integer.MAX_VALUE;
-            for (net.minecraft.world.Container ct : shops) {
-                int n = Economy.count(ct, s -> s.is(Items.BREAD));
+        int want = people.size() * 5 - have;
+        for (NpcRecord cook : people) {
+            if (want <= 0) break;
+            if (cook.job() != JobType.COOK) continue;
+            net.minecraft.world.Container from = fr.colonie.ai.WorkSite.container(sl, cook.chest());
+            if (from == null) continue;
+            int spare = Economy.count(from, s -> s.is(Items.BREAD)) - COOK_KEEPS;
+            if (spare <= 0) continue;
+            want -= sellTo(sl, c, from, cook, shops, owners, Items.BREAD, Math.min(spare, want));
+        }
+        int needSeeds = 16 - seeds;
+        for (NpcRecord farmer : people) {
+            if (needSeeds <= 0) break;
+            if (farmer.job() != JobType.FARMER) continue;
+            net.minecraft.world.Container from = fr.colonie.ai.WorkSite.container(sl, farmer.chest());
+            if (from == null) continue;
+            int spare = Economy.count(from, s -> s.is(Items.WHEAT_SEEDS)) - FARMER_KEEPS_SEEDS;
+            if (spare <= 0) continue;
+            needSeeds -= sellTo(sl, c, from, farmer, shops, owners, Items.WHEAT_SEEDS, Math.min(spare, needSeeds));
+        }
+    }
+
+    /**
+     * Le producteur vend jusqu'à {@code max} objets de son coffre aux échoppes les moins garnies, au prix entre colons.
+     * L'acheteur paie de sa bourse (ou le trésor, pour le grenier) ; ce qui ne peut être payé reste chez le producteur.
+     * Retourne le nombre d'objets vendus.
+     */
+    private static int sellTo(ServerLevel sl, ColonyData.Colony c, net.minecraft.world.Container from, NpcRecord seller,
+                              List<net.minecraft.world.Container> shops, List<NpcRecord> owners,
+                              net.minecraft.world.item.Item item, int max) {
+        int unit = Math.max(1, Economy.price(new ItemStack(item)));
+        int sold = 0;
+        while (sold < max) {
+            // l'échoppe la moins garnie
+            int best = 0, least = Integer.MAX_VALUE;
+            for (int i = 0; i < shops.size(); i++) {
+                int n = Economy.count(shops.get(i), s -> s.is(item));
                 if (n < least) {
                     least = n;
-                    to = ct;
+                    best = i;
                 }
             }
-            int n = Math.min(16, add);
-            ItemStack rest = Economy.insert(to, new ItemStack(Items.BREAD, n));
-            if (!rest.isEmpty()) break;
-            add -= n;
+            net.minecraft.world.Container to = shops.get(best);
+            NpcRecord buyer = owners.get(best);
+            long purse = buyer != null ? buyer.coins() : c.treasury;
+            int n = (int) Math.min(Math.min(16, max - sold), purse / unit);
+            if (n <= 0) break; // plus de quoi payer
+            ItemStack taken = Economy.take(from, s -> s.is(item), n);
+            if (taken.isEmpty()) break;
+            ItemStack rest = Economy.insert(to, taken);
+            if (!rest.isEmpty()) Economy.insert(from, rest); // échoppe pleine : le reste retourne au coffre
+            int moved = taken.getCount() - rest.getCount();
+            if (moved <= 0) break;
+            long cost = (long) moved * unit;
+            if (buyer != null) buyer.addCoins(-cost);
+            else Funds.withdraw(sl, c, null, cost);
+            seller.addCoins(cost);
+            sold += moved;
         }
-        if (farmers > 0 && seeds < 16) Economy.insert(shops.get(0), new ItemStack(Items.WHEAT_SEEDS, 16 - seeds));
+        if (sold > 0) ColonyData.get(sl).markDirty();
+        return sold;
     }
 
     /**
@@ -453,7 +503,7 @@ public final class TownLife {
         List<NpcRecord> idle = new ArrayList<>();
         long now = ColonieCalendar.get(sl.getServer()).totalTicks();
         for (NpcRecord r : people) {
-            if (r.role() != NpcRole.NONE || r.caravan() != 0 || r.clan() != 0 || r.hunting() != null || r.fence()) continue;
+            if (r.role() != NpcRole.NONE || r.caravan() != 0 || r.clan() != 0 || r.hunting() != null || r.fence() || r.retired()) continue;
             if (r.job() != null && r.job() != JobType.ENGINEER) byJob.computeIfAbsent(r.job(), k -> new ArrayList<>()).add(r);
             else if (r.job() == JobType.ENGINEER && sl.getEntity(r.id()) instanceof ColonistEntity) idle.add(r); // l'ancien ingénieur change de métier
             else if (r.stage(now) != NpcRecord.LifeStage.ENFANT && sl.getEntity(r.id()) instanceof ColonistEntity) idle.add(r);

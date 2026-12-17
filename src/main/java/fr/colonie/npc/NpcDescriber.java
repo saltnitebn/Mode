@@ -96,6 +96,15 @@ public final class NpcDescriber {
             }
             // sa vie d'avant : deuils, héritages, mariage, brouilles (voir population.Chronicle)
             for (String l : r.past()) lines.add(fr.colonie.population.Chronicle.text(l).withStyle(ChatFormatting.GRAY));
+            NpcRecord rival = r.rival() == null ? null : reg.find(r.rival());
+            if (rival != null && rival.status() == NpcRecord.Status.VIVANT) {
+                lines.add(Component.translatable("npc.colonie.rival", rival.fullName()).withStyle(ChatFormatting.GOLD));
+            }
+            NpcRecord lender = r.creditor() == null ? null : reg.find(r.creditor());
+            if (lender != null && r.debt() > 0) {
+                lines.add(Component.translatable("npc.colonie.debt", r.debt(), lender.fullName()).withStyle(ChatFormatting.GRAY));
+            }
+
             if (r.pregnant()) {
                 long term = fr.colonie.core.ColonieConfig.minutesToTicks(fr.colonie.core.ColonieConfig.PREGNANCY_MINUTES.get());
                 lines.add(Component.translatable("npc.colonie.pregnant", Math.min(100, (now - r.pregnantSince()) * 100 / Math.max(1, term)))

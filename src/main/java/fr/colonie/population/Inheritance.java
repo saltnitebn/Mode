@@ -35,6 +35,7 @@ public final class Inheritance {
     /** À appeler avant que le conjoint et le foyer ne soient effacés de la fiche du mort. */
     public static void settle(ServerLevel level, NpcRecord dead) {
         dead.dropAmbition(); // son épargne et ce qu'il avait réuni pour son rêve font partie de l'héritage
+        fr.colonie.social.Debts.settleEstate(level, dead); // on paie d'abord ses dettes
         long coins = dead.coins();
         List<ItemStack> items = new ArrayList<>();
         for (ItemStack s : dead.pending()) if (!s.isEmpty()) items.add(s.copy());

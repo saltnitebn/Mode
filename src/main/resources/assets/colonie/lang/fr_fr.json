@@ -376,6 +376,8 @@
   "npc.colonie.downed": "À TERRE – il a besoin de soins !",
   "npc.colonie.partner": "En couple avec %s",
   "npc.colonie.parents": "Enfant de %s et %s",
+  "npc.colonie.rival": "Rival de toujours : %s",
+  "npc.colonie.debt": "Doit %s pièces à %s",
   "npc.colonie.pregnant": "Attend un enfant (%s %%)",
   "msg.colonie.camp_hint": "Ce n'est encore qu'un camp : ni impôts ni naissances. Accroupi + clic sur l'hôtel de ville (ou /colonie fonder) pour fonder la colonie.",
   "msg.colonie.founding_progress": "Fondation : %s personnes %s/%s (vous compris) – %s un bâtisseur – %s provisions %s/%s (dans l'hôtel de ville)",
@@ -773,6 +775,7 @@
   "action.colonie.bounty_claim.tip": "La guilde paie la prime des hors-la-loi que vous avez abattus.",
   "msg.colonie.bounty_paid": "%2$s vous remet %1$s émeraudes de prime.",
   "msg.colonie.quest_short_pay": "La caisse est maigre : on ne peut vous payer que %s pièces sur les %s promises.",
+  "msg.colonie.quest_short_items": "Les réserves sont maigres : on ne peut vous donner que %s sur les %s × %s promis.",
   "msg.colonie.bounty_unpaid": "%s n'a plus un sou en caisse : revenez plus tard pour votre prime.",
   "msg.colonie.bounty_won": "Vous avez abattu %s, un hors-la-loi : %s émeraudes de prime vous attendent à la guilde des aventuriers.",
   "msg.colonie.bounty_news": "Le hors-la-loi %s a été abattu par %s.",
@@ -1519,5 +1522,12 @@
   "feud.colonie.field": "la borne d'un champ",
   "feud.colonie.sheep": "un mouton disparu",
   "feud.colonie.engagement": "des fiançailles rompues",
-  "feud.colonie.brawl": "une rixe à la taverne"
+  "feud.colonie.brawl": "une rixe à la taverne",
+  "apprentice.colonie.taken": "%s prend %s en apprentissage (%s).",
+  "apprentice.colonie.journeyman": "%s a fini d'apprendre le métier de %s auprès de %s : le voilà compagnon.",
+  "apprentice.colonie.retired": "%s prend sa retraite et cède son atelier à %s, son ancien apprenti (%s) : coffre, stock et outils changent de main.",
+  "apprentice.colonie.inherited": "À la mort de %s, son atelier revient à %s (%s) : coffre, stock et outils restent dans la famille du métier.",
+  "apprentice.colonie.line.pupil": "Apprenti de %s (%s), niveau %s",
+  "apprentice.colonie.line.retired": "Artisan retraité : il a transmis son atelier",
+  "apprentice.colonie.line.master": "Maître de %s, son apprenti"
 }

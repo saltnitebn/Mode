@@ -75,6 +75,13 @@ public class NpcRecord {
     // ---- famille et vie (phase 4) ----
     @Nullable
     private UUID partner;
+    /** Son rival de toujours (un concurrent, un voisin avec qui l'on est fâché) : ni amitié, ni affaires ensemble. */
+    @Nullable
+    private UUID rival;
+    /** À qui il doit de l'argent (une ardoise, des outils pris à crédit), et combien. Voir {@code social.Debts}. */
+    @Nullable
+    private UUID creditor;
+    private long debt;
     @Nullable
     private UUID mother;
     @Nullable
@@ -147,6 +154,11 @@ public class NpcRecord {
     private long immuneUntil = -1;
     /** La maladie dont il est immunisé jusqu'à {@link #immuneUntil}. */
     private String immuneTo = "";
+    /** Son maître d'apprentissage (voir {@link fr.colonie.population.Apprenticeship}), ou null. */
+    @Nullable
+    private UUID master;
+    /** Vieil artisan qui a transmis son atelier : il ne reprend plus de métier. */
+    private boolean retired;
 
     public NpcRecord(UUID id) {
         this.id = id;
@@ -603,6 +615,39 @@ public class NpcRecord {
     }
 
     @Nullable
+    public UUID rival() {
+        return rival;
+    }
+
+    public void setRival(@Nullable UUID rival) {
+        this.rival = rival;
+    }
+
+    public boolean isRivalOf(NpcRecord other) {
+        return other.id().equals(rival) || id.equals(other.rival);
+    }
+
+    @Nullable
+    public UUID creditor() {
+        return creditor;
+    }
+
+    public long debt() {
+        return debt;
+    }
+
+    /** Fixe la dette (0 ou pas de créancier : plus de dette). Une dette n'est pas de l'argent : seulement une promesse. */
+    public void setDebt(@Nullable UUID creditor, long amount) {
+        if (creditor == null || amount <= 0) {
+            this.creditor = null;
+            this.debt = 0;
+        } else {
+            this.creditor = creditor;
+            this.debt = amount;
+        }
+    }
+
+    @Nullable
     public UUID mother() {
         return mother;
     }
@@ -745,6 +790,25 @@ public class NpcRecord {
         return relation(player).apply(event, rounded, day);
     }
 
+    // ---- apprentissage ----
+
+    @Nullable
+    public UUID master() {
+        return master;
+    }
+
+    public void setMaster(@Nullable UUID master) {
+        this.master = master;
+    }
+
+    public boolean retired() {
+        return retired;
+    }
+
+    public void setRetired(boolean retired) {
+        this.retired = retired;
+    }
+
     // ---- sauvegarde ----
 
     private static void putPos(CompoundTag tag, String key, @Nullable BlockPos pos) {
@@ -774,6 +838,8 @@ public class NpcRecord {
         if (packAnimal != null) tag.putUUID("pack", packAnimal);
         putPos(tag, "packSeen", packSeen);
         if (ambition != null) tag.put("ambition", ambition.save(registries));
+        if (master != null) tag.putUUID("master", master);
+        if (retired) tag.putBoolean("retired", true);
         tag.putString("familyName", familyName);
         tag.putBoolean("female", female);
         tag.putLong("birth", birthTick);
@@ -795,6 +861,11 @@ public class NpcRecord {
         putPos(tag, "furnace", furnace);
         tag.putFloat("food", food);
         if (partner != null) tag.putUUID("partner", partner);
+        if (rival != null) tag.putUUID("rival", rival);
+        if (creditor != null && debt > 0) {
+            tag.putUUID("creditor", creditor);
+            tag.putLong("debt", debt);
+        }
         if (mother != null) tag.putUUID("mother", mother);
         if (father != null) tag.putUUID("father", father);
         tag.putLong("pregnantSince", pregnantSince);
@@ -849,6 +920,8 @@ public class NpcRecord {
         if (tag.hasUUID("pack")) r.packAnimal = tag.getUUID("pack");
         r.packSeen = getPos(tag, "packSeen");
         if (tag.contains("ambition", Tag.TAG_COMPOUND)) r.ambition = Ambition.load(tag.getCompound("ambition"), registries);
+        if (tag.hasUUID("master")) r.master = tag.getUUID("master");
+        r.retired = tag.getBoolean("retired");
         if (tag.contains("class")) try {
             r.fightClass = fr.colonie.player.PlayerClass.valueOf(tag.getString("class"));
         } catch (IllegalArgumentException e) {
@@ -884,6 +957,8 @@ public class NpcRecord {
         r.furnace = getPos(tag, "furnace");
         r.food = tag.contains("food") ? tag.getFloat("food") : 20;
         if (tag.hasUUID("partner")) r.partner = tag.getUUID("partner");
+        if (tag.hasUUID("rival")) r.rival = tag.getUUID("rival");
+        if (tag.hasUUID("creditor")) r.setDebt(tag.getUUID("creditor"), tag.getLong("debt"));
         if (tag.hasUUID("mother")) r.mother = tag.getUUID("mother");
         if (tag.hasUUID("father")) r.father = tag.getUUID("father");
         r.pregnantSince = tag.contains("pregnantSince") ? tag.getLong("pregnantSince") : -1;
