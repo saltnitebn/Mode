@@ -89,6 +89,7 @@ public final class PopulationService {
         r.setStatus(NpcRecord.Status.MORT, now);
         r.setCauseOfDeath(causeKey);
         Inheritance.settle(level, r); // avant d'effacer le conjoint : la bourse et les affaires vont aux héritiers
+        Apprenticeship.onDeath(level, r); // l'atelier, son coffre et son stock vont au compagnon ou à un enfant
         releaseHome(level, r);
         if (r.partner() != null) {
             NpcRecord p = NpcRegistry.get(server).find(r.partner());

@@ -453,7 +453,7 @@ public final class TownLife {
         List<NpcRecord> idle = new ArrayList<>();
         long now = ColonieCalendar.get(sl.getServer()).totalTicks();
         for (NpcRecord r : people) {
-            if (r.role() != NpcRole.NONE || r.caravan() != 0 || r.clan() != 0 || r.hunting() != null || r.fence()) continue;
+            if (r.role() != NpcRole.NONE || r.caravan() != 0 || r.clan() != 0 || r.hunting() != null || r.fence() || r.retired()) continue;
             if (r.job() != null && r.job() != JobType.ENGINEER) byJob.computeIfAbsent(r.job(), k -> new ArrayList<>()).add(r);
             else if (r.job() == JobType.ENGINEER && sl.getEntity(r.id()) instanceof ColonistEntity) idle.add(r); // l'ancien ingénieur change de métier
             else if (r.stage(now) != NpcRecord.LifeStage.ENFANT && sl.getEntity(r.id()) instanceof ColonistEntity) idle.add(r);

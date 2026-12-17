@@ -1478,5 +1478,12 @@
   "action.colonie.pol_war": "Déclarer la guerre",
   "action.colonie.pol_war.tip": "Il faut 3 soldats et %s pièces au trésor. Vous visez leur mine ou leur port le plus proche, sinon leur ville. Solde : 1 pièce par soldat et par jour.",
   "action.colonie.pol_merc": "Engager un mercenaire pour la guerre",
-  "action.colonie.pol_merc.tip": "Un habitant d'une ville à guilde, payé d'avance de votre poche, puis %s pièces par jour prises au trésor de votre colonie."
+  "action.colonie.pol_merc.tip": "Un habitant d'une ville à guilde, payé d'avance de votre poche, puis %s pièces par jour prises au trésor de votre colonie.",
+  "apprentice.colonie.taken": "%s prend %s en apprentissage (%s).",
+  "apprentice.colonie.journeyman": "%s a fini d'apprendre le métier de %s auprès de %s : le voilà compagnon.",
+  "apprentice.colonie.retired": "%s prend sa retraite et cède son atelier à %s, son ancien apprenti (%s) : coffre, stock et outils changent de main.",
+  "apprentice.colonie.inherited": "À la mort de %s, son atelier revient à %s (%s) : coffre, stock et outils restent dans la famille du métier.",
+  "apprentice.colonie.line.pupil": "Apprenti de %s (%s), niveau %s",
+  "apprentice.colonie.line.retired": "Artisan retraité : il a transmis son atelier",
+  "apprentice.colonie.line.master": "Maître de %s, son apprenti"
 }

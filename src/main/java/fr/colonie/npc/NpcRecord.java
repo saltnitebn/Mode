@@ -139,6 +139,11 @@ public class NpcRecord {
     private long immuneUntil = -1;
     /** La maladie dont il est immunisé jusqu'à {@link #immuneUntil}. */
     private String immuneTo = "";
+    /** Son maître d'apprentissage (voir {@link fr.colonie.population.Apprenticeship}), ou null. */
+    @Nullable
+    private UUID master;
+    /** Vieil artisan qui a transmis son atelier : il ne reprend plus de métier. */
+    private boolean retired;
 
     public NpcRecord(UUID id) {
         this.id = id;
@@ -657,6 +662,25 @@ public class NpcRecord {
         return relation(player).apply(event, rounded, day);
     }
 
+    // ---- apprentissage ----
+
+    @Nullable
+    public UUID master() {
+        return master;
+    }
+
+    public void setMaster(@Nullable UUID master) {
+        this.master = master;
+    }
+
+    public boolean retired() {
+        return retired;
+    }
+
+    public void setRetired(boolean retired) {
+        this.retired = retired;
+    }
+
     // ---- sauvegarde ----
 
     private static void putPos(CompoundTag tag, String key, @Nullable BlockPos pos) {
@@ -686,6 +710,8 @@ public class NpcRecord {
         if (packAnimal != null) tag.putUUID("pack", packAnimal);
         putPos(tag, "packSeen", packSeen);
         if (ambition != null) tag.put("ambition", ambition.save(registries));
+        if (master != null) tag.putUUID("master", master);
+        if (retired) tag.putBoolean("retired", true);
         tag.putString("familyName", familyName);
         tag.putBoolean("female", female);
         tag.putLong("birth", birthTick);
@@ -751,6 +777,8 @@ public class NpcRecord {
         if (tag.hasUUID("pack")) r.packAnimal = tag.getUUID("pack");
         r.packSeen = getPos(tag, "packSeen");
         if (tag.contains("ambition", Tag.TAG_COMPOUND)) r.ambition = Ambition.load(tag.getCompound("ambition"), registries);
+        if (tag.hasUUID("master")) r.master = tag.getUUID("master");
+        r.retired = tag.getBoolean("retired");
         if (tag.contains("class")) try {
             r.fightClass = fr.colonie.player.PlayerClass.valueOf(tag.getString("class"));
         } catch (IllegalArgumentException e) {
