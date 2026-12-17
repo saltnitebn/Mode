@@ -775,6 +775,7 @@
   "action.colonie.bounty_claim.tip": "La guilde paie la prime des hors-la-loi que vous avez abattus.",
   "msg.colonie.bounty_paid": "%2$s vous remet %1$s émeraudes de prime.",
   "msg.colonie.quest_short_pay": "La caisse est maigre : on ne peut vous payer que %s pièces sur les %s promises.",
+  "msg.colonie.quest_short_items": "Les réserves sont maigres : on ne peut vous donner que %s sur les %s × %s promis.",
   "msg.colonie.bounty_unpaid": "%s n'a plus un sou en caisse : revenez plus tard pour votre prime.",
   "msg.colonie.bounty_won": "Vous avez abattu %s, un hors-la-loi : %s émeraudes de prime vous attendent à la guilde des aventuriers.",
   "msg.colonie.bounty_news": "Le hors-la-loi %s a été abattu par %s.",
