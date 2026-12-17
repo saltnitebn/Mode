@@ -220,7 +220,7 @@ public final class WorkSite {
         if (!(npc.level() instanceof ServerLevel level) || npc.getTownHall() == null) return null;
         BlockPos hall = npc.getTownHall();
         boolean stalls = hasStalls(level, hall);
-        Seller best = null;
+        Seller best = null, rivalSeller = null;
         double bestD = Double.MAX_VALUE;
         for (NpcRecord r : members(level, hall)) {
             if (r.id().equals(npc.getUUID()) || r.chest() == null) continue;
@@ -231,11 +231,17 @@ public final class WorkSite {
             if (!canAfford(npc, c, wanted, r.job() == JobType.MERCHANT) && !(stalls && wantsFood(c, wanted))) continue;
 
             double d = r.chest().distSqr(npc.blockPosition());
+            if (r.isRivalOf(npc.record())) {
+                // on n'achète chez son rival qu'en dernier recours (s'il est le seul à l'avoir)
+                if (rivalSeller == null) rivalSeller = new Seller(r.chest(), c, r.id());
+                continue;
+            }
             if (d < bestD) {
                 bestD = d;
                 best = new Seller(r.chest(), c, r.id());
             }
         }
+        if (best == null) best = rivalSeller;
         if (best == null && !stalls) {
             Container c = container(level, hall);
             if (c != null && Economy.count(c, wanted) > 0) best = new Seller(hall, c, null);

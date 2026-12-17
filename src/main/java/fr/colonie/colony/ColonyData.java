@@ -74,6 +74,12 @@ public class ColonyData extends SavedData {
         public int titleRank;
         /** Réputation de chaque joueur auprès de cette colonie / ce village (-100 à 100). */
         public final Map<UUID, Integer> reputation = new HashMap<>();
+        /**
+         * L'accueil fait aux inconnus, hérité du passé de la ville (−20 à +20) : une ville marchande ou une abbaye
+         * accueille volontiers, un château ou un village souvent pillé se méfie. C'est la réputation de départ de
+         * tout joueur qui arrive ; ses actes la font ensuite monter ou descendre.
+         */
+        public int welcome;
         /** Colonie suzeraine (vassalité), ou null. Les seigneurs PNJ des châteaux arrivent avec la phase 6. */
         @Nullable
         public BlockPos suzerain;
@@ -122,7 +128,7 @@ public class ColonyData extends SavedData {
         }
 
         public int reputationOf(UUID player) {
-            return reputation.getOrDefault(player, 0);
+            return reputation.getOrDefault(player, welcome);
         }
 
         public void addReputation(UUID player, int delta) {
@@ -163,6 +169,7 @@ public class ColonyData extends SavedData {
                 reps.add(rt);
             });
             t.put("reputation", reps);
+            t.putInt("welcome", welcome);
             if (suzerain != null) t.putLong("suzerain", suzerain.asLong());
             t.putBoolean("npc", npcOwned);
             t.putInt("site", siteId);
@@ -221,6 +228,7 @@ public class ColonyData extends SavedData {
                 CompoundTag rt = (CompoundTag) raw;
                 c.reputation.put(rt.getUUID("p"), rt.getInt("v"));
             }
+            c.welcome = t.getInt("welcome");
             if (t.contains("suzerain")) c.suzerain = BlockPos.of(t.getLong("suzerain"));
             c.npcOwned = t.getBoolean("npc");
             c.siteId = t.contains("site") ? t.getInt("site") : -1;
