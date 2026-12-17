@@ -1481,5 +1481,12 @@
   "action.colonie.pol_war": "Declare war",
   "action.colonie.pol_war.tip": "Needs 3 soldiers and %s coins in the treasury. You target their nearest mine or port, otherwise their town. Pay: 1 coin per soldier per day.",
   "action.colonie.pol_merc": "Hire a mercenary for the war",
-  "action.colonie.pol_merc.tip": "A townsman from a guild town, paid up front from your purse, then %s coins a day from your colony's treasury."
+  "action.colonie.pol_merc.tip": "A townsman from a guild town, paid up front from your purse, then %s coins a day from your colony's treasury.",
+  "apprentice.colonie.taken": "%s takes %s as an apprentice (%s).",
+  "apprentice.colonie.journeyman": "%s has learned the %s trade from %s and is now a journeyman.",
+  "apprentice.colonie.retired": "%s retires and hands the workshop to %s, a former apprentice (%s): chest, stock and tools change hands.",
+  "apprentice.colonie.inherited": "After the death of %s, the workshop goes to %s (%s): chest, stock and tools stay in the trade.",
+  "apprentice.colonie.line.pupil": "Apprentice of %s (%s), level %s",
+  "apprentice.colonie.line.retired": "Retired craftsman: has handed over the workshop",
+  "apprentice.colonie.line.master": "Master of %s, an apprentice"
 }

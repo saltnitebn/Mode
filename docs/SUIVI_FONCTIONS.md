@@ -319,6 +319,32 @@ de la vie passée). Tout est fait en une fois, dans `population/Backstory.java`,
 (« Vie passée de la ville… : N habitants, X objets et Y pièces hérités du passé »). Seuls les nouveaux lieux en
 profitent : une ville déjà peuplée dans une vieille sauvegarde garde son état.
 
+Restent créés de rien après le démarrage (à traiter à part) : la livraison quotidienne de pain et de graines
+(`TownLife.supply`), la production hors ligne (`ColonySimulation`), les récompenses en objets de certaines quêtes.
+
+# Suivi : apprentis et transmission des ateliers (décembre 2026)
+
+Avant, un artisan qui mourait laissait son atelier vide : son coffre et son stock restaient sans maître jusqu'à ce
+qu'un inconnu prenne la place, et un vieil artisan travaillait jusqu'à sa mort. Désormais le métier se transmet.
+Tout est dans `population/Apprenticeship.java` (chaque jour depuis `SocialLife.tick`, et à la mort depuis
+`PopulationService.onDeath`, juste après l'héritage).
+
+| # | Comportement | Détail | État |
+|---|--------------|--------|------|
+| 1 | Un artisan confirmé prend un apprenti | Métier hors garde, atelier ou coffre de travail, niveau 15 au moins. Il choisit d'abord son propre enfant, puis la famille, ceux qu'il apprécie, les plus doués ; un enfant d'au moins 12 ans ou un jeune sans atelier jusqu'à 25 ans. Un seul apprenti par maître | fait, non compilé |
+| 2 | L'apprenti suit son maître | Pendant les heures de travail, l'enfant apprenti passe la journée à l'atelier de son maître (et non plus près d'un parent) | fait, non compilé |
+| 3 | Il progresse | Chaque jour, de l'expérience dans le métier du maître (plus le maître est habile, plus il apprend), jamais au-delà de deux niveaux sous lui. Devenu adulte sans métier, il prend celui de son maître (compagnon). Aucune pièce ne bouge (ni gages ni frais) | fait, non compilé |
+| 4 | Le vieil artisan passe la main | À 60 ans et plus, quand son compagnon est adulte, sans atelier à lui et au niveau 15, il lui cède son atelier et prend sa retraite (le maire et la maintenance ne lui redonnent plus de métier) | fait, non compilé |
+| 5 | À sa mort, l'atelier reste dans le métier | Il va au compagnon prêt, sinon à un enfant adulte sans atelier (de préférence du même métier). Sans successeur, l'atelier reste libre comme avant | fait, non compilé |
+| 6 | Rien n'est créé ni perdu | Le bâtiment, le coffre et son stock, l'établi, le four changent de main (mêmes blocs, même stock). Les outils de métier (hache, pioche, houe) passent du sac du maître au coffre de l'atelier ; si le successeur avait son propre coffre, son contenu est versé dans celui de l'atelier (le reste reste dans le sien). L'âne du marchand suit l'échoppe. La bourse et les affaires personnelles suivent toujours l'héritage | fait, non compilé |
+
+La fiche du PNJ affiche « Apprenti de X (métier), niveau N », « Maître de Y » ou « Artisan retraité ». Les
+nouvelles (apprentissage, compagnon) sont dites aux joueurs présents dans la ville ; la transmission d'un atelier
+devient une nouvelle du monde (témoins, puis rumeur) et le seigneur d'une colonie de joueur est prévenu.
+
+Limites : à la mort, les outils que le maître portait tombent par terre là où il meurt (comme avant) ; les bêtes
+de l'éleveur ne changent pas de propriétaire (seul l'âne du marchand suit).
+
 Ces trois dernières sources ont été branchées sur de vrais stocks (voir ci-dessous).
 
 # Suivi : plus rien ne naît de rien dans l'économie (décembre 2026)

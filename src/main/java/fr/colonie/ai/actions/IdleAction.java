@@ -15,8 +15,8 @@ import java.util.UUID;
 
 /**
  * Flâner quand il n'y a rien à faire : près de son lieu de travail pendant la journée, chez soi le soir et à
- * l'aube. Les enfants passent la journée près d'un parent au travail (ils apprennent le métier), sinon
- * près de la maison.
+ * l'aube. L'enfant apprenti passe la journée à l'atelier de son maître ; les autres enfants près d'un parent au
+ * travail (ils apprennent le métier), sinon près de la maison.
  */
 public class IdleAction extends Action {
     public IdleAction(ColonistEntity npc) {
@@ -67,6 +67,11 @@ public class IdleAction extends Action {
         if (r.hunting() != null) return r.workplace() != null ? r.workplace() : npc.getTownHall(); // chasseur de primes
         boolean work = WorkDay.workTime(npc.level());
         if (npc.isChild()) {
+            if (work && npc.level() instanceof ServerLevel sl) {
+                // l'apprenti passe la journée à l'atelier de son maître
+                BlockPos shop = fr.colonie.population.Apprenticeship.workshopOf(sl, r);
+                if (shop != null) return shop;
+            }
             if (work) {
                 BlockPos parent = parentAtWork(r);
                 if (parent != null) return parent;

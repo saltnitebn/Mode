@@ -386,6 +386,7 @@ public final class NpcActions {
         List<Component> lines = new ArrayList<>();
         fr.colonie.player.Justice.infoLines(p, npc, lines);
         Ambitions.infoLines(p, npc, lines);
+        fr.colonie.population.Apprenticeship.infoLines(p, npc, lines);
         NpcRole role = npc.record().role();
         if (role == NpcRole.NONE) return lines;
         lines.add(Component.translatable("npc.colonie.role_line", role.displayName(npc.record().female())).withStyle(ChatFormatting.LIGHT_PURPLE));
