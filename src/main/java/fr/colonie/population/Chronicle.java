@@ -546,6 +546,8 @@ public final class Chronicle {
     public static MutableComponent chronicleLine(String line) {
         int bar = line.indexOf('|');
         if (bar < 0) return Component.literal(line);
-        return Component.translatable("chronicle.colonie.line", line.substring(0, bar), text(line.substring(bar + 1)));
+        String ago = line.substring(0, bar);
+        if (ago.equals("1")) return Component.translatable("chronicle.colonie.line_one", text(line.substring(bar + 1)));
+        return Component.translatable("chronicle.colonie.line", ago, text(line.substring(bar + 1)));
     }
 }

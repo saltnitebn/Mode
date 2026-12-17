@@ -57,13 +57,19 @@ public final class Backstory {
      * nombre d'enfants nés avant le jour 1 (des bouches de plus pour le grenier).
      */
     public static int settle(ServerLevel level, BlockPos hall, fr.colonie.world.SiteKind kind, RandomSource random,
-                             List<Placer.Placed> placed) {
+                             List<Placer.Placed> placed, List<ColonistEntity> born) {
         long now = ColonieCalendar.get(level.getServer()).totalTicks();
         ColonyData data = ColonyData.get(level);
         List<ColonistEntity> people = new ArrayList<>();
         AABB box = new AABB(hall).inflate(192, 96, 192);
+        Set<java.util.UUID> seen = new HashSet<>();
+        // ceux que le peuplement vient de créer (même dans un chunk dont les entités ne sont pas encore visibles),
+        // puis ceux qui étaient déjà là
+        for (ColonistEntity e : born) {
+            if (e.isAlive() && hall.equals(e.getTownHall()) && e.record().caravan() == 0 && seen.add(e.getUUID())) people.add(e);
+        }
         for (ColonistEntity e : level.getEntitiesOfClass(ColonistEntity.class, box)) {
-            if (hall.equals(e.getTownHall()) && e.record().caravan() == 0) people.add(e);
+            if (hall.equals(e.getTownHall()) && e.record().caravan() == 0 && seen.add(e.getUUID())) people.add(e);
         }
         if (people.isEmpty()) return 0;
         // 0. les années d'avant : les couples mariés ont eu leurs enfants
@@ -111,6 +117,11 @@ public final class Backstory {
         // 5. les ardoises : des outils pris à crédit, une note à la taverne, des semences avancées
         ledger.debts = debts(people, now, random);
 
+        // 5 bis. les apprentis déjà à l'atelier (après les liens : le maître choisit qui il aime bien)
+        List<NpcRecord> records = new ArrayList<>();
+        for (ColonistEntity e : people) records.add(e.record());
+        int pupils = Apprenticeship.seed(level, records, random);
+
         // 6. ce que la ville pense des inconnus, selon son passé
         ColonyData.Colony c = data.colony(hall);
         if (c != null) c.welcome = welcome(kind, random);
@@ -119,8 +130,9 @@ public final class Backstory {
         chronicle.past(people, placed);
 
         data.markDirty();
-        ColonieMod.LOGGER.info("Vie passée de la ville en {} : {} habitants (dont {} enfants), {} objets et {} pièces hérités du passé, {} pièces de dettes, {} tombes d'anciens",
-                hall.toShortString(), ledger.people, chronicle.kids, ledger.items, ledger.coins, ledger.debts, chronicle.graves);
+        ColonieMod.LOGGER.info("Vie passée de la ville en {} : {} habitants (dont {} enfants), {} objets et {} pièces hérités du passé, {} pièces de dettes, {} rivaux, {} apprentis, {} tombes d'anciens",
+                hall.toShortString(), ledger.people, chronicle.kids, ledger.items, ledger.coins, ledger.debts,
+                people.stream().filter(p -> p.record().rival() != null).count(), pupils, chronicle.graves);
         return chronicle.kids;
     }
 
@@ -130,6 +142,14 @@ public final class Backstory {
     private static void skill(NpcRecord r, JobType job, int seniority, RandomSource random) {
         int level = Math.min(55, 4 + seniority + random.nextInt(6));
         if (r.skills().level(job.skill()) < level) r.skills().setLevel(job.skill(), level);
+        // ce qu'on fait toute la journée reste ce qu'on sait le mieux faire : un fermier ne forge pas mieux qu'il ne
+        // cultive. Les autres savoirs (tirés au hasard à la naissance) restent sous celui du métier.
+        int mine = r.skills().level(job.skill());
+        int ceiling = Math.max(1, mine - 3);
+        for (fr.colonie.skills.Skill other : fr.colonie.skills.Skill.values()) {
+            if (other == job.skill() || r.skills().level(other) <= ceiling) continue;
+            r.skills().setLevel(other, Math.max(1, ceiling - random.nextInt(Math.max(1, ceiling / 3))));
+        }
     }
 
     // ================= atelier =================
@@ -388,7 +408,9 @@ public final class Backstory {
                         && (ra.job() == JobType.MERCHANT || ra.job() == JobType.SMITH || ra.job() == JobType.COOK
                         || ra.job() == JobType.ARTISAN || ra.job() == JobType.HEALER);
                 boolean neighbours = people.get(i).distanceToSqr(b) < 12 * 12;
-                if ((trade && compat < 0.5) || (neighbours && compat < 0.25 && random.nextInt(4) == 0)) {
+                // la compatibilité va en pratique de 0,3 à 1 (médiane vers 0,6) : deux concurrents qui s'entendent moins
+                // bien que la moyenne sont rivaux ; deux voisins parmi les plus mal assortis le sont parfois
+                if ((trade && compat < 0.62) || (neighbours && compat < 0.45 && random.nextInt(3) == 0)) {
                     ra.setRival(rb.id());
                     rb.setRival(ra.id());
                     break;

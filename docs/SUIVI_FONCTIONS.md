@@ -108,11 +108,11 @@ Débogage : `/colonie habitants` montre le poste de chacun, sa distance et les p
 
 | # | Demande | État |
 |---|---------|------|
-| 1 | Les travailleurs dont le poste est hors de la ville (bûcheron aux bois, mineur, fermier aux champs, et tout autre métier dont le coffre est au-delà des dernières maisons) rangent leur production dans le coffre de leur poste et rentrent dormir en ville | fait, non compilé |
-| 2 | Le marchand apprivoise un âne ou une mule sauvage des alentours et le bâte avec un vrai coffre (aucune bête n'apparaît de rien) | fait, non compilé |
-| 3 | Avec son âne, il va au poste le plus garni, attend le travailleur, lui propose un prix ; ils marchandent tour par tour (le travailleur cède selon son goût de l'argent, sa bourse, son coffre plein ; un bon marchand cède moins vite) | fait, non compilé |
-| 4 | Marché conclu : le marchand charge son âne, paie le travailleur (qui paie l'impôt de la ville en pièces), rentre et range la marchandise dans son échoppe | fait, non compilé |
-| 5 | Sans marchand à âne, ou coffre du poste plein : le travailleur vend à l'échoppe comme avant | fait, non compilé |
+| 1 | Les travailleurs dont le poste est hors de la ville (bûcheron aux bois, mineur, fermier aux champs, et tout autre métier dont le coffre est au-delà des dernières maisons) rangent leur production dans le coffre de leur poste et rentrent dormir en ville | fait, compilé |
+| 2 | Le marchand apprivoise un âne ou une mule sauvage des alentours et le bâte avec un vrai coffre (aucune bête n'apparaît de rien) | fait, compilé |
+| 3 | Avec son âne, il va au poste le plus garni, attend le travailleur, lui propose un prix ; ils marchandent tour par tour (le travailleur cède selon son goût de l'argent, sa bourse, son coffre plein ; un bon marchand cède moins vite) | fait, compilé |
+| 4 | Marché conclu : le marchand charge son âne, paie le travailleur (qui paie l'impôt de la ville en pièces), rentre et range la marchandise dans son échoppe | fait, compilé |
+| 5 | Sans marchand à âne, ou coffre du poste plein : le travailleur vend à l'échoppe comme avant | fait, compilé |
 
 Code : `social/Peddlers.java` (bête, postes, marchandage, règlement), `ai/actions/PeddleAction.java` (la tournée),
 `ai/actions/PackAnimalAction.java` (apprivoiser l'âne), `ai/actions/DepositAction.java` (production gardée au poste).
@@ -133,11 +133,11 @@ Code : `time/Season.java`, `colony/Seasons.java`, `ai/actions/ProvisionAction.ja
 
 | # | Demande | État |
 |---|---------|------|
-| 1 | La taverne le soir (18 h – 20 h) : un habitant sur trois environ (plus s'il aime la compagnie) va chez le cuisinier de la ville ; s'il a faim et de quoi payer, il y soupe d'une portion prise au coffre du tavernier et payée au tavernier. Coffre vide : on cause sans manger | fait, non compilé |
-| 2 | La fête du mois (dernier jour de chaque mois) : toute la ville, enfants compris, devant l'hôtel de ville jusqu'à 21 h ; on danse, on se lie ; une portion chacun prise au grenier, jamais en dessous de la réserve (2 portions par habitant). Grenier trop maigre : fête annulée | fait, non compilé |
-| 3 | Les noces : un couple qui se forme en ville fait la fête le soir même | fait, non compilé |
-| 4 | Mariages entre villes voisines (moins de 600 blocs) : un célibataire libre d'une ville de PNJ épouse le meilleur parti d'une ville voisine et part vivre chez son conjoint, à pied, avec sa bourse et les nouvelles de chez lui. Jamais pris dans une colonie de joueur (qui peut, elle, accueillir le conjoint) | fait, non compilé |
-| 5 | Les rumeurs : une nouvelle (pillage, raid, clan, prime, noce) naît dans la ville la plus proche ; seuls les témoins (160 blocs) l'apprennent tout de suite. Elle voyage par les caravanes et le bouche-à-oreille (villes voisines, plus vite avec une taverne), s'oublie au bout de 30 jours. Les habitants la racontent au joueur (en ville, et à la taverne le soir). Option `nouvellesParRumeurs` pour revenir aux annonces à tout le monde | fait, non compilé |
+| 1 | La taverne le soir (18 h – 20 h) : un habitant sur trois environ (plus s'il aime la compagnie) va chez le cuisinier de la ville ; s'il a faim et de quoi payer, il y soupe d'une portion prise au coffre du tavernier et payée au tavernier. Coffre vide : on cause sans manger | fait, compilé |
+| 2 | La fête du mois (dernier jour de chaque mois) : toute la ville, enfants compris, devant l'hôtel de ville jusqu'à 21 h ; on danse, on se lie ; une portion chacun prise au grenier, jamais en dessous de la réserve (2 portions par habitant). Grenier trop maigre : fête annulée | fait, compilé |
+| 3 | Les noces : un couple qui se forme en ville fait la fête le soir même | fait, compilé |
+| 4 | Mariages entre villes voisines (moins de 600 blocs) : un célibataire libre d'une ville de PNJ épouse le meilleur parti d'une ville voisine et part vivre chez son conjoint, à pied, avec sa bourse et les nouvelles de chez lui. Jamais pris dans une colonie de joueur (qui peut, elle, accueillir le conjoint) | fait, compilé |
+| 5 | Les rumeurs : une nouvelle (pillage, raid, clan, prime, noce) naît dans la ville la plus proche ; seuls les témoins (160 blocs) l'apprennent tout de suite. Elle voyage par les caravanes et le bouche-à-oreille (villes voisines, plus vite avec une taverne), s'oublie au bout de 30 jours. Les habitants la racontent au joueur (en ville, et à la taverne le soir). Option `nouvellesParRumeurs` pour revenir aux annonces à tout le monde | fait, compilé |
 
 Code : `social/SocialLife.java` (rumeurs, fêtes prévues, tick quotidien), `social/Taverns.java`, `social/Festivals.java`,
 `social/Marriages.java`, `ai/actions/EveningAction.java` (la soirée : taverne ou fête).
@@ -147,14 +147,14 @@ Les brigands attaquaient déjà les caravanes avant ce travail (`world/Bandits.j
 
 | # | Demande | État |
 |---|---------|------|
-| 1 | Nouveau métier : l'éleveur (atelier « Écurie de l'éleveur », recette : planches, ballot de foin, laisse). Un par ville ; il tient un enclos dans un pré à la sortie de la ville | fait, non compilé |
-| 2 | Il se fait un couple d'ânes et un couple de chevaux en apprivoisant des bêtes sauvages du pays (rayon 128 blocs autour de l'hôtel de ville), qu'il ramène à l'enclos | fait, non compilé |
-| 3 | Vraie reproduction : il nourrit un couple d'un ballot de foin par bête (foin acheté au marché ou fait de blé), le couple est en chaleur et le jeu fait naître le petit. Âne + âne = âne, cheval + cheval = cheval, cheval + ânesse = mule (stérile). Il fait naître ce qui manque le plus à vendre | fait, non compilé |
-| 4 | Les petits grandissent dans l'enclos ; les reproducteurs ne sont jamais vendus. Les bêtes à vendre en trop vont à l'écurie (6 places, vraies bêtes sauvegardées) pour être vendues même quand personne n'est là | fait, non compilé |
-| 5 | Le marchand achète son âne (ou sa mule) de bât à l'éleveur ; faute d'éleveur ou de bête à vendre, il apprivoise une bête sauvage comme avant | fait, non compilé |
-| 6 | Les caravanes achètent leur âne à l'éleveur de la ville où elles font halte, le gardent d'un voyage à l'autre, le perdent s'il meurt ; sans éleveur sur leur route, elles louent un âne comme avant | fait, non compilé |
-| 7 | Les compagnies de transport achètent leur cheval de trait à l'éleveur et le gardent à la remise ; s'il meurt, elles en rachètent un. Sans éleveur en ville (ou après une demi-heure sans cheval à vendre), la ville prête un cheval comme avant | fait, non compilé |
-| 8 | L'argent de chaque vente va à l'éleveur, qui paie l'impôt de la ville. Une bête rendue (compagnie fermée, caravane finie) revient à l'écurie d'un éleveur, ou est lâchée en ville : elle ne disparaît pas | fait, non compilé |
+| 1 | Nouveau métier : l'éleveur (atelier « Écurie de l'éleveur », recette : planches, ballot de foin, laisse). Un par ville ; il tient un enclos dans un pré à la sortie de la ville | fait, compilé |
+| 2 | Il se fait un couple d'ânes et un couple de chevaux en apprivoisant des bêtes sauvages du pays (rayon 128 blocs autour de l'hôtel de ville), qu'il ramène à l'enclos | fait, compilé |
+| 3 | Vraie reproduction : il nourrit un couple d'un ballot de foin par bête (foin acheté au marché ou fait de blé), le couple est en chaleur et le jeu fait naître le petit. Âne + âne = âne, cheval + cheval = cheval, cheval + ânesse = mule (stérile). Il fait naître ce qui manque le plus à vendre | fait, compilé |
+| 4 | Les petits grandissent dans l'enclos ; les reproducteurs ne sont jamais vendus. Les bêtes à vendre en trop vont à l'écurie (6 places, vraies bêtes sauvegardées) pour être vendues même quand personne n'est là | fait, compilé |
+| 5 | Le marchand achète son âne (ou sa mule) de bât à l'éleveur ; faute d'éleveur ou de bête à vendre, il apprivoise une bête sauvage comme avant | fait, compilé |
+| 6 | Les caravanes achètent leur âne à l'éleveur de la ville où elles font halte, le gardent d'un voyage à l'autre, le perdent s'il meurt ; sans éleveur sur leur route, elles louent un âne comme avant | fait, compilé |
+| 7 | Les compagnies de transport achètent leur cheval de trait à l'éleveur et le gardent à la remise ; s'il meurt, elles en rachètent un. Sans éleveur en ville (ou après une demi-heure sans cheval à vendre), la ville prête un cheval comme avant | fait, compilé |
+| 8 | L'argent de chaque vente va à l'éleveur, qui paie l'impôt de la ville. Une bête rendue (compagnie fermée, caravane finie) revient à l'écurie d'un éleveur, ou est lâchée en ville : elle ne disparaît pas | fait, compilé |
 
 Prix : âne 30 pièces, mule 45, cheval 60.
 Code : `social/Breeders.java` (enclos, écurie, vente), `ai/actions/BreedAction.java` (attraper, marier),
@@ -188,12 +188,12 @@ dix jours est oublié.
 
 | # | Demande | État |
 |---|---------|------|
-| 1 | Les contrats pour le joueur ne se prennent et ne se rendent qu'à la guilde des aventuriers (chez le maître de guilde, membres seulement) | fait, non compilé |
-| 2 | De vrais habitants (de la ville de la guilde et des villages PNJ à moins de 900 blocs) affichent leurs besoins : 5 contrats au plus par guilde, 3 en cours au plus par joueur | fait, non compilé |
-| 3 | Livrer : ce dont le métier de l'habitant a besoin (charbon au forgeron, blé au cuisinier, os en poudre au fermier, pain à une famille…). Les objets vont à l'habitant, qui les range chez lui | fait, non compilé |
-| 4 | Chasser un loup : un loup affamé rôde à 60-140 blocs de la ville ; un loup sauvage du coin s'il y en a, sinon il sort du bois quand l'aventurier approche. Seul celui qui a pris le contrat le remplit en l'abattant | fait, non compilé |
-| 5 | Retrouver un enfant perdu : un vrai enfant de la ville disparaît, il attend dans la campagne ; quand l'aventurier s'en approche, il rentre à pied chez ses parents | fait, non compilé |
-| 6 | Rien ne naît de rien : la paie sort de la bourse de l'habitant à l'affichage et la guilde la garde ; elle revient à l'habitant si personne ne réussit à temps (4 jours pour prendre, 2 jours pour faire), ou à la caisse de sa ville s'il est mort | fait, non compilé |
+| 1 | Les contrats pour le joueur ne se prennent et ne se rendent qu'à la guilde des aventuriers (chez le maître de guilde, membres seulement) | fait, compilé |
+| 2 | De vrais habitants (de la ville de la guilde et des villages PNJ à moins de 900 blocs) affichent leurs besoins : 5 contrats au plus par guilde, 3 en cours au plus par joueur | fait, compilé |
+| 3 | Livrer : ce dont le métier de l'habitant a besoin (charbon au forgeron, blé au cuisinier, os en poudre au fermier, pain à une famille…). Les objets vont à l'habitant, qui les range chez lui | fait, compilé |
+| 4 | Chasser un loup : un loup affamé rôde à 60-140 blocs de la ville ; un loup sauvage du coin s'il y en a, sinon il sort du bois quand l'aventurier approche. Seul celui qui a pris le contrat le remplit en l'abattant | fait, compilé |
+| 5 | Retrouver un enfant perdu : un vrai enfant de la ville disparaît, il attend dans la campagne ; quand l'aventurier s'en approche, il rentre à pied chez ses parents | fait, compilé |
+| 6 | Rien ne naît de rien : la paie sort de la bourse de l'habitant à l'affichage et la guilde la garde ; elle revient à l'habitant si personne ne réussit à temps (4 jours pour prendre, 2 jours pour faire), ou à la caisse de sa ville s'il est mort | fait, compilé |
 
 Les escortes de caravanes et les primes restent affichées à la guilde, comme avant.
 Code : `social/Contracts.java` (tableau, paie gardée, loup, enfant perdu), branché dans `social/NpcActions.java` et `core/ServerEvents.java`.
@@ -202,12 +202,12 @@ Code : `social/Contracts.java` (tableau, paie gardée, loup, enfant perdu), bran
 
 | # | Demande | État |
 |---|---------|------|
-| 1 | Les habitants se souviennent de ce que le joueur a fait devant eux : aide (défendre un habitant contre un monstre), soin, agression, vol pris sur le fait, meurtre (nouveau souvenir « M'a vu tuer quelqu'un », −40) | fait, non compilé |
-| 2 | Sans témoin, rien : un vol réussi ou un meurtre que personne n'a vu ne coûte aucune réputation | fait, non compilé |
-| 3 | Ils en parlent : l'acte devient une rumeur qui naît dans la ville de la victime (ou la plus proche). Toute la ville l'apprend (réputation de la ville, souvenir « on m'a raconté » chez chaque habitant qui n'a pas vu), puis la rumeur voyage par caravanes et bouche-à-oreille ; une ville qui l'apprend plus tard réagit à moitié | fait, non compilé |
-| 4 | On en parle longtemps selon la gravité : aide et soin 20 jours, agression 30, vol 45, meurtre 120. Une bonne action ne fait parler qu'une fois par jour et par ville, et ne monte pas la réputation d'une ville au-delà de 40 (la suite se gagne par les quêtes) | fait, non compilé |
-| 5 | Les prix changent : la réputation de la ville donne jusqu'à ±12 % ; un vendeur méfiant fait payer 10 % de plus | fait, non compilé |
-| 6 | L'accueil change : un habitant qui vous hait refuse de parler et de commercer ; une ville où votre réputation est ≤ −60 ne commerce plus avec vous ; à ≤ −30 le maire ne vous souhaite pas la bienvenue. Un ami vous accueille chaleureusement, une ville où vous êtes connu vous reconnaît | fait, non compilé |
+| 1 | Les habitants se souviennent de ce que le joueur a fait devant eux : aide (défendre un habitant contre un monstre), soin, agression, vol pris sur le fait, meurtre (nouveau souvenir « M'a vu tuer quelqu'un », −40) | fait, compilé |
+| 2 | Sans témoin, rien : un vol réussi ou un meurtre que personne n'a vu ne coûte aucune réputation | fait, compilé |
+| 3 | Ils en parlent : l'acte devient une rumeur qui naît dans la ville de la victime (ou la plus proche). Toute la ville l'apprend (réputation de la ville, souvenir « on m'a raconté » chez chaque habitant qui n'a pas vu), puis la rumeur voyage par caravanes et bouche-à-oreille ; une ville qui l'apprend plus tard réagit à moitié | fait, compilé |
+| 4 | On en parle longtemps selon la gravité : aide et soin 20 jours, agression 30, vol 45, meurtre 120. Une bonne action ne fait parler qu'une fois par jour et par ville, et ne monte pas la réputation d'une ville au-delà de 40 (la suite se gagne par les quêtes) | fait, compilé |
+| 5 | Les prix changent : la réputation de la ville donne jusqu'à ±12 % ; un vendeur méfiant fait payer 10 % de plus | fait, compilé |
+| 6 | L'accueil change : un habitant qui vous hait refuse de parler et de commercer ; une ville où votre réputation est ≤ −60 ne commerce plus avec vous ; à ≤ −30 le maire ne vous souhaite pas la bienvenue. Un ami vous accueille chaleureusement, une ville où vous êtes connu vous reconnaît | fait, compilé |
 
 Code : `social/Reputation.java` (actes, réputation, prix, accueil), `social/SocialLife.java` (rumeurs qui parlent
 d'un joueur), `npc/TrustEvent.java`, `npc/NpcEvents.java`, `npc/ColonistEntity.java`, `player/AbilityEffects.java`,
@@ -219,10 +219,10 @@ encore la réputation des villes, seulement le statut de hors-la-loi.
 
 | # | Demande | État |
 |---|---------|------|
-| 1 | Messe le dimanche (un jour sur sept) et les jours saints, 9 h – 10 h 30 : le prêtre (ou le pape) célèbre à son église, les cloches sonnent, les habitants y vont selon leur foi (les gardes restent à leur poste) | fait, non compilé |
-| 2 | La quête : chaque fidèle donne 1 à 3 pièces selon sa bourse, de sa bourse à celle du prêtre ; le pauvre ne donne rien. Le lendemain, l'aumône : ce que le prêtre a au-delà de 120 pièces va, 2 par 2, aux habitants qui ont moins de 10 pièces | fait, non compilé |
-| 3 | Un jour saint au milieu de chaque saison : Pâques, la Saint-Jean, la fête des Moissons, Noël. Messe le matin, banquet le soir (le banquet du grenier des fêtes, au-delà de la réserve ; pas de banquet si le grenier est maigre) | fait, non compilé |
-| 4 | Pèlerinages : chaque jour saint, jusqu'à 2 habitants pieux par ville partent à pied vers la ville du pape (moins de 3000 blocs), sinon l'église voisine (moins de 1200 blocs). Ils laissent 5 pièces d'offrande au clergé du sanctuaire, échangent les nouvelles, prient à l'église si un joueur est là, puis rentrent à pied | fait, non compilé |
+| 1 | Messe le dimanche (un jour sur sept) et les jours saints, 9 h – 10 h 30 : le prêtre (ou le pape) célèbre à son église, les cloches sonnent, les habitants y vont selon leur foi (les gardes restent à leur poste) | fait, compilé |
+| 2 | La quête : chaque fidèle donne 1 à 3 pièces selon sa bourse, de sa bourse à celle du prêtre ; le pauvre ne donne rien. Le lendemain, l'aumône : ce que le prêtre a au-delà de 120 pièces va, 2 par 2, aux habitants qui ont moins de 10 pièces | fait, compilé |
+| 3 | Un jour saint au milieu de chaque saison : Pâques, la Saint-Jean, la fête des Moissons, Noël. Messe le matin, banquet le soir (le banquet du grenier des fêtes, au-delà de la réserve ; pas de banquet si le grenier est maigre) | fait, compilé |
+| 4 | Pèlerinages : chaque jour saint, jusqu'à 2 habitants pieux par ville partent à pied vers la ville du pape (moins de 3000 blocs), sinon l'église voisine (moins de 1200 blocs). Ils laissent 5 pièces d'offrande au clergé du sanctuaire, échangent les nouvelles, prient à l'église si un joueur est là, puis rentrent à pied | fait, compilé |
 
 Rien ne se crée : la quête, l'aumône et l'offrande passent d'une bourse à une autre ; sans clergé au sanctuaire, l'offrande va au trésor de la ville.
 Option de configuration : `religion` (section monde).
@@ -232,12 +232,12 @@ Code : `social/Religion.java`, `ai/actions/MassAction.java`, `ai/actions/Pilgrim
 
 | # | Demande | État |
 |---|---------|------|
-| 1 | Chaque adulte peut avoir un rêve, choisi selon sa personnalité, son métier, ses compétences, sa famille et sa ville : ouvrir sa boutique, sa forge, sa taverne ou son élevage (un journalier, dans le métier où il est le meilleur) ; devenir chevalier (un garde aguerri, combat 12 ou plus, dans une ville qui a un seigneur ou dans la colonie d'un joueur) ; quitter sa ville pour une ville voisine plus prospère (un célibataire libre d'une ville de PNJ) ; doter son enfant | fait, non compilé |
-| 2 | Il économise avec ses vraies pièces : chaque jour, une part de ce qu'il a au-delà de 20 pièces (80 pour un marchand), plus s'il aime l'argent. En cas de coup dur (moins de 5 pièces), il reprend de quoi vivre dans son épargne | fait, non compilé |
-| 3 | Le rêve se réalise avec de vrais échanges : le droit d'établissement va au trésor de la ville et il prend un atelier libre de ce métier ; le futur chevalier achète son épée et sa cotte de fer au forgeron ou à l'échoppe (objets réels du coffre, payés au vendeur), puis paie l'adoubement au seigneur ; celui qui part emporte son épargne et fait le chemin à pied ; la dot va dans la bourse de l'enfant devenu grand | fait, non compilé |
-| 4 | Rien ne se perd : s'il renonce (rien n'avance pendant 120 jours, ou il devient autre chose), s'il part ou s'il meurt, l'épargne retourne dans sa bourse (donc à ses héritiers) et l'équipement réuni rejoint ses affaires | fait, non compilé |
-| 5 | Le joueur peut aider : le rêve s'affiche sur la fiche ; l'habitant en parle au joueur qu'il connaît (confiance 10 ou plus) quand il passe tout près, une fois par jour au plus ; boutons « donner 10 pièces » et « donner ce qui manque » ; un don d'argent (Maj + clic) va dans l'épargne, l'épée ou la cotte offerte au futur chevalier rejoint son paquetage. Quand le rêve se réalise, ceux qui l'ont aidé gagnent beaucoup de confiance | fait, non compilé |
-| 6 | Dans une colonie de joueur : le seigneur adoube lui-même le garde prêt (bouton « Adouber », le prix va au trésor), et on le prévient quand il manque un atelier à celui qui veut ouvrir le sien | fait, non compilé |
+| 1 | Chaque adulte peut avoir un rêve, choisi selon sa personnalité, son métier, ses compétences, sa famille et sa ville : ouvrir sa boutique, sa forge, sa taverne ou son élevage (un journalier, dans le métier où il est le meilleur) ; devenir chevalier (un garde aguerri, combat 12 ou plus, dans une ville qui a un seigneur ou dans la colonie d'un joueur) ; quitter sa ville pour une ville voisine plus prospère (un célibataire libre d'une ville de PNJ) ; doter son enfant | fait, compilé |
+| 2 | Il économise avec ses vraies pièces : chaque jour, une part de ce qu'il a au-delà de 20 pièces (80 pour un marchand), plus s'il aime l'argent. En cas de coup dur (moins de 5 pièces), il reprend de quoi vivre dans son épargne | fait, compilé |
+| 3 | Le rêve se réalise avec de vrais échanges : le droit d'établissement va au trésor de la ville et il prend un atelier libre de ce métier ; le futur chevalier achète son épée et sa cotte de fer au forgeron ou à l'échoppe (objets réels du coffre, payés au vendeur), puis paie l'adoubement au seigneur ; celui qui part emporte son épargne et fait le chemin à pied ; la dot va dans la bourse de l'enfant devenu grand | fait, compilé |
+| 4 | Rien ne se perd : s'il renonce (rien n'avance pendant 120 jours, ou il devient autre chose), s'il part ou s'il meurt, l'épargne retourne dans sa bourse (donc à ses héritiers) et l'équipement réuni rejoint ses affaires | fait, compilé |
+| 5 | Le joueur peut aider : le rêve s'affiche sur la fiche ; l'habitant en parle au joueur qu'il connaît (confiance 10 ou plus) quand il passe tout près, une fois par jour au plus ; boutons « donner 10 pièces » et « donner ce qui manque » ; un don d'argent (Maj + clic) va dans l'épargne, l'épée ou la cotte offerte au futur chevalier rejoint son paquetage. Quand le rêve se réalise, ceux qui l'ont aidé gagnent beaucoup de confiance | fait, compilé |
+| 6 | Dans une colonie de joueur : le seigneur adoube lui-même le garde prêt (bouton « Adouber », le prix va au trésor), et on le prévient quand il manque un atelier à celui qui veut ouvrir le sien | fait, compilé |
 
 Code : `npc/Ambition.java` (le rêve, l'épargne, le paquetage, les aides), `social/Ambitions.java` (tout le reste),
 appelé chaque jour depuis `social/SocialLife.java`, et toutes les 5 secondes pour un habitant chargé (`ColonistEntity`).
@@ -246,18 +246,18 @@ appelé chaque jour depuis `social/SocialLife.java`, et toutes les 5 secondes po
 
 | # | Demande | État |
 |---|---------|------|
-| 1 | Les puissances : chaque château, ville (celle du roi comprise), le bourg, et la colonie libre d'un joueur. Leurs terres : elles-mêmes et tous leurs vassaux. Abbayes et villages libres ne font pas la guerre | fait, non compilé |
-| 2 | Les humeurs entre puissances (-100 à 100) bougent pour de vraies raisons : chaque caravane entre deux puissances rapproche (+1 par jour, +2 avec un pacte de commerce), convoiter la même mine ou le même port, ou la mine d'un voisin, éloigne (-1 par jour), le temps apaise | fait, non compilé |
-| 3 | Les traités : pacte de commerce (humeur 30), alliance (humeur 60 et un ennemi commun), trêve de 40 jours après chaque guerre. Ils durent 60 jours et se renouvellent si l'humeur tient | fait, non compilé |
-| 4 | Les guerres pour une ressource rare : une puissance qui hait sa voisine (humeur -60), convoite une de ses mines ou un de ses ports (ou une mine libre que l'autre convoite aussi), a 150 pièces au trésor et une armée au moins aussi forte, lui déclare la guerre. Deux guerres au plus en même temps (option `guerresMax`). Les alliés de chacun envoient la moitié de leurs hommes | fait, non compilé |
-| 5 | L'armée : les gardes formés, chevaliers et barons de toutes les terres (deux gardes restent aux portes de chaque ville). Solde de 1 pièce par soldat et par jour, du trésor à leur bourse ; sans solde 5 jours, l'armée se débande | fait, non compilé |
-| 6 | Les batailles, tous les 3 jours, à un endroit annoncé d'avance (aux deux tiers du chemin vers la mine disputée). Le vaincu perd environ 22 % de ses hommes, le vainqueur 8 % : ils meurent pour de bon (héritage, tombe). Les survivants gagnent de l'expérience | fait, non compilé |
-| 7 | Les sièges : après deux victoires d'avance, l'attaquant assiège la mine ou le port (ou la ville ennemie). La ville assiégée ne reçoit plus ni caravane ni livraison des fermes : elle vit sur son grenier et se rend quand il ne nourrit plus ses gens. Sinon, assaut tous les 3 jours, les défenseurs comptent une fois et demie | fait, non compilé |
-| 8 | La fin : le vainqueur prend la ville disputée (elle lui verse désormais son tribut) et pille un quart de son trésor ; un attaquant repoussé paie des réparations (un quart de son trésor, 150 au plus) ; au bout de 45 jours, paix blanche. Tout passe d'un trésor à l'autre | fait, non compilé |
-| 9 | Les mercenaires : le camp le plus faible engage des habitants sans atelier des villes à guilde des aventuriers (jamais chez l'ennemi), prime d'avance et 3 pièces par jour ; sans solde ils rentrent chez eux. Le joueur en guerre en engage aussi, à la guilde des aventuriers | fait, non compilé |
-| 10 | Le joueur chez un seigneur, le roi ou un bourgmestre : « Affaires du royaume », « Offrir son épée » à un camp (présent à moins de 128 blocs du champ de bataille le jour venu, il compte dans la bataille et touche sa part au trésor de son camp ; réputation en plus chez eux, en moins chez l'ennemi) | fait, non compilé |
-| 11 | La diplomatie du joueur qui tient une colonie libre : présent (20 pièces, +5 d'humeur), pacte de commerce, alliance, rompre un traité, acheter la paix, déclarer la guerre (3 soldats et 50 pièces au trésor). L'argent va au trésor de l'autre | fait, non compilé |
-| 12 | Les PNJ ne déclarent pas la guerre aux colonies des joueurs, sauf avec l'option `guerresContreJoueurs` | fait, non compilé |
+| 1 | Les puissances : chaque château, ville (celle du roi comprise), le bourg, et la colonie libre d'un joueur. Leurs terres : elles-mêmes et tous leurs vassaux. Abbayes et villages libres ne font pas la guerre | fait, compilé |
+| 2 | Les humeurs entre puissances (-100 à 100) bougent pour de vraies raisons : chaque caravane entre deux puissances rapproche (+1 par jour, +2 avec un pacte de commerce), convoiter la même mine ou le même port, ou la mine d'un voisin, éloigne (-1 par jour), le temps apaise | fait, compilé |
+| 3 | Les traités : pacte de commerce (humeur 30), alliance (humeur 60 et un ennemi commun), trêve de 40 jours après chaque guerre. Ils durent 60 jours et se renouvellent si l'humeur tient | fait, compilé |
+| 4 | Les guerres pour une ressource rare : une puissance qui hait sa voisine (humeur -60), convoite une de ses mines ou un de ses ports (ou une mine libre que l'autre convoite aussi), a 150 pièces au trésor et une armée au moins aussi forte, lui déclare la guerre. Deux guerres au plus en même temps (option `guerresMax`). Les alliés de chacun envoient la moitié de leurs hommes | fait, compilé |
+| 5 | L'armée : les gardes formés, chevaliers et barons de toutes les terres (deux gardes restent aux portes de chaque ville). Solde de 1 pièce par soldat et par jour, du trésor à leur bourse ; sans solde 5 jours, l'armée se débande | fait, compilé |
+| 6 | Les batailles, tous les 3 jours, à un endroit annoncé d'avance (aux deux tiers du chemin vers la mine disputée). Le vaincu perd environ 22 % de ses hommes, le vainqueur 8 % : ils meurent pour de bon (héritage, tombe). Les survivants gagnent de l'expérience | fait, compilé |
+| 7 | Les sièges : après deux victoires d'avance, l'attaquant assiège la mine ou le port (ou la ville ennemie). La ville assiégée ne reçoit plus ni caravane ni livraison des fermes : elle vit sur son grenier et se rend quand il ne nourrit plus ses gens. Sinon, assaut tous les 3 jours, les défenseurs comptent une fois et demie | fait, compilé |
+| 8 | La fin : le vainqueur prend la ville disputée (elle lui verse désormais son tribut) et pille un quart de son trésor ; un attaquant repoussé paie des réparations (un quart de son trésor, 150 au plus) ; au bout de 45 jours, paix blanche. Tout passe d'un trésor à l'autre | fait, compilé |
+| 9 | Les mercenaires : le camp le plus faible engage des habitants sans atelier des villes à guilde des aventuriers (jamais chez l'ennemi), prime d'avance et 3 pièces par jour ; sans solde ils rentrent chez eux. Le joueur en guerre en engage aussi, à la guilde des aventuriers | fait, compilé |
+| 10 | Le joueur chez un seigneur, le roi ou un bourgmestre : « Affaires du royaume », « Offrir son épée » à un camp (présent à moins de 128 blocs du champ de bataille le jour venu, il compte dans la bataille et touche sa part au trésor de son camp ; réputation en plus chez eux, en moins chez l'ennemi) | fait, compilé |
+| 11 | La diplomatie du joueur qui tient une colonie libre : présent (20 pièces, +5 d'humeur), pacte de commerce, alliance, rompre un traité, acheter la paix, déclarer la guerre (3 soldats et 50 pièces au trésor). L'argent va au trésor de l'autre | fait, compilé |
+| 12 | Les PNJ ne déclarent pas la guerre aux colonies des joueurs, sauf avec l'option `guerresContreJoueurs` | fait, compilé |
 
 Les nouvelles (déclarations, batailles, sièges, traités) naissent sur place et voyagent comme les rumeurs.
 `/colonie politique` : les affaires de sa colonie libre (tout le monde pour un opérateur). Option `guerres` pour tout couper.
@@ -280,15 +280,15 @@ bataille jouée en vrai sous les yeux du joueur.
 
 | # | Demande | État |
 |---|---------|------|
-| 1 | Trois maladies : la fièvre (l'hiver, les villes serrées ; rarement mortelle sauf pour les vieux et les enfants), le flux (quand la ville a faim), la peste (n'apparaît que dans les ports, très contagieuse, souvent mortelle) | fait, non compilé |
-| 2 | Contagion une fois par jour : beaucoup sous le même toit qu'un malade, un peu en croisant des malades en ville. La faim et l'hiver aident la maladie ; un malade soigné contamine moins. Après guérison, on est immunisé un temps (90 jours pour la fièvre, 120 pour le flux, 400 pour la peste) | fait, non compilé |
-| 3 | Les caravanes : une caravane qui part d'une ville malade emporte la maladie une fois sur deux, et la donne à un habitant de la ville où elle arrive (au marché) | fait, non compilé |
-| 4 | Nouveau métier : le guérisseur (atelier « Officine du guérisseur », recette : planches, fiole vide, une fleur). Un dans les villes, le bourg, les ports et les abbayes | fait, non compilé |
-| 5 | Les remèdes sont de vraies herbes : fièvre = 2 marguerites ou pissenlits, flux = 3 baies sucrées, peste = 1 allium (l'ail), 1 coquelicot (le pavot) et 1 houstonie bleue (le bleuet). Le guérisseur les cueille autour de son officine (40 blocs : les fleurs sont arrachées, les baies cueillies sur le buisson qui repousse), et en achète au marché pendant une épidémie | fait, non compilé |
-| 6 | Le guérisseur prend le remède dans son coffre, va au chevet du malade, le soigne (les herbes sont consommées) et se fait payer la consultation (4, 6 ou 12 pièces, de la bourse du malade à la sienne ; un pauvre paie ce qu'il peut). Soigné, on guérit deux fois plus vite et l'on risque quatre fois moins de mourir | fait, non compilé |
-| 7 | Les malades gardent le lit le jour (ils se lèvent pour manger), traînent la jambe, éternuent ; on les voit sur leur fiche. Le joueur peut soigner un malade : clic droit avec une herbe du remède en main, s'il a tout le remède dans son sac | fait, non compilé |
-| 8 | La quarantaine : à 5 malades de fièvre, 3 de flux, ou 1 seul de peste, le maire ferme la ville. Les caravanes n'en sortent plus et n'y entrent plus (elles attendent au marché), la taverne et la fête sont fermées, les malades ne contaminent plus que leur maison. Levée après 3 jours sans malade | fait, non compilé |
-| 9 | Les nouvelles (épidémie, quarantaine, fin) passent par les témoins et les rumeurs ; le seigneur d'une colonie est prévenu. Les morts sont enterrés avec leur cause (« mort de la peste ») | fait, non compilé |
+| 1 | Trois maladies : la fièvre (l'hiver, les villes serrées ; rarement mortelle sauf pour les vieux et les enfants), le flux (quand la ville a faim), la peste (n'apparaît que dans les ports, très contagieuse, souvent mortelle) | fait, compilé |
+| 2 | Contagion une fois par jour : beaucoup sous le même toit qu'un malade, un peu en croisant des malades en ville. La faim et l'hiver aident la maladie ; un malade soigné contamine moins. Après guérison, on est immunisé un temps (90 jours pour la fièvre, 120 pour le flux, 400 pour la peste) | fait, compilé |
+| 3 | Les caravanes : une caravane qui part d'une ville malade emporte la maladie une fois sur deux, et la donne à un habitant de la ville où elle arrive (au marché) | fait, compilé |
+| 4 | Nouveau métier : le guérisseur (atelier « Officine du guérisseur », recette : planches, fiole vide, une fleur). Un dans les villes, le bourg, les ports et les abbayes | fait, compilé |
+| 5 | Les remèdes sont de vraies herbes : fièvre = 2 marguerites ou pissenlits, flux = 3 baies sucrées, peste = 1 allium (l'ail), 1 coquelicot (le pavot) et 1 houstonie bleue (le bleuet). Le guérisseur les cueille autour de son officine (40 blocs : les fleurs sont arrachées, les baies cueillies sur le buisson qui repousse), et en achète au marché pendant une épidémie | fait, compilé |
+| 6 | Le guérisseur prend le remède dans son coffre, va au chevet du malade, le soigne (les herbes sont consommées) et se fait payer la consultation (4, 6 ou 12 pièces, de la bourse du malade à la sienne ; un pauvre paie ce qu'il peut). Soigné, on guérit deux fois plus vite et l'on risque quatre fois moins de mourir | fait, compilé |
+| 7 | Les malades gardent le lit le jour (ils se lèvent pour manger), traînent la jambe, éternuent ; on les voit sur leur fiche. Le joueur peut soigner un malade : clic droit avec une herbe du remède en main, s'il a tout le remède dans son sac | fait, compilé |
+| 8 | La quarantaine : à 5 malades de fièvre, 3 de flux, ou 1 seul de peste, le maire ferme la ville. Les caravanes n'en sortent plus et n'y entrent plus (elles attendent au marché), la taverne et la fête sont fermées, les malades ne contaminent plus que leur maison. Levée après 3 jours sans malade | fait, compilé |
+| 9 | Les nouvelles (épidémie, quarantaine, fin) passent par les témoins et les rumeurs ; le seigneur d'une colonie est prévenu. Les morts sont enterrés avec leur cause (« mort de la peste ») | fait, compilé |
 
 Option `epidemies` (section population) pour tout couper. Commande de test : `/colonie epidemie fever|flux|plague`
 (la ville la plus proche tombe malade).
@@ -305,14 +305,14 @@ même jamais leur bourse. Désormais ils vivent là depuis des années.
 
 | # | Incohérence trouvée | Correction | État |
 |---|---------------------|------------|------|
-| 1 | Un bûcheron pouvait être nul en bûcheronnage et bon en forge (compétences tirées au hasard) | Le savoir-faire du métier suit les années de métier (apprenti vers 16 ans) : un vieux bûcheron a de la bouteille | fait, non compilé |
-| 2 | Tout le monde démarrait le sac vide et devait fabriquer ses outils | Chacun a l'outil de son métier, usé (20 à 60 %), en fer s'il est expérimenté : hache, pioche, houe, épée ; plus ce qu'il porte (bûches et pousses, torches, semences, matériaux) et un casse-croûte | fait, non compilé |
-| 3 | Les coffres, établis et fours des ateliers n'étaient pas reconnus : l'artisan fabriquait un deuxième coffre | L'habitant prend son atelier tout de suite ; le coffre, l'établi et le four qui y sont deviennent les siens. Un métier à échoppe sans coffre en a un à son poste | fait, non compilé |
-| 4 | Échoppes et ateliers vides au démarrage | Le marchand a son étal garni (pain, semences, torches, laine, cuir, charbon, outils de pierre), le cuisinier son blé, son pain, sa viande et ses plats, le forgeron son fer et son charbon, l'artisan ses planches, le guérisseur ses simples, l'éleveur son foin | fait, non compilé |
-| 5 | Garde-mangers vides : tout le monde courait acheter à manger dès la première heure | Chaque maison a du pain, des légumes et des pommes pour quelques jours, selon le nombre de bouches | fait, non compilé |
-| 6 | Grenier de l'hôtel de ville rempli au forfait (même quantité pour un hameau et une capitale) | Réserves à la mesure de la ville : une semaine de pain par tête, des semences par fermier, charbon et fer selon la taille | fait, non compilé |
-| 7 | Bourse donnée seulement dans les villes et bourgs, jamais aux seigneurs des châteaux ni aux abbés | Bourse selon le rang donnée à tous dès le peuplement, plus l'épargne d'une vie de travail (jusqu'à +50 % pour un vieil artisan, rien pour les sans-métier) | fait, non compilé |
-| 8 | Aucun lien à part les couples | Voisins, collègues du même métier, cousins (même nom, autre maison) se connaissent ; tout le monde connaît un peu le marchand et l'aubergiste | fait, non compilé |
+| 1 | Un bûcheron pouvait être nul en bûcheronnage et bon en forge (compétences tirées au hasard) | Le savoir-faire du métier suit les années de métier (apprenti vers 16 ans) : un vieux bûcheron a de la bouteille | fait, compilé |
+| 2 | Tout le monde démarrait le sac vide et devait fabriquer ses outils | Chacun a l'outil de son métier, usé (20 à 60 %), en fer s'il est expérimenté : hache, pioche, houe, épée ; plus ce qu'il porte (bûches et pousses, torches, semences, matériaux) et un casse-croûte | fait, compilé |
+| 3 | Les coffres, établis et fours des ateliers n'étaient pas reconnus : l'artisan fabriquait un deuxième coffre | L'habitant prend son atelier tout de suite ; le coffre, l'établi et le four qui y sont deviennent les siens. Un métier à échoppe sans coffre en a un à son poste | fait, compilé |
+| 4 | Échoppes et ateliers vides au démarrage | Le marchand a son étal garni (pain, semences, torches, laine, cuir, charbon, outils de pierre), le cuisinier son blé, son pain, sa viande et ses plats, le forgeron son fer et son charbon, l'artisan ses planches, le guérisseur ses simples, l'éleveur son foin | fait, compilé |
+| 5 | Garde-mangers vides : tout le monde courait acheter à manger dès la première heure | Chaque maison a du pain, des légumes et des pommes pour quelques jours, selon le nombre de bouches | fait, compilé |
+| 6 | Grenier de l'hôtel de ville rempli au forfait (même quantité pour un hameau et une capitale) | Réserves à la mesure de la ville : une semaine de pain par tête, des semences par fermier, charbon et fer selon la taille | fait, compilé |
+| 7 | Bourse donnée seulement dans les villes et bourgs, jamais aux seigneurs des châteaux ni aux abbés | Bourse selon le rang donnée à tous dès le peuplement, plus l'épargne d'une vie de travail (jusqu'à +50 % pour un vieil artisan, rien pour les sans-métier) | fait, compilé |
+| 8 | Aucun lien à part les couples | Voisins, collègues du même métier, cousins (même nom, autre maison) se connaissent ; tout le monde connaît un peu le marchand et l'aubergiste | fait, compilé |
 
 C'est la **dot de départ du monde** : le seul moment où des objets et de l'argent apparaissent sans trace (le fruit
 de la vie passée). Tout est fait en une fois, dans `population/Backstory.java`, et compté dans le journal
@@ -331,12 +331,12 @@ Tout est dans `population/Apprenticeship.java` (chaque jour depuis `SocialLife.t
 
 | # | Comportement | Détail | État |
 |---|--------------|--------|------|
-| 1 | Un artisan confirmé prend un apprenti | Métier hors garde, atelier ou coffre de travail, niveau 15 au moins. Il choisit d'abord son propre enfant, puis la famille, ceux qu'il apprécie, les plus doués ; un enfant d'au moins 12 ans ou un jeune sans atelier jusqu'à 25 ans. Un seul apprenti par maître | fait, non compilé |
-| 2 | L'apprenti suit son maître | Pendant les heures de travail, l'enfant apprenti passe la journée à l'atelier de son maître (et non plus près d'un parent) | fait, non compilé |
-| 3 | Il progresse | Chaque jour, de l'expérience dans le métier du maître (plus le maître est habile, plus il apprend), jamais au-delà de deux niveaux sous lui. Devenu adulte sans métier, il prend celui de son maître (compagnon). Aucune pièce ne bouge (ni gages ni frais) | fait, non compilé |
-| 4 | Le vieil artisan passe la main | À 60 ans et plus, quand son compagnon est adulte, sans atelier à lui et au niveau 15, il lui cède son atelier et prend sa retraite (le maire et la maintenance ne lui redonnent plus de métier) | fait, non compilé |
-| 5 | À sa mort, l'atelier reste dans le métier | Il va au compagnon prêt, sinon à un enfant adulte sans atelier (de préférence du même métier). Sans successeur, l'atelier reste libre comme avant | fait, non compilé |
-| 6 | Rien n'est créé ni perdu | Le bâtiment, le coffre et son stock, l'établi, le four changent de main (mêmes blocs, même stock). Les outils de métier (hache, pioche, houe) passent du sac du maître au coffre de l'atelier ; si le successeur avait son propre coffre, son contenu est versé dans celui de l'atelier (le reste reste dans le sien). L'âne du marchand suit l'échoppe. La bourse et les affaires personnelles suivent toujours l'héritage | fait, non compilé |
+| 1 | Un artisan confirmé prend un apprenti | Métier hors garde, atelier ou coffre de travail, niveau 15 au moins. Il choisit d'abord son propre enfant, puis la famille, ceux qu'il apprécie, les plus doués ; un enfant d'au moins 12 ans ou un jeune sans atelier jusqu'à 25 ans. Un seul apprenti par maître | fait, compilé |
+| 2 | L'apprenti suit son maître | Pendant les heures de travail, l'enfant apprenti passe la journée à l'atelier de son maître (et non plus près d'un parent) | fait, compilé |
+| 3 | Il progresse | Chaque jour, de l'expérience dans le métier du maître (plus le maître est habile, plus il apprend), jamais au-delà de deux niveaux sous lui. Devenu adulte sans métier, il prend celui de son maître (compagnon). Aucune pièce ne bouge (ni gages ni frais) | fait, compilé |
+| 4 | Le vieil artisan passe la main | À 60 ans et plus, quand son compagnon est adulte, sans atelier à lui et au niveau 15, il lui cède son atelier et prend sa retraite (le maire et la maintenance ne lui redonnent plus de métier) | fait, compilé |
+| 5 | À sa mort, l'atelier reste dans le métier | Il va au compagnon prêt, sinon à un enfant adulte sans atelier (de préférence du même métier). Sans successeur, l'atelier reste libre comme avant | fait, compilé |
+| 6 | Rien n'est créé ni perdu | Le bâtiment, le coffre et son stock, l'établi, le four changent de main (mêmes blocs, même stock). Les outils de métier (hache, pioche, houe) passent du sac du maître au coffre de l'atelier ; si le successeur avait son propre coffre, son contenu est versé dans celui de l'atelier (le reste reste dans le sien). L'âne du marchand suit l'échoppe. La bourse et les affaires personnelles suivent toujours l'héritage | fait, compilé |
 
 La fiche du PNJ affiche « Apprenti de X (métier), niveau N », « Maître de Y » ou « Artisan retraité ». Les
 nouvelles (apprentissage, compagnon) sont dites aux joueurs présents dans la ville ; la transmission d'un atelier
@@ -351,10 +351,10 @@ Ces trois dernières sources ont été branchées sur de vrais stocks (voir ci-d
 
 | # | Source créée de rien | Correction | État |
 |---|----------------------|------------|------|
-| 1 | Livraison quotidienne de pain et de graines « des fermes des alentours » (`TownLife.supply`) | Le pain vient du coffre des cuisiniers de la ville (ils en gardent 8), les graines du coffre des fermiers (ils en gardent 16). L'échoppier paie de sa bourse, le grenier de l'hôtel de ville paie avec le trésor. Sans pièces ou sans producteur, rien n'arrive : une ville sans fermiers ni cuisiniers finit par avoir faim | fait, non compilé |
-| 2 | Cuisinier hors ligne : du pain sans blé (`ColonySimulation`) | 3 blés pour 1 pain, pris dans sa réserve ou achetés en pièces à un fermier de sa ville (réserve hors ligne) ; sans blé, pas de pain | fait, non compilé |
-| 3 | Fermier hors ligne sans champ qui récoltait quand même | Sans champ (poste), pas de récolte. Le bûcheron et le mineur prennent toujours à la nature (arbres, roche), comme en jeu | fait, non compilé |
-| 4 | Récompenses en objets des quêtes données de rien | Prises dans le sac du donneur, puis son coffre de travail, puis le grenier de sa ville ; ce qui manque n'est pas donné (message « réserves maigres »). Les objectifs de la colonie, sans donneur, ne donnent plus d'objets | fait, non compilé |
+| 1 | Livraison quotidienne de pain et de graines « des fermes des alentours » (`TownLife.supply`) | Le pain vient du coffre des cuisiniers de la ville (ils en gardent 8), les graines du coffre des fermiers (ils en gardent 16). L'échoppier paie de sa bourse, le grenier de l'hôtel de ville paie avec le trésor. Sans pièces ou sans producteur, rien n'arrive : une ville sans fermiers ni cuisiniers finit par avoir faim | fait, compilé |
+| 2 | Cuisinier hors ligne : du pain sans blé (`ColonySimulation`) | 3 blés pour 1 pain, pris dans sa réserve ou achetés en pièces à un fermier de sa ville (réserve hors ligne) ; sans blé, pas de pain | fait, compilé |
+| 3 | Fermier hors ligne sans champ qui récoltait quand même | Sans champ (poste), pas de récolte. Le bûcheron et le mineur prennent toujours à la nature (arbres, roche), comme en jeu | fait, compilé |
+| 4 | Récompenses en objets des quêtes données de rien | Prises dans le sac du donneur, puis son coffre de travail, puis le grenier de sa ville ; ce qui manque n'est pas donné (message « réserves maigres »). Les objectifs de la colonie, sans donneur, ne donnent plus d'objets | fait, compilé |
 
 Volontairement gardé : la dot de départ du monde (`Backstory`, stocks du `Populator` au peuplement), une seule fois.
 
@@ -362,10 +362,10 @@ Volontairement gardé : la dot de départ du monde (`Backstory`, stocks du `Popu
 
 | # | Demande | État |
 |---|---------|------|
-| 1 | Dettes de départ : un habitant modeste sur quatre doit 6 à 30 pièces au marchand, au forgeron ou à l'aubergiste (jamais à son rival). Chaque jour il rembourse un tiers de ce qu'il a en trop (il garde 16 pièces pour vivre), de sa bourse à celle du créancier. À sa mort, le créancier est payé sur l'héritage avant les héritiers ; si le créancier disparaît, la dette s'éteint. Une dette n'est qu'une promesse : aucun argent n'est créé | fait, non compilé |
-| 2 | Rivaux : deux artisans du même métier qui ne s'entendent pas (deux marchands, deux forgerons…), ou deux voisins brouillés. Ils ne se rapprochent jamais, ne s'épousent pas, et on n'achète chez son rival qu'en dernier recours | fait, non compilé |
-| 3 | Amis : chacun a un ou deux vrais amis parmi ceux avec qui il s'entend le mieux (amitié forte dès le départ) | fait, non compilé |
-| 4 | Réputation initiale : chaque ville a un accueil hérité de son passé (villes et ports +8 à +20, abbayes +5 à +15, bourg 0 à +10, villages et mines −8 à +8, châteaux −15 à 0). C'est la réputation de départ de tout joueur qui arrive | fait, non compilé |
+| 1 | Dettes de départ : un habitant modeste sur quatre doit 6 à 30 pièces au marchand, au forgeron ou à l'aubergiste (jamais à son rival). Chaque jour il rembourse une petite échéance (2 pièces au plus, s'il lui reste plus de 16 pièces pour vivre), de sa bourse à celle du créancier. À sa mort, le créancier est payé sur l'héritage avant les héritiers ; si le créancier disparaît, la dette s'éteint. Une dette n'est qu'une promesse : aucun argent n'est créé | fait, compilé |
+| 2 | Rivaux : deux artisans du même métier qui ne s'entendent pas (deux marchands, deux forgerons…), ou deux voisins brouillés. Ils ne se rapprochent jamais, ne s'épousent pas, et on n'achète chez son rival qu'en dernier recours | fait, compilé |
+| 3 | Amis : chacun a un ou deux vrais amis parmi ceux avec qui il s'entend le mieux (amitié forte dès le départ) | fait, compilé |
+| 4 | Réputation initiale : chaque ville a un accueil hérité de son passé (villes et ports +8 à +20, abbayes +5 à +15, bourg 0 à +10, villages et mines −8 à +8, châteaux −15 à 0). C'est la réputation de départ de tout joueur qui arrive | fait, compilé |
 
 La fiche d'un habitant montre son rival et sa dette. Code : `population/Backstory.java`, `social/Debts.java`.
 
@@ -377,15 +377,44 @@ grands traits les années d'avant (appelé par `Backstory.settle`).
 
 | # | Ce qui manquait | Ce qui est simulé | État |
 |---|-----------------|-------------------|------|
-| 1 | Couples sans histoire | Chaque couple est marié depuis N ans (après ses 18-28 ans), noté dans la fiche et la chronique | fait, non compilé |
-| 2 | Aucun enfant au départ | Les jeunes couples ont 0 à 3 enfants (vrais PNJ, nés après le mariage, mère entre 18 et 42 ans), qui dorment chez leurs parents. Pas de bourse à eux, et le garde-manger est rempli selon les bouches, enfants compris | fait, non compilé |
-| 3 | Familles réduites aux couples | Les adultes du même nom sont frères et sœurs ; le plus âgé du nom (vieux mari, veuve, veuf) est leur parent si les âges collent ; sinon leurs parents sont morts | fait, non compilé |
-| 4 | Pas de morts avant le joueur | Fiches de morts (parents, conjoints des veufs, enfants perdus en bas âge) : dates de naissance et de décès cohérentes avec les âges des vivants, vieillesse quand la vie était finie, sinon fièvre, flux, accident, blessures, guerre ; une épidémie dont la ville se souvient | fait, non compilé |
-| 5 | Cimetière vide | Chaque mort d'avant a sa tombe, en rangées, du plus ancien au plus récent, avec « il y a N ans » gravé. Pas de place : la tombe a disparu sous l'herbe | fait, non compilé |
-| 6 | Bourses sans origine | Héritages justifiés : une part de la bourse d'un orphelin ou d'un veuf vient du mort (on n'ajoute rien, on dit d'où vient l'argent) ; le fils qui a le métier de son père « a repris le métier » | fait, non compilé |
-| 7 | Aucune rancune | 1 à 3 brouilles entre familles (héritage, champ, mouton, fiançailles, rixe) : plus d'affinité entre elles, plus de mariage, elles ne se fréquentent pas | fait, non compilé |
-| 8 | Bâtiments sans date | Fondation par la plus vieille famille, maisons, église, cimetière (après le premier mort), château, taverne… datés dans la chronique | fait, non compilé |
+| 1 | Couples sans histoire | Chaque couple est marié depuis N ans (après ses 18-28 ans), noté dans la fiche et la chronique | fait, compilé |
+| 2 | Aucun enfant au départ | Les jeunes couples ont 0 à 3 enfants (vrais PNJ, nés après le mariage, mère entre 18 et 42 ans), qui dorment chez leurs parents. Pas de bourse à eux, et le garde-manger est rempli selon les bouches, enfants compris | fait, compilé |
+| 3 | Familles réduites aux couples | Les adultes du même nom sont frères et sœurs ; le plus âgé du nom (vieux mari, veuve, veuf) est leur parent si les âges collent ; sinon leurs parents sont morts | fait, compilé |
+| 4 | Pas de morts avant le joueur | Fiches de morts (parents, conjoints des veufs, enfants perdus en bas âge) : dates de naissance et de décès cohérentes avec les âges des vivants, vieillesse quand la vie était finie, sinon fièvre, flux, accident, blessures, guerre ; une épidémie dont la ville se souvient | fait, compilé |
+| 5 | Cimetière vide | Chaque mort d'avant a sa tombe, en rangées, du plus ancien au plus récent, avec « il y a N ans » gravé. Pas de place : la tombe a disparu sous l'herbe | fait, compilé |
+| 6 | Bourses sans origine | Héritages justifiés : une part de la bourse d'un orphelin ou d'un veuf vient du mort (on n'ajoute rien, on dit d'où vient l'argent) ; le fils qui a le métier de son père « a repris le métier » | fait, compilé |
+| 7 | Aucune rancune | 1 à 3 brouilles entre familles (héritage, champ, mouton, fiançailles, rixe) : plus d'affinité entre elles, plus de mariage, elles ne se fréquentent pas | fait, compilé |
+| 8 | Bâtiments sans date | Fondation par la plus vieille famille, maisons, église, cimetière (après le premier mort), château, taverne… datés dans la chronique | fait, compilé |
 
 À voir en jeu : `/colonie chronique` près d'une ville (la chronique), la fiche d'un habitant (sa vie d'avant), les
 tombes du cimetière. Les « années » sont celles des PNJ (leur échelle d'âge). Seules créations : les pierres
 tombales des anciens, comptées dans la dot de départ du monde comme les maisons.
+
+# Suivi : premier build et premier test en jeu des PR 15 à 21 (décembre 2026)
+
+Les PR 15 à 21 avaient été fusionnées sans compiler (Forge introuvable dans l'environnement). Build : il faut un
+JDK 21 (le jeu), un JDK 25 (l'outil Mavenizer de ForgeGradle 7) et un JDK 8 (les correspondances officielles),
+visibles de Gradle (par exemple liés dans `~/.gradle/jdks`). Test : `tools/test_server.sh` (monde plat neuf, puis
+monde normal neuf) et `tools/test_client.sh` (client qui rejoint le serveur, chat lu dans `run/client/logs`).
+
+| # | Ce qui était cassé | Correction | État |
+|---|--------------------|------------|------|
+| 1 | Compilation : `RenderLevelStageEvent#getPoseStack` rend une matrice en Forge 52 (hologramme) ; variable `d` déclarée deux fois dans `/colonie epidemie` | Pile de rendu reconstruite depuis la matrice ; variable renommée | fait, testé |
+| 2 | Une partie des habitants (jusqu'à 1 sur 6) n'avait ni passé, ni outils, ni coffre, ni bourse de rang : `Backstory` les cherchait dans le monde, où les PNJ nés dans un chunk aux entités pas encore accessibles sont invisibles | Le peuplement transmet la liste exacte des habitants qu'il vient de créer | fait, testé (30 habitants sur 30) |
+| 3 | Aucun rival en pratique : la compatibilité vaut de 0,3 à 1, les seuils (0,5 entre concurrents, 0,25 entre voisins) ne se déclenchaient presque jamais | Seuils 0,62 et 0,45 (voisins : une fois sur trois) : 0 à 4 rivaux par ville | fait, testé |
+| 4 | Dettes de départ remboursées en entier dès le premier jour (un tiers de l'épargne par jour) : le joueur ne les voyait jamais | Échéance de 2 pièces par jour au plus | fait, testé |
+| 5 | Aucun apprenti au jour 1 (tirage à 10 % par jour seulement) | Au peuplement, un maître sur deux a déjà son apprenti, avec quelques années d'atelier (savoir-faire seulement, rien n'est créé) | fait, testé (2 à 4 par ville) |
+| 6 | Un garde (ou un fermier) pouvait devenir l'apprenti d'un cuisinier | On ne prend en apprentissage que quelqu'un sans métier ou du même métier ; celui qui change de métier quitte l'atelier | fait, compilé |
+| 7 | Un fermier pouvait savoir mieux la magie ou la forge que son métier | Au peuplement, les autres savoirs restent sous celui du métier | fait, testé |
+| 8 | Fiche : « Une part de sa bourse vient de 7 : Bertrand pièces héritées » ; chronique « Il y a 1 ans » | Ordre des arguments ; « Il y a un an » | fait, testé |
+| 9 | `/colonie pnj … info` ne montrait pas l'apprentissage (la fiche du clic droit, si) | Lignes d'apprentissage ajoutées | fait, compilé |
+
+Vérifié en jeu : démarrage sans exception sur monde plat et normal ; PNJ qui bougent dès que leur ville est chargée
+(garde, champ, atelier, dépôt) ; outils usés par métier (hache, pioche, houe, épée et brigandine) ; échoppes,
+fours et forges garnis au départ ; `/colonie chronique` (fondation, constructions, morts, épidémie passée,
+brouilles, mariages, naissances) ; dettes et héritages sur les fiches. Le passé d'une ville prend moins d'une
+demi-seconde.
+
+À surveiller : le bourg de départ manque souvent de place pour son cimetière (et quelques ateliers) ; les morts
+d'avant sont alors « enterrés à la paroisse voisine » et il n'y a pas de tombes. « mort de la fièvre » ne s'accorde
+pas au féminin. Le tracé des routes au premier démarrage provoque un « Can't keep up » de quelques secondes.

@@ -85,6 +85,10 @@ public final class Apprenticeship {
                 r.setMaster(null); // compagnon établi dans son propre atelier : son apprentissage est fini
                 continue;
             }
+            if (r.job() != null && r.job() != m.job()) {
+                r.setMaster(null); // il a pris un autre métier (la garde l'a enrôlé, par exemple) : il quitte l'atelier
+                continue;
+            }
             pupilOf.put(m.id(), r);
         }
 
@@ -102,6 +106,32 @@ public final class Apprenticeship {
                 handOver(level, m, pupil, true);
             }
         }
+    }
+
+    /**
+     * Le jour 1 : une ville qui vit là depuis des années a déjà ses apprentis. Chaque maître en état d'enseigner en a
+     * un, une fois sur deux, choisi comme d'habitude (son enfant d'abord, la famille, ceux qu'il aime bien), avec déjà
+     * quelques années d'atelier derrière lui. Rien n'est donné : seul le savoir-faire de l'apprenti avance. Appelé par
+     * {@link Backstory#settle} une fois les métiers, ateliers et liens en place.
+     */
+    public static int seed(ServerLevel level, List<NpcRecord> people, net.minecraft.util.RandomSource random) {
+        long now = ColonieCalendar.get(level.getServer()).totalTicks();
+        NpcRegistry reg = NpcRegistry.get(level.getServer());
+        Map<UUID, NpcRecord> pupilOf = new HashMap<>();
+        int n = 0;
+        for (NpcRecord m : people) {
+            if (m.status() != NpcRecord.Status.VIVANT || !canTeach(m, now) || random.nextInt(2) != 0) continue;
+            take(level, reg, people, pupilOf, m, now);
+            NpcRecord pupil = pupilOf.get(m.id());
+            if (pupil == null) continue;
+            n++;
+            // quelques années à l'atelier : un peu du savoir du maître, jamais tout
+            int cap = Math.max(1, m.skills().level(m.job().skill()) - GAP);
+            int years = Math.max(1, pupil.years(now) - MIN_AGE + 1);
+            int lvl = Math.min(cap, 3 + years * 2 + random.nextInt(3));
+            if (pupil.skills().level(m.job().skill()) < lvl) pupil.skills().setLevel(m.job().skill(), lvl);
+        }
+        return n;
     }
 
     /** Peut-il enseigner ? Un artisan adulte, avec un atelier ou un coffre de travail, et du savoir-faire. */
@@ -141,7 +171,8 @@ public final class Apprenticeship {
             int years = c.years(now);
             if (years < MIN_AGE || years > MAX_AGE) continue;
             boolean child = c.stage(now) == NpcRecord.LifeStage.ENFANT;
-            if (!child && (c.hut() != null || (c.job() != null && c.job() != job))) continue; // un adulte déjà établi ailleurs
+            if (!child && c.hut() != null) continue; // un adulte déjà établi dans son atelier
+            if (c.job() != null && c.job() != job) continue; // il a déjà un autre métier (garde, fermier…)
             int score = c.skills().level(job.skill()) * 2 + Math.max(-20, Math.min(30, m.affinity(c.id()) / 2));
             if (m.id().equals(c.mother()) || m.id().equals(c.father())) score += 100; // le métier se transmet de père (ou mère) en fils
             else if (m.familyName() != null && m.familyName().equals(c.familyName())) score += 40;

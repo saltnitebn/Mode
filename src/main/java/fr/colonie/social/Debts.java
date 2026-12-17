@@ -11,12 +11,15 @@ import java.util.List;
  * Les dettes entre habitants : l'ardoise à la taverne, la hache prise à crédit chez le forgeron, le sac de
  * semences avancé par le marchand. Une dette n'est pas de l'argent, seulement une promesse : rien ne se crée.
  * Chaque jour, le débiteur qui a de quoi rembourse un peu (de sa bourse à celle du créancier, pièce pour pièce),
- * en gardant de quoi vivre. À sa mort, le créancier est payé sur l'héritage avant les héritiers. Si le
+ * en gardant de quoi vivre : une petite échéance ({@link #INSTALMENT} pièces au plus), pas tout d'un coup, si bien
+ * qu'une vieille ardoise se voit encore quelques jours ou semaines après l'arrivée du joueur. À sa mort, le créancier est payé sur l'héritage avant les héritiers. Si le
  * créancier meurt ou s'en va, la dette s'éteint avec lui.
  */
 public final class Debts {
     /** Ce que le débiteur garde toujours pour manger avant de rembourser. */
     public static final long KEEP = 16;
+    /** Ce qu'il rembourse au plus par jour. */
+    public static final long INSTALMENT = 2;
 
     private Debts() {
     }
@@ -33,7 +36,7 @@ public final class Debts {
             }
             long spare = r.coins() - KEEP;
             if (spare <= 0) continue;
-            long pay = Math.min(r.debt(), Math.max(1, spare / 3));
+            long pay = Math.min(r.debt(), Math.max(1, Math.min(INSTALMENT, spare / 10)));
             r.addCoins(-pay);
             creditor.addCoins(pay);
             r.setDebt(r.creditor(), r.debt() - pay);
