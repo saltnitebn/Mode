@@ -27,7 +27,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import fr.colonie.time.ColonieCalendar;
 import net.minecraft.commands.CommandSourceStack;
@@ -50,18 +52,18 @@ public final class ColonieCommands {
                 .then(Commands.literal("epidemie").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("maladie", StringArgumentType.word()).executes(ctx -> {
                             var src = ctx.getSource();
-                            fr.colonie.health.Disease d = fr.colonie.health.Disease.byId(StringArgumentType.getString(ctx, "maladie"));
-                            if (d == null) {
+                            fr.colonie.health.Disease disease = fr.colonie.health.Disease.byId(StringArgumentType.getString(ctx, "maladie"));
+                            if (disease == null) {
                                 src.sendFailure(Component.literal("maladie inconnue : fever, flux ou plague"));
                                 return 0;
                             }
                             var level = src.getServer().overworld();
                             var hall = fr.colonie.colony.ColonyData.get(level).nearestTownHall(net.minecraft.core.BlockPos.containing(src.getPosition()), 256);
-                            if (hall == null || !fr.colonie.health.Epidemics.strike(level, hall, d)) {
+                            if (hall == null || !fr.colonie.health.Epidemics.strike(level, hall, disease)) {
                                 src.sendFailure(Component.literal("aucune ville habitée à moins de 256 blocs"));
                                 return 0;
                             }
-                            src.sendSuccess(() -> Component.literal("épidémie lancée : " + d.id), true);
+                            src.sendSuccess(() -> Component.literal("épidémie lancée : " + disease.id), true);
                             return 1;
                         })))
                 .then(Commands.literal("politique").executes(ctx -> fr.colonie.politics.Politics.command(ctx.getSource())))
@@ -359,7 +361,12 @@ public final class ColonieCommands {
 
     private static int npcInfo(CommandSourceStack src, ColonistEntity npc, @Nullable UUID viewer) {
         long now = ColonieCalendar.get(src.getServer()).totalTicks();
-        for (Component line : NpcDescriber.describe(npc.record(), now, npc.jobName(), viewer, npc)) {
+        List<Component> lines = new ArrayList<>(NpcDescriber.describe(npc.record(), now, npc.jobName(), viewer, npc));
+        // comme sur la fiche du joueur : apprenti de qui, maître de qui, retraité
+        List<Component> trade = new ArrayList<>();
+        fr.colonie.population.Apprenticeship.infoLines(src.getPlayer(), npc, trade);
+        lines.addAll(Math.min(lines.size(), 3), trade);
+        for (Component line : lines) {
             src.sendSuccess(() -> line, false);
         }
         return 1;

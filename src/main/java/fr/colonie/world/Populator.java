@@ -55,6 +55,9 @@ final class Populator implements BuildTask {
             return true;
         }
         int people = 0;
+        // tous ceux qui naissent ici pendant ce peuplement : certains tombent dans des chunks dont les entités ne sont
+        // pas encore accessibles, et une recherche dans le monde ne les verrait pas (ils resteraient sans passé)
+        SPAWNED = new ArrayList<>();
         for (Placer.Placed p : job.placed) {
             Blueprint bp = p.blueprint();
             List<Blueprint.Marker> beds = new ArrayList<>();
@@ -253,7 +256,9 @@ final class Populator implements BuildTask {
         }
         // une vie avant : métier, atelier, outils usés, stocks, bourse, garde-manger, voisins (voir Backstory)
         // et l'histoire de la ville : mariages, enfants, morts et tombes, familles, rancunes (voir Chronicle)
-        people += fr.colonie.population.Backstory.settle(level, hall, site.kind, random, job.placed);
+        List<ColonistEntity> born = SPAWNED;
+        SPAWNED = null;
+        people += fr.colonie.population.Backstory.settle(level, hall, site.kind, random, job.placed, born);
         // le grenier commun : les réserves d'une ville qui vit là depuis longtemps, à la mesure de ses habitants
         // (environ une semaine de pain par tête, des semences pour ses champs, le fer et le charbon de l'hiver)
         if (level.getBlockEntity(hall) instanceof TownHallBlockEntity be) {
@@ -346,6 +351,10 @@ final class Populator implements BuildTask {
         return TownNames.de(TownNames.stripCastle(site.name));
     }
 
+    /** Les habitants créés pendant le peuplement en cours (null hors peuplement). Fil du serveur seulement. */
+    @Nullable
+    private static List<ColonistEntity> SPAWNED;
+
     @Nullable
     static ColonistEntity spawn(ServerLevel level, BlockPos hall, BlockPos at, @Nullable Boolean female, @Nullable String family,
                                 NpcRole role, @Nullable JobType job) {
@@ -365,6 +374,7 @@ final class Populator implements BuildTask {
         }
         if (job != null) npc.assignJob(job);
         npc.refreshName();
+        if (SPAWNED != null) SPAWNED.add(npc);
         return npc;
     }
 

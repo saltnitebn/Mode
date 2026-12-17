@@ -218,7 +218,9 @@ public final class Hologram {
     public static void onRender(RenderLevelStageEvent event) {
         if (!active || origin == null || event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
-        PoseStack ps = event.getPoseStack();
+        // Forge 52 : l'évènement ne donne plus qu'une matrice modèle-vue ; on la remet dans une pile neuve
+        PoseStack ps = new PoseStack();
+        ps.mulPose(event.getPoseStack());
         Vec3 cam = event.getCamera().getPosition();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         Rotation r = rotation();
