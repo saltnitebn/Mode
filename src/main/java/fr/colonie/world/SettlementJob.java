@@ -359,6 +359,9 @@ public final class SettlementJob {
         q.add(Buildings.townHall(p, random, false));
         q.add(Buildings.workshop(p, random, JobType.GUARD));
         q.add(Buildings.tavern(p, random));
+        // deux vraies échoppes sur la place : chaque marchand a sa boutique, son comptoir et son stock
+        q.add(Buildings.shop(p, random));
+        q.add(Buildings.shop(p, random));
         q.add(Buildings.workshop(p, random, JobType.FARMER));
         q.add(Buildings.workshop(p, random, JobType.LUMBERJACK));
         q.add(Buildings.church(p, random, false));
@@ -721,6 +724,7 @@ public final class SettlementJob {
         q.add(Buildings.workshop(p, random, JobType.LUMBERJACK));
         List<JobType> extra = new ArrayList<>(List.of(JobType.MINER, JobType.SMITH, JobType.COOK));
         for (int i = 0; i < 1 + random.nextInt(2); i++) q.add(Buildings.workshop(p, random, extra.remove(random.nextInt(extra.size()))));
+        q.add(Buildings.shop(p, random)); // l'échoppe du village
         q.add(Buildings.workshop(p, random, JobType.GUARD));
         if (random.nextInt(10) < 4) q.add(Buildings.church(p, random, false));
         if (random.nextInt(10) < 3) q.add(Buildings.tavern(p, random));
@@ -738,6 +742,7 @@ public final class SettlementJob {
         q.add(Buildings.guild(p, random, false));
         q.add(Buildings.church(p, random, false));
         q.add(Buildings.tavern(p, random));
+        for (int i = 0; i < 3; i++) q.add(Buildings.shop(p, random)); // la rue des marchands, autour de la place
         for (JobType j : new JobType[]{JobType.SMITH, JobType.COOK, JobType.COOK, JobType.FARMER, JobType.FARMER,
                 JobType.LUMBERJACK, JobType.MINER, JobType.BUILDER, JobType.BREEDER, JobType.HEALER}) {
             q.add(Buildings.workshop(p, random, j));
@@ -756,6 +761,7 @@ public final class SettlementJob {
         q.add(Buildings.tavern(p, random));
         q.add(Buildings.workshop(p, random, JobType.COOK));
         q.add(Buildings.workshop(p, random, JobType.COOK));
+        q.add(Buildings.shop(p, random)); // l'échoppe du port : ce que débarquent les caravanes
         q.add(Buildings.workshop(p, random, JobType.LUMBERJACK));
         q.add(Buildings.workshop(p, random, JobType.GUARD));
         q.add(Buildings.workshop(p, random, JobType.HEALER)); // la peste arrive par la mer
@@ -774,6 +780,7 @@ public final class SettlementJob {
         q.add(Buildings.workshop(p, random, JobType.MINER));
         q.add(Buildings.workshop(p, random, JobType.SMITH));
         q.add(Buildings.workshop(p, random, JobType.COOK));
+        q.add(Buildings.shop(p, random)); // le comptoir de la mine : vivres et outils contre le minerai
         for (int i = 0; i < 3 + random.nextInt(2); i++) q.add(Buildings.house(p, random));
         q.add(Buildings.farm(p, random));
         return q;
