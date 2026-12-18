@@ -179,12 +179,20 @@ public final class Backstory {
         }
         BlockPos base = r.hut() != null ? r.hut() : r.workplace();
         if (r.hut() != null) {
+            // le coffre le plus proche de son bloc de métier : celui de son atelier (le comptoir de l'échoppe), pas
+            // celui de la maison d'à côté que le parcours du carré aurait trouvé en premier
+            BlockPos nearest = null;
+            for (BlockPos q : BlockPos.betweenClosed(base.offset(-5, -1, -5), base.offset(5, 2, 5))) {
+                if (r.chest() == null && level.getBlockState(q).is(Blocks.CHEST) && !taken.contains(q)
+                        && (nearest == null || q.distSqr(base) < nearest.distSqr(base))) nearest = q.immutable();
+            }
+            if (nearest != null) {
+                r.setChest(nearest);
+                taken.add(nearest);
+            }
             for (BlockPos q : BlockPos.betweenClosed(base.offset(-5, -1, -5), base.offset(5, 2, 5))) {
                 var st = level.getBlockState(q);
-                if (r.chest() == null && st.is(Blocks.CHEST) && !taken.contains(q)) {
-                    r.setChest(q.immutable());
-                    taken.add(q.immutable());
-                } else if (r.table() == null && st.is(Blocks.CRAFTING_TABLE)) {
+                if (r.table() == null && st.is(Blocks.CRAFTING_TABLE)) {
                     r.setTable(q.immutable());
                 } else if (r.furnace() == null && st.is(Blocks.FURNACE)) {
                     r.setFurnace(q.immutable());

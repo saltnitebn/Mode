@@ -429,3 +429,14 @@ pas au féminin. Le tracé des routes au premier démarrage provoque un « Can't
 | 4 | Gel de quelques secondes au premier démarrage, pendant le tracé des routes | Chaque route lançait sa recherche de chemin en même temps dans le réservoir commun de Java : des centaines de milliers de sondages du relief prenaient tous les cœurs au serveur ; et les chunks demandés devant la route « tournaient » (9 par ticket) | Un seul fil de basse priorité calcule les routes l'une après l'autre ; les chunks de la route sont seulement chargés (ticket de distance 0), sans faire tourner mobs et blocs |
 
 Rien n'a pu être compilé dans cette session : `maven.minecraftforge.net` est bloqué par le réseau de l'environnement.
+
+# Suivi : de vraies échoppes dans les villes (décembre 2026, non compilé)
+
+| Demande | État | Où |
+|---|---|---|
+| Un vrai bâtiment de boutique pour chaque marchand | Fait : boutique sur rue 7×7, comptoir ouvert sous un auvent rayé, un seul coffre (celui de la marchandise) sur le comptoir, tonneaux et lutrin en décor, lit dans l'arrière-boutique | `build/Buildings.shop` (aussi pour toute commande d'atelier de marchand à la guilde des bâtisseurs) |
+| Des échoppes dans les villes et le bourg | Fait : bourg de départ 2, ville 3 (en plus des étals de la place), village 1, port 1, mine 1. Un marchand naît derrière chaque comptoir | `world/SettlementJob` (files de bâtiments) |
+| Le marchand vend son stock réel | Fait : le coffre du comptoir devient son coffre d'échoppe (le plus proche de son bloc de métier), panneau « Échoppe de … » côté rue, quatre plus belles pièces posées dessus | `population/Backstory.workshop`, `colony/TownLife.stallSign` |
+| Rien ne se crée, rien ne se perd | Le stock de départ reste la dot du monde ; un marchand qui obtient une échoppe plus tard y déménage tout son ancien coffre, objet par objet (ce qui ne tient pas reste dans l'ancien coffre, qu'il garde) | `social/Shops.moveIn` |
+
+À vérifier en jeu : orientation du panneau sur les échoppes tournées, accès au comptoir depuis la rue, villes déjà générées (les marchands y gardent leur coffre tant qu'aucune échoppe n'est bâtie).

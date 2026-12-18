@@ -148,6 +148,11 @@ public final class StallDisplay {
         return l;
     }
 
+    /** Retire les images posées sur ce coffre (l'étal ferme, voir {@link Shops}). */
+    public static void clear(ServerLevel sl, BlockPos chest) {
+        shown(sl, chest).forEach(Entity::discard);
+    }
+
     /** Le coffre d'une échoppe est cassé : on retire ce qui était posé dessus. */
     @SubscribeEvent
     public static void onBreak(BlockEvent.BreakEvent event) {

@@ -85,13 +85,18 @@ public final class TownLife {
         if (r.job() != JobType.MERCHANT || chest == null || !sl.isLoaded(chest)) return;
         if (!sl.getBlockState(chest).is(Blocks.CHEST)) return;
         BlockPos at = chest.above();
-        // le panneau regarde le côté libre du coffre (là où l'on se tient pour acheter)
+        // le panneau regarde le côté libre du coffre (là où l'on se tient pour acheter) ; sur le comptoir d'une
+        // échoppe, deux côtés sont libres : celui de la rue (où s'ouvre le coffre) passe avant celui du marchand
         int rot = 0;
+        int best = -1;
+        net.minecraft.core.Direction opens = sl.getBlockState(chest).getValue(net.minecraft.world.level.block.ChestBlock.FACING);
         for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
             BlockPos front = chest.relative(d);
-            if (sl.getBlockState(front).isAir() && sl.getBlockState(front.above()).isAir()) {
+            if (!sl.getBlockState(front).isAir() || !sl.getBlockState(front.above()).isAir()) continue;
+            int score = d == opens ? 2 : 1;
+            if (score > best) {
+                best = score;
                 rot = net.minecraft.world.level.block.state.properties.RotationSegment.convertToSegment(d);
-                break;
             }
         }
         var rotation = net.minecraft.world.level.block.StandingSignBlock.ROTATION;

@@ -202,6 +202,7 @@ public final class Buildings {
     // ================= ateliers =================
 
     public static Blueprint workshop(Palette p, RandomSource r, JobType job) {
+        if (job == JobType.MERCHANT) return shop(p, r);
         int w = 7 + r.nextInt(2), d = 7;
         Blueprint b = new Blueprint("atelier_" + job.id(), Blueprint.Use.WORKSHOP, w, 11, d);
         b.job = job;
@@ -270,6 +271,43 @@ public final class Buildings {
                 b.set(3, 1, 1, Blocks.POTTED_OXEYE_DAISY);
             }
         }
+        return b;
+    }
+
+    /**
+     * L'échoppe du marchand : une boutique sur rue. La façade est percée d'un comptoir ouvert sous un auvent de toile ;
+     * sur le comptoir, le seul coffre de la boutique, celui de la marchandise (le panneau « Échoppe de … » se pose
+     * dessus, et les quatre plus belles pièces du stock s'y voient). Le marchand se tient derrière, son bloc de métier
+     * à portée de main, et dort au fond de la boutique. Tonneaux et caisses ne sont que du décor : tout ce qui se vend
+     * est dans le coffre du comptoir, et rien d'autre.
+     */
+    public static Blueprint shop(Palette p, RandomSource r) {
+        int w = 7, d = 7;
+        Blueprint b = new Blueprint("echoppe", Blueprint.Use.WORKSHOP, w, 11, d);
+        b.job = JobType.MERCHANT;
+        b.doorX = 1;
+        shell(b, p, r, false, false);
+        // le comptoir : coffre au milieu (ouvert sur la rue), tonneaux de part et d'autre, une baie au-dessus
+        int cx = 4;
+        b.set(cx - 1, 1, 0, Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
+        b.set(cx, 1, 0, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        b.set(cx + 1, 1, 0, Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
+        b.air(cx - 1, 2, 0, cx + 1, 3, 0);
+        // auvent rayé sur deux poteaux, devant la baie (la porte reste dégagée)
+        Block wool = WOOLS[r.nextInt(WOOLS.length)];
+        for (int x = cx - 2; x <= cx + 2; x++) b.set(x, 4, -1, (x & 1) == 0 ? wool : Blocks.WHITE_WOOL);
+        b.fill(cx - 2, 1, -1, cx - 2, 3, -1, p.fence());
+        b.fill(cx + 2, 1, -1, cx + 2, 3, -1, p.fence());
+        // le marchand derrière son comptoir, son bloc de métier à côté
+        b.set(cx + 1, 1, 1, hut(JobType.MERCHANT).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        b.marker(Blueprint.MarkerKind.WORKER, cx, 1, 1, JobType.MERCHANT.id());
+        // l'arrière-boutique : son lit, sa balance (lutrin = livre de comptes), des tonneaux de réserve
+        b.bed(1, 1, d - 2, Direction.NORTH, bed(r));
+        b.set(w - 2, 1, d - 2, Blocks.BARREL);
+        b.set(w - 2, 2, d - 2, Blocks.BARREL);
+        b.set(w - 2, 1, d - 3, Blocks.LECTERN.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+        b.set(w - 2, 3, d - 2, lantern());
+        b.set(2, 1, d - 2, lantern());
         return b;
     }
 
