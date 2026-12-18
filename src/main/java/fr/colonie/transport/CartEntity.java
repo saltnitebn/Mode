@@ -19,9 +19,13 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
@@ -33,8 +37,11 @@ import javax.annotation.Nullable;
 import java.util.UUID;
 
 /**
- * Une charrette ou un carrosse, posé au sol. On l'attelle à un cheval, un âne ou une mule (clic droit sur la
- * voiture en étant en selle) : il suit alors la bête, et c'est le cavalier qui conduit. La charrette a un coffre
+ * Une charrette ou un carrosse, posé au sol. On l'attelle à un cheval, un âne, une mule ou un chameau de trois
+ * façons : clic droit sur la voiture en étant en selle, clic droit sur la voiture en tenant la bête en laisse, ou clic
+ * droit sur la bête avec la charrette en main (elle se pose derrière elle, déjà attelée). Ensuite on conduit soit en
+ * selle (la voiture suit la bête), soit assis sur le siège du cocher (clic droit sur la voiture attelée) : on avance
+ * avec Z/S et on tourne avec Q/D, et la bête marche devant au bout des brancards. Accroupi, clic droit ouvre les coffres. La charrette a un coffre
  * (celui de sa recette) et on peut en poser un second (clic droit avec un coffre en main) ; le carrosse a des places
  * assises pour quatre voyageurs. Accroupi, un coup la démonte : la voiture, ses coffres et leur contenu tombent
  * par terre, rien ne se perd.
@@ -51,6 +58,10 @@ public class CartEntity extends Entity {
 
     private static final EntityDataAccessor<Integer> DATA_KIND = SynchedEntityData.defineId(CartEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_CHESTS = SynchedEntityData.defineId(CartEntity.class, EntityDataSerializers.INT);
+    /** Le numéro (id d'entité) de la bête attelée, pour le client : -1 si aucune. */
+    private static final EntityDataAccessor<Integer> DATA_PULLER = SynchedEntityData.defineId(CartEntity.class, EntityDataSerializers.INT);
+    /** Un cocher habitant tient les rênes : le joueur assis ne conduit pas. */
+    private static final EntityDataAccessor<Boolean> DATA_COACHMAN = SynchedEntityData.defineId(CartEntity.class, EntityDataSerializers.BOOLEAN);
 
     /** Les coffres posés dessus (27 places chacun). */
     public final SimpleContainer cargo = new SimpleContainer(CHEST_SLOTS * MAX_CHESTS);
@@ -115,6 +126,8 @@ public class CartEntity extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_KIND, CART);
         builder.define(DATA_CHESTS, 0);
+        builder.define(DATA_PULLER, -1);
+        builder.define(DATA_COACHMAN, false);
     }
 
     public int kind() {
@@ -144,6 +157,19 @@ public class CartEntity extends Entity {
 
     public void hitch(@Nullable Entity animal) {
         puller = animal == null ? null : animal.getUUID();
+        entityData.set(DATA_PULLER, animal == null ? -1 : animal.getId());
+    }
+
+    /** La bête attelée telle que le client (ou le serveur) la voit, ou null. */
+    @Nullable
+    private Entity pullerSeen() {
+        int id = entityData.get(DATA_PULLER);
+        return id < 0 ? null : level().getEntity(id);
+    }
+
+    /** Une voiture attelée n'est pas un mur : la bête (et le cavalier) peuvent reculer contre elle sans se bloquer. */
+    public boolean hitched() {
+        return entityData.get(DATA_PULLER) >= 0;
     }
 
     @Nullable
@@ -194,6 +220,12 @@ public class CartEntity extends Entity {
     public void tick() {
         super.tick();
         if (level().isClientSide) {
+            if (isControlledByLocalInstance()) {
+                // le joueur assis sur le siège conduit lui-même : la voiture bouge chez lui, le serveur suit
+                lerpSteps = 0;
+                drive();
+                return;
+            }
             if (lerpSteps > 0) {
                 double f = 1.0 / lerpSteps;
                 setPos(getX() + (lerpX - getX()) * f, getY() + (lerpY - getY()) * f, getZ() + (lerpZ - getZ()) * f);
@@ -208,16 +240,32 @@ public class CartEntity extends Entity {
         Entity p = pullerEntity();
         if (puller != null && (p == null || !p.isAlive())) {
             if (p != null || !getTags().contains("colonie.caravan")) puller = null; // la bête est morte, ou partie
-        } else if (p != null) {
+        }
+        int seen = puller != null && p != null && p.isAlive() ? p.getId() : -1;
+        if (entityData.get(DATA_PULLER) != seen) entityData.set(DATA_PULLER, seen);
+        if (entityData.get(DATA_COACHMAN) != (coachman != null)) entityData.set(DATA_COACHMAN, coachman != null);
+        if (seen >= 0 && getControllingPassenger() instanceof Player) {
+            // un joueur tient les rênes depuis le siège : sa voiture bouge chez lui ; ici, la bête marche devant
+            leadAnimal(p);
+            return;
+        }
+        if (seen >= 0 && p instanceof Mob m && !p.isVehicle() && company == 0 && coachman == null
+                && !getTags().contains("colonie.caravan") && !p.getTags().contains("colonie.company")) {
+            m.getNavigation().stop(); // attelée et sans cavalier, la bête attend sagement au lieu de traîner la voiture partout
+        }
+        if (p != null && puller != null) {
             Vec3 to = p.position().subtract(position());
             double dist = Math.sqrt(to.x * to.x + to.z * to.z);
-            if (dist > 12) {
-                if (getTags().contains("colonie.caravan")) {
-                    // la charrette d'une caravane ne se perd pas : elle rejoint l'âne (personne ne regarde)
-                    Vec3 back = Vec3.directionFromRotation(0, p.getYRot()).scale(-SHAFTS);
-                    setPos(p.getX() + back.x, p.getY(), p.getZ() + back.z);
+            if (dist > SHAFTS + 4) {
+                // la voiture est restée accrochée (arbre, marche trop haute) : elle rejoint la bête si la place est libre
+                Vec3 back = Vec3.directionFromRotation(0, p.getYRot()).scale(-SHAFTS);
+                Vec3 old = position();
+                setPos(p.getX() + back.x, p.getY(), p.getZ() + back.z);
+                if (!getTags().contains("colonie.caravan") && !level().noCollision(this, getBoundingBox())) {
+                    setPos(old.x, old.y, old.z);
+                    if (dist > 16) puller = null; // vraiment coincée : les traits ont lâché
                 } else {
-                    puller = null; // les traits ont lâché
+                    setYRot(p.getYRot());
                 }
             } else if (dist > 0.01) {
                 // la voiture regarde la bête et la suit au bout des brancards
@@ -235,6 +283,53 @@ public class CartEntity extends Entity {
         }
         move(MoverType.SELF, new Vec3(dx, dy, dz));
         setDeltaMovement(new Vec3(dx * 0.5, onGround() ? 0 : dy, dz * 0.5));
+    }
+
+    /**
+     * Côté client, le joueur assis sur le siège conduit : avancer (Z) ou reculer (S) au pas de la bête, tourner avec
+     * Q et D. Plus la voiture est grande, plus elle est lente ; sans bête attelée, elle ne bouge pas.
+     */
+    private void drive() {
+        LivingEntity driver = getControllingPassenger();
+        Entity animal = pullerSeen();
+        Vec3 motion = getDeltaMovement();
+        double fwd = 0, turn = 0, speed = 0;
+        if (driver != null && animal != null) {
+            fwd = driver.zza;
+            turn = driver.xxa;
+            double base = animal instanceof LivingEntity l ? l.getAttributeValue(Attributes.MOVEMENT_SPEED) : 0.2;
+            speed = Math.max(0.15, base) * 1.6 / scale(kind());
+            if (fwd < 0) speed *= 0.35; // on recule doucement
+        }
+        float delta = (float) (-turn * (fwd < 0 ? -3.0 : 3.5));
+        if (Math.abs(motion.x) + Math.abs(motion.z) < 0.01 && fwd == 0) delta *= 0.5f; // à l'arrêt, on braque moins vite
+        setYRot(getYRot() + delta);
+        if (driver != null) {
+            driver.setYRot(driver.getYRot() + delta);
+            driver.setYHeadRot(driver.getYHeadRot() + delta);
+        }
+        Vec3 dir = Vec3.directionFromRotation(0, getYRot());
+        double vx = motion.x * 0.75 + dir.x * speed * fwd * 0.25;
+        double vz = motion.z * 0.75 + dir.z * speed * fwd * 0.25;
+        double dy = onGround() ? -0.04 : motion.y - 0.08;
+        move(MoverType.SELF, new Vec3(vx, dy, vz));
+        setDeltaMovement(new Vec3(vx, onGround() ? 0 : dy, vz));
+    }
+
+    /** Côté serveur, quand un joueur conduit depuis le siège : la bête marche devant la voiture, au bout des brancards. */
+    private void leadAnimal(Entity animal) {
+        if (animal instanceof Mob m) m.getNavigation().stop();
+        Vec3 front = position().add(Vec3.directionFromRotation(0, getYRot()).scale(SHAFTS * scale(kind())));
+        Vec3 step = front.subtract(animal.position());
+        animal.move(MoverType.SELF, new Vec3(step.x, 0, step.z));
+        if (animal.position().subtract(front).horizontalDistanceSqr() > 2.5 * 2.5) {
+            animal.teleportTo(front.x, getY(), front.z); // la bête était coincée : elle reprend sa place
+        }
+        animal.setYRot(getYRot());
+        if (animal instanceof LivingEntity l) {
+            l.setYBodyRot(getYRot());
+            l.setYHeadRot(getYRot());
+        }
     }
 
     /** Le cocher est assis sur son siège (son corps revient s'il a disparu) ; s'il est mort ou congédié, le siège se vide. */
@@ -275,7 +370,7 @@ public class CartEntity extends Entity {
 
     @Override
     public boolean canBeCollidedWith() {
-        return true;
+        return !hitched();
     }
 
     @Override
@@ -287,7 +382,30 @@ public class CartEntity extends Entity {
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        return coach() && getPassengers().size() < (coachman != null ? 5 : 4); // quatre voyageurs, et le cocher
+        if (!coach()) return getPassengers().size() < 2; // la charrette : le siège du cocher et une place à côté
+        return getPassengers().size() < (coachman != null ? 5 : 4); // quatre voyageurs, et le cocher
+    }
+
+    /**
+     * Le joueur assis le premier tient les rênes, si une bête est attelée, que personne n'est en selle dessus et qu'aucun
+     * cocher habitant ne conduit.
+     */
+    @Nullable
+    @Override
+    public LivingEntity getControllingPassenger() {
+        if (entityData.get(DATA_COACHMAN)) return null;
+        Entity animal = pullerSeen();
+        if (animal == null || animal.isVehicle()) return null;
+        return getFirstPassenger() instanceof Player pl ? pl : null;
+    }
+
+    /** Sur la charrette : le cocher devant, sur le banc, et le passager derrière lui. */
+    @Override
+    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dims, float scale) {
+        if (coach()) return super.getPassengerAttachmentPoint(passenger, dims, scale);
+        int i = getPassengers().indexOf(passenger);
+        double z = (i <= 0 ? 0.55 : -0.35) * scale(kind());
+        return new Vec3(0, dims.height() * 0.6, z).yRot(-getYRot() * Mth.DEG_TO_RAD);
     }
 
     // ---------------------------------------------------------------- clic droit
@@ -296,17 +414,45 @@ public class CartEntity extends Entity {
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (level().isClientSide) return InteractionResult.SUCCESS;
         ItemStack held = player.getItemInHand(hand);
+        boolean caravan = getTags().contains("colonie.caravan") || getTags().contains("colonie.company");
         // en selle : on attelle (ou on dételle) sa monture
         if (player.getVehicle() instanceof AbstractHorse mount) {
             if (mount.getUUID().equals(puller)) {
-                puller = null;
+                hitch(null);
                 player.displayClientMessage(Component.translatable("msg.colonie.cart_unhitched"), true);
-            } else if (mount.distanceToSqr(this) < 6 * 6) {
-                puller = mount.getUUID();
-                player.displayClientMessage(Component.translatable("msg.colonie.cart_hitched"), true);
-                level().playSound(null, blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.NEUTRAL, 1f, 0.8f);
+            } else if (caravan) {
+                player.displayClientMessage(Component.translatable("msg.colonie.cart_not_yours"), true);
+            } else if (mount.distanceToSqr(this) < 8 * 8) {
+                hitchTo(mount, player);
+            } else {
+                player.displayClientMessage(Component.translatable("msg.colonie.cart_too_far"), true);
             }
             return InteractionResult.CONSUME;
+        }
+        // à pied, la bête en laisse : on l'attelle (la longe revient dans la main)
+        if (!caravan && player.getVehicle() == null) {
+            for (AbstractHorse h : level().getEntitiesOfClass(AbstractHorse.class, getBoundingBox().inflate(12))) {
+                if (h.getLeashHolder() != player) continue;
+                h.dropLeash(true, false);
+                if (!player.getAbilities().instabuild && !player.getInventory().add(new ItemStack(Items.LEAD))) {
+                    player.drop(new ItemStack(Items.LEAD), false);
+                }
+                hitchTo(h, player);
+                return InteractionResult.CONSUME;
+            }
+        }
+        // sur une voiture attelée (à soi), clic droit : on prend le siège du cocher ; accroupi, on ouvre les coffres
+        if (!caravan && !coach() && hitched() && !player.isSecondaryUseActive() && held.isEmpty()) {
+            if (player.startRiding(this)) {
+                if (getFirstPassenger() == player) {
+                    player.displayClientMessage(Component.translatable("msg.colonie.cart_drive"), true);
+                }
+                return InteractionResult.CONSUME;
+            }
+            return InteractionResult.PASS;
+        }
+        if (!caravan && !coach() && hitched() && player.isSecondaryUseActive() && chests() > 0) {
+            return openChests(player, true);
         }
         // poser un coffre sur la charrette
         if (!coach() && held.is(Items.CHEST) && chests() < maxChests(kind()) && !getTags().contains("colonie.caravan")) {
@@ -321,10 +467,38 @@ public class CartEntity extends Entity {
             return player.startRiding(this) ? InteractionResult.CONSUME : InteractionResult.PASS;
         }
         // ouvrir les coffres : un coffre double à la fois ; accroupi, on passe au suivant
-        if (chests() > 0) {
+        if (chests() > 0) return openChests(player, false);
+        if (!caravan && !hitched()) player.displayClientMessage(Component.translatable("msg.colonie.cart_how"), true);
+        return InteractionResult.PASS;
+    }
+
+    /** Attelle la bête : elle se place devant la voiture, au bout des brancards. */
+    public void hitchTo(AbstractHorse animal, @Nullable Player player) {
+        hitch(animal);
+        Vec3 to = animal.position().subtract(position());
+        if (to.horizontalDistanceSqr() > 0.01) setYRot((float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90f);
+        Vec3 front = position().add(Vec3.directionFromRotation(0, getYRot()).scale(SHAFTS * scale(kind())));
+        if (!animal.isVehicle()) {
+            animal.getNavigation().stop();
+            animal.teleportTo(front.x, getY(), front.z);
+            animal.setYRot(getYRot());
+            animal.setYBodyRot(getYRot());
+        }
+        if (player != null) player.displayClientMessage(Component.translatable(animal.isVehicle() ? "msg.colonie.cart_hitched"
+                : "msg.colonie.cart_hitched_seat"), true);
+        level().playSound(null, blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.NEUTRAL, 1f, 0.8f);
+    }
+
+    /**
+     * Ouvre un coffre double de la voiture. Avec {@code cycle}, chaque ouverture passe au coffre double suivant (sur une
+     * voiture attelée, le clic droit simple sert à s'asseoir) ; sinon, accroupi, on change de coffre sans l'ouvrir.
+     */
+    private InteractionResult openChests(Player player, boolean cycle) {
+        {
             int count = (chests() + 1) / 2;
             int page = Math.min(pages.getOrDefault(player.getUUID(), 0), count - 1);
-            if (player.isSecondaryUseActive() && count > 1) {
+            if (cycle && count > 1) pages.put(player.getUUID(), (page + 1) % count);
+            if (!cycle && player.isSecondaryUseActive() && count > 1) {
                 page = (page + 1) % count;
                 pages.put(player.getUUID(), page);
                 player.displayClientMessage(Component.translatable("msg.colonie.cart_page", page + 1, count), true);
@@ -338,7 +512,6 @@ public class CartEntity extends Entity {
                     : ChestMenu.threeRows(id, inv, view), title));
             return InteractionResult.CONSUME;
         }
-        return InteractionResult.PASS;
     }
 
     /** Une partie des coffres de la voiture (un coffre double), vue comme un coffre ordinaire. */
@@ -430,7 +603,7 @@ public class CartEntity extends Entity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         setKind(tag.getInt("kind"));
         setChests(tag.getInt("chests"));
-        if (tag.hasUUID("puller")) puller = tag.getUUID("puller");
+        if (tag.hasUUID("puller")) puller = tag.getUUID("puller"); // l'id pour le client sera retrouvé au premier tick
         if (tag.hasUUID("owner")) owner = tag.getUUID("owner");
         if (tag.hasUUID("coachman")) coachman = tag.getUUID("coachman");
         company = tag.getInt("company");
