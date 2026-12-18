@@ -192,7 +192,7 @@ public final class Chronicle {
         lostChildren(adults);
         for (NpcRecord d : dead) {
             reg.register(d);
-            note(ago(d.deathTick()), "chronicle.colonie.death", d.fullName(), d.years(now), "#" + d.causeOfDeath());
+            note(ago(d.deathTick()), "chronicle.colonie.death", d.fullName(), d.years(now), "#" + PopulationService.causeKey(d.causeOfDeath(), d.female()));
         }
         bury(placed);
         feuds(adults);
@@ -270,7 +270,7 @@ public final class Chronicle {
     /** Le veuf se souvient de son conjoint, et une part de sa bourse est ce qu'il lui a laissé. */
     private void bereave(NpcRecord w, NpcRecord s) {
         lateSpouse.put(w.id(), s);
-        w.addPast("past.colonie.widow", s.fullName(), ago(s.deathTick()), "#" + s.causeOfDeath());
+        w.addPast("past.colonie.widow", s.fullName(), ago(s.deathTick()), "#" + PopulationService.causeKey(s.causeOfDeath(), s.female()));
         int share = shareOf(w, 1);
         if (share > 0) w.addPast("past.colonie.inherit", share, s.fullName());
     }
@@ -356,7 +356,7 @@ public final class Chronicle {
                     if (p == null) continue;
                     if (p.status() == NpcRecord.Status.MORT) {
                         r.addPast(p.female() ? "past.colonie.mother_dead" : "past.colonie.father_dead", p.fullName(),
-                                ago(p.deathTick()), "#" + p.causeOfDeath());
+                                ago(p.deathTick()), "#" + PopulationService.causeKey(p.causeOfDeath(), p.female()));
                         int share = shareOf(r, heirs);
                         if (share > 0) r.addPast("past.colonie.inherit", share, p.fullName());
                         if (p.job() != null && p.job() == r.job()) {
@@ -430,7 +430,7 @@ public final class Chronicle {
             level.setBlockAndUpdate(spot, Reg.GRAVE.get().defaultBlockState().setValue(GraveBlock.FACING, Direction.NORTH));
             if (level.getBlockEntity(spot) instanceof GraveBlockEntity g) {
                 g.engravePast(d.fullName(), d.years(now), d.job() == null ? "" : "job.colonie." + d.job().id(),
-                        d.causeOfDeath(), Math.max(1, ago(d.deathTick())));
+                        d.causeOfDeath(), Math.max(1, ago(d.deathTick())), d.female());
             }
             d.setBuried(true);
             graves++;

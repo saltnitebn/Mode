@@ -108,7 +108,7 @@ public final class PopulationService {
             level.setBlockAndUpdate(grave, Reg.GRAVE.get().defaultBlockState().setValue(GraveBlock.FACING, facing));
             if (level.getBlockEntity(grave) instanceof GraveBlockEntity g) {
                 g.engrave(r.fullName(), r.years(now), r.job() == null ? "" : "job.colonie." + r.job().id(), causeKey,
-                        now / ColonieCalendar.TICKS_PER_DAY);
+                        now / ColonieCalendar.TICKS_PER_DAY, r.female());
             }
             r.setBuried(true);
         } else {
@@ -116,13 +116,27 @@ public final class PopulationService {
             data.markDirty();
         }
         Component msg = Component.translatable(grave != null ? "msg.colonie.death_buried" : "msg.colonie.death_unburied",
-                r.fullName(), r.years(now), Component.translatable(causeKey)).withStyle(ChatFormatting.GRAY);
+                r.fullName(), r.years(now), Component.translatable(causeKey(causeKey, r.female()))).withStyle(ChatFormatting.GRAY);
         tellLord(server, c, msg);
         if (grave == null && c.cemetery != null) {
             tellLord(server, c, Component.translatable("msg.colonie.grave_no_stone").withStyle(ChatFormatting.GRAY));
         } else if (grave != null && !carver.isEmpty()) {
             tellLord(server, c, Component.translatable("msg.colonie.grave_carved", carver).withStyle(ChatFormatting.GRAY));
         }
+    }
+
+    /**
+     * La cause de la mort accordée au défunt : « morte de la fièvre » pour une femme (clé suivie de « .f »).
+     * La clé enregistrée reste la même ; on n'accorde qu'à l'affichage.
+     */
+    public static String causeKey(String key, boolean female) {
+        if (!female || key == null || !key.startsWith("death.colonie.") || key.equals("death.colonie.unknown")) return key;
+        return key.endsWith(".f") ? key : key + ".f";
+    }
+
+    /** Clé de texte accordée au genre : la version « .f » pour une femme. */
+    public static String gendered(String key, boolean female) {
+        return female ? key + ".f" : key;
     }
 
     /** Ce dans quoi on taille une pierre tombale. */
@@ -165,6 +179,19 @@ public final class PopulationService {
     /** Une place libre en rangées devant la croix du cimetière (2 blocs d'écart). */
     @Nullable
     static BlockPos graveSpot(ServerLevel level, BlockPos cross) {
+        // d'abord dans l'enclos (le cimetière posé par le mod fait 11 × 11, la croix au milieu) : sur l'herbe,
+        // jamais sur l'allée ni sur le muret ; en rangées depuis la croix
+        for (int ring = 2; ring <= 4; ring += 2) {
+            for (int dz = -ring; dz <= ring; dz += 2) {
+                for (int dx = -ring; dx <= ring; dx += 2) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
+                    int x = cross.getX() + dx, z = cross.getZ() + dz;
+                    BlockPos p = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+                    if (p.getY() != cross.getY() || !level.getBlockState(p.below()).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)) continue;
+                    if (level.getBlockState(p).canBeReplaced() && level.getFluidState(p).isEmpty()) return p;
+                }
+            }
+        }
         for (int row = 1; row <= 6; row++) {
             for (int col = 0; col <= 8; col++) {
                 int dx = (col % 2 == 0 ? 1 : -1) * ((col + 1) / 2) * 2;
@@ -172,8 +199,10 @@ public final class PopulationService {
                 int z = cross.getZ() + row * 2;
                 BlockPos p = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
                 if (Math.abs(p.getY() - cross.getY()) > 3) continue;
+                var under = level.getBlockState(p.below());
+                if (under.is(net.minecraft.world.level.block.Blocks.DIRT_PATH) || under.is(net.minecraft.world.level.block.Blocks.GRAVEL)) continue; // pas sur une rue
                 if (level.getBlockState(p).canBeReplaced() && level.getFluidState(p).isEmpty()
-                        && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) {
+                        && under.isFaceSturdy(level, p.below(), Direction.UP)) {
                     return p;
                 }
             }
