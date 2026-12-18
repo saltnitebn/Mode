@@ -17,12 +17,15 @@ public class GraveBlockEntity extends BlockEntity {
     private long deathDay;
     /** Mort avant l'arrivée du joueur : il y a combien d'années (0 : mort depuis, on donne le jour). */
     private int yearsAgo;
+    /** Une femme : l'épitaphe s'accorde (« morte de la fièvre »). */
+    private boolean female;
 
     public GraveBlockEntity(BlockPos pos, BlockState state) {
         super(Reg.GRAVE_BE.get(), pos, state);
     }
 
-    public void engrave(String name, int age, String jobKey, String causeKey, long deathDay) {
+    public void engrave(String name, int age, String jobKey, String causeKey, long deathDay, boolean female) {
+        this.female = female;
         this.name = name;
         this.age = age;
         this.job = jobKey;
@@ -32,8 +35,8 @@ public class GraveBlockEntity extends BlockEntity {
     }
 
     /** Une tombe d'avant le jour 1 : on y grave l'année plutôt que le jour. */
-    public void engravePast(String name, int age, String jobKey, String causeKey, int yearsAgo) {
-        engrave(name, age, jobKey, causeKey, 0);
+    public void engravePast(String name, int age, String jobKey, String causeKey, int yearsAgo, boolean female) {
+        engrave(name, age, jobKey, causeKey, 0, female);
         this.yearsAgo = Math.max(1, yearsAgo);
         setChanged();
     }
@@ -42,11 +45,11 @@ public class GraveBlockEntity extends BlockEntity {
         if (yearsAgo > 0) {
             return Component.translatable("msg.colonie.epitaph_past", name, age,
                     job.isEmpty() ? Component.translatable("job.colonie.none") : Component.translatable(job),
-                    Component.translatable(cause.isEmpty() ? "death.colonie.unknown" : cause), yearsAgo);
+                    Component.translatable(cause.isEmpty() ? "death.colonie.unknown" : PopulationService.causeKey(cause, female)), yearsAgo);
         }
         return Component.translatable("msg.colonie.epitaph", name, age,
                 job.isEmpty() ? Component.translatable("job.colonie.none") : Component.translatable(job),
-                Component.translatable(cause.isEmpty() ? "death.colonie.unknown" : cause), deathDay + 1);
+                Component.translatable(cause.isEmpty() ? "death.colonie.unknown" : PopulationService.causeKey(cause, female)), deathDay + 1);
     }
 
     @Override
@@ -58,6 +61,7 @@ public class GraveBlockEntity extends BlockEntity {
         tag.putString("cause", cause);
         tag.putLong("day", deathDay);
         if (yearsAgo > 0) tag.putInt("yearsAgo", yearsAgo);
+        if (female) tag.putBoolean("female", true);
     }
 
     @Override
@@ -69,5 +73,6 @@ public class GraveBlockEntity extends BlockEntity {
         cause = tag.getString("cause");
         deathDay = tag.getLong("day");
         yearsAgo = tag.getInt("yearsAgo");
+        female = tag.getBoolean("female");
     }
 }

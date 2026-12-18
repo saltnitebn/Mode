@@ -246,7 +246,7 @@ public class Epidemics extends SavedData {
             if (days >= (r.treated() ? d.treatedDays : d.days)) {
                 r.recover(day + d.immunityDays);
                 PopulationService.tellLord(level.getServer(), c,
-                        Component.translatable("epidemic.colonie.recovered", r.fullName(), d.displayName()).withStyle(ChatFormatting.GRAY));
+                        Component.translatable(PopulationService.gendered("epidemic.colonie.recovered", r.female()), r.fullName(), d.displayName()).withStyle(ChatFormatting.GRAY));
             }
         }
     }
@@ -324,7 +324,7 @@ public class Epidemics extends SavedData {
         setDirty();
         ColonyData.Colony c = ColonyData.get(level).colony(hall);
         if (c == null) return;
-        Component msg = Component.translatable(how, d.displayName(), ColonyData.displayName(c), first.fullName())
+        Component msg = Component.translatable(how.equals("epidemic.colonie.by_caravan") ? how : PopulationService.gendered(how, first.female()), d.displayName(), ColonyData.displayName(c), first.fullName())
                 .withStyle(ChatFormatting.DARK_GREEN);
         Wanderers.news(level, hall, msg);
         PopulationService.tellLord(level.getServer(), c, msg);

@@ -418,3 +418,14 @@ demi-seconde.
 À surveiller : le bourg de départ manque souvent de place pour son cimetière (et quelques ateliers) ; les morts
 d'avant sont alors « enterrés à la paroisse voisine » et il n'y a pas de tombes. « mort de la fièvre » ne s'accorde
 pas au féminin. Le tracé des routes au premier démarrage provoque un « Can't keep up » de quelques secondes.
+
+# Suivi : les quatre points « à surveiller » (décembre 2026, non compilé)
+
+| # | Point | Cause trouvée | Correction |
+|---|-------|---------------|------------|
+| 1 | Pas de cimetière dans le bourg de départ, donc pas de tombes pour les morts d'avant | Le cimetière (11 × 11) était le dernier bâtiment de la liste : après 9 à 12 maisons, l'enceinte était pleine | Posé juste après l'église ; s'il ne trouve toujours pas de place, pente un peu plus forte, puis hors les murs au bord de la route d'une porte. Les tombes vont d'abord dans l'enclos, sur l'herbe (ni l'allée, ni le muret, ni la rue) |
+| 2 | Coffres du guérisseur et de l'artisan vides en une minute | Pas une fuite (tout est payé, rien ne disparaît), mais un mauvais usage : dans un bourg sans échoppe, chacun achète au coffre de n'importe quel habitant. Tous ceux qui cherchaient un coffre, un établi ou un manche d'outil achetaient les planches et bâtons de l'artisan ; ceux qui avaient faim, et le guérisseur lui-même, mangeaient ses baies (le remède du flux) | Réserve du métier, jamais vendue : l'artisan garde 16 planches, 8 bâtons, 4 lingots, pépites et ficelles (au-delà, il vend) ; le guérisseur garde toutes ses herbes (il les vend en soignant). Personne ne mange un remède du guérisseur. Le marchand, lui, vend tout |
+| 3 | « mort de la fièvre » pour une femme | Une seule forme par cause | Clés « .f » (« morte de la fièvre », « morte au combat »…), choisies à l'affichage : annonce, épitaphe (la tombe retient le genre), chronique, fiches des veufs et orphelins ; aussi « est tombée malade », « est guérie », « la première malade » |
+| 4 | Gel de quelques secondes au premier démarrage, pendant le tracé des routes | Chaque route lançait sa recherche de chemin en même temps dans le réservoir commun de Java : des centaines de milliers de sondages du relief prenaient tous les cœurs au serveur ; et les chunks demandés devant la route « tournaient » (9 par ticket) | Un seul fil de basse priorité calcule les routes l'une après l'autre ; les chunks de la route sont seulement chargés (ticket de distance 0), sans faire tourner mobs et blocs |
+
+Rien n'a pu être compilé dans cette session : `maven.minecraftforge.net` est bloqué par le réseau de l'environnement.

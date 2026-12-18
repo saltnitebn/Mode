@@ -53,11 +53,11 @@ public class EatAction extends Action {
 
     /** De quoi manger quelque part (sac, maison, coffre, marché) ? Sinon inutile d'interrompre le travail. */
     private boolean foodAvailable() {
-        if (npc.count(JobRules::isFood) > 0) return true;
+        if (npc.count(this::meal) > 0) return true;
         if (npc.level() instanceof ServerLevel sl && Households.foodAtHome(sl, npc.record()) > 0) return true;
         Container chest = WorkSite.ownChest(npc);
-        if (chest != null && Economy.count(chest, JobRules::isFood) > 0) return true;
-        WorkSite.Seller seller = WorkSite.findSeller(npc, JobRules::isFood);
+        if (chest != null && Economy.count(chest, this::meal) > 0) return true;
+        WorkSite.Seller seller = WorkSite.findSeller(npc, this::meal);
         return seller != null; // l'échoppe fait crédit à qui a faim ; ailleurs findSeller ne garde que ce qu'il peut payer
     }
 
@@ -66,13 +66,18 @@ public class EatAction extends Action {
         return "eat";
     }
 
+    /** Ce qui se mange : pas ce que le colon garde pour son métier (les baies du guérisseur sont un remède). */
+    private boolean meal(ItemStack s) {
+        return JobRules.isFood(s) && WorkSite.reserve(npc.record().job(), s) == 0;
+    }
+
     @Override
     public void start() {
         seller = null;
         acquired = 0;
         NpcRecord r = npc.record();
         pantry = r.house() != null && npc.level().isLoaded(r.house()) ? r.house() : null;
-        boolean carrying = npc.count(JobRules::isFood) > 0;
+        boolean carrying = npc.count(this::meal) > 0;
         if (carrying && (pantry == null || r.food() <= 3)) {
             step = Step.EAT; // affamé, ou sans maison : on mange tout de suite
             return;
@@ -82,11 +87,11 @@ public class EatAction extends Action {
             return;
         }
         Container chest = WorkSite.ownChest(npc);
-        if (chest != null && Economy.count(chest, JobRules::isFood) > 0) {
+        if (chest != null && Economy.count(chest, this::meal) > 0) {
             step = Step.FETCH_CHEST;
             return;
         }
-        seller = WorkSite.findSeller(npc, JobRules::isFood);
+        seller = WorkSite.findSeller(npc, this::meal);
         step = Step.BUY;
     }
 
@@ -99,7 +104,7 @@ public class EatAction extends Action {
                 if (!moveNear(chest, 2.5)) return ticks > travelLimit(chest) ? Status.FAILURE : Status.RUNNING;
                 Container c = WorkSite.container(npc.level(), chest);
                 if (c == null) return Status.FAILURE;
-                ItemStack got = Economy.take(c, JobRules::isFood, 4);
+                ItemStack got = Economy.take(c, this::meal, 4);
                 if (got.isEmpty()) return Status.FAILURE;
                 acquired += got.getCount();
                 npc.storeItem(got);
@@ -109,7 +114,7 @@ public class EatAction extends Action {
             case BUY -> {
                 if (seller == null) return Status.FAILURE;
                 if (!moveNear(seller.pos(), 2.5)) return ticks > travelLimit(seller.pos()) ? Status.FAILURE : Status.RUNNING;
-                int bought = WorkSite.buy(npc, seller, JobRules::isFood, 4);
+                int bought = WorkSite.buy(npc, seller, this::meal, 4);
                 seller = null;
                 if (bought <= 0) return Status.FAILURE;
                 acquired += bought;
@@ -121,7 +126,7 @@ public class EatAction extends Action {
                     next(Step.EAT);
                     return Status.RUNNING;
                 }
-                boolean starving = npc.record().food() <= 3 && npc.count(JobRules::isFood) > 0;
+                boolean starving = npc.record().food() <= 3 && npc.count(this::meal) > 0;
                 if (!starving && !moveNear(pantry, 2.5)) {
                     if (ticks <= travelLimit(pantry)) return Status.RUNNING;
                     // impossible de rentrer : on mange où l'on est ce qu'on a sur soi
@@ -129,9 +134,9 @@ public class EatAction extends Action {
                     next(Step.EAT);
                     return Status.RUNNING;
                 }
-                if (npc.count(JobRules::isFood) == 0) {
+                if (npc.count(this::meal) == 0) {
                     Container c = WorkSite.container(npc.level(), pantry);
-                    ItemStack got = c == null ? ItemStack.EMPTY : Economy.take(c, JobRules::isFood, 4);
+                    ItemStack got = c == null ? ItemStack.EMPTY : Economy.take(c, this::meal, 4);
                     if (got.isEmpty()) return Status.FAILURE; // la famille a tout mangé entre-temps
                     acquired += got.getCount();
                     npc.storeItem(got);
@@ -153,7 +158,7 @@ public class EatAction extends Action {
         NpcRecord r = npc.record();
         for (int i = 0; i < npc.getInventory().getContainerSize(); i++) {
             ItemStack s = npc.getInventory().getItem(i);
-            if (!JobRules.isFood(s)) continue;
+            if (!meal(s)) continue;
             FoodProperties f = s.get(DataComponents.FOOD);
             r.setFood(r.food() + (f == null ? 2 : f.nutrition()));
             s.shrink(1);
@@ -176,7 +181,7 @@ public class EatAction extends Action {
         if (c == null) return;
         for (int i = 0; i < npc.getInventory().getContainerSize() && acquired > 0; i++) {
             ItemStack s = npc.getInventory().getItem(i);
-            if (!JobRules.isFood(s)) continue;
+            if (!meal(s)) continue;
             int n = Math.min(acquired, s.getCount());
             ItemStack moved = s.split(n);
             ItemStack rest = Economy.insert(c, moved);

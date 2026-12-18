@@ -226,7 +226,7 @@ public final class WorkSite {
             if (r.id().equals(npc.getUUID()) || r.chest() == null) continue;
             if (stalls && r.job() != JobType.MERCHANT) continue;
             Container c = container(level, r.chest());
-            if (c == null || Economy.count(c, wanted) == 0) continue;
+            if (c == null || forSale(c, r.job(), wanted) == 0) continue;
             // trop cher pour lui : sans échoppe il ira au grenier ; à l'échoppe, le marchand fait crédit pour manger
             if (!canAfford(npc, c, wanted, r.job() == JobType.MERCHANT) && !(stalls && wantsFood(c, wanted))) continue;
 
@@ -293,6 +293,41 @@ public final class WorkSite {
         return best;
     }
 
+    /**
+     * Ce que l'habitant garde dans son coffre pour son métier et ne vend pas : l'artisan son bois, ses bâtons et son
+     * fer (de quoi honorer les commandes), le guérisseur ses herbes (ce sont les remèdes de la ville). Sans cette
+     * réserve, au premier jour, tous ceux qui cherchaient un coffre, un établi ou un manche d'outil, et tous ceux qui
+     * avaient faim (les baies du guérisseur), vidaient ces deux coffres en une minute. Le marchand, lui, vend tout.
+     */
+    public static int reserve(@Nullable JobType job, ItemStack s) {
+        if (job == null || s.isEmpty()) return 0;
+        return switch (job) {
+            case ARTISAN -> s.is(net.minecraft.tags.ItemTags.PLANKS) ? 16 : s.is(net.minecraft.world.item.Items.STICK) ? 8
+                    : s.is(net.minecraft.world.item.Items.IRON_INGOT) || s.is(net.minecraft.world.item.Items.IRON_NUGGET)
+                    || s.is(net.minecraft.world.item.Items.STRING) ? 4 : 0;
+            case HEALER -> fr.colonie.health.Disease.anyHerb(s) ? Integer.MAX_VALUE : 0;
+            default -> 0;
+        };
+    }
+
+    /** Combien d'objets voulus le coffre d'un habitant de ce métier peut vendre (au-delà de sa réserve). */
+    public static int forSale(Container c, @Nullable JobType job, Predicate<ItemStack> wanted) {
+        Map<Item, Integer> per = new java.util.HashMap<>();
+        Map<Item, ItemStack> sample = new java.util.HashMap<>();
+        for (int i = 0; i < c.getContainerSize(); i++) {
+            ItemStack s = c.getItem(i);
+            if (s.isEmpty() || !wanted.test(s)) continue;
+            per.merge(s.getItem(), s.getCount(), Integer::sum);
+            sample.putIfAbsent(s.getItem(), s);
+        }
+        int n = 0;
+        for (Map.Entry<Item, Integer> e : per.entrySet()) {
+            int keep = job == JobType.MERCHANT ? 0 : reserve(job, sample.get(e.getKey()));
+            n += Math.max(0, e.getValue() - keep);
+        }
+        return n;
+    }
+
     /** Prix demandé : le marchand revend un quart plus cher qu'il n'a acheté. */
     public static int askingPrice(ServerLevel level, Seller seller, ItemStack sample) {
         // la nourriture suit la saison : son prix dépend des stocks de la ville et de ce qu'il faut pour l'hiver
@@ -351,6 +386,21 @@ public final class WorkSite {
     public static int buy(ColonistEntity npc, Seller seller, Predicate<ItemStack> wanted, int max) {
         if (!(npc.level() instanceof ServerLevel level)) return 0;
         NpcRecord me = npc.record();
+        if (seller.owner() != null) {
+            // chez un habitant qui n'est pas marchand : il ne vend que ce qui dépasse la réserve de son métier
+            NpcRecord owner = NpcRegistry.get(level.getServer()).find(seller.owner());
+            JobType job = owner == null ? null : owner.job();
+            Item kind = null;
+            for (int i = 0; i < seller.container().getContainerSize() && kind == null; i++) {
+                ItemStack s = seller.container().getItem(i);
+                if (wanted.test(s) && forSale(seller.container(), job, st -> st.is(s.getItem())) > 0) kind = s.getItem();
+            }
+            if (kind == null) return 0;
+            Item k = kind;
+            Predicate<ItemStack> any = wanted;
+            wanted = st -> any.test(st) && st.is(k);
+            max = Math.min(max, forSale(seller.container(), job, wanted));
+        }
         // combien peut-on payer ?
         ItemStack sample = ItemStack.EMPTY;
         for (int i = 0; i < seller.container().getContainerSize(); i++) {

@@ -50,6 +50,8 @@ public final class SettlementJob {
     private final Set<Long> occupied = new HashSet<>();
     private final Set<Long> roads = new HashSet<>();
     private final List<long[]> lamps = new ArrayList<>();
+    /** Bâtiments du dernier plan de ville qui n'ont pas trouvé de parcelle. */
+    private final List<Blueprint> unplaced = new ArrayList<>();
     final List<Placer.Placed> placed = new ArrayList<>();
     BlockPos hall;
     private BlockPos center;
@@ -290,6 +292,7 @@ public final class SettlementJob {
             }
         }
         town(level, 4, 1, 4, true, startQueue());
+        cemeteryOutside(level, S);
         tasks.add(wallTask());
         // la garde du bourg : un garde de chaque côté des portes, une ronde le long des murs
         tasks.add(l -> {
@@ -300,6 +303,30 @@ public final class SettlementJob {
             }
             return true;
         });
+    }
+
+    /**
+     * Si le cimetière n'a pas trouvé de place dans l'enceinte, on le pose hors les murs, au bord de la route qui
+     * sort d'une porte (comme les cimetières des villes d'autrefois) : le bourg a toujours ses tombes.
+     */
+    private void cemeteryOutside(ServerLevel level, int S) {
+        for (Blueprint bp : unplaced) {
+            if (bp.use != Blueprint.Use.CEMETERY) continue;
+            List<Lot> outside = new ArrayList<>();
+            for (Direction g : gates) {
+                // la parcelle commence après le pied du rempart (S + 2) et s'étend sur 11 blocs le long de la route
+                for (int t = S + 10; t <= S + 26; t += 2) {
+                    BlockPos c = center.relative(g, t);
+                    for (Direction side : new Direction[]{g.getClockWise(), g.getCounterClockWise()}) {
+                        BlockPos door = c.relative(side, 2);
+                        outside.add(new Lot(door, side.getOpposite(), Math.sqrt(door.distSqr(center))));
+                    }
+                }
+            }
+            outside.sort(Comparator.comparingDouble(Lot::dist));
+            if (!tryPlace(level, bp, outside, 5, S + 34)) tryPlace(level, bp, outside, 9, S + 34);
+        }
+        unplaced.clear();
     }
 
     /** Abat les arbres dans l'enceinte (avant les maisons) : un bourg, pas une forêt. */
@@ -335,10 +362,12 @@ public final class SettlementJob {
         q.add(Buildings.workshop(p, random, JobType.FARMER));
         q.add(Buildings.workshop(p, random, JobType.LUMBERJACK));
         q.add(Buildings.church(p, random, false));
+        // le cimetière près de l'église, avant les maisons : posé en dernier, il ne trouvait souvent plus de place
+        // dans l'enceinte, et les morts d'avant le jour 1 n'avaient pas de tombes
+        q.add(Buildings.cemetery(p, random));
         for (int i = 0; i < 9 + random.nextInt(4); i++) q.add(Buildings.house(p, random));
         q.add(Buildings.workshop(p, random, JobType.SMITH));
         q.add(Buildings.workshop(p, random, JobType.COOK));
-        q.add(Buildings.cemetery(p, random));
         q.add(Buildings.farm(p, random));
         return q;
     }
@@ -845,9 +874,13 @@ public final class SettlementJob {
         }
 
         boolean first = true;
+        unplaced.clear();
         for (Blueprint bp : queue) {
             boolean ok = tryPlace(level, bp, lots, first ? 7 : slopeLimit(bp), R);
             if (!ok && first) ok = tryPlace(level, bp, lots, 30, R + 20);
+            // le cimetière accepte une pente un peu plus forte plutôt que de manquer à la ville
+            if (!ok && bp.use == Blueprint.Use.CEMETERY) ok = tryPlace(level, bp, lots, slopeLimit(bp) + 3, R);
+            if (!ok) unplaced.add(bp);
             first = false;
         }
         if (dockStart != null) {

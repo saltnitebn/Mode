@@ -44,6 +44,19 @@ final class RoadJob {
     private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> TICKET =
             net.minecraft.server.level.TicketType.create("colonie_route", java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong));
 
+    /**
+     * Le calcul des tracés : un seul fil, de basse priorité, une route après l'autre. Auparavant chaque route
+     * lançait sa recherche en même temps dans le réservoir commun de Java ; au premier démarrage, toutes ces
+     * recherches (des centaines de milliers de sondages du relief) prenaient les cœurs du processeur au serveur,
+     * d'où un gel de quelques secondes. Les routes se posent de toute façon l'une après l'autre.
+     */
+    private static final java.util.concurrent.ExecutorService TRACER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "Colonie-routes");
+        t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
+        return t;
+    });
+
     /** {@code towns} : emprises (x0, z0, x1, z1) du bourg et des villes, que la route contourne. */
     RoadJob(String id, ServerLevel level, BlockPos from, BlockPos to, long seed, int minX, int minZ, int maxX, int maxZ, List<int[]> towns) {
         this.id = id;
@@ -59,7 +72,7 @@ final class RoadJob {
                 ColonieMod.LOGGER.warn("Route {} : tracé impossible", id, e);
                 return List.of();
             }
-        });
+        }, TRACER);
     }
 
     // ---------------------------------------------------------------- tracé
@@ -237,7 +250,9 @@ final class RoadJob {
             long[] c = cells.get(j);
             var cp = new net.minecraft.world.level.ChunkPos((int) c[0] >> 4, (int) c[1] >> 4);
             if (heldKeys.add(cp.toLong())) {
-                source.addRegionTicket(TICKET, cp, 1, cp);
+                // distance 0 : le chunk est chargé et complet, mais ne « tourne » pas (ni mobs, ni blocs qui poussent) ;
+                // à 1, chaque ticket faisait tourner 9 chunks, jusqu'à un millier autour de la route
+                source.addRegionTicket(TICKET, cp, 0, cp);
                 held.addLast(cp);
                 added++;
             }
@@ -245,12 +260,12 @@ final class RoadJob {
         while (held.size() > 120) {
             var old = held.pollFirst();
             heldKeys.remove(old.toLong());
-            source.removeRegionTicket(TICKET, old, 1, old);
+            source.removeRegionTicket(TICKET, old, 0, old);
         }
     }
 
     void release(ServerLevel level) {
-        for (var cp : held) level.getChunkSource().removeRegionTicket(TICKET, cp, 1, cp);
+        for (var cp : held) level.getChunkSource().removeRegionTicket(TICKET, cp, 0, cp);
         held.clear();
         heldKeys.clear();
     }
