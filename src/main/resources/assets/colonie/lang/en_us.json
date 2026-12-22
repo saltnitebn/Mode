@@ -723,7 +723,7 @@
   "caravan.colonie.contract_busy": "You are already escorting a caravan.",
   "caravan.colonie.contract_warn": "You are leaving %s behind! Come back quickly or the contract will be broken.",
   "caravan.colonie.contract_failed": "Contract broken: you did not escort %s all the way.",
-  "caravan.colonie.contract_done": "Contract fulfilled: %s arrived safely. The merchant pays you %s emeralds.",
+  "caravan.colonie.contract_done": "Contract fulfilled: %s arrived safely. The merchant and the town pay you %s emeralds.",
   "action.colonie.escort": "Escort a caravan to %s (%s emeralds)",
   "action.colonie.escort.tip": "%s\nJourney: %s blocks. The merchant leaves as soon as you accept; stay close to him until the end (brigands are about).\nPay: %s emeralds, and guild points.",
   "bandits.colonie.deserted": "%s, who could not make a living in %s, has taken to the woods. Now they go by %s.",

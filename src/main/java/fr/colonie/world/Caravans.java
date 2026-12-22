@@ -4,6 +4,7 @@ import fr.colonie.ColonieMod;
 import fr.colonie.colony.ColonyData;
 import fr.colonie.colony.JobType;
 import fr.colonie.colony.Economy;
+import fr.colonie.colony.Funds;
 import fr.colonie.colony.Ranks;
 import fr.colonie.colony.block.TownHallBlockEntity;
 import fr.colonie.npc.ColonistEntity;
@@ -76,6 +77,8 @@ public class Caravans extends SavedData {
     public static final int SLOTS = 15;
     /** Le marchand garde toujours de quoi payer une escorte (en pièces). */
     private static final long RESERVE = 40;
+    /** La prime de route d'une ville ne dépasse jamais cette somme (en émeraudes). */
+    private static final int PRIME_MAX = 30;
     /** À l'arrivée, il vend au grenier de la ville un peu plus cher qu'il n'a acheté : c'est son gagne-pain. */
     private static final double MARGIN = 1.3;
     /** Code de « caravane » d'un habitant qui rentre chez lui (son corps n'est pas sauvegardé en route). */
@@ -133,6 +136,8 @@ public class Caravans extends SavedData {
         @Nullable
         public UUID contractor;
         public int pay;
+        /** La prime de route (en émeraudes) que la ville d'arrivée ajoute si c'est un joueur qui mène la caravane à bon port. */
+        public int prime;
         public long postedAt;
         int away;
 
@@ -239,6 +244,11 @@ public class Caravans extends SavedData {
             return out;
         }
 
+        /** Ce que le contrat promet à un joueur : la paie du marchand et la prime de la ville d'arrivée. */
+        public int reward() {
+            return pay + prime;
+        }
+
         /** Le lieu d'où part le trajet en cours (ou celui qui se prépare). */
         public int origin() {
             return back ? to : from;
@@ -315,6 +325,7 @@ public class Caravans extends SavedData {
             t.putInt("contract", contract);
             if (contractor != null) t.putUUID("contractor", contractor);
             t.putInt("pay", pay);
+            t.putInt("prime", prime);
             t.putLong("posted", postedAt);
             return t;
         }
@@ -357,6 +368,7 @@ public class Caravans extends SavedData {
             c.contract = t.getInt("contract");
             if (t.hasUUID("contractor")) c.contractor = t.getUUID("contractor");
             c.pay = t.getInt("pay");
+            c.prime = t.getInt("prime");
             c.postedAt = t.getLong("posted");
             return c;
         }
@@ -712,14 +724,25 @@ public class Caravans extends SavedData {
         }
         if (c.sworn.isEmpty() && here != null && hasGuild(level, here)) {
             c.pay = (int) Math.max(1, Math.min(Math.min(12, 2 + c.total() / 120), c.purse / 10));
+            c.prime = prime(next == null ? null : data.colony(next.hall), c);
             c.contract = CONTRACT_POSTED;
             c.postedAt = now;
             c.restUntil = 1; // toujours au marché, mais prêt à partir
-            tellTown(level, here, Component.translatable("caravan.colonie.contract_posted", describe(level, c), c.pay));
+            tellTown(level, here, Component.translatable("caravan.colonie.contract_posted", describe(level, c), c.reward()));
             setDirty();
             return;
         }
         setOff(c);
+    }
+
+    /**
+     * La prime de route promise par la ville d'arrivée, qui attend ces marchandises (en émeraudes) : une par soixante
+     * blocs de route, et le quart de la valeur de la cargaison. Jamais plus du tiers de son trésor.
+     */
+    private static int prime(@Nullable ColonyData.Colony town, Caravan c) {
+        if (town == null || !town.npcOwned) return 0;
+        long wanted = Math.min(PRIME_MAX, Math.round(c.total() / 60 + c.goods() / 4.0));
+        return (int) Math.max(0, Math.min(wanted, town.treasury / 3 / 10));
     }
 
     private void setOff(Caravan c) {
@@ -749,6 +772,16 @@ public class Caravans extends SavedData {
         Site dest = plan.byId(c.dest());
         ColonyData data = ColonyData.get(level);
         ColonyData.Colony town = dest == null ? null : data.colony(dest.hall);
+        // le joueur sous contrat est là : la ville met sa prime de côté avant de dépenser son trésor en marchandises
+        ServerPlayer p = c.contract == CONTRACT_PLAYER && c.contractor != null
+                ? level.getServer().getPlayerList().getPlayer(c.contractor) : null;
+        BlockPos where = dest == null ? BlockPos.ZERO : dest.center;
+        boolean escorted = p != null && p.level() == level
+                && p.blockPosition().distSqr(new BlockPos(where.getX(), p.getBlockY(), where.getZ())) < 140 * 140;
+        long prime = 0;
+        if (escorted && town != null && town.npcOwned) {
+            prime = Funds.withdraw(level, town, null, Math.min(c.prime, town.treasury / 10) * 10L);
+        }
         sell(level, dest, town, c);
         // le marchand apporte les nouvelles de la ville d'où il vient
         Site from = plan.byId(c.origin());
@@ -770,23 +803,23 @@ public class Caravans extends SavedData {
                 sendHome(level, r, dest == null ? null : dest.center, false);
             }
         }
-        if (c.contract == CONTRACT_PLAYER && c.contractor != null) {
-            ServerPlayer p = level.getServer().getPlayerList().getPlayer(c.contractor);
-            BlockPos where = dest == null ? BlockPos.ZERO : dest.center;
-            if (p != null && p.level() == level && p.blockPosition().distSqr(new BlockPos(where.getX(), p.getBlockY(), where.getZ())) < 140 * 140) {
-                int em = (int) Math.min(c.pay, c.purse / 10);
-                c.purse -= em * 10L;
-                if (em > 0 && !p.getInventory().add(new ItemStack(Items.EMERALD, em))) p.drop(new ItemStack(Items.EMERALD, em), false);
+        if (p != null) {
+            if (escorted) {
+                long wage = Math.min(c.pay, c.purse / 10) * 10L;
+                c.purse -= wage;
+                int em = (int) ((wage + prime) / 10);
+                Funds.giveCoins(p, wage + prime);
                 p.sendSystemMessage(Component.translatable("caravan.colonie.contract_done", describe(level, c), em).withStyle(ChatFormatting.GREEN));
                 fr.colonie.social.Guilds.addPoints(p, fr.colonie.social.Guilds.ADVENTURER, 3);
                 fr.colonie.player.Outlaw.goodDeed(p, 15);
-            } else if (p != null) {
+            } else {
                 p.sendSystemMessage(Component.translatable("caravan.colonie.contract_failed", describe(level, c)).withStyle(ChatFormatting.RED));
             }
         }
         c.contract = CONTRACT_NONE;
         c.contractor = null;
         c.pay = 0;
+        c.prime = 0;
         data.markDirty();
         setDirty();
     }
@@ -1079,7 +1112,7 @@ public class Caravans extends SavedData {
         Site here = WorldPlan.get(p.serverLevel()).byId(c.origin());
         if (here != null) c.progress = Math.min(c.total() / 3, here.radius() + 12);
         Site dest = WorldPlan.get(p.serverLevel()).byId(c.dest());
-        p.sendSystemMessage(Component.translatable("caravan.colonie.contract_taken", describe(p.serverLevel(), c), c.pay,
+        p.sendSystemMessage(Component.translatable("caravan.colonie.contract_taken", describe(p.serverLevel(), c), c.reward(),
                 dest == null ? "?" : dest.name).withStyle(ChatFormatting.GOLD));
         return true;
     }
