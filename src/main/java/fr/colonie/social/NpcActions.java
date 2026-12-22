@@ -159,8 +159,8 @@ public final class NpcActions {
         List<QuestOffer> out = new ArrayList<>();
         for (fr.colonie.world.Caravans.Caravan c : fr.colonie.world.Caravans.get(level).contractsAt(master.getTownHall(), plan)) {
             Site dest = plan.byId(c.dest());
-            out.add(action("escort:" + c.id, Component.translatable("action.colonie.escort", dest == null ? "?" : dest.name, c.pay),
-                    Component.translatable("action.colonie.escort.tip", fr.colonie.world.Caravans.describe(level, c), (int) c.total(), c.pay)));
+            out.add(action("escort:" + c.id, Component.translatable("action.colonie.escort", dest == null ? "?" : dest.name, c.reward()),
+                    Component.translatable("action.colonie.escort.tip", fr.colonie.world.Caravans.describe(level, c), (int) c.total(), c.reward())));
         }
         return out;
     }

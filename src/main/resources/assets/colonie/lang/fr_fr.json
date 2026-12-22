@@ -723,7 +723,7 @@
   "caravan.colonie.contract_busy": "Vous escortez déjà une caravane.",
   "caravan.colonie.contract_warn": "Vous vous éloignez de %s ! Revenez vite, ou le contrat sera rompu.",
   "caravan.colonie.contract_failed": "Contrat rompu : vous n'avez pas escorté %s jusqu'au bout.",
-  "caravan.colonie.contract_done": "Contrat rempli : %s est arrivée à bon port. Le marchand vous paie %s émeraudes.",
+  "caravan.colonie.contract_done": "Contrat rempli : %s est arrivée à bon port. Le marchand et la ville vous paient %s émeraudes.",
   "action.colonie.escort": "Escorter une caravane vers %s (%s émeraudes)",
   "action.colonie.escort.tip": "%s\nTrajet : %s blocs. Le marchand part dès que vous acceptez ; restez près de lui jusqu'au bout (des brigands rôdent).\nPaie : %s émeraudes, et des points de guilde.",
   "bandits.colonie.deserted": "%s, qui n'avait pas de quoi vivre à %s, a pris le maquis. On l'appelle maintenant %s.",
