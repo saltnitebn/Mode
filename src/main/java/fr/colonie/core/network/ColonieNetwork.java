@@ -89,7 +89,10 @@ public final class ColonieNetwork {
                         return;
                     }
                     if (!(sp.serverLevel().getEntity(payload.entityId()) instanceof fr.colonie.npc.ColonistEntity npc)
-                            || npc.distanceToSqr(sp) > 8 * 8) return;
+                            || npc.distanceToSqr(sp) > 10 * 10) {
+                        sp.displayClientMessage(net.minecraft.network.chat.Component.translatable("msg.colonie.npc_too_far"), true);
+                        return;
+                    }
                     if (payload.questId().startsWith(fr.colonie.social.NpcActions.PREFIX)) {
                         fr.colonie.social.NpcActions.handle(sp, npc, payload.questId());
                         return;

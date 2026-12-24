@@ -21,11 +21,14 @@ public record NpcInfoPayload(int entityId, boolean canAssign, Component name, Co
                              List<QuestOffer> quests) implements CustomPacketPayload {
     public static final Type<NpcInfoPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(ColonieMod.MODID, "npc_info"));
 
+    /** Au-delà, l'envoi échoue et la fiche ne s'ouvre pas : le serveur coupe la liste avant. */
+    public static final int MAX_OFFERS = 24;
+
     private static final StreamCodec<RegistryFriendlyByteBuf, List<Component>> LINES =
             ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list(256));
     private static final StreamCodec<io.netty.buffer.ByteBuf, List<Long>> XP = ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list(64));
     private static final StreamCodec<RegistryFriendlyByteBuf, List<QuestOffer>> QUESTS =
-            QuestOffer.STREAM_CODEC.apply(ByteBufCodecs.list(24));
+            QuestOffer.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_OFFERS));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NpcInfoPayload> STREAM_CODEC = StreamCodec.of(
             (buf, p) -> {

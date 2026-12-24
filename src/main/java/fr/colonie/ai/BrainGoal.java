@@ -31,6 +31,10 @@ public class BrainGoal extends Goal {
 
     @Override
     public void tick() {
+        if (npc.attention().busy()) { // un joueur lui parle : son travail attend, il le reprendra où il en était
+            npc.attention().listen();
+            return;
+        }
         npc.brain().tick();
     }
 
