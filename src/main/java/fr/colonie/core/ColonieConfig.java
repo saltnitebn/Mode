@@ -43,6 +43,7 @@ public final class ColonieConfig {
     public static final ForgeConfigSpec.IntValue BUILD_BUDGET_MS;
     public static final ForgeConfigSpec.DoubleValue TRIBUTE_RATE;
     public static final ForgeConfigSpec.IntValue BUILD_TICKS_PER_BLOCK;
+    public static final ForgeConfigSpec.IntValue TREE_GROWTH_SLOWDOWN;
     public static final ForgeConfigSpec.BooleanValue WARS;
     public static final ForgeConfigSpec.BooleanValue WARS_ON_PLAYERS;
     public static final ForgeConfigSpec.IntValue MAX_WARS;
@@ -90,6 +91,8 @@ public final class ColonieConfig {
         BUILD_BUDGET_MS = b.comment("Temps de calcul (ms) accordé par tick aux chantiers des lieux générés").defineInRange("budgetChantierMs", 12, 1, 45);
         TRIBUTE_RATE = b.comment("Part du trésor d'un vassal versée chaque jour à son suzerain").defineInRange("tribut", 0.05, 0.0, 0.5);
         BUILD_TICKS_PER_BLOCK = b.comment("Ticks pour qu'un bâtisseur moyen pose un bloc (divisé par son efficacité)").defineInRange("ticksParBloc", 10, 1, 200);
+        TREE_GROWTH_SLOWDOWN = b.comment("Les pousses mettent N fois plus de temps à devenir des arbres (1 : vitesse du jeu de base ; la poudre d'os marche toujours)")
+                .defineInRange("lenteurArbres", 6, 1, 100);
         WARS = b.comment("Politique entre villes : humeurs, traités, guerres pour les mines et les ports, sièges, mercenaires")
                 .define("guerres", true);
         WARS_ON_PLAYERS = b.comment("Les puissances de PNJ peuvent déclarer la guerre à la colonie libre d'un joueur (faux : seul le joueur déclare ses guerres)")

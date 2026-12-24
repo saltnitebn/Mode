@@ -549,6 +549,53 @@ public final class Guild {
 
     // ================================================================ emplacement
 
+    private record Sites(long tick, List<BoundingBox> boxes) {}
+
+    private static final Map<ColonyData.Colony, Sites> SITES = new java.util.WeakHashMap<>();
+
+    /**
+     * Les chantiers (en cours ou déjà placés) des villes autour d'un endroit : emprise, palissade et fondations
+     * comprises. Personne d'autre que le bâtisseur ne doit y couper ni y planter. Relu toutes les 5 secondes.
+     */
+    public static List<BoundingBox> sites(ServerLevel level, BlockPos near) {
+        ColonyData data = ColonyData.get(level);
+        long now = level.getGameTime();
+        List<BoundingBox> out = new ArrayList<>();
+        for (BlockPos hall : data.townHalls()) {
+            ColonyData.Colony c = data.colony(hall);
+            int reach = ColonyData.radius(hall) + 64;
+            if (c == null || Math.abs(hall.getX() - near.getX()) > reach || Math.abs(hall.getZ() - near.getZ()) > reach) continue;
+            Sites s = SITES.get(c);
+            if (s == null || now - s.tick >= 100 || now < s.tick) {
+                s = new Sites(now, readSites(level, c));
+                SITES.put(c, s);
+            }
+            out.addAll(s.boxes);
+        }
+        return out;
+    }
+
+    private static List<BoundingBox> readSites(ServerLevel level, ColonyData.Colony c) {
+        List<BoundingBox> out = new ArrayList<>();
+        Project p = c.project;
+        if (p != null && p.hut != null) out.add(new BoundingBox(p.hut).inflatedBy(8));
+        else if (p != null) {
+            Blueprint bp = ConstructionService.blueprint(level, c, p);
+            if (bp != null) out.add(siteBox(p.origin, p.rotation, bp));
+        }
+        for (ProjectOrder o : c.guild) {
+            if (o.pos == null || !o.status.active() || o.upgradeOf != null) continue;
+            Blueprint bp = blueprint(level, c, o);
+            if (bp != null) out.add(siteBox(o.pos, o.rotation, bp));
+        }
+        return out;
+    }
+
+    private static BoundingBox siteBox(BlockPos origin, Rotation rot, Blueprint bp) {
+        BoundingBox b = box(origin, rot, bp, 2);
+        return new BoundingBox(b.minX(), b.minY() - 8, b.minZ(), b.maxX(), b.maxY() + 6, b.maxZ());
+    }
+
     /** L'emprise d'un plan posé (avec une marge), pour qu'il ne chevauche rien. */
     static BoundingBox box(BlockPos origin, Rotation rot, Blueprint bp, int margin) {
         BlockPos a = origin.offset(Blueprint.rotate(new BlockPos(-margin, 0, -margin), rot));
