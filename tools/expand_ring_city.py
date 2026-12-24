@@ -416,6 +416,20 @@ def main():
             te['z'] = nbtlib.Int(moves[key][1])
             tes.append(te)
 
+    # l'eau dont le bord n'a pas suivi (abreuvoir, bassin) se répandrait dans la rue : on la retire
+    while True:
+        water = np.isin(nb, (8, 9))
+        water[:G + 1] = False
+        empty = nb == 0
+        spill = np.zeros_like(water)
+        for axis in (1, 2):
+            for step in (-1, 1):
+                spill |= water & np.roll(empty, step, axis=axis)
+        spill |= water & np.roll(empty, 1, axis=0)
+        if not spill.any():
+            break
+        nb[spill], nd[spill] = 0, 0
+
     out = nbtlib.File({
         'Width': nbtlib.Short(NW), 'Height': nbtlib.Short(H), 'Length': nbtlib.Short(NW),
         'Materials': nbtlib.String('Alpha'),
