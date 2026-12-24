@@ -84,7 +84,7 @@ public class ChopTreeAction extends Action {
         }
         if (!closeToTree(tree) && !moveNear(base, 3.0)) return ticks > 900 ? Status.FAILURE : Status.RUNNING;
         npc.getNavigation().stop();
-        boolean axe = npc.equip(ToolKind.AXE::matches);
+        boolean axe = npc.equipBest(ToolKind.AXE);
         BlockPos log = tree.logs().getLast();
         npc.getLookControl().setLookAt(log.getX() + 0.5, log.getY() + 0.5, log.getZ() + 0.5);
         if (++work % 8 == 0) npc.swing(InteractionHand.MAIN_HAND);

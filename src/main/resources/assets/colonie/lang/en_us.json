@@ -314,6 +314,7 @@
   "action.colonie.obtain": "getting what he needs",
   "action.colonie.chop": "chopping a tree",
   "action.colonie.mine": "mining",
+  "action.colonie.take_tool": "taking a better tool from their chest",
   "action.colonie.farm": "farming",
   "action.colonie.smelt": "tending the furnace",
   "action.colonie.gate": "on watch at the gate",
