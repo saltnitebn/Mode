@@ -440,3 +440,12 @@ Rien n'a pu être compilé dans cette session : `maven.minecraftforge.net` est b
 | Rien ne se crée, rien ne se perd | Le stock de départ reste la dot du monde ; un marchand qui obtient une échoppe plus tard y déménage tout son ancien coffre, objet par objet (ce qui ne tient pas reste dans l'ancien coffre, qu'il garde) | `social/Shops.moveIn` |
 
 À vérifier en jeu : orientation du panneau sur les échoppes tournées, accès au comptoir depuis la rue, villes déjà générées (les marchands y gardent leur coffre tant qu'aucune échoppe n'est bâtie).
+
+# Suivi : le bûcheron (24 décembre 2026, testé sur serveur)
+
+| Demande | État | Où |
+|---|---|---|
+| Il coupe tout l'arbre d'un coup | Fait : une bûche à la fois, du haut vers le pied, avec les fissures visibles ; 3 s par bûche à la hache (divisé par son efficacité), trois fois plus à mains nues. Un arbre entamé est repris plus tard, même après un redémarrage | `ai/actions/ChopTreeAction` |
+| Les arbres repoussent trop vite | Fait : pousse naturelle 6 fois plus lente (environ 1 h 35 de jeu au lieu de 16 min), réglable avec `lenteurArbres` ; la poudre d'os n'est pas ralentie | `mixin/SaplingBlockMixin`, `core/ColonieConfig` |
+| Il casse les chantiers du bâtisseur | Fait : aucun arbre coupé ni planté dans l'emprise d'un chantier (en cours ou placé, avec sa palissade), ni aucun tronc qui touche une construction | `construction/Guild.sites`, `ai/actions/ChopTreeAction`, `ai/actions/PlantSaplingsAction` |
+| Interface à l'établi (désherber, raser, replanter) | Pas commencé (reporté) | |

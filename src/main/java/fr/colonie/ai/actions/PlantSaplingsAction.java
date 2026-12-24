@@ -1,8 +1,10 @@
 package fr.colonie.ai.actions;
 
 import fr.colonie.ai.Action;
+import fr.colonie.construction.Guild;
 import fr.colonie.npc.ColonistEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
@@ -12,8 +14,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 import javax.annotation.Nullable;
+import java.util.List;
 
 /** Bûcheron : replante les pousses ramassées en quinconce près de son lieu de travail (forêt durable). */
 public class PlantSaplingsAction extends Action {
@@ -64,6 +68,7 @@ public class PlantSaplingsAction extends Action {
     private BlockPos findSpot() {
         Level level = npc.level();
         BlockPos wp = npc.record().workplace() != null ? npc.record().workplace() : npc.blockPosition();
+        List<BoundingBox> sites = level instanceof ServerLevel sl ? Guild.sites(sl, wp) : List.of();
         for (int r = 5; r <= 15; r += 5) {
             for (int dx = -r; dx <= r; dx += 5) {
                 for (int dz = -r; dz <= r; dz += 5) {
@@ -74,6 +79,8 @@ public class PlantSaplingsAction extends Action {
                     if (!level.getBlockState(p).canBeReplaced() || !level.getFluidState(p).isEmpty()) continue;
                     if (!level.getBlockState(p.below()).is(net.minecraft.tags.BlockTags.DIRT)) continue;
                     boolean free = true;
+                    for (BoundingBox b : sites) if (b.isInside(p)) free = false; // pas d'arbre au milieu d'un chantier
+                    if (!free) continue;
                     for (BlockPos q : BlockPos.betweenClosed(p.offset(-2, 0, -2), p.offset(2, 3, 2))) {
                         if (level.getBlockState(q).is(net.minecraft.tags.BlockTags.SAPLINGS)
                                 || level.getBlockState(q).is(net.minecraft.tags.BlockTags.LOGS)) {

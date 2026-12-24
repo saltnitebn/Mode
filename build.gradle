@@ -22,6 +22,7 @@ minecraft {
     runs {
         configureEach {
             workingDir = layout.projectDirectory.dir('run')
+            args '--mixin.config', 'colonie.mixins.json'
         }
 
         register('client') {
@@ -62,6 +63,10 @@ tasks.withType(ProcessResources).configureEach {
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
         expand replaceProperties
     }
+}
+
+tasks.named('jar', Jar) {
+    manifest.attributes 'MixinConfigs': 'colonie.mixins.json'
 }
 
 tasks.withType(JavaCompile).configureEach {
