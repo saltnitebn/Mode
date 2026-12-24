@@ -200,7 +200,7 @@ public class ObtainAction extends Action {
         return npc.count(s -> s.is(item)) + stored(item, chest);
     }
 
-    /** Ce qu'il peut prendre sans payer : son rangement et, pour un chantier, l'hôtel de ville. */
+    /** Ce qu'il peut prendre sans payer : son rangement et, pour un chantier ou sa table de métier, l'hôtel de ville. */
     private int stored(Item item, @Nullable Container chest) {
         int n = chest == null ? 0 : Economy.count(chest, s -> s.is(item));
         Container hall = hall();
@@ -209,7 +209,7 @@ public class ObtainAction extends Action {
 
     @Nullable
     private Container hall() {
-        return townWork ? WorkSite.container(npc.level(), npc.getTownHall()) : null;
+        return townWork || ownTable ? WorkSite.container(npc.level(), npc.getTownHall()) : null;
     }
 
     /** Qui lui en vend : l'échoppe d'abord ; s'il en a besoin pour travailler, les autres habitants et le grenier ensuite. */

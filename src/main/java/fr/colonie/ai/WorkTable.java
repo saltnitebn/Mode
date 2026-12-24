@@ -132,13 +132,25 @@ public final class WorkTable {
     }
 
     private static void takeSpareTable(ServerLevel level, ColonistEntity npc, WorkTableBlockEntity to) {
-        if (!npc.getPersistentData().contains(SPARE_TABLE)) return;
+        ItemStack spare = pickUpSpareTable(level, npc);
+        if (!spare.isEmpty()) store(npc, to, spare);
+    }
+
+    /** Démonte l'établi provisoire et le renvoie en objet (rien s'il n'y en a pas, ou s'il est loin). */
+    private static ItemStack pickUpSpareTable(ServerLevel level, ColonistEntity npc) {
+        if (!npc.getPersistentData().contains(SPARE_TABLE)) return ItemStack.EMPTY;
         BlockPos p = BlockPos.of(npc.getPersistentData().getLong(SPARE_TABLE));
-        if (!level.isLoaded(p)) return;
+        if (!level.isLoaded(p)) return ItemStack.EMPTY;
         npc.getPersistentData().remove(SPARE_TABLE);
-        if (!level.getBlockState(p).is(Blocks.CRAFTING_TABLE)) return;
+        if (!level.getBlockState(p).is(Blocks.CRAFTING_TABLE)) return ItemStack.EMPTY;
         level.removeBlock(p, false);
-        store(npc, to, new ItemStack(Items.CRAFTING_TABLE));
+        return new ItemStack(Items.CRAFTING_TABLE);
+    }
+
+    /** Un meuble (établi, coffre, autre table…) : on ne pose pas sa table dessus. */
+    private static boolean furniture(ServerLevel level, BlockPos pos) {
+        BlockState st = level.getBlockState(pos);
+        return st.is(Blocks.CRAFTING_TABLE) || st.hasBlockEntity();
     }
 
     // ---------- fabriquer sa table ----------
@@ -189,7 +201,11 @@ public final class WorkTable {
         Direction front = facing(npc, base);
         // derrière l'entrée de la mine : le tunnel part devant
         if (around == null && job == JobType.MINER) base = base.relative(front, 2);
-        BlockPos spot = WorkSite.findSpot(level, base, p -> Guild.sites(level, p).stream().noneMatch(b -> b.isInside(p)));
+        // l'établi provisoire est repris d'abord : la table ne doit pas être posée dessus
+        ItemStack spare = pickUpSpareTable(level, npc);
+        if (!spare.isEmpty()) npc.storeItem(spare);
+        BlockPos spot = WorkSite.findSpot(level, base, p -> !furniture(level, p.below())
+                && Guild.sites(level, p).stream().noneMatch(b -> b.isInside(p)));
         if (spot == null) return false;
         Item item = item(job);
         if (item == null || npc.remove(s -> s.is(item), 1) < 1) return false;
