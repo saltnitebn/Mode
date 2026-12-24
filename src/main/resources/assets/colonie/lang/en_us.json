@@ -949,6 +949,7 @@
   "sign.colonie.trade.artisan.1": "Artisan",
   "sign.colonie.trade.artisan.2": "carts, chests,",
   "sign.colonie.trade.artisan.3": "furniture",
+  "work.colonie.granary": "to the town granary",
   "action.colonie.resell": "selling off what isn't their trade",
   "action.colonie.stall.other": "%s: see \"%s\"",
   "action.colonie.stall.other.tip": "\"I'm a %s, I don't deal in that. Go and see %s (%s), at %s, %s.\"",

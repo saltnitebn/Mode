@@ -21,8 +21,10 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -214,8 +216,9 @@ public final class WorkSite {
      * Le vendeur le plus proche qui a l'objet voulu (hors le colon lui-même). Dans une ville qui a des échoppes,
      * tout passe par elles : on achète à celle dont c'est la spécialité (voir {@link fr.colonie.social.Trades}), ni
      * chez le voisin, ni à l'hôtel de ville (le maire y travaille, ce n'est pas un magasin). Si elle n'en a plus, un
-     * autre échoppier qui en a dans son arrière-boutique en cède : personne ne reste sans outil ni pain. Sans échoppe (une colonie qui n'a pas encore de marchand),
-     * on achète au coffre d'un autre habitant ou au grenier de l'hôtel de ville, comme avant.
+     * autre échoppier qui en a dans son arrière-boutique en cède : personne ne reste sans outil ni pain. Sans
+     * échoppe (une colonie qui n'a pas encore de marchand), on achète au coffre d'un autre habitant ou au grenier de
+     * l'hôtel de ville, comme avant.
      */
     @Nullable
     public static Seller findSeller(ColonistEntity npc, Predicate<ItemStack> wanted) {
@@ -259,6 +262,20 @@ public final class WorkSite {
             if (c != null && Economy.count(c, wanted) > 0) best = new Seller(hall, c, null);
         }
         return best;
+    }
+
+    /** Tout ce qui se trouve dans les échoppes de la ville (pour choisir un ingrédient qu'on pourra vraiment acheter). */
+    public static Set<Item> onSale(ColonistEntity npc) {
+        Set<Item> out = new HashSet<>();
+        if (!(npc.level() instanceof ServerLevel level) || npc.getTownHall() == null) return out;
+        for (NpcRecord r : Trades.shops(level, npc.getTownHall())) {
+            Container c = r.id().equals(npc.getUUID()) ? null : container(level, r.chest());
+            for (int i = 0; c != null && i < c.getContainerSize(); i++) {
+                ItemStack s = c.getItem(i);
+                if (!s.isEmpty() && Trades.offer(level, r, c, st -> st.is(s.getItem())) != null) out.add(s.getItem());
+            }
+        }
+        return out;
     }
 
     /**

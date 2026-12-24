@@ -949,6 +949,7 @@
   "sign.colonie.trade.artisan.1": "Artisan",
   "sign.colonie.trade.artisan.2": "charrettes,",
   "sign.colonie.trade.artisan.3": "meubles, coffres",
+  "work.colonie.granary": "au grenier de la ville",
   "action.colonie.resell": "écoule ce qu'il ne vend pas",
   "action.colonie.stall.other": "%s : voyez « %s »",
   "action.colonie.stall.other.tip": "« Je suis %s, je ne fais pas commerce de ça. Allez voir %s (%s), en %s, %s. »",

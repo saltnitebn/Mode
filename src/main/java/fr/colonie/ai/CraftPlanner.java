@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.ToIntFunction;
 
 /**
@@ -65,10 +66,18 @@ public final class CraftPlanner {
      * @param available nombre d'exemplaires disponibles de chaque objet (inventaire + coffre du colon)
      */
     public static Plan plan(Level level, Item target, ToIntFunction<Item> available) {
-        return plan(level, target, available, true);
+        return plan(level, target, available, Set.of(), true);
     }
 
-    private static Plan plan(Level level, Item target, ToIntFunction<Item> available, boolean lookahead) {
+    /**
+     * @param onSale ce qui se vend en ville : à choisir de préférence s'il manque un ingrédient (dans une ville entourée
+     *               d'acacias, des planches d'acacia et non des planches de chêne, que personne n'a)
+     */
+    public static Plan plan(Level level, Item target, ToIntFunction<Item> available, Set<Item> onSale) {
+        return plan(level, target, available, onSale, true);
+    }
+
+    private static Plan plan(Level level, Item target, ToIntFunction<Item> available, Set<Item> onSale, boolean lookahead) {
         List<RecipeHolder<CraftingRecipe>> recipes = index(level).get(target);
         if (recipes == null) return new Plan(null, null, 0);
         Item bestMissing = null;
@@ -102,10 +111,18 @@ public final class CraftPlanner {
                     Item want = null;
                     if (lookahead) {
                         for (ItemStack o : options) {
-                            if (plan(level, o.getItem(), available, false).possible()) {
+                            if (plan(level, o.getItem(), available, onSale, false).possible()) {
                                 want = o.getItem();
                                 break;
                             }
+                        }
+                        // sinon une qui se vend, ou dont tous les ingrédients se vendent
+                        for (int i = 0; i < options.length && want == null && !onSale.isEmpty(); i++) {
+                            if (onSale.contains(options[i].getItem())) want = options[i].getItem();
+                        }
+                        for (int i = 0; i < options.length && want == null && !onSale.isEmpty(); i++) {
+                            if (plan(level, options[i].getItem(), it -> onSale.contains(it) ? 64 : available.applyAsInt(it),
+                                    onSale, false).possible()) want = options[i].getItem();
                         }
                     }
                     if (want == null) {

@@ -18,6 +18,7 @@ import net.minecraft.world.item.Items;
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * « Obtenir un objet » : dans le sac → dans son coffre → l'acheter → le fabriquer
@@ -46,6 +47,8 @@ public class ObtainAction extends Action {
     private final WorkSite.Utility placeAs;
     private Step step;
     private int stepTicks;
+    /** Ce qui se vend en ville (revu à chaque étape). */
+    private Set<Item> onSale = Set.of();
     /** L'objet visé en ce moment parmi les cibles (pour la fiche). */
     @Nullable
     private Item pursued;
@@ -115,6 +118,7 @@ public class ObtainAction extends Action {
     // ---------- planification ----------
 
     private Step next() {
+        onSale = WorkSite.onSale(npc);
         if (placeAs != null && WorkSite.utility(npc, placeAs) != null) return Step.of(Kind.DONE);
         for (Item t : targets) {
             if (npc.count(s -> s.is(t)) >= count) {
@@ -161,7 +165,7 @@ public class ObtainAction extends Action {
         if (available(item, chest) > 0) return true;
         if (WorkSite.findSeller(npc, s -> s.is(item)) != null) return true;
         if (depth >= MAX_DEPTH) return false;
-        CraftPlanner.Plan plan = CraftPlanner.plan(npc.level(), item, it -> available(it, chest));
+        CraftPlanner.Plan plan = CraftPlanner.plan(npc.level(), item, it -> available(it, chest), onSale);
         if (plan.possible()) return true;
         return plan.missing() != null && plan.missing() != item && feasible(plan.missing(), chest, depth + 1);
     }
@@ -186,7 +190,7 @@ public class ObtainAction extends Action {
             }
         }
         if (depth >= MAX_DEPTH) return Step.of(Kind.FAIL);
-        CraftPlanner.Plan plan = CraftPlanner.plan(npc.level(), item, it -> available(it, chest));
+        CraftPlanner.Plan plan = CraftPlanner.plan(npc.level(), item, it -> available(it, chest), onSale);
         if (plan.possible()) {
             CraftPlanner.Craft craft = plan.craft();
             for (Map.Entry<Item, Integer> e : craft.uses().entrySet()) {
