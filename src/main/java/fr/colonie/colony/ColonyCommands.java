@@ -427,7 +427,8 @@ public final class ColonyCommands {
 
     /** Le seigneur change le métier d'un colon depuis sa fiche. */
     public static void assignFromScreen(ServerPlayer player, int entityId, String jobId) {
-        if (!(player.level().getEntity(entityId) instanceof ColonistEntity npc) || npc.distanceToSqr(player) > 12 * 12) return;
+        // de loin aussi : la fiche s'ouvre depuis l'atelier
+        if (!(player.level().getEntity(entityId) instanceof ColonistEntity npc) || npc.distanceToSqr(player) > 160 * 160) return;
         ColonyData.Colony c = npc.colony();
         if (c == null || (c.owner != null && !c.owner.equals(player.getUUID()))) {
             player.displayClientMessage(Component.translatable("msg.colonie.not_lord"), true);

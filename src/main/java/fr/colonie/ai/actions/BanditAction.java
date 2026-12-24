@@ -34,6 +34,17 @@ public class BanditAction extends Action {
     }
 
     @Override
+    protected double pace() {
+        return 1.0;
+    }
+
+    /** Un rempart arrête les brigands : il faut forcer la porte. */
+    @Override
+    protected boolean climbs() {
+        return false;
+    }
+
+    @Override
     protected Status tick() {
         if (!(npc.level() instanceof ServerLevel sl)) return Status.FAILURE;
         Bandits.Clan c = Bandits.get(sl).byId(npc.record().clan());

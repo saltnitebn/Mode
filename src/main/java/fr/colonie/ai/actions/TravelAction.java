@@ -27,9 +27,16 @@ public class TravelAction extends Action {
         return "travel";
     }
 
+    /** Le pas des caravanes ne change pas : leur trajet « sur le papier » est réglé dessus. */
+    @Override
+    protected double pace() {
+        return 1.0;
+    }
+
     @Override
     protected Status tick() {
         if (!(npc.level() instanceof ServerLevel sl)) return Status.FAILURE;
+        if (npc.record().caravan() == Caravans.HOMEWARD) return headHome(sl);
         Caravans data = Caravans.get(sl);
         Caravans.Caravan c = data.byId(npc.record().caravan());
         if (c == null) return Status.FAILURE;
@@ -102,6 +109,20 @@ public class TravelAction extends Action {
         } else {
             npc.getNavigation().stop();
             npc.getLookControl().setLookAt(m, 30f, 30f);
+        }
+        return ticks > 1200 ? Status.SUCCESS : Status.RUNNING;
+    }
+
+    /** Il rentre chez lui (ou rejoint sa nouvelle colonie) : on le voit s'éloigner dans cette direction. */
+    private Status headHome(ServerLevel sl) {
+        BlockPos hall = npc.record().hall();
+        if (hall == null) return Status.FAILURE;
+        if (ticks % 40 == 1 || npc.getNavigation().isDone()) {
+            net.minecraft.world.phys.Vec3 dir = net.minecraft.world.phys.Vec3.atBottomCenterOf(hall).subtract(npc.position()).multiply(1, 0, 1);
+            if (dir.length() < 6) return Status.SUCCESS;
+            dir = dir.normalize().scale(Math.min(14, dir.length()));
+            BlockPos p = Wanderers.surface(sl, (int) Math.floor(npc.getX() + dir.x), (int) Math.floor(npc.getZ() + dir.z));
+            if (fr.colonie.ai.PathBudget.take(sl)) npc.getNavigation().moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, pace());
         }
         return ticks > 1200 ? Status.SUCCESS : Status.RUNNING;
     }

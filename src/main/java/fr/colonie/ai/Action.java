@@ -17,6 +17,14 @@ public abstract class Action {
     private BlockPos moveTarget;
     private int moveTicks;
     private int repathIn;
+    /** Où il était il y a une seconde, et depuis combien de ticks il piétine au même endroit. */
+    private Vec3 lastSpot = Vec3.ZERO;
+    private int still;
+
+    /** Le pas d'un habitant qui vaque à ses affaires : celui d'un villageois, un joueur qui marche le rattrape. */
+    private static final double WALK = 0.85;
+    /** Au bout de trois secondes sans avancer, il est coincé. */
+    private static final int STUCK = 60;
 
     protected Action(ColonistEntity npc) {
         this.npc = npc;
@@ -59,8 +67,9 @@ public abstract class Action {
 
     /**
      * S'approche de {@code target} : retourne true une fois à moins de {@code dist} blocs.
-     * Les chemins sont recalculés de temps en temps (budget limité) ; si le colon est coincé
-     * trop longtemps, il est replacé à côté de sa destination (la colonie ne doit pas se bloquer).
+     * Les chemins sont recalculés de temps en temps (budget limité). Coincé, il se hisse par-dessus l'obstacle ;
+     * si cela dure et que personne ne le voit, il est replacé à côté de sa destination (la colonie ne doit pas se
+     * bloquer). Jamais sous les yeux d'un joueur : on le verrait disparaître.
      */
     protected boolean moveNear(BlockPos target, double dist) {
         Vec3 c = Vec3.atBottomCenterOf(target);
@@ -74,19 +83,78 @@ public abstract class Action {
             moveTarget = target;
             moveTicks = 0;
             repathIn = 0;
+            still = 0;
+            lastSpot = npc.position();
         }
         moveTicks++;
+        if (moveTicks % 20 == 0) {
+            still = npc.position().distanceToSqr(lastSpot) < 0.5 * 0.5 ? still + 20 : 0;
+            lastSpot = npc.position();
+        }
         if (--repathIn <= 0 || npc.getNavigation().isDone()) {
             if (PathBudget.take(npc.level())) {
-                npc.getNavigation().moveTo(c.x, c.y, c.z, 1.0);
+                npc.getNavigation().moveTo(c.x, c.y, c.z, pace());
                 repathIn = 40;
             }
         }
-        if (moveTicks > 500 && npc.position().distanceToSqr(c) < 64 * 64) {
+        if (still >= STUCK && moveTicks % 40 == 0 && climbs()) climb(target);
+        if (moveTicks > 500 && moveTicks % 20 == 0 && npc.position().distanceToSqr(c) < 64 * 64 && !watched()) {
             teleportNear(target);
             moveTicks = 0;
         }
         return false;
+    }
+
+    /** Vitesse de marche de cette action (1 : le pas pressé des voyageurs et des brigands). */
+    protected double pace() {
+        return WALK;
+    }
+
+    /** Coincé, a-t-il le droit de passer par-dessus l'obstacle ? (non pour un brigand devant un rempart) */
+    protected boolean climbs() {
+        return true;
+    }
+
+    /** Un joueur le voit-il ? (à moins de 5 blocs, ou en vue directe à moins de 64) */
+    private boolean watched() {
+        for (net.minecraft.world.entity.player.Player p : npc.level().players()) {
+            if (p.isSpectator()) continue;
+            double d = p.distanceToSqr(npc);
+            if (d < 5 * 5 || (d < 64 * 64 && p.hasLineOfSight(npc))) return true;
+        }
+        return false;
+    }
+
+    /** Se hisse sur la case libre toute proche qui le rapproche le plus de sa destination (deux ou trois blocs au plus). */
+    private void climb(BlockPos target) {
+        Level level = npc.level();
+        BlockPos from = npc.blockPosition();
+        BlockPos best = null;
+        double bestD = Math.sqrt(from.distSqr(target)) - 0.5;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                for (int dy = -3; dy <= 3; dy++) {
+                    BlockPos p = from.offset(dx, dy, dz);
+                    double d = Math.sqrt(p.distSqr(target));
+                    if (d >= bestD || !free(level, p)) continue;
+                    bestD = d;
+                    best = p;
+                }
+            }
+        }
+        if (best == null) return;
+        npc.teleportTo(best.getX() + 0.5, best.getY(), best.getZ() + 0.5);
+        npc.getNavigation().stop();
+        repathIn = 0;
+        still = 0;
+    }
+
+    /** Une case où tenir debout, au sec. */
+    private static boolean free(Level level, BlockPos p) {
+        return level.getBlockState(p).getCollisionShape(level, p).isEmpty()
+                && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
+                && !level.getBlockState(p.below()).getCollisionShape(level, p.below()).isEmpty()
+                && level.getFluidState(p).isEmpty();
     }
 
     /**
@@ -131,10 +199,7 @@ public abstract class Action {
                     for (int dz = -r; dz <= r; dz++) {
                         if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
                         BlockPos p = target.offset(dx, dy, dz);
-                        if (level.getBlockState(p).getCollisionShape(level, p).isEmpty()
-                                && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
-                                && !level.getBlockState(p.below()).getCollisionShape(level, p.below()).isEmpty()
-                                && level.getFluidState(p).isEmpty()) {
+                        if (free(level, p)) {
                             npc.teleportTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
                             npc.getNavigation().stop();
                             return;
