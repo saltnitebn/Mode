@@ -1615,5 +1615,7 @@
   "screen.colonie.table.replant.tip": "Il coupe les arbres et replante une pousse à la place.",
   "screen.colonie.table.clear": "Raser",
   "screen.colonie.table.clear.tip": "Il coupe les arbres sans replanter, puis arrache les pousses et les herbes autour de sa hutte.",
+  "action.colonie.build": "construit",
+  "action.colonie.breed": "s'occupe des bêtes",
   "action.colonie.clear_land": "désherbe le terrain"
 }

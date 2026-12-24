@@ -1615,5 +1615,7 @@
   "screen.colonie.table.replant.tip": "Fells trees and plants a sapling in their place.",
   "screen.colonie.table.clear": "Clear",
   "screen.colonie.table.clear.tip": "Fells trees without replanting, then pulls up saplings and grass around the hut.",
+  "action.colonie.build": "building",
+  "action.colonie.breed": "tending the animals",
   "action.colonie.clear_land": "clearing the land"
 }

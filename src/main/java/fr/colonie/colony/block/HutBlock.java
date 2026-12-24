@@ -107,6 +107,9 @@ public class HutBlock extends HorizontalDirectionalBlock implements EntityBlock 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel sl) {
+            // accroupi, main vide : la fiche de l'ouvrier, où qu'il soit
+            if (player.isShiftKeyDown() && player instanceof net.minecraft.server.level.ServerPlayer sp
+                    && fr.colonie.npc.WorkerSheet.open(sp, pos)) return InteractionResult.SUCCESS;
             // la table de métier : rangement, ouvrier et consignes (dans une ville de PNJ, elle n'est pas au joueur)
             if (player instanceof net.minecraft.server.level.ServerPlayer sp && level.getBlockEntity(pos) instanceof WorkTableBlockEntity be) {
                 BlockPos hall = ColonyData.get(sl).nearestTownHall(pos, ColonyData.maxRadius());
@@ -117,9 +120,6 @@ public class HutBlock extends HorizontalDirectionalBlock implements EntityBlock 
                 }
             }
             UUID workerId = ColonyData.get(sl).workerOf(pos);
-            // accroupi, main vide : la fiche de l'ouvrier, où qu'il soit
-            if (player.isShiftKeyDown() && player instanceof net.minecraft.server.level.ServerPlayer sp
-                    && fr.colonie.npc.WorkerSheet.open(sp, pos)) return InteractionResult.SUCCESS;
             Entity worker = workerId == null ? null : sl.getEntity(workerId);
             if (job == JobType.MERCHANT && merchantHint(sl, pos, workerId, player)) return InteractionResult.SUCCESS;
             if (player instanceof net.minecraft.server.level.ServerPlayer sp && fr.colonie.npc.WorkerSheet.open(sp, pos)) {

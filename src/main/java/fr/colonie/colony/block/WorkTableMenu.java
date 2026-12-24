@@ -169,8 +169,7 @@ public class WorkTableMenu extends AbstractContainerMenu {
             }
             case SHEET -> {
                 p.closeContainer();
-                UUID id = ColonyData.get(level).workerOf(be.getBlockPos());
-                if (id != null && level.getEntity(id) instanceof ColonistEntity npc) npc.showSheet(p);
+                fr.colonie.npc.WorkerSheet.open(p, be.getBlockPos());
             }
             default -> {
                 return false;
