@@ -6,6 +6,8 @@ import fr.colonie.build.Palette;
 import fr.colonie.colony.JobType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import javax.annotation.Nullable;
 
@@ -47,6 +49,29 @@ public enum BuildingType {
     public Component displayName(@Nullable JobType job) {
         Component base = Component.translatable("building.colonie." + id);
         return needsJob && job != null ? Component.translatable("building.colonie.with_job", base, job.displayName()) : base;
+    }
+
+    /** L'objet qui représente ce bâtiment dans les menus. */
+    public ItemStack icon(@Nullable JobType job) {
+        return switch (this) {
+            case HOUSE -> new ItemStack(Items.OAK_DOOR);
+            case REFUGE -> new ItemStack(Items.RED_BED);
+            case MANOR -> new ItemStack(Items.RED_BANNER);
+            case WORKSHOP -> job == null ? new ItemStack(Items.STICK) : job.icon();
+            case FARM -> new ItemStack(Items.WHEAT);
+            case WELL -> new ItemStack(Items.WATER_BUCKET);
+            case CEMETERY -> new ItemStack(Items.SKELETON_SKULL);
+            case CHURCH -> new ItemStack(Items.BELL);
+            case TAVERN -> new ItemStack(Items.BARREL);
+            case STALL -> new ItemStack(Items.EMERALD);
+            case BARRACKS -> new ItemStack(Items.SHIELD);
+            case UPGRADE -> new ItemStack(Items.EXPERIENCE_BOTTLE);
+            case FORGE -> new ItemStack(Items.ANVIL);
+            case WALLS -> new ItemStack(Items.STONE_BRICK_WALL);
+            case WATCHTOWER -> new ItemStack(Items.CROSSBOW);
+            case CATHEDRAL -> new ItemStack(Items.BELL);
+            case PORT -> new ItemStack(Items.OAK_BOAT);
+        };
     }
 
     @Nullable

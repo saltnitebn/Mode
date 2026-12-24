@@ -3,6 +3,7 @@ package fr.colonie.social;
 import fr.colonie.ai.WorkSite;
 import fr.colonie.colony.ColonyData;
 import fr.colonie.colony.Economy;
+import fr.colonie.colony.HallMenu;
 import fr.colonie.colony.JobType;
 import fr.colonie.core.network.QuestOffer;
 import fr.colonie.npc.Ambition;
@@ -274,8 +275,7 @@ public final class Ambitions {
             case CHEVALIER -> {
                 NpcRecord lord = noble(level, r.hall());
                 if (lord != null) dub(level, r, a, lord, null);
-                else if (town.owner != null) remindLord(level, town, r, day,
-                        Component.translatable("dream.colonie.lord.knight", r.fullName()));
+                else if (town.owner != null) remindLord(level, town, r, day);
             }
             case DEPART -> leave(level, data, town, r);
             case DOT -> endow(level, r, a);
@@ -286,8 +286,7 @@ public final class Ambitions {
         if (!(level.getEntity(r.id()) instanceof ColonistEntity body)) return; // il s'installera quand on le verra
         BlockPos hut = data.findFreeHut(level, town.hall, body.blockPosition(), a.job());
         if (hut == null) {
-            if (town.owner != null) remindLord(level, town, r, day, Component.translatable("dream.colonie.lord.workshop",
-                    r.fullName(), a.describe(), a.goal()));
+            if (town.owner != null) remindLord(level, town, r, day);
             return;
         }
         // le droit d'établissement va au trésor de la ville ; le surplus éventuel retourne dans sa bourse
@@ -402,11 +401,32 @@ public final class Ambitions {
         }
     }
 
-    private static void remindLord(ServerLevel level, ColonyData.Colony town, NpcRecord r, long day, Component msg) {
+    /** Rappelle au seigneur, une fois par semaine, qu'un rêve l'attend (le détail est au menu de l'hôtel de ville). */
+    private static void remindLord(ServerLevel level, ColonyData.Colony town, NpcRecord r, long day) {
         Long last = REMINDED.get(r.id());
         if (last != null && day - last < LORD_REMINDER_DAYS) return;
         REMINDED.put(r.id(), day);
-        PopulationService.tellLord(level.getServer(), town, msg.copy().withStyle(ChatFormatting.YELLOW));
+        HallMenu.ping(level, town);
+    }
+
+    /** Un habitant prêt à réaliser son rêve, mais à qui il manque quelque chose que seul le seigneur peut donner. */
+    public record Plea(NpcRecord who, Component what, Component detail, Item icon) {}
+
+    /** Les rêves de la colonie d'un joueur qui attendent son seigneur : un adoubement, un atelier libre. */
+    public static List<Plea> pleas(ServerLevel level, ColonyData.Colony town) {
+        List<Plea> out = new ArrayList<>();
+        if (town.owner == null) return out;
+        ColonyData data = ColonyData.get(level);
+        for (NpcRecord r : WorkSite.members(level, town.hall)) {
+            Ambition a = r.ambition();
+            if (a == null || away(r) || !ready(r, a)) continue;
+            if (a.dream() == Dream.CHEVALIER && noble(level, town.hall) == null) {
+                out.add(new Plea(r, a.describe(), Component.translatable("hall.colonie.dream.knight"), Items.IRON_SWORD));
+            } else if (a.dream() == Dream.ATELIER && a.job() != null && data.findFreeHut(level, town.hall, town.hall, a.job()) == null) {
+                out.add(new Plea(r, a.describe(), Component.translatable("hall.colonie.dream.workshop", a.goal()), a.job().icon().getItem()));
+            }
+        }
+        return out;
     }
 
     // ================================================================ la ville

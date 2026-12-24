@@ -422,6 +422,12 @@ public class ColonyData extends SavedData {
         if (c != null && c.requests.removeIf(r -> r.requester().equals(requester) && r.item() == item)) setDirty();
     }
 
+    /** Il change de métier : ce qu'il avait commandé pour l'ancien n'a plus de raison d'être. */
+    public void clearRequests(@Nullable BlockPos hall, UUID requester) {
+        Colony c = hall == null ? null : colonies.get(hall);
+        if (c != null && c.requests.removeIf(r -> r.requester().equals(requester))) setDirty();
+    }
+
     /** Retire les commandes trop anciennes (une journée et demie). */
     public void expireRequests(long now) {
         for (Colony c : colonies.values()) {

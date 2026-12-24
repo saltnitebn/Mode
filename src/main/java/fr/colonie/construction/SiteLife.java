@@ -119,7 +119,9 @@ public final class SiteLife {
                 placed++;
             }
         }
-        if (placed < wanted) {
+        if (placed < wanted && !c.npcOwned) {
+            p.fencesMissing = wanted - placed; // affiché au menu de l'hôtel de ville
+        } else if (placed < wanted) {
             Guild.announce(level, c, Component.translatable("guild.colonie.site.no_fences", wanted - placed)
                     .withStyle(net.minecraft.ChatFormatting.GRAY));
         }
