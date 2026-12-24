@@ -272,7 +272,7 @@ bataille jouée en vrai sous les yeux du joueur.
 |---|---|---|
 | Table des plans (clic droit sur la hutte du bâtisseur), 3 commandes max, paiement bloqué en séquestre | construction/Guild, client/GuildPlansScreen | à tester en jeu |
 | Parchemin de chantier + hologramme vert/rouge, rotation shift + molette | construction/SiteScrollItem, client/Hologram | à tester en jeu |
-| Requêtes des habitants (sans-abri, refuge plein, gardes, atelier trop petit), acceptées +5 / refusées −3 | Guild.needs/dailyRequests, hôtel de ville shift + clic droit | à tester en jeu |
+| Requêtes des habitants (sans-abri, refuge plein, gardes, atelier trop petit), acceptées +5 / refusées −3 | Guild.needs/dailyRequests, menu de l'hôtel de ville (clic droit) | à tester en jeu |
 | Villes PNJ : le chef commande seul tous les 5 jours (ColonieConfig.DAYS_PER_MONTH) | Guild.chiefReview, TownLife.run | à tester en jeu |
 | Chantier vivant : palissade, panneau, échafaudage, pause faute de matériaux, badauds | construction/SiteLife, BuildAction, WatchSiteAction | à tester en jeu |
 | Inauguration : cloche, feux d'artifice du grenier, confiance +5 | SiteLife.inaugurate | à tester en jeu |
@@ -472,3 +472,11 @@ Test : `/colonie bandits <n°> detrousser` lance une embuscade contre soi, `/col
 | Impôt | L'artisan qui vend lui-même paie l'impôt de la ville sur sa vente, comme tout producteur | `social/Trades.cash` |
 
 Test sur serveur : `/colonie echoppes` (opérateur) liste chaque échoppe de la ville, ce qu'elle vend et ce qu'elle garde en réserve.
+
+# Suivi : le menu de l'hôtel de ville (24 décembre 2026, testé sur serveur avec un joueur connecté)
+
+| Demande | État | Où |
+|---|---|---|
+| Un menu au clic sur l'hôtel de ville pour voir les requêtes, au lieu du chat | Fait : clic droit = la liste (matériaux du chantier et des réparations, outils, bâtiments demandés, ordres sans place, rêves), avec Donner, Accepter, Refuser ; camp = ce qu'il manque pour fonder | `colony/HallMenu`, `client/HallScreen` |
+| Plus de requêtes dans le chat | Fait : un court rappel au-dessus de la barre d'objets, une fois par minute au plus | `colony/HallMenu.ping` |
+| Le coffre de la ville | Bouton « Ouvrir le grenier », ou accroupi + clic droit mains vides | `colony/block/TownHallBlock` |

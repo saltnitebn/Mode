@@ -76,6 +76,8 @@ public final class ColonieCommands {
                         return 0;
                     }
                     var shops = fr.colonie.social.Trades.shops(level, hall);
+                    var town = ColonyData.get(level).colony(hall);
+                    if (town != null) src.sendSuccess(() -> Component.literal("trésor : " + town.treasury + " pièces"), false);
                     for (var r : shops) {
                         var stall = fr.colonie.ai.WorkSite.container(level, r.chest());
                         if (stall == null) continue;

@@ -70,23 +70,4 @@ public final class AbilityIcons {
             case FARMER -> Items.WHEAT;
         });
     }
-
-    /** Icône d'un métier de colon (null : sans métier). */
-    public static ItemStack ofJob(@javax.annotation.Nullable fr.colonie.colony.JobType j) {
-        if (j == null) return new ItemStack(Items.STICK);
-        return new ItemStack(switch (j) {
-            case LUMBERJACK -> Items.IRON_AXE;
-            case MINER -> Items.IRON_PICKAXE;
-            case FARMER -> Items.IRON_HOE;
-            case SMITH -> Items.ANVIL;
-            case COOK -> Items.BREAD;
-            case GUARD -> Items.IRON_SWORD;
-            case BUILDER -> Items.BRICKS;
-            case ENGINEER -> Items.CRAFTING_TABLE;
-            case MERCHANT -> Items.EMERALD;
-            case ARTISAN -> fr.colonie.core.Reg.WHEEL.get();
-            case BREEDER -> Items.SADDLE;
-            case HEALER -> Items.ALLIUM;
-        });
-    }
 }
