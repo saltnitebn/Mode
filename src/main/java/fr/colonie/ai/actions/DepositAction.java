@@ -14,12 +14,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.Container;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Écouler sa production : au poste hors de la ville (bois, champs, mine), il la range dans le coffre de son poste
@@ -30,6 +34,9 @@ import java.util.List;
  * aux autres, ou, sans coffre, la vend à l'hôtel de ville.
  */
 public class DepositAction extends Action {
+    /** Carottes (et pommes de terre) que le paysan garde pour replanter ses champs. */
+    private static final int REPLANT = 24;
+
     public DepositAction(ColonistEntity npc) {
         super(npc);
     }
@@ -41,47 +48,66 @@ public class DepositAction extends Action {
 
     /** @param granary seulement ce que le grenier de la ville accepte */
     private static int products(ColonistEntity npc, boolean granary) {
-        JobType job = npc.record().job();
-        int food = 0;
+        int[] spare = spare(npc);
         int n = 0;
-        for (int i = 0; i < npc.getInventory().getContainerSize(); i++) {
-            ItemStack s = npc.getInventory().getItem(i);
-            if (s.isEmpty() || JobRules.keeps(job, s)) continue;
-            if (JobRules.isFood(s) && food < JobRules.keepFood(job)) {
-                food += s.getCount();
-                continue;
-            }
-            if (granary && !JobRules.granaryAccepts(s)) continue;
-            n += s.getCount();
+        for (int i = 0; i < spare.length; i++) {
+            if (spare[i] > 0 && (!granary || JobRules.granaryAccepts(npc.getInventory().getItem(i)))) n += spare[i];
         }
         return n;
     }
 
-    /** Ce qu'il a sur lui à vendre à une échoppe : ni ce qu'il garde, ni ce qu'il vend lui-même à la sienne. */
-    private static List<ItemStack> goods(ColonistEntity npc) {
-        NpcRecord r = npc.record();
-        List<ItemStack> out = new ArrayList<>();
-        if (r.job() == JobType.MERCHANT || !(npc.level() instanceof ServerLevel sl)) return out;
-        int food = 0;
-        for (int i = 0; i < npc.getInventory().getContainerSize(); i++) {
+    /**
+     * Pour chaque place du sac, ce qu'il peut céder : tout, sauf ce que son métier garde et les quelques bouchées qu'il
+     * mangera. (Le cuisinier gardait autrefois toute une pile de pain sur lui pendant que la ville avait faim.)
+     */
+    private static int[] spare(ColonistEntity npc) {
+        JobType job = npc.record().job();
+        int[] out = new int[npc.getInventory().getContainerSize()];
+        int food = JobRules.keepFood(job);
+        Map<Item, Integer> planted = new HashMap<>();
+        for (int i = 0; i < out.length; i++) {
             ItemStack s = npc.getInventory().getItem(i);
-            if (s.isEmpty() || JobRules.keeps(r.job(), s) || fr.colonie.player.Justice.isStolen(s) || Trades.deals(sl, r, s)) continue;
-            if (JobRules.isFood(s) && food < JobRules.keepFood(r.job())) {
-                food += s.getCount();
-                continue;
+            boolean crop = job == JobType.FARMER && (s.is(Items.CARROT) || s.is(Items.POTATO));
+            if (s.isEmpty() || JobRules.keeps(job, s) && !crop) continue;
+            out[i] = s.getCount();
+            if (crop) {
+                // le paysan garde de quoi replanter, le reste nourrit la ville
+                int kept = Math.min(out[i], REPLANT - planted.getOrDefault(s.getItem(), 0));
+                planted.merge(s.getItem(), kept, Integer::sum);
+                out[i] -= kept;
+            } else if (JobRules.isFood(s)) {
+                int kept = Math.min(food, out[i]);
+                food -= kept;
+                out[i] -= kept;
             }
-            out.add(s);
         }
         return out;
+    }
+
+    /** Ce qu'il a sur lui à vendre à une échoppe : ni ce qu'il garde, ni ce qu'il vend lui-même à la sienne. */
+    private static List<ItemStack> goods(ColonistEntity npc) {
+        List<ItemStack> out = new ArrayList<>();
+        int[] spare = spare(npc);
+        for (int i = 0; i < spare.length; i++) {
+            if (spare[i] > 0 && forOthers(npc, npc.getInventory().getItem(i))) out.add(npc.getInventory().getItem(i));
+        }
+        return out;
+    }
+
+    /** Une chose à vendre à l'échoppe d'un autre : honnêtement acquise, et hors de son propre commerce. */
+    private static boolean forOthers(ColonistEntity npc, ItemStack s) {
+        NpcRecord r = npc.record();
+        return r.job() != JobType.MERCHANT && npc.level() instanceof ServerLevel sl
+                && !fr.colonie.player.Justice.isStolen(s) && !Trades.deals(sl, r, s);
     }
 
     /** L'artisan qui tient échoppe a-t-il sur lui de quoi garnir son étal ? */
     private static boolean ownWares(ColonistEntity npc) {
         NpcRecord r = npc.record();
         if (!(npc.level() instanceof ServerLevel sl) || !Trades.shopkeeper(r)) return false;
-        for (int i = 0; i < npc.getInventory().getContainerSize(); i++) {
-            ItemStack s = npc.getInventory().getItem(i);
-            if (!JobRules.keeps(r.job(), s) && Trades.deals(sl, r, s)) return true;
+        int[] spare = spare(npc);
+        for (int i = 0; i < spare.length; i++) {
+            if (spare[i] > 0 && Trades.deals(sl, r, npc.getInventory().getItem(i))) return true;
         }
         return false;
     }
@@ -162,17 +188,13 @@ public class DepositAction extends Action {
             if (rest.isEmpty()) it.remove();
         }
         // le sac
-        JobType job = r.job();
-        int food = 0;
-        for (int i = 0; i < npc.getInventory().getContainerSize(); i++) {
+        int[] spare = spare(npc);
+        for (int i = 0; i < spare.length; i++) {
+            if (spare[i] <= 0) continue;
             ItemStack s = npc.getInventory().getItem(i);
-            if (s.isEmpty() || JobRules.keeps(job, s)) continue;
-            if (JobRules.isFood(s) && food < JobRules.keepFood(job)) {
-                food += s.getCount();
-                continue;
-            }
-            npc.getInventory().setItem(i, depositTaxed(s, chest, hall, rate));
+            s.shrink(spare[i] - depositTaxed(s.copyWithCount(spare[i]), chest, hall, rate).getCount());
         }
+        npc.getInventory().setChanged();
         npc.playSound(SoundEvents.BARREL_CLOSE, 0.6f, 1.0f);
         return Status.SUCCESS;
     }
@@ -188,27 +210,21 @@ public class DepositAction extends Action {
         Container hall = WorkSite.container(npc.level(), colony.hall);
         if (hall == null) return Status.FAILURE;
         NpcRecord r = npc.record();
-        JobType job = r.job();
-        int food = 0;
         long earned = 0;
-        for (int i = 0; i < npc.getInventory().getContainerSize(); i++) {
+        int[] spare = spare(npc);
+        for (int i = 0; i < spare.length; i++) {
             ItemStack s = npc.getInventory().getItem(i);
-            if (s.isEmpty() || JobRules.keeps(job, s)) continue;
-            if (JobRules.isFood(s) && food < JobRules.keepFood(job)) {
-                food += s.getCount();
-                continue;
-            }
-            if (!JobRules.granaryAccepts(s)) continue; // une hache en bois n'intéresse pas la ville
-            int tax = Economy.taxShare(s.getCount(), colony.founded ? colony.taxRate : 0, npc.getRandom());
-            int sold = s.getCount() - tax;
+            if (spare[i] <= 0 || !JobRules.granaryAccepts(s)) continue; // une hache en bois n'intéresse pas la ville
+            int tax = Economy.taxShare(spare[i], colony.founded ? colony.taxRate : 0, npc.getRandom());
+            int sold = spare[i] - tax;
             long price = (long) Economy.price(s) * sold;
             if (price > colony.treasury) continue; // le trésor ne peut pas payer : il garde
-            ItemStack rest = Economy.insert(hall, s.copy());
+            ItemStack rest = Economy.insert(hall, s.copyWithCount(spare[i]));
             if (!rest.isEmpty()) continue;
             colony.treasury -= price;
             r.addCoins(price);
             earned += price;
-            npc.getInventory().setItem(i, ItemStack.EMPTY);
+            s.shrink(spare[i]);
         }
         if (earned > 0 && npc.level() instanceof net.minecraft.server.level.ServerLevel sl) ColonyData.get(sl).markDirty();
         npc.playSound(SoundEvents.VILLAGER_TRADE, 0.6f, 1.0f);
@@ -227,7 +243,11 @@ public class DepositAction extends Action {
         NpcRecord r = npc.record();
         JobType job = r.job();
         long earned = 0;
-        for (ItemStack s : goods(npc)) earned += Trades.sell(sl, r, merchant, st.container(), s, s.getCount());
+        int[] spare = spare(npc);
+        for (int i = 0; i < spare.length; i++) {
+            ItemStack s = npc.getInventory().getItem(i);
+            if (spare[i] > 0 && forOthers(npc, s)) earned += Trades.sell(sl, r, merchant, st.container(), s, spare[i]);
+        }
         // l'impôt de la ville, en pièces, sur ce qu'il a gagné
         if (earned > 0) Trades.tax(sl, r, earned);
         npc.playSound(SoundEvents.VILLAGER_TRADE, 0.6f, 1.0f);

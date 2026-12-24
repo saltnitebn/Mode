@@ -80,10 +80,20 @@ public final class TownLife {
 
     /** À cette distance de son bloc de métier, le coffre d'un artisan est l'étal de son atelier. */
     private static final int WORKSHOP = 6;
+    /** Écart entre le panneau d'un artisan sans atelier et celui d'une autre échoppe, en blocs. */
+    private static final int SPACING = 4;
+
+    /** Une autre échoppe a déjà son panneau à deux pas : un artisan sans atelier n'en ajoute pas un de plus. */
+    private static boolean crowded(ServerLevel sl, BlockPos at) {
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-SPACING, -2, -SPACING), at.offset(SPACING, 2, SPACING))) {
+            if (!p.equals(at) && isStallSign(sl, p)) return true;
+        }
+        return false;
+    }
 
     /**
      * Le panneau du métier (« Forgeron », « Épicier »…, voir {@link fr.colonie.social.Trades}) au-dessus du coffre de
-     * celui qui tient échoppe : tout marchand, et les artisans qui ont un atelier.
+     * celui qui tient échoppe : tout marchand, et l'artisan dont le coffre est à son atelier ou à son poste de travail.
      */
     public static void stallSign(ColonistEntity npc, ServerLevel sl) {
         NpcRecord r = npc.record();
@@ -91,7 +101,8 @@ public final class TownLife {
         if (chest == null || !sl.isLoaded(chest) || !sl.getBlockState(chest).is(Blocks.CHEST)) return;
         BlockPos at = chest.above();
         boolean shop = r.job() == JobType.MERCHANT || fr.colonie.social.Trades.shopkeeper(r)
-                && r.hut() != null && r.hut().distSqr(chest) <= WORKSHOP * WORKSHOP;
+                && (r.hut() != null ? r.hut().distSqr(chest) <= WORKSHOP * WORKSHOP
+                : r.workplace() != null && r.workplace().distSqr(chest) <= WORKSHOP * WORKSHOP && !crowded(sl, at));
         if (!shop) {
             if (isStallSign(sl, at)) sl.removeBlock(at, false); // il a changé de métier : l'échoppe est fermée
             return;
