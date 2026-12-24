@@ -103,8 +103,14 @@ public class HutBlock extends HorizontalDirectionalBlock {
                 }
             }
             UUID workerId = ColonyData.get(sl).workerOf(pos);
+            // accroupi, main vide : la fiche de l'ouvrier, où qu'il soit
+            if (player.isShiftKeyDown() && player instanceof net.minecraft.server.level.ServerPlayer sp
+                    && fr.colonie.npc.WorkerSheet.open(sp, pos)) return InteractionResult.SUCCESS;
             Entity worker = workerId == null ? null : sl.getEntity(workerId);
             if (job == JobType.MERCHANT && merchantHint(sl, pos, workerId, player)) return InteractionResult.SUCCESS;
+            if (player instanceof net.minecraft.server.level.ServerPlayer sp && fr.colonie.npc.WorkerSheet.open(sp, pos)) {
+                return InteractionResult.SUCCESS;
+            }
             Component who = worker != null && worker.isAlive()
                     ? worker.getDisplayName()
                     : Component.translatable("msg.colonie.no_worker");

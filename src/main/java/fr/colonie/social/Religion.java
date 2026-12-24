@@ -329,8 +329,12 @@ public class Religion extends SavedData {
             r.setCaravan(PILGRIM);
             Wanderers.fade(level, body);
             pilgrims.put(r.id(), new Pilgrim(r.id(), home.immutable(), to.immutable(), now + walk));
-            SocialLife.rumor(level, home, Component.translatable("pilgrim.colonie.leave", r.fullName(),
-                    ColonyData.displayName(from), ColonyData.displayName(dest), feastName));
+            Component news = Component.translatable("pilgrim.colonie.leave", r.fullName(),
+                    ColonyData.displayName(from), ColonyData.displayName(dest), feastName);
+            SocialLife.rumor(level, home, news);
+            // le seigneur sait où passent ses habitants : sans cela, il croirait l'un d'eux disparu
+            if (!from.npcOwned) fr.colonie.population.PopulationService.tellLord(level.getServer(), from,
+                    news.copy().withStyle(ChatFormatting.AQUA));
         }
         setDirty();
     }
@@ -396,7 +400,7 @@ public class Religion extends SavedData {
         Wanderers.tellNear(level, p.shrine, ColonyData.radius(p.shrine) + 48, msg.copy().withStyle(ChatFormatting.AQUA));
         // on le voit prier, si la ville est chargée et qu'il y a une place hors de vue
         if (ch != null && level.isLoaded(p.shrine) && Wanderers.playerNear(level, p.shrine, ColonyData.radius(p.shrine) + 96)) {
-            BlockPos spot = Wanderers.homeSpot(level, p.shrine, shrine.radius);
+            BlockPos spot = Wanderers.homeSpot(level, p.shrine, ColonyData.radius(p.shrine));
             if (spot != null) Wanderers.spawn(level, r, spot);
         }
         ColonieMod.LOGGER.debug("Pèlerin {} arrivé à {}", r.fullName(), ColonyData.displayName(shrine));

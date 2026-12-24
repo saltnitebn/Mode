@@ -64,6 +64,17 @@ public final class Status {
                 if (prof.hasGift(Gift.VOID_BAG)) GiftEffects.openBag(p);
                 else p.displayClientMessage(Component.translatable("msg.colonie.bag.none"), true);
             }
+            case "talk", "bye" -> {
+                int id;
+                try {
+                    id = Integer.parseInt(value);
+                } catch (NumberFormatException e) {
+                    return;
+                }
+                if (!(p.serverLevel().getEntity(id) instanceof fr.colonie.npc.ColonistEntity npc) || npc.distanceToSqr(p) > 10 * 10) return;
+                if (kind.equals("talk")) npc.attention().talk(p);
+                else npc.attention().goodbye(p);
+            }
             default -> {
             }
         }

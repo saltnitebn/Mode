@@ -269,6 +269,27 @@ public class NpcInfoScreen extends ColonieScreen {
         return true;
     }
 
+    private int openTicks;
+
+    /** Tant que la fiche est ouverte, il reste là à écouter. */
+    @Override
+    public void tick() {
+        super.tick();
+        if (openTicks++ % 60 == 0) tell("talk");
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        tell("bye");
+    }
+
+    private void tell(String kind) {
+        if (Minecraft.getInstance().getConnection() == null) return; // déconnecté, fiche encore ouverte
+        fr.colonie.core.network.ColonieNetwork.toServer(
+                new fr.colonie.core.network.PlayerChoicePayload(kind, String.valueOf(info.entityId())));
+    }
+
     @Override
     public boolean isPauseScreen() {
         return false;

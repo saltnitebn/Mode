@@ -32,11 +32,15 @@ import javax.annotation.Nullable;
  *       Son métier est repris quand il existe (maçon → bâtisseur, fermier → fermier…).</li>
  *   <li>Colon d'une autre colonie : il faut sa confiance au niveau « Ami ».</li>
  * </ul>
- * La recrue part s'installer à l'hôtel de ville de la colonie (ou du camp) du joueur.
+ * La recrue part s'installer à l'hôtel de ville de la colonie (ou du camp) du joueur, à pied : elle ne se volatilise
+ * pas. De tout près, elle y va sous nos yeux ; de loin, elle prend la route et arrive au bout du trajet.
  */
 @EventBusSubscriber(modid = ColonieMod.MODID)
 public final class Recruitment {
     private Recruitment() {}
+
+    /** À moins de tant de blocs de l'hôtel de ville, la recrue s'y rend simplement à pied. */
+    private static final int WALK_THERE = 64;
 
     @SubscribeEvent
     public static void onInteract(PlayerInteractEvent.EntityInteract event) {
@@ -160,9 +164,14 @@ public final class Recruitment {
         npc.setTownHall(c.hall);
         r.setHall(c.hall);
         npc.getNavigation().stop();
-        BlockPos dest = c.hall;
-        npc.teleportTo(dest.getX() + 0.5, dest.getY() + 1, dest.getZ() + 1.5);
+        double dist = Math.sqrt(npc.blockPosition().distSqr(c.hall));
         announce(player, npc);
+        if (dist > WALK_THERE || !level.isLoaded(c.hall)) {
+            fr.colonie.world.Caravans.walkHome(level, r, npc.blockPosition());
+            int minutes = (int) Math.max(1, Math.round(dist / fr.colonie.world.Caravans.SPEED / 60));
+            player.sendSystemMessage(Component.translatable("msg.colonie.recruit_road", r.firstName(), minutes)
+                    .withStyle(ChatFormatting.YELLOW));
+        }
         return true;
     }
 
