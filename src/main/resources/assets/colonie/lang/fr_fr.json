@@ -708,6 +708,8 @@
   "bandits.colonie.robbed": "Les brigands (%2$s) ont pillé %1$s près de %3$s !",
   "bandits.colonie.repelled_caravan": "L'escorte de %s a repoussé les bandits (%s) près de %s !",
   "bandits.colonie.ambush": "⚔ Embuscade ! Des brigands (%1$s) surgissent des bois et attaquent %2$s !",
+  "bandits.colonie.holdup": "⚔ Embuscade ! Des brigands (%s) surgissent des bois : la bourse ou la vie !",
+  "bandits.colonie.holdup_won": "Vous avez repoussé les brigands (%s) !",
   "bandits.colonie.raid": "⚔ %2$s est attaquée par %1$s ! (%3$s brigands)",
   "bandits.colonie.raid_won": "%2$s a été pillée par %1$s : %3$s pièces volées dans le trésor de la ville.",
   "bandits.colonie.raid_lost": "La garde de %s a repoussé les brigands (%s) !",

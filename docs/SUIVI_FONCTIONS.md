@@ -449,3 +449,14 @@ Rien n'a pu être compilé dans cette session : `maven.minecraftforge.net` est b
 | Les arbres repoussent trop vite | Fait : pousse naturelle 6 fois plus lente (environ 1 h 35 de jeu au lieu de 16 min), réglable avec `lenteurArbres` ; la poudre d'os n'est pas ralentie | `mixin/SaplingBlockMixin`, `core/ColonieConfig` |
 | Il casse les chantiers du bâtisseur | Fait : aucun arbre coupé ni planté dans l'emprise d'un chantier (en cours ou placé, avec sa palissade), ni aucun tronc qui touche une construction | `construction/Guild.sites`, `ai/actions/ChopTreeAction`, `ai/actions/PlantSaplingsAction` |
 | Interface à l'établi (désherber, raser, replanter) | Pas commencé (reporté) | |
+
+# Suivi : les bandits attaquent (24 décembre 2026, testé sur serveur avec un joueur connecté)
+
+| Demande | État | Où |
+|---|---|---|
+| On ne voit jamais de bandits | Corrigé : les camps étaient tirés au hasard sur toute la carte, alors que seules les villes déjà visitées ont des habitants à recruter, donc aucun clan ne se formait. Le camp est maintenant placé à portée d'une ville peuplée, et la première bande se forme dès le premier matin. Pas plus de bandes que de villes peuplées | `world/Bandits.campSpot`, `daily` |
+| Embuscades contre le joueur | Fait : à moins de 350 blocs d'un camp et hors des villes, 2 à 4 brigands (selon l'armure) sortent du bois, après deux minutes en moyenne ; 20 minutes de répit ensuite. Jamais en paisible, en créatif, ni contre un brigand | `world/Bandits.holdUp` |
+| Embuscades contre les caravanes | Étendu : aussi sur la route, à 350 blocs du camp, et plus seulement juste à côté | `world/Bandits.lookForCaravans` |
+| Attaques de villes | Dès 6 brigands (au lieu de 8), de préférence la ville où se trouve un joueur | `world/Bandits.target` |
+
+Test : `/colonie bandits <n°> detrousser` lance une embuscade contre soi, `/colonie bandits <n°> attaque` une attaque de ville.

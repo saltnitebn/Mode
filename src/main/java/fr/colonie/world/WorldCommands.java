@@ -55,6 +55,14 @@ public final class WorldCommands {
                                     ctx.getSource().sendSuccess(() -> Component.literal(ok ? "Embuscade !" : "Aucune caravane visible près d'ici."), true);
                                     return ok ? 1 : 0;
                                 }))
+                                .then(Commands.literal("detrousser").executes(ctx -> {
+                                    ServerLevel level = ctx.getSource().getLevel();
+                                    Bandits b = Bandits.get(level);
+                                    Bandits.Clan c = b.byId(IntegerArgumentType.getInteger(ctx, "clan"));
+                                    boolean ok = c != null && b.holdUp(level, c, ctx.getSource().getPlayerOrException());
+                                    ctx.getSource().sendSuccess(() -> Component.literal(ok ? "Embuscade !" : "Pas d'endroit caché près d'ici."), true);
+                                    return ok ? 1 : 0;
+                                }))
                                 .then(Commands.literal("attaque").executes(ctx -> {
                                     ServerLevel level = ctx.getSource().getLevel();
                                     Bandits b = Bandits.get(level);
