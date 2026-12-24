@@ -36,7 +36,16 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 ## Nouveautés de cette version
 
-### L'échoppe posée par le joueur marche (dernière mise à jour)
+### La cathédrale couverte, des maisons entières, des huttes plus belles (dernière mise à jour)
+
+- **La cathédrale a son toit** : une couverture d'ardoise sur la nef, le transept et le chœur, et des lanternes sous
+  la charpente.
+- **Les maisons de la ville ne sont plus coupées** au bord des rues, et le rempart n'a plus de bouts de maisons dedans.
+- **Trois huttes refaites** : l'écurie de l'éleveur, l'atelier de l'artisan et l'atelier de l'ingénieur.
+- Pour voir la nouvelle ville, il faut un **nouveau monde** (une ville déjà construite ne change pas). Les huttes
+  changent aussi dans les anciens mondes.
+
+### L'échoppe posée par le joueur marche
 
 - Posez l'**échoppe du marchand** près de votre hôtel de ville, puis un **coffre simple et vide** juste contre elle :
   le marchand de la colonie en fait son étal, avec le panneau « Échoppe de … » et les marchandises posées dessus.

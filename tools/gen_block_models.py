@@ -109,6 +109,17 @@ def lantern(x, y, z, tex="#lantern"):
     ]
 
 
+def small(elements, x, y, z, k):
+    """Les mêmes éléments, réduits k fois autour du point (x, y, z)."""
+    c = (x, y, z)
+    sc = lambda p: [round(o + (v - o) * k, 4) for v, o in zip(p, c)]
+    for e in elements:
+        e["from"], e["to"] = sc(e["from"]), sc(e["to"])
+        if "rotation" in e:
+            e["rotation"] = {**e["rotation"], "origin": sc(e["rotation"]["origin"])}
+    return elements
+
+
 def candle(x, y, z):
     """Une bougie allumée (texture du jeu), base en (x, y, z)."""
     t = "#candle"
@@ -394,20 +405,125 @@ def hut_merchant():
 
 
 def hut_engineer():
-    """Ingénieur (atelier sans emblème) : une table à dessin, un plan, un compas et une lanterne."""
-    t = {"particle": "block/cartography_table_top", "top": "block/cartography_table_top",
-         "side": "block/cartography_table_side3", "side2": "block/cartography_table_side1",
-         "plank": "block/dark_oak_planks", "map": "item/filled_map", "compass": "item/compass_16",
-         "clock": "item/clock_00", "lantern": "block/lantern", "gear": "block/copper_block"}
+    """Ingénieur : une planche à dessin inclinée avec son plan, une grande roue dentée, des plans roulés, une lanterne."""
+    t = {"particle": "block/dark_oak_planks", "plank": "block/dark_oak_planks", "log": "block/stripped_dark_oak_log",
+         "board": "block/birch_planks", "map": "item/filled_map", "compass": "item/compass_16",
+         "copper": "block/cut_copper", "bolt": "block/copper_block", "hub": "block/dark_oak_log",
+         "paper": "block/white_wool", "ribbon": "block/red_wool", "lantern": "block/lantern",
+         "tools": "block/barrel_side", "brass": "block/gold_block"}
+    tilt = r([8, 9, 7], "x", -22.5)  # la planche penche vers celui qui dessine
     e = [
-        box([1, 0, 1], [15, 11, 15], {"up": "#top", "north": "#side", "south": "#side", "*": "#side2"}),
-        box([2, 11, 2], [14, 11.1, 14], {"up": "#top"}),
-        sprite([3, 11.15, 3], [10, 11.15, 10], "#map", r([6.5, 11.15, 6.5], "y", 22.5)),
-        sprite([9.5, 11.2, 2.5], [13, 11.2, 6], "#compass"),
-        sprite([9, 11.25, 8.5], [12.5, 11.25, 12], "#clock"),
-        box([11.5, 11, 11.5], [14, 12.5, 14], "#gear"),
+        # établi : quatre pieds, une traverse, un tiroir
+        box([0.5, 0, 1], [2.5, 8, 3], "#log"), box([13.5, 0, 1], [15.5, 8, 3], "#log"),
+        box([0.5, 0, 10], [2.5, 8, 12], "#log"), box([13.5, 0, 10], [15.5, 8, 12], "#log"),
+        box([2.5, 2, 5.5], [13.5, 3, 7.5], "#log"), box([0.75, 2, 3], [2.25, 3, 10], "#log"),
+        box([13.75, 2, 3], [15.25, 3, 10], "#log"),
+        box([0, 8, 0.5], [16, 9, 12.5], "#plank"),
+        box([9, 5.5, 1.25], [13.5, 8, 9], "#plank"), box([10.75, 6.5, 0.75], [11.75, 7.25, 1.25], "#brass"),
+        # planche à dessin et son plan
+        box([1, 9.5, 1.5], [11, 10.25, 11.5], "#board", rot=tilt),
+        box([1, 10.25, 1.5], [11, 10.75, 2], "#plank", rot=tilt),
+        sprite([2, 10.3, 2.5], [10, 10.3, 10.5], "#map", tilt),
+        sprite([7, 10.4, 6.5], [10.5, 10.4, 10], "#compass", tilt),
+        # plans roulés dans une caisse, sous l'établi
+        box([3, 0, 8.5], [8, 3.5, 12.5], "#tools"),
+        box([3.75, 3.5, 9.25], [4.75, 6.5, 10.25], "#paper"), box([5.75, 3.5, 10.5], [6.75, 7.25, 11.5], "#paper"),
+        box([3.7, 4.75, 9.2], [4.8, 5.25, 10.3], "#ribbon"), box([5.7, 5, 10.45], [6.8, 5.5, 11.55], "#ribbon"),
+        # grande roue dentée adossée derrière : deux carrés croisés font huit dents
+        box([6.5, 6.5, 13.5], [15.5, 15.5, 14.75], "#copper"),
+        box([6.5, 6.5, 13.45], [15.5, 15.5, 14.8], "#copper", rot=r([11, 11, 14], "z", 45)),
+        box([8.5, 8.5, 13], [13.5, 13.5, 13.5], "#bolt"),
+        box([10, 10, 12.25], [12, 12, 15.5], "#hub"),
+        box([10, 0, 14], [12, 10, 15.25], "#log"),  # son montant
     ]
-    e += lantern(4, 11, 12.5)
+    e += small(lantern(13.5, 9, 3), 13.5, 9, 3, 0.6)
+    return model(t, e)
+
+
+def hut_artisan():
+    """Artisan : un établi de charron, une roue de charrette, l'étau, les planches et les outils au mur."""
+    t = {"particle": "block/spruce_planks", "log": "block/stripped_spruce_log", "plank": "block/spruce_planks",
+         "top": "block/stripped_oak_log", "rim": "block/dark_oak_log", "spoke": "block/oak_planks",
+         "iron": "block/iron_block", "birch": "block/birch_planks", "acacia": "block/acacia_planks",
+         "axe": "item/iron_axe", "shears": "item/shears", "chips": "block/stripped_birch_log",
+         "sign": "block/dark_oak_planks", "stick": "item/stick"}
+    e = [
+        # établi massif
+        box([0.5, 0, 2], [2.5, 7.5, 4], "#log"), box([13.5, 0, 2], [15.5, 7.5, 4], "#log"),
+        box([0.5, 0, 9], [2.5, 7.5, 11], "#log"), box([13.5, 0, 9], [15.5, 7.5, 11], "#log"),
+        box([1, 1.5, 3], [15, 2.5, 10], "#plank"),  # tablette du bas
+        box([0, 7.5, 1], [16, 9, 12], "#top"),
+        # planches rangées sous l'établi
+        box([9, 2.5, 3], [13, 3.75, 10], "#birch"), box([9.5, 3.75, 3.5], [13, 5, 9.5], "#acacia"),
+        # étau de fer et la pièce qu'il serre
+        box([11.5, 9, 0.5], [14.5, 11, 2], "#iron"), box([11.5, 9, 3.25], [14.5, 11, 4.75], "#iron"),
+        box([12.5, 9.5, -0.5], [13.5, 10.5, 0.5], "#iron"),
+        box([12, 9.5, 2], [14, 13, 3.25], "#birch"),
+        # copeaux, ciseaux, une baguette tournée
+        box([8, 9, 3], [10.5, 9.4, 5], "#chips"), box([7, 9, 5.5], [8.5, 9.25, 7], "#chips"),
+        sprite([7, 9.05, 7.25], [11, 9.05, 11.25], "#shears"),
+        sprite([10.5, 9.1, 5.5], [15, 9.1, 10], "#stick"),
+        # panneau à outils au fond
+        box([0, 9, 13.5], [16, 16, 14.5], "#plank"), box([0, 15, 13], [16, 16, 13.5], "#sign"),
+        sprite([9, 9.5, 13.4], [14.5, 15, 13.4], "#axe"),
+        box([0.5, 0, 13.5], [2, 9, 14.5], "#log"), box([14, 0, 13.5], [15.5, 9, 14.5], "#log"),
+    ]
+    # la roue de charrette, posée debout sur l'établi : jante à huit pans, rais croisés, moyeu cerclé
+    cx, cy, z0, z1 = 4.5, 12.5, 7, 8.25
+    for a in (0, 45):
+        o = r([cx, cy, 7.5], "z", a)
+        w = 1.45  # demi-longueur d'un pan
+        d = 0 if a == 0 else 0.02
+        e += [
+            box([cx - w, cy + 2.5, z0 - d], [cx + w, cy + 3.5, z1 + d], "#rim", rot=o),
+            box([cx - w, cy - 3.5, z0 - d], [cx + w, cy - 2.5, z1 + d], "#rim", rot=o),
+            box([cx + 2.5, cy - w, z0 - d], [cx + 3.5, cy + w, z1 + d], "#rim", rot=o),
+            box([cx - 3.5, cy - w, z0 - d], [cx - 2.5, cy + w, z1 + d], "#rim", rot=o),
+            box([cx - 2.5, cy - 0.3, 7.4 - d], [cx + 2.5, cy + 0.3, 7.9 + d], "#spoke", rot=o),
+            box([cx - 0.3, cy - 2.5, 7.4 - d], [cx + 0.3, cy + 2.5, 7.9 + d], "#spoke", rot=o),
+        ]
+    e.append(box([cx - 0.9, cy - 0.9, 6.6], [cx + 0.9, cy + 0.9, 8.6], "#iron"))
+    return model(t, e)
+
+
+def hut_breeder():
+    """Éleveur : un box d'écurie sous son toit de bardeaux, la litière, l'abreuvoir, la mangeoire et la selle."""
+    t = {"particle": "block/spruce_planks", "post": "block/stripped_spruce_log", "plank": "block/spruce_planks",
+         "dark": "block/dark_oak_planks", "hay": "block/hay_block_side", "haytop": "block/hay_block_top",
+         "floor": "block/packed_mud", "water": "block/light_blue_concrete", "trough": "block/oak_planks",
+         "saddle": "item/saddle", "lead": "item/lead", "shoe": "block/iron_block", "wheat": "item/wheat"}
+    left, right = r([8, 16.5, 8], "z", 22.5), r([8, 16.5, 8], "z", -22.5)
+    e = [
+        box([0, 0, 0], [16, 1, 16], {"up": "#floor", "*": "#plank"}),
+        # poteaux et cloisons
+        box([0.5, 1, 1], [2, 13.5, 2.5], "#post"), box([14, 1, 1], [15.5, 13.5, 2.5], "#post"),
+        box([0.5, 1, 13.5], [2, 13.5, 15], "#post"), box([14, 1, 13.5], [15.5, 13.5, 15], "#post"),
+        box([2, 1, 14], [14, 13, 14.75], "#plank"),
+        box([0.75, 1, 2.5], [1.5, 7, 13.5], "#plank"), box([14.5, 1, 2.5], [15.25, 7, 13.5], "#plank"),
+        box([0.5, 7, 2.5], [1.75, 8, 13.5], "#dark"), box([14.25, 7, 2.5], [15.5, 8, 13.5], "#dark"),
+        box([0.5, 12.5, 1.25], [15.5, 13.5, 2.25], "#post"),  # linteau
+        # toit à deux pans et son faîtage
+        box([-0.5, 15.75, 0], [8, 16.5, 16], "#dark", rot=left), box([8, 15.75, 0], [16.5, 16.5, 16], "#dark", rot=right),
+        box([7.25, 15.75, -0.25], [8.75, 17, 16.25], "#post"),
+        box([5, 13.5, 14], [11, 15.25, 14.75], "#plank"),
+        # demi-porte ouverte à gauche : traverses en croix
+        box([2, 1, 1.25], [7.5, 2, 2], "#dark"), box([2, 6, 1.25], [7.5, 7, 2], "#dark"),
+        box([2, 2, 1.5], [7.5, 6, 1.9], "#plank"), box([6.5, 2, 1.25], [7.5, 6, 2], "#dark"),
+        # bottes de foin
+        box([2, 1, 8.5], [7.5, 6, 14], {"up": "#haytop", "down": "#haytop", "*": "#hay"}),
+        box([2.5, 6, 9.5], [6.5, 9.5, 13.5], {"up": "#haytop", "down": "#haytop", "*": "#hay"}),
+        # abreuvoir
+        box([8.75, 1, 3], [13.75, 4, 3.75], "#trough"), box([8.75, 1, 7.25], [13.75, 4, 8], "#trough"),
+        box([8.75, 1, 3.75], [9.5, 4, 7.25], "#trough"), box([13, 1, 3.75], [13.75, 4, 7.25], "#trough"),
+        box([9.5, 1, 3.75], [13, 3.4, 7.25], {"up": "#water"}),
+        # selle et longe accrochées au fond, gerbe de blé sur le foin
+        sprite([8, 6.5, 13.9], [13.5, 12, 13.9], "#saddle"),
+        sprite([14.4, 7.5, 5], [14.4, 12.5, 10], "#lead"),
+        sprite([2.5, 9.6, 9.5], [6.5, 9.6, 13.5], "#wheat"),
+        # fer à cheval cloué au linteau
+        box([7, 12, 1], [7.5, 13.5, 1.25], "#shoe"), box([8.5, 12, 1], [9, 13.5, 1.25], "#shoe"),
+        box([7, 13.5, 1], [9, 14, 1.25], "#shoe"),
+    ]
     return model(t, e)
 
 
@@ -463,7 +579,8 @@ def grave():
 MODELS = {
     "town_hall": town_hall, "hut_smith": hut_smith, "hut_lumberjack": hut_lumberjack, "hut_miner": hut_miner,
     "hut_farmer": hut_farmer, "hut_cook": hut_cook, "hut_guard": hut_guard, "hut_builder": hut_builder,
-    "hut_merchant": hut_merchant, "hut_engineer": hut_engineer, "cemetery": cemetery, "grave": grave,
+    "hut_merchant": hut_merchant, "hut_engineer": hut_engineer, "hut_artisan": hut_artisan, "hut_breeder": hut_breeder,
+    "cemetery": cemetery, "grave": grave,
 }
 
 if __name__ == "__main__":
