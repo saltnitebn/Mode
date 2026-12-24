@@ -11,6 +11,7 @@ import fr.colonie.npc.ColonistEntity;
 import fr.colonie.npc.NpcRecord;
 import fr.colonie.npc.NpcRole;
 import fr.colonie.time.ColonieCalendar;
+import fr.colonie.social.Trades;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -25,6 +26,7 @@ import net.minecraft.world.phys.AABB;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -101,9 +103,17 @@ public final class Backstory {
                 skill(r, job, seniority, random);
                 workshop(level, data, hall, e, taken);
                 ledger.items += kit(e, job, r, random);
-                ledger.items += stock(level, e, job, random);
             }
             ledger.coins += purse(r, seniority, random);
+        }
+        // une fois toutes les échoppes ouvertes : chacune sa spécialité, et son stock
+        List<NpcRecord> shops = new ArrayList<>();
+        for (ColonistEntity e : people) if (Trades.shopkeeper(e.record())) shops.add(e.record());
+        Map<java.util.UUID, Set<Trades.Goods>> share = Trades.share(level, shops);
+        for (ColonistEntity e : people) {
+            if (e.record().job() != null && e.record().stage(now) != NpcRecord.LifeStage.ENFANT) {
+                ledger.items += stock(level, e, e.record().job(), random, shops, share);
+            }
         }
 
         // 3. le garde-manger de chaque foyer : ce qui reste de la dernière récolte et du dernier marché
@@ -267,21 +277,28 @@ public final class Backstory {
 
     /**
      * Le coffre de travail n'est pas vide : le boulanger a sa farine (blé) et son pain, le forgeron son fer et son
-     * charbon, le marchand ce qu'il a acheté aux gens du coin, le guérisseur ses simples séchés.
+     * charbon, le marchand ce qu'il a acheté aux gens du coin, le guérisseur ses simples séchés. Ce qu'un marchand avait
+     * et qui n'est pas de sa spécialité est déjà passé à l'échoppe dont c'est le commerce (les outils chez le forgeron,
+     * le pain chez le cuisinier).
      */
-    private static int stock(ServerLevel level, ColonistEntity e, JobType job, RandomSource random) {
+    private static int stock(ServerLevel level, ColonistEntity e, JobType job, RandomSource random, List<NpcRecord> shops,
+                             Map<java.util.UUID, Set<Trades.Goods>> share) {
         Container c = WorkSite.container(level, e.record().chest());
         if (c == null) return 0;
         List<ItemStack> goods = new ArrayList<>();
         switch (job) {
             case MERCHANT -> {
-                // l'échoppe : un peu de tout ce que produit la ville, une pièce de chaque outil
+                // l'échoppe : ce que produit la ville dans sa spécialité, et une pièce de chaque outil
+                Set<Trades.Goods> mine = share.getOrDefault(e.getUUID(), Set.of());
                 goods.add(new ItemStack(Items.BREAD, 8 + random.nextInt(9)));
-                goods.add(new ItemStack(Items.WHEAT_SEEDS, 8 + random.nextInt(9)));
                 goods.add(new ItemStack(Items.TORCH, 8 + random.nextInt(9)));
-                goods.add(new ItemStack(Items.WHITE_WOOL, 2 + random.nextInt(5)));
-                goods.add(new ItemStack(Items.LEATHER, 2 + random.nextInt(4)));
-                goods.add(new ItemStack(Items.COAL, 4 + random.nextInt(5)));
+                if (mine.contains(Trades.Goods.FARM)) {
+                    goods.add(new ItemStack(Items.WHEAT_SEEDS, 8 + random.nextInt(9)));
+                    goods.add(new ItemStack(Items.WHITE_WOOL, 2 + random.nextInt(5)));
+                    goods.add(new ItemStack(Items.LEATHER, 2 + random.nextInt(4)));
+                }
+                if (mine.contains(Trades.Goods.WOOD)) goods.add(new ItemStack(Items.OAK_LOG, 8 + random.nextInt(9)));
+                if (mine.contains(Trades.Goods.STONE)) goods.add(new ItemStack(Items.COAL, 4 + random.nextInt(5)));
                 goods.add(worn(Items.STONE_AXE, random).copyWithCount(1));
                 goods.add(new ItemStack(Items.STONE_PICKAXE));
                 goods.add(new ItemStack(Items.STONE_HOE));
@@ -331,7 +348,17 @@ public final class Backstory {
         int n = 0;
         for (ItemStack s : goods) {
             int before = s.getCount();
-            ItemStack rest = Economy.insert(c, s);
+            Container to = c;
+            if (job == JobType.MERCHANT && !share.getOrDefault(e.getUUID(), Set.of()).contains(Trades.of(s))) {
+                for (NpcRecord o : shops) {
+                    Container oc = share.getOrDefault(o.id(), Set.of()).contains(Trades.of(s)) ? WorkSite.container(level, o.chest()) : null;
+                    if (oc != null) {
+                        to = oc;
+                        break;
+                    }
+                }
+            }
+            ItemStack rest = Economy.insert(to, s);
             n += before - rest.getCount();
         }
         return n;

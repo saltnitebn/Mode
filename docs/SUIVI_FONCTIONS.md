@@ -436,7 +436,7 @@ Rien n'a pu être compilé dans cette session : `maven.minecraftforge.net` est b
 |---|---|---|
 | Un vrai bâtiment de boutique pour chaque marchand | Fait : boutique sur rue 7×7, comptoir ouvert sous un auvent rayé, un seul coffre (celui de la marchandise) sur le comptoir, tonneaux et lutrin en décor, lit dans l'arrière-boutique | `build/Buildings.shop` (aussi pour toute commande d'atelier de marchand à la guilde des bâtisseurs) |
 | Des échoppes dans les villes et le bourg | Fait : bourg de départ 2, ville 3 (en plus des étals de la place), village 1, port 1, mine 1. Un marchand naît derrière chaque comptoir | `world/SettlementJob` (files de bâtiments) |
-| Le marchand vend son stock réel | Fait : le coffre du comptoir devient son coffre d'échoppe (le plus proche de son bloc de métier), panneau « Échoppe de … » côté rue, quatre plus belles pièces posées dessus | `population/Backstory.workshop`, `colony/TownLife.stallSign` |
+| Le marchand vend son stock réel | Fait : le coffre du comptoir devient son coffre d'échoppe (le plus proche de son bloc de métier), panneau du métier côté rue, quatre plus belles pièces posées dessus | `population/Backstory.workshop`, `colony/TownLife.stallSign` |
 | Rien ne se crée, rien ne se perd | Le stock de départ reste la dot du monde ; un marchand qui obtient une échoppe plus tard y déménage tout son ancien coffre, objet par objet (ce qui ne tient pas reste dans l'ancien coffre, qu'il garde) | `social/Shops.moveIn` |
 
 À vérifier en jeu : orientation du panneau sur les échoppes tournées, accès au comptoir depuis la rue, villes déjà générées (les marchands y gardent leur coffre tant qu'aucune échoppe n'est bâtie).
@@ -460,6 +460,20 @@ Rien n'a pu être compilé dans cette session : `maven.minecraftforge.net` est b
 | Attaques de villes | Dès 6 brigands (au lieu de 8), de préférence la ville où se trouve un joueur | `world/Bandits.target` |
 
 Test : `/colonie bandits <n°> detrousser` lance une embuscade contre soi, `/colonie bandits <n°> attaque` une attaque de ville.
+
+# Suivi : à chacun sa spécialité (24 décembre 2026)
+
+| Demande de Nathan | Ce qui est fait | Où |
+|---|---|---|
+| Le panneau dit le métier, plus « Échoppe de Isodore » | « Forgeron », « Cuisinier », « Artisan », « Épicier », « Marchand de bois »… et ce qu'on y vend ; les anciens panneaux sont réécrits au passage du marchand. Un artisan n'a son panneau que s'il a un atelier (pas d'échoppe de plus dans les rues). Le nom au-dessus du marchand dit aussi sa spécialité | `colony/TownLife.stallSign`, `social/Trades.title` |
+| Chacun ne vend que sa spécialité | Forgeron : outils, armes, armures, métal. Cuisinier : pain et plats. Artisan : objets fabriqués. Les marchands se partagent le reste : un seul fait tout le reste, deux : épicier et marchand de matériaux, trois : épicier, bois, pierre. S'il manque un artisan (pas de forgeron au village), le marchand le plus proche de ce commerce le remplace | `social/Trades` |
+| Le joueur | La fiche du forgeron, du cuisinier et de l'artisan permet d'acheter et de vendre comme celle du marchand. Pour un objet d'un autre commerce, elle dit chez qui aller, avec sa position | `social/Commerce` |
+| Rien ne se crée, rien ne se perd | Ce qu'un habitant a hors de sa spécialité, il le porte à l'échoppe qui en fait commerce, qui le lui achète ; si elle ne peut pas payer (ou si un marchand déborde), au grenier de l'hôtel de ville, payé par le trésor, d'où partent les caravanes. En dernier recours, un habitant peut en acheter à l'arrière-boutique ; jamais le joueur | `ai/actions/ResellAction`, `ai/WorkSite.findSeller` |
+| Impôt | L'artisan qui vend lui-même paie l'impôt de la ville sur sa vente, comme tout producteur | `social/Trades.cash` |
+| La table de métier | L'artisan qui a son atelier vend depuis sa table de métier : le panneau est posé dessus. Celui qui n'a qu'un coffre près de son poste a aussi son panneau, sauf si une autre échoppe en a déjà un à 4 blocs | `colony/TownLife.stallSign` |
+| Vu en essai : le pain ne circulait pas | Corrigé : le cuisinier gardait sur lui toute une pile de pain (jusqu'à 64) au lieu de la mettre en vente, et le paysan toutes ses carottes. Chacun ne garde plus que 6 bouchées (2 pour le cuisinier), le paysan 24 carottes à replanter | `ai/actions/DepositAction.spare` |
+
+Test sur serveur : `/colonie echoppes` (opérateur) liste chaque échoppe de la ville, ce qu'elle vend et ce qu'elle garde en réserve.
 
 # Suivi : le menu de l'hôtel de ville (24 décembre 2026, testé sur serveur avec un joueur connecté)
 

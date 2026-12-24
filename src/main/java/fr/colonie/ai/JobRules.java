@@ -38,7 +38,7 @@ public final class JobRules {
     /** Objets que le colon garde toujours (hors nourriture, gérée à part). */
     public static boolean keeps(@Nullable JobType job, ItemStack s) {
         // l'artisan vend coffres, établis et fourneaux (les siens sont déjà posés)
-        if (s.is(Items.CRAFTING_TABLE) || s.is(Items.CHEST) || s.is(Items.FURNACE)) return job != JobType.SMITH;
+        if (s.is(Items.CRAFTING_TABLE) || s.is(Items.CHEST) || s.is(Items.FURNACE)) return job != JobType.SMITH && job != JobType.ARTISAN;
         if (job == null) return false;
         if (WorkTable.isTableOf(job, s)) return true; // sa table de métier, à poser
         if (job.tool() != ToolKind.NONE && job.tool().matches(s)) return true;
@@ -69,13 +69,14 @@ public final class JobRules {
     }
 
     /**
-     * Qui prend une commande dans une ville où vivent ces métiers : l'artisan les objets du mod (charrettes, roues,
-     * ateliers…), le forgeron tout le reste. S'il manque l'un des deux, l'autre s'en charge.
+     * Qui prend une commande dans une ville où vivent ces métiers : le forgeron les outils et tout ce qui est de métal,
+     * l'artisan le reste (objets du mod, coffres, établis…). S'il manque l'un des deux, l'autre s'en charge.
      */
     @Nullable
     public static JobType maker(net.minecraft.world.item.Item item, java.util.Set<JobType> present) {
         boolean mod = fr.colonie.ColonieMod.MODID.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getNamespace());
-        if (mod && present.contains(JobType.ARTISAN)) return JobType.ARTISAN;
+        boolean metal = !mod && fr.colonie.social.Trades.of(new ItemStack(item)) == fr.colonie.social.Trades.Goods.METAL;
+        if (!metal && present.contains(JobType.ARTISAN)) return JobType.ARTISAN;
         if (present.contains(JobType.SMITH)) return JobType.SMITH;
         return present.contains(JobType.ARTISAN) ? JobType.ARTISAN : null;
     }

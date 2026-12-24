@@ -78,22 +78,51 @@ public final class TownLife {
         PLACED.add(npc.getUUID());
     }
 
-    /** Un panneau « Échoppe de … » au-dessus du coffre du marchand, pour qu'on la trouve. */
+    /** À cette distance de son bloc de métier, le coffre d'un artisan est l'étal de son atelier. */
+    private static final int WORKSHOP = 6;
+    /** Écart entre le panneau d'un artisan sans atelier et celui d'une autre échoppe, en blocs. */
+    private static final int SPACING = 4;
+
+    /** Un étal : le coffre du marchand (ou de l'artisan sans atelier), ou la table de métier de l'artisan. */
+    public static boolean isStall(ServerLevel sl, BlockPos pos) {
+        return sl.getBlockState(pos).is(Blocks.CHEST)
+                || sl.getBlockEntity(pos) instanceof fr.colonie.colony.block.WorkTableBlockEntity;
+    }
+
+    /** Une autre échoppe a déjà son panneau à deux pas : un artisan sans atelier n'en ajoute pas un de plus. */
+    private static boolean crowded(ServerLevel sl, BlockPos at) {
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-SPACING, -2, -SPACING), at.offset(SPACING, 2, SPACING))) {
+            if (!p.equals(at) && isStallSign(sl, p)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Le panneau du métier (« Forgeron », « Épicier »…, voir {@link fr.colonie.social.Trades}) au-dessus du coffre de
+     * celui qui tient échoppe : tout marchand, et l'artisan dont le coffre est à son atelier ou à son poste de travail.
+     */
     public static void stallSign(ColonistEntity npc, ServerLevel sl) {
         NpcRecord r = npc.record();
         BlockPos chest = r.chest();
-        if (r.job() != JobType.MERCHANT || chest == null || !sl.isLoaded(chest)) return;
-        if (!sl.getBlockState(chest).is(Blocks.CHEST)) return;
+        if (chest == null || !sl.isLoaded(chest) || !isStall(sl, chest)) return;
         BlockPos at = chest.above();
+        boolean shop = r.job() == JobType.MERCHANT || fr.colonie.social.Trades.shopkeeper(r)
+                && (r.hut() != null ? r.hut().distSqr(chest) <= WORKSHOP * WORKSHOP
+                : r.workplace() != null && r.workplace().distSqr(chest) <= WORKSHOP * WORKSHOP && !crowded(sl, at));
+        if (!shop) {
+            if (isStallSign(sl, at)) sl.removeBlock(at, false); // il a changé de métier : l'échoppe est fermée
+            return;
+        }
+        String trade = fr.colonie.social.Trades.signId(r);
         // le panneau regarde le côté libre du coffre (là où l'on se tient pour acheter) ; sur le comptoir d'une
         // échoppe, deux côtés sont libres : celui de la rue (où s'ouvre le coffre) passe avant celui du marchand
         int rot = 0;
         int best = -1;
-        net.minecraft.core.Direction opens = sl.getBlockState(chest).getValue(net.minecraft.world.level.block.ChestBlock.FACING);
+        net.minecraft.core.Direction opens = sl.getBlockState(chest).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING);
         for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
             BlockPos front = chest.relative(d);
-            if (!sl.getBlockState(front).isAir() || !sl.getBlockState(front.above()).isAir()) continue;
-            int score = d == opens ? 2 : 1;
+            if (!sl.getBlockState(front.above()).isAir()) continue; // on ne lirait pas le panneau
+            int score = (sl.getBlockState(front).isAir() ? 2 : 0) + (d == opens ? 1 : 0);
             if (score > best) {
                 best = score;
                 rot = net.minecraft.world.level.block.state.properties.RotationSegment.convertToSegment(d);
@@ -104,21 +133,22 @@ public final class TownLife {
             if (!isStallSign(sl, at)) return; // le panneau d'un joueur : on n'y touche pas
             // un panneau déjà posé (avant cette version, il pouvait regarder un mur) : on le tourne vers l'allée
             if (sl.getBlockState(at).getValue(rotation) != rot) sl.setBlock(at, sl.getBlockState(at).setValue(rotation, rot), 3);
-            writeStallSign(sl, at, r.firstName()); // l'échoppe a pu changer de marchand
+            writeStallSign(sl, at, trade); // l'échoppe a pu changer de spécialité
             return;
         }
         if (!sl.getBlockState(at).isAir()) return;
         sl.setBlock(at, Blocks.SPRUCE_SIGN.defaultBlockState().setValue(rotation, rot), 3);
-        writeStallSign(sl, at, r.firstName());
+        writeStallSign(sl, at, trade);
     }
 
-    private static void writeStallSign(ServerLevel sl, BlockPos at, String name) {
+    private static final String TRADE_SIGN = "sign.colonie.trade.";
+
+    /** Le métier sur les deux premières lignes, ce qu'on y vend sur les deux autres. */
+    private static void writeStallSign(ServerLevel sl, BlockPos at, String trade) {
         if (!(sl.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.SignBlockEntity be)) return;
-        Component line = Component.translatable("sign.colonie.stall.2", name);
-        if (be.getFrontText().getMessage(2, false).equals(line)) return;
-        var text = new net.minecraft.world.level.block.entity.SignText()
-                .setMessage(1, Component.translatable("sign.colonie.stall.1"))
-                .setMessage(2, line);
+        if (be.getFrontText().getMessage(1, false).equals(Component.translatable(TRADE_SIGN + trade + ".1"))) return;
+        var text = new net.minecraft.world.level.block.entity.SignText();
+        for (int i = 0; i < 4; i++) text = text.setMessage(i, Component.translatable(TRADE_SIGN + trade + "." + i));
         be.setText(text, true);
         be.setText(text, false);
         be.setWaxed(true);
@@ -126,13 +156,27 @@ public final class TownLife {
         sl.sendBlockUpdated(at, be.getBlockState(), be.getBlockState(), 3);
     }
 
-    /** Est-ce un panneau « Échoppe de … » posé par un marchand (et non le panneau d'un joueur) ? */
+    /** Est-ce un panneau d'échoppe posé par un habitant (et non le panneau d'un joueur) ? */
     public static boolean isStallSign(ServerLevel sl, BlockPos pos) {
         return sl.getBlockState(pos).is(BlockTags.STANDING_SIGNS)
                 && sl.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.SignBlockEntity be
                 && be.getFrontText().getMessage(1, false).getContents()
                         instanceof net.minecraft.network.chat.contents.TranslatableContents t
-                && t.getKey().equals("sign.colonie.stall.1");
+                && (t.getKey().startsWith(TRADE_SIGN) || t.getKey().equals("sign.colonie.stall.1")); // l'ancien « Échoppe de … »
+    }
+
+    /** L'artisan emporte son étal à sa table de métier : l'ancien coffre perd son panneau (celui d'un marchand reste). */
+    public static void closeCraftStall(ServerLevel sl, BlockPos chest) {
+        BlockPos at = chest.above();
+        if (!isStallSign(sl, at) || !(sl.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.SignBlockEntity be)) return;
+        if (!(be.getFrontText().getMessage(1, false).getContents()
+                instanceof net.minecraft.network.chat.contents.TranslatableContents t)) return;
+        for (JobType j : new JobType[]{JobType.SMITH, JobType.COOK, JobType.ARTISAN}) {
+            if (t.getKey().startsWith(TRADE_SIGN + j.id() + ".")) {
+                sl.removeBlock(at, false);
+                return;
+            }
+        }
     }
 
     /** Un métier vient de changer : il faudra rechoisir le lieu de travail. */
@@ -343,53 +387,50 @@ public final class TownLife {
     private static final int FARMER_KEEPS_SEEDS = 16;
 
     /**
-     * Approvisionnement des échoppes, une fois par jour : rien n'arrive plus « des fermes des alentours ».
+     * Approvisionnement des échoppes, une fois par jour (chacune selon sa spécialité : là où un cuisinier tient la
+     * sienne, il vend lui-même son pain) : rien n'arrive plus « des fermes des alentours ».
      * Le pain vient du coffre des cuisiniers de la ville (cuit avec le blé des fermiers), les graines du coffre des
      * fermiers, et tout est payé : l'échoppier paie de sa bourse, le grenier de l'hôtel de ville paie avec le trésor.
      * Une ville sans fermiers ni cuisiniers n'a donc plus de pain que ce qu'elle a déjà : elle finit par avoir faim.
      */
     private static void supply(ServerLevel sl, ColonyData.Colony c, List<NpcRecord> people) {
-        // les acheteurs : chaque échoppe avec son marchand, sinon le grenier de l'hôtel de ville (payé par le trésor)
+        restock(sl, c, people, Items.BREAD, JobType.COOK, COOK_KEEPS, people.size() * 5);
+        restock(sl, c, people, Items.WHEAT_SEEDS, JobType.FARMER, FARMER_KEEPS_SEEDS, 16);
+    }
+
+    /** Les producteurs vendent cet objet de leur coffre (au-delà de {@code keeps}) jusqu'à ce que le marché en ait {@code goal}. */
+    private static void restock(ServerLevel sl, ColonyData.Colony c, List<NpcRecord> people, net.minecraft.world.item.Item item,
+                                JobType producer, int keeps, int goal) {
+        // les acheteurs : les marchands dont c'est le commerce, sinon le grenier de l'hôtel de ville (payé par le trésor)
         List<net.minecraft.world.Container> shops = new ArrayList<>();
         List<NpcRecord> owners = new ArrayList<>();
+        boolean market = false;
         for (NpcRecord r : people) {
             if (r.job() != JobType.MERCHANT || r.chest() == null) continue;
             net.minecraft.world.Container ct = fr.colonie.ai.WorkSite.container(sl, r.chest());
-            if (ct != null) {
+            if (ct != null) market = true;
+            if (ct != null && fr.colonie.social.Trades.deals(sl, r, new ItemStack(item))) {
                 shops.add(ct);
                 owners.add(r);
             }
         }
         if (shops.isEmpty()) {
+            if (market) return; // le producteur tient lui-même échoppe de cette marchandise
             if (!(sl.getBlockEntity(c.hall) instanceof TownHallBlockEntity be)) return;
             shops.add(be);
             owners.add(null);
         }
-        // les vendeurs : les coffres des cuisiniers (pain) et des fermiers (graines)
-        int have = 0, seeds = 0;
-        for (net.minecraft.world.Container ct : shops) {
-            have += Economy.count(ct, s -> s.is(Items.BREAD));
-            seeds += Economy.count(ct, s -> s.is(Items.WHEAT_SEEDS));
-        }
-        int want = people.size() * 5 - have;
-        for (NpcRecord cook : people) {
+        // les vendeurs : les coffres des producteurs
+        int want = goal;
+        for (net.minecraft.world.Container ct : shops) want -= Economy.count(ct, s -> s.is(item));
+        for (NpcRecord maker : people) {
             if (want <= 0) break;
-            if (cook.job() != JobType.COOK) continue;
-            net.minecraft.world.Container from = fr.colonie.ai.WorkSite.container(sl, cook.chest());
+            if (maker.job() != producer) continue;
+            net.minecraft.world.Container from = fr.colonie.ai.WorkSite.container(sl, maker.chest());
             if (from == null) continue;
-            int spare = Economy.count(from, s -> s.is(Items.BREAD)) - COOK_KEEPS;
+            int spare = Economy.count(from, s -> s.is(item)) - keeps;
             if (spare <= 0) continue;
-            want -= sellTo(sl, c, from, cook, shops, owners, Items.BREAD, Math.min(spare, want));
-        }
-        int needSeeds = 16 - seeds;
-        for (NpcRecord farmer : people) {
-            if (needSeeds <= 0) break;
-            if (farmer.job() != JobType.FARMER) continue;
-            net.minecraft.world.Container from = fr.colonie.ai.WorkSite.container(sl, farmer.chest());
-            if (from == null) continue;
-            int spare = Economy.count(from, s -> s.is(Items.WHEAT_SEEDS)) - FARMER_KEEPS_SEEDS;
-            if (spare <= 0) continue;
-            needSeeds -= sellTo(sl, c, from, farmer, shops, owners, Items.WHEAT_SEEDS, Math.min(spare, needSeeds));
+            want -= sellTo(sl, c, from, maker, shops, owners, item, Math.min(spare, want));
         }
     }
 

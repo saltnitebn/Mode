@@ -8,6 +8,7 @@ import fr.colonie.colony.block.WorkTableBlockEntity;
 import fr.colonie.npc.ColonistEntity;
 import fr.colonie.npc.NpcRecord;
 import fr.colonie.npc.NpcRegistry;
+import fr.colonie.social.Trades;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
@@ -230,24 +231,27 @@ public final class WorkSite {
 
     /**
      * Le vendeur le plus proche qui a l'objet voulu (hors le colon lui-même). Dans une ville qui a des échoppes,
-     * tout passe par elles : on achète chez le marchand, ni chez le voisin, ni à l'hôtel de ville (le maire
-     * y travaille, ce n'est pas un magasin). Sans échoppe (une colonie qui n'a pas encore de marchand),
-     * on achète au coffre d'un autre habitant ou au grenier de l'hôtel de ville, comme avant.
+     * tout passe par elles : on achète à celle dont c'est la spécialité (voir {@link fr.colonie.social.Trades}), ni
+     * chez le voisin, ni à l'hôtel de ville (le maire y travaille, ce n'est pas un magasin). Si elle n'en a plus, un
+     * autre échoppier qui en a dans son arrière-boutique en cède : personne ne reste sans outil ni pain. Sans
+     * échoppe (une colonie qui n'a pas encore de marchand), on achète au coffre d'un autre habitant ou au grenier de
+     * l'hôtel de ville, comme avant.
      */
     @Nullable
     public static Seller findSeller(ColonistEntity npc, Predicate<ItemStack> wanted) {
         if (!(npc.level() instanceof ServerLevel level) || npc.getTownHall() == null) return null;
         BlockPos hall = npc.getTownHall();
         boolean stalls = hasStalls(level, hall);
-        Seller best = null, rivalSeller = null;
-        double bestD = Double.MAX_VALUE;
-        for (NpcRecord r : members(level, hall)) {
+        Seller best = null, rivalSeller = null, backroom = null;
+        double bestD = Double.MAX_VALUE, backD = Double.MAX_VALUE;
+        for (NpcRecord r : stalls ? Trades.shops(level, hall) : members(level, hall)) {
             if (r.id().equals(npc.getUUID()) || r.chest() == null) continue;
-            if (stalls && r.job() != JobType.MERCHANT) continue;
             Container c = container(level, r.chest());
-            if (c == null || forSale(c, r.job(), wanted) == 0) continue;
+            if (c == null) continue;
+            Trades.Offer offer = offer(level, r, c, wanted);
+            if (offer == null) continue;
             // trop cher pour lui : sans échoppe il ira au grenier ; à l'échoppe, le marchand fait crédit pour manger
-            if (!canAfford(npc, c, wanted, r.job() == JobType.MERCHANT) && !(stalls && wantsFood(c, wanted))) continue;
+            if (!canAfford(npc, c, offer.goods(), Trades.marksUp(level, r)) && !(stalls && wantsFood(c, offer.goods()))) continue;
 
             double d = r.chest().distSqr(npc.blockPosition());
             if (r.isRivalOf(npc.record())) {
@@ -255,17 +259,36 @@ public final class WorkSite {
                 if (rivalSeller == null) rivalSeller = new Seller(r.chest(), c, r.id());
                 continue;
             }
+            if (!offer.trade()) {
+                // ce n'est pas sa spécialité : seulement si l'échoppe dont c'est le commerce n'en a pas
+                if (d < backD) {
+                    backD = d;
+                    backroom = new Seller(r.chest(), c, r.id());
+                }
+                continue;
+            }
             if (d < bestD) {
                 bestD = d;
                 best = new Seller(r.chest(), c, r.id());
             }
         }
+        if (best == null) best = backroom;
         if (best == null) best = rivalSeller;
         if (best == null && !stalls) {
             Container c = container(level, hall);
             if (c != null && Economy.count(c, wanted) > 0) best = new Seller(hall, c, null);
         }
         return best;
+    }
+
+    /**
+     * Ce que cet habitant vend, de ce qui est cherché ; null : rien. Dans une ville sans marchand, chacun vend à ses
+     * voisins ce qu'il a dans son coffre, comme avant.
+     */
+    @Nullable
+    public static Trades.Offer offer(ServerLevel level, NpcRecord r, Container c, Predicate<ItemStack> wanted) {
+        if (Trades.shopkeeper(r)) return Trades.offer(level, r, c, wanted);
+        return forSale(c, r.job(), wanted) > 0 ? new Trades.Offer(wanted, true) : null;
     }
 
     /**
@@ -284,7 +307,7 @@ public final class WorkSite {
             if (r.id().equals(npc.getUUID()) || r.chest() == null) continue;
             Container c = container(level, r.chest());
             if (c == null || forSale(c, r.job(), wanted) == 0) continue;
-            if (!townPays && !canAfford(npc, c, wanted, r.job() == JobType.MERCHANT)) continue;
+            if (!townPays && !canAfford(npc, c, wanted, Trades.marksUp(level, r))) continue;
             double d = r.chest().distSqr(npc.blockPosition());
             if (d < bestD) {
                 bestD = d;
@@ -323,28 +346,50 @@ public final class WorkSite {
         return false;
     }
 
-    /** L'échoppe (le coffre) du marchand le plus proche de la ville, s'il a de quoi acheter ; null sinon. */
+    /**
+     * L'échoppe la plus proche de la ville qui fait commerce d'une de ces marchandises et a de quoi en acheter ; null
+     * sinon (ou si la ville n'a pas de marché, c'est-à-dire pas de marchand).
+     */
     @Nullable
-    public static Seller stall(ColonistEntity npc) {
-        if (!(npc.level() instanceof ServerLevel level) || npc.getTownHall() == null) return null;
+    public static Seller stall(ColonistEntity npc, List<ItemStack> goods) {
+        if (!(npc.level() instanceof ServerLevel level) || npc.getTownHall() == null || goods.isEmpty()) return null;
+        if (!Trades.market(level, npc.getTownHall())) return null;
         Seller best = null;
         double bestD = 128 * 128;
-        for (NpcRecord r : members(level, npc.getTownHall())) {
-            if (r.job() != JobType.MERCHANT || r.chest() == null || r.coins() <= 0 || r.id().equals(npc.getUUID())) continue;
+        for (NpcRecord r : Trades.shops(level, npc.getTownHall())) {
+            if (r.coins() <= 0 || r.id().equals(npc.getUUID())) continue;
             Container c = container(level, r.chest());
             double d = r.chest().distSqr(npc.blockPosition());
             if (c == null || d >= bestD) continue;
+            boolean buys = false;
+            for (ItemStack s : goods) {
+                if (Trades.deals(level, r, s) && r.coins() >= Economy.price(s) && room(c, s)) {
+                    buys = true;
+                    break;
+                }
+            }
+            if (!buys) continue;
             bestD = d;
             best = new Seller(r.chest(), c, r.id());
         }
         return best;
     }
 
+    /** Y a-t-il de la place pour au moins un de ces objets dans ce coffre ? */
+    public static boolean room(Container c, ItemStack s) {
+        for (int i = 0; i < c.getContainerSize(); i++) {
+            ItemStack in = c.getItem(i);
+            if (in.isEmpty() || in.getCount() < in.getMaxStackSize() && ItemStack.isSameItemSameComponents(in, s)) return true;
+        }
+        return false;
+    }
+
     /**
      * Ce que l'habitant garde dans son coffre pour son métier et ne vend pas : l'artisan son bois, ses bâtons et son
      * fer (de quoi honorer les commandes), le guérisseur ses herbes (ce sont les remèdes de la ville). Sans cette
      * réserve, au premier jour, tous ceux qui cherchaient un coffre, un établi ou un manche d'outil, et tous ceux qui
-     * avaient faim (les baies du guérisseur), vidaient ces deux coffres en une minute. Le marchand, lui, vend tout.
+     * avaient faim (les baies du guérisseur), vidaient ces deux coffres en une minute. Le forgeron garde quelques
+     * lingots pour forger. Le marchand, lui, vend tout.
      */
     public static int reserve(@Nullable JobType job, ItemStack s) {
         if (job == null || s.isEmpty()) return 0;
@@ -353,6 +398,7 @@ public final class WorkSite {
                     : s.is(net.minecraft.world.item.Items.IRON_INGOT) || s.is(net.minecraft.world.item.Items.IRON_NUGGET)
                     || s.is(net.minecraft.world.item.Items.STRING) ? 4 : 0;
             case HEALER -> fr.colonie.health.Disease.anyHerb(s) ? Integer.MAX_VALUE : 0;
+            case SMITH -> s.is(net.minecraft.world.item.Items.IRON_INGOT) ? 8 : 0;
             default -> 0;
         };
     }
@@ -375,13 +421,13 @@ public final class WorkSite {
         return n;
     }
 
-    /** Prix demandé : le marchand revend un quart plus cher qu'il n'a acheté. */
+    /** Prix demandé : l'échoppe vend un quart au-dessus du cours (le marchand gagne sa vie en revendant). */
     public static int askingPrice(ServerLevel level, Seller seller, ItemStack sample) {
         // la nourriture suit la saison : son prix dépend des stocks de la ville et de ce qu'il faut pour l'hiver
         int price = Math.max(1, (int) Math.round(Economy.price(sample) * fr.colonie.colony.Seasons.factorAt(level, seller.pos(), sample)));
         if (seller.owner() == null) return price;
         NpcRecord owner = NpcRegistry.get(level.getServer()).find(seller.owner());
-        return owner != null && owner.job() == JobType.MERCHANT ? price + Math.max(1, price / 4) : price;
+        return Trades.marksUp(level, owner) ? price + Math.max(1, price / 4) : price;
     }
 
     /** Valeur de ce que le colon peut troquer (ni outils, ni nourriture). */
@@ -434,18 +480,23 @@ public final class WorkSite {
         if (!(npc.level() instanceof ServerLevel level)) return 0;
         NpcRecord me = npc.record();
         if (seller.owner() != null) {
-            // chez un habitant qui n'est pas marchand : il ne vend que ce qui dépasse la réserve de son métier
+            // chez un habitant : d'abord sa spécialité, et seulement ce qui dépasse la réserve de son métier
             NpcRecord owner = NpcRegistry.get(level.getServer()).find(seller.owner());
+            if (owner != null) {
+                Trades.Offer offer = offer(level, owner, seller.container(), wanted);
+                if (offer == null) return 0;
+                wanted = offer.goods();
+            }
             JobType job = owner == null ? null : owner.job();
             Item kind = null;
+            Predicate<ItemStack> sold = wanted;
             for (int i = 0; i < seller.container().getContainerSize() && kind == null; i++) {
                 ItemStack s = seller.container().getItem(i);
-                if (wanted.test(s) && forSale(seller.container(), job, st -> st.is(s.getItem())) > 0) kind = s.getItem();
+                if (sold.test(s) && forSale(seller.container(), job, st -> st.is(s.getItem())) > 0) kind = s.getItem();
             }
             if (kind == null) return 0;
             Item k = kind;
-            Predicate<ItemStack> any = wanted;
-            wanted = st -> any.test(st) && st.is(k);
+            wanted = st -> sold.test(st) && st.is(k);
             max = Math.min(max, forSale(seller.container(), job, wanted));
         }
         // combien peut-on payer ?
@@ -479,8 +530,7 @@ public final class WorkSite {
         long cost = (long) price * got.getCount();
         me.addCoins(-cost);
         if (seller.owner() != null) {
-            NpcRecord owner = NpcRegistry.get(level.getServer()).find(seller.owner());
-            if (owner != null) owner.addCoins(cost);
+            Trades.cash(level, NpcRegistry.get(level.getServer()).find(seller.owner()), cost);
         } else {
             ColonyData.Colony c = npc.colony();
             if (c != null) {
@@ -504,8 +554,7 @@ public final class WorkSite {
         long cost = (long) price * aid.getCount();
         if (c != null && c.treasury >= cost) {
             c.treasury -= cost;
-            NpcRecord owner = NpcRegistry.get(level.getServer()).find(seller.owner());
-            if (owner != null) owner.addCoins(cost);
+            Trades.cash(level, NpcRegistry.get(level.getServer()).find(seller.owner()), cost);
             ColonyData.get(level).markDirty();
         }
         int got = aid.getCount();

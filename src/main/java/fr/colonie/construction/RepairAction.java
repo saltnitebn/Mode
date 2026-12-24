@@ -13,6 +13,7 @@ import fr.colonie.npc.NpcRole;
 import fr.colonie.population.PopulationService;
 import fr.colonie.skills.Skill;
 import net.minecraft.ChatFormatting;
+import fr.colonie.social.Trades;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -350,9 +351,10 @@ public class RepairAction extends Action {
             if (r.chest() == null || r.id().equals(npc.getUUID())) continue;
             Container box = WorkSite.container(level, r.chest());
             if (box == null) continue;
-            boolean shop = r.job() == JobType.MERCHANT;
+            boolean shop = Trades.shopkeeper(r);
             if (!shop && fromShop) continue; // l'échoppe d'abord, puis le bûcheron, le mineur…
-            ItemStack sample = sample(box, r.job(), ok);
+            Trades.Offer offer = WorkSite.offer(level, r, box, ok);
+            ItemStack sample = offer == null ? ItemStack.EMPTY : sample(box, r.job(), offer.goods());
             if (sample.isEmpty()) continue;
             int price = WorkSite.askingPrice(level, new WorkSite.Seller(r.chest(), box, r.id()), sample);
             if (c.treasury < price) continue;
@@ -438,7 +440,8 @@ public class RepairAction extends Action {
         NpcRecord owner = null;
         for (NpcRecord r : WorkSite.members(level, c.hall)) if (source.equals(r.chest())) owner = r;
         if (box == null || owner == null || want <= 0) return 0;
-        ItemStack sample = sample(box, owner.job(), ok);
+        Trades.Offer offer = WorkSite.offer(level, owner, box, ok);
+        ItemStack sample = offer == null ? ItemStack.EMPTY : sample(box, owner.job(), offer.goods());
         if (sample.isEmpty()) return 0;
         int price = Math.max(1, WorkSite.askingPrice(level, new WorkSite.Seller(source, box, owner.id()), sample));
         Item kind = sample.getItem();
@@ -448,7 +451,7 @@ public class RepairAction extends Action {
         if (got.isEmpty()) return 0;
         long cost = (long) price * got.getCount();
         c.treasury -= cost;
-        owner.addCoins(cost);
+        Trades.cash(level, owner, cost);
         ColonyData.get(level).markDirty();
         int bought = got.getCount();
         npc.storeItem(got);

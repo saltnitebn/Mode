@@ -114,6 +114,7 @@ public final class WorkTable {
         BlockState state = level.getBlockState(chest);
         if (!state.is(Blocks.CHEST) || state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) return;
         StallDisplay.clear(level, chest);
+        TownLife.closeCraftStall(level, chest);
         if (TownLife.isStallSign(level, chest.above()) || PlayerShops.get(level).at(chest) != null) return;
         level.removeBlock(chest, false);
         store(npc, to, new ItemStack(Items.CHEST));

@@ -33,12 +33,11 @@ import net.minecraft.world.item.Items;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
- * Le commerce du joueur avec les échoppes des marchands, et ce qui fait la force de la classe Marchand :
+ * Le commerce du joueur avec les échoppes (marchands, forgeron, cuisinier, artisan : chacun sa spécialité, voir
+ * {@link Trades}), et ce qui fait la force de la classe Marchand :
  * de meilleurs prix (classe, rang dans la guilde, marchandage, amitié du marchand), des amis qu'on s'achète
  * (dons, embauche à prix d'or) et un cercle de relations.
  * <p>L'argent du joueur, ce sont ses pépites d'or (1 pièce), lingots d'or (9) et émeraudes (10) ; celui des
@@ -159,11 +158,11 @@ public final class Commerce {
 
     // ================================================================ la fiche du marchand
 
-    /** L'échoppe d'un marchand (son coffre), ou null. */
+    /** L'échoppe d'un marchand ou d'un artisan (son coffre), ou null. */
     @Nullable
     private static Container stall(ColonistEntity npc) {
         NpcRecord r = npc.record();
-        if (r.job() != JobType.MERCHANT || r.chest() == null) return null;
+        if (!Trades.shopkeeper(r)) return null;
         return WorkSite.container(npc.level(), r.chest());
     }
 
@@ -181,9 +180,14 @@ public final class Commerce {
             Component why = Component.translatable("action.colonie.stall.discount", pct)
                     .append("\n").append(fr.colonie.world.Caravans.marketLine(p.serverLevel(), npc.getTownHall()))
                     .append("\n").append(fr.colonie.colony.Seasons.stockLine(p.serverLevel(), npc.getTownHall()));
-            // ce que le joueur tient : le vendre au marchand
+            // ce que le joueur tient : le vendre, si c'est de son commerce (sinon, à qui s'adresser)
             ItemStack held = p.getMainHandItem();
-            if (!held.isEmpty() && NpcInteractions.moneyValue(held) == 0 && !fr.colonie.player.Justice.isStolen(held)) {
+            if (!held.isEmpty() && NpcInteractions.moneyValue(held) == 0 && !Trades.deals(p.serverLevel(), npc.record(), held)) {
+                NpcRecord other = Trades.dealer(p.serverLevel(), npc.getTownHall(), held);
+                if (other != null) out.add(action("none", Component.translatable("action.colonie.stall.other", held.getHoverName(),
+                        Trades.title(other)), Component.translatable("action.colonie.stall.other.tip", Trades.title(npc.record()),
+                        other.fullName(), Trades.title(other), other.chest().getX(), other.chest().getZ())));
+            } else if (!held.isEmpty() && NpcInteractions.moneyValue(held) == 0 && !fr.colonie.player.Justice.isStolen(held)) {
                 double unit = sellPrice(p, npc, held);
                 long whole = (long) Math.floor(unit * held.getCount());
                 if (whole > 0) {
@@ -195,23 +199,14 @@ public final class Commerce {
                 }
             }
             // ce qu'il y a dans l'échoppe
-            Map<Item, Integer> stock = new LinkedHashMap<>();
-            Map<Item, ItemStack> samples = new LinkedHashMap<>();
-            for (int i = 0; i < stall.getContainerSize(); i++) {
-                ItemStack s = stall.getItem(i);
-                if (s.isEmpty() || fr.colonie.player.Justice.isStolen(s)) continue;
-                stock.merge(s.getItem(), s.getCount(), Integer::sum);
-                samples.putIfAbsent(s.getItem(), s);
-            }
-            List<Item> items = new ArrayList<>(stock.keySet());
-            items.sort(Comparator.comparingInt((Item it) -> -Economy.price(samples.get(it))));
-            for (Item it : items.subList(0, Math.min(MAX_OFFERS, items.size()))) {
-                ItemStack sample = samples.get(it);
-                int n = lot(sample, stock.get(it));
+            List<Trades.Ware> stock = Trades.wares(p.serverLevel(), npc.record(), stall);
+            for (Trades.Ware w : stock.subList(0, Math.min(MAX_OFFERS, stock.size()))) {
+                ItemStack sample = w.sample();
+                int n = lot(sample, w.count());
                 int unit = buyPrice(p, npc, sample);
-                out.add(action("stall_buy:" + BuiltInRegistries.ITEM.getKey(it),
+                out.add(action("stall_buy:" + BuiltInRegistries.ITEM.getKey(sample.getItem()),
                         Component.translatable("action.colonie.stall.buy", n, sample.getHoverName(), (long) unit * n),
-                        Component.translatable("action.colonie.stall.buy.tip", unit, stock.get(it), wallet(p)).append("\n").append(why)));
+                        Component.translatable("action.colonie.stall.buy.tip", unit, w.count(), wallet(p)).append("\n").append(why)));
             }
             if (stock.isEmpty() && out.isEmpty()) {
                 out.add(action("none", Component.translatable("action.colonie.stall.empty"), why));
@@ -258,11 +253,10 @@ public final class Commerce {
         if (stall == null) return;
         ItemStack sample = ItemStack.EMPTY;
         int stock = 0;
-        for (int i = 0; i < stall.getContainerSize(); i++) {
-            ItemStack s = stall.getItem(i);
-            if (!s.is(item) || fr.colonie.player.Justice.isStolen(s)) continue;
-            if (sample.isEmpty()) sample = s.copy();
-            stock += s.getCount();
+        for (Trades.Ware w : Trades.wares(p.serverLevel(), npc.record(), stall)) {
+            if (!w.sample().is(item)) continue;
+            sample = w.sample();
+            stock = w.count();
         }
         if (sample.isEmpty()) {
             p.sendSystemMessage(Component.translatable("msg.colonie.stall.sold_out").withStyle(ChatFormatting.RED));
@@ -276,7 +270,7 @@ public final class Commerce {
             return;
         }
         ItemStack got = Economy.take(stall, s -> s.is(item) && !fr.colonie.player.Justice.isStolen(s), n);
-        npc.record().addCoins(cost);
+        Trades.cash(p.serverLevel(), npc.record(), cost);
         ItemStack shown = got.copy();
         add(p, got);
         p.sendSystemMessage(Component.translatable("msg.colonie.stall.bought", shown.getCount(), shown.getHoverName(), cost,
@@ -292,6 +286,7 @@ public final class Commerce {
             p.sendSystemMessage(Component.translatable("msg.colonie.stall.stolen").withStyle(ChatFormatting.RED));
             return;
         }
+        if (!Trades.deals(p.serverLevel(), npc.record(), held)) return; // la fiche dit à qui s'adresser
         double unit = sellPrice(p, npc, held);
         if (unit <= 0) return;
         int n = (int) sellDeal(p, npc, held)[0];

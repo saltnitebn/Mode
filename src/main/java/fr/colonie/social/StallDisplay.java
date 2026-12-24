@@ -2,8 +2,6 @@ package fr.colonie.social;
 
 import fr.colonie.ColonieMod;
 import fr.colonie.ai.WorkSite;
-import fr.colonie.colony.Economy;
-import fr.colonie.colony.JobType;
 import fr.colonie.npc.ColonistEntity;
 import fr.colonie.npc.NpcRecord;
 import fr.colonie.npc.NpcRegistry;
@@ -24,7 +22,6 @@ import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -35,16 +32,13 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Voir ce que le marchand vend, sans ouvrir son coffre :
  * <ul>
  *   <li>sur l'étal : les (au plus) quatre marchandises les plus chères sont posées sur le couvercle du coffre,
- *   à côté du panneau « Échoppe de … ». Ce ne sont que des images (des entités d'affichage, sans boîte de
+ *   à côté du panneau du métier. Ce ne sont que des images (des entités d'affichage, sans boîte de
  *   collision, qu'on ne peut ni ramasser ni casser) : rien n'est sorti du coffre, rien n'est créé.
  *   Elles suivent le stock à chaque passage du marchand ;</li>
  *   <li>en lisant le panneau (clic droit) : la liste complète, avec la quantité et le prix que <em>vous</em>
@@ -63,24 +57,6 @@ public final class StallDisplay {
     private static final double[][] SPOTS = {{0.25, 0.25}, {0.75, 0.25}, {0.25, 0.75}, {0.75, 0.75}};
     private static final double LID = 0.875;
 
-    // ================================================================ ce qu'il y a à vendre
-
-    /** Le stock à vendre d'une échoppe (sans les objets volés), regroupé par objet, le plus cher d'abord. */
-    private static List<Map.Entry<ItemStack, Integer>> stock(Container stall) {
-        Map<Item, Integer> count = new LinkedHashMap<>();
-        Map<Item, ItemStack> samples = new LinkedHashMap<>();
-        for (int i = 0; i < stall.getContainerSize(); i++) {
-            ItemStack s = stall.getItem(i);
-            if (s.isEmpty() || fr.colonie.player.Justice.isStolen(s)) continue;
-            count.merge(s.getItem(), s.getCount(), Integer::sum);
-            samples.putIfAbsent(s.getItem(), s);
-        }
-        List<Map.Entry<ItemStack, Integer>> out = new ArrayList<>();
-        for (Map.Entry<Item, Integer> e : count.entrySet()) out.add(Map.entry(samples.get(e.getKey()), e.getValue()));
-        out.sort(Comparator.comparingInt((Map.Entry<ItemStack, Integer> e) -> -Economy.price(e.getKey())));
-        return out;
-    }
-
     // ================================================================ l'étal
 
     /** Met à jour les marchandises posées sur l'étal de ce marchand (appelé à chacun de ses passages). */
@@ -88,15 +64,15 @@ public final class StallDisplay {
         NpcRecord r = npc.record();
         BlockPos chest = r.chest();
         if (chest == null || !sl.isLoaded(chest)) return;
-        boolean open = r.job() == JobType.MERCHANT && sl.getBlockState(chest).is(Blocks.CHEST)
+        boolean open = Trades.shopkeeper(r) && sl.getBlockState(chest).is(Blocks.CHEST)
                 && sl.getBlockState(chest.above()).is(BlockTags.STANDING_SIGNS);
         Container c = open ? WorkSite.container(sl, chest) : null;
         List<String> want = new ArrayList<>();
         List<ItemStack> items = new ArrayList<>();
         if (c != null) {
-            List<Map.Entry<ItemStack, Integer>> st = stock(c);
+            List<Trades.Ware> st = Trades.wares(sl, r, c);
             for (int i = 0; i < Math.min(SHOWN, st.size()); i++) {
-                ItemStack s = st.get(i).getKey();
+                ItemStack s = st.get(i).sample();
                 want.add(TAG + ":" + i + ":" + BuiltInRegistries.ITEM.getKey(s.getItem()));
                 items.add(s.copyWithCount(1));
             }
@@ -165,7 +141,7 @@ public final class StallDisplay {
 
     // ================================================================ lire le panneau
 
-    /** Clic droit sur le panneau « Échoppe de … » : la liste de ce qui est à vendre, au prix du joueur. */
+    /** Clic droit sur le panneau d'une échoppe : la liste de ce qui est à vendre, au prix du joueur. */
     @SubscribeEvent
     public static void onClick(PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || event.getHand() != InteractionHand.MAIN_HAND) return;
@@ -181,29 +157,29 @@ public final class StallDisplay {
         list(p, merchant, c);
     }
 
-    /** Le marchand qui tient l'échoppe de ce coffre, ou null. */
+    /** Celui qui tient l'échoppe de ce coffre, ou null. */
     @Nullable
     private static NpcRecord owner(ServerLevel sl, BlockPos chest) {
-        if (!sl.getBlockState(chest).is(Blocks.CHEST)) return null;
+        if (!fr.colonie.colony.TownLife.isStall(sl, chest)) return null;
         for (NpcRecord r : NpcRegistry.get(sl.getServer()).all()) {
-            if (r.job() == JobType.MERCHANT && chest.equals(r.chest())) return r;
+            if (r.status() == NpcRecord.Status.VIVANT && Trades.shopkeeper(r) && chest.equals(r.chest())) return r;
         }
         return null;
     }
 
     private static void list(ServerPlayer p, NpcRecord merchant, Container stall) {
-        List<Map.Entry<ItemStack, Integer>> st = stock(stall);
+        List<Trades.Ware> st = Trades.wares(p.serverLevel(), merchant, stall);
         if (st.isEmpty()) {
             p.sendSystemMessage(Component.translatable("msg.colonie.stall_list.empty", merchant.firstName())
                     .withStyle(ChatFormatting.GRAY));
             return;
         }
-        p.sendSystemMessage(Component.translatable("msg.colonie.stall_list.header", merchant.firstName())
+        p.sendSystemMessage(Component.translatable("msg.colonie.stall_list.header", Trades.title(merchant), merchant.firstName())
                 .withStyle(ChatFormatting.GOLD));
-        for (Map.Entry<ItemStack, Integer> e : st) {
-            int unit = Commerce.buyPrice(p, merchant, merchant.hall(), e.getKey());
-            p.sendSystemMessage(Component.translatable("msg.colonie.stall_list.line", e.getValue(),
-                    e.getKey().getHoverName(), unit).withStyle(ChatFormatting.YELLOW));
+        for (Trades.Ware w : st) {
+            int unit = Commerce.buyPrice(p, merchant, merchant.hall(), w.sample());
+            p.sendSystemMessage(Component.translatable("msg.colonie.stall_list.line", w.count(),
+                    w.sample().getHoverName(), unit).withStyle(ChatFormatting.YELLOW));
         }
         int pct = (int) Math.round(Commerce.discount(p, merchant) * 100);
         p.sendSystemMessage(Component.translatable("msg.colonie.stall_list.footer", merchant.firstName(), pct,

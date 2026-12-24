@@ -249,7 +249,7 @@ public final class Ambitions {
     private static void equip(ServerLevel level, NpcRecord r, Ambition a, long day) {
         for (Item it : missingKit(a)) {
             for (NpcRecord seller : WorkSite.members(level, r.hall())) {
-                if (seller == r || seller.chest() == null || (seller.job() != JobType.SMITH && seller.job() != JobType.MERCHANT)) continue;
+                if (seller == r || seller.chest() == null || !Trades.shopkeeper(seller)) continue;
                 Container c = WorkSite.container(level, seller.chest());
                 if (c == null || Economy.count(c, s -> s.is(it)) == 0) continue;
                 int price = WorkSite.askingPrice(level, new WorkSite.Seller(seller.chest(), c, seller.id()), new ItemStack(it));
@@ -258,7 +258,7 @@ public final class Ambitions {
                 if (got.isEmpty()) continue;
                 c.setChanged();
                 a.deposit(-price, day);
-                seller.addCoins(price); // le forgeron est payé : l'argent change de main
+                Trades.cash(level, seller, price); // le forgeron est payé : l'argent change de main
                 a.kit().add(got);
                 break;
             }

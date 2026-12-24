@@ -137,7 +137,7 @@ public final class Seasons {
         if (granary != null) stock += Economy.count(granary, JobRules::isFood);
         for (NpcRecord r : WorkSite.members(level, hall)) {
             people++;
-            if (r.job() == JobType.MERCHANT && r.chest() != null && level.isLoaded(r.chest())) {
+            if (fr.colonie.social.Trades.shopkeeper(r) && level.isLoaded(r.chest())) { // l'épicier et le cuisinier
                 Container stall = WorkSite.container(level, r.chest());
                 if (stall != null) stock += Economy.count(stall, JobRules::isFood);
             }
