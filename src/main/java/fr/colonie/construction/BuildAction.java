@@ -173,14 +173,12 @@ public class BuildAction extends Action {
                 p.step++;
                 return Status.RUNNING;
             }
-            warnMissing(level, c, p, item);
-            p.missing = item;
             int need = 0;
             for (int k = p.step; k < steps.size() && k < p.step + 400; k++) {
                 var t = steps.get(k);
                 if (t.state() != null && ConstructionService.itemFor(t.state()) == item && !ConstructionService.satisfied(level, t)) need++;
             }
-            p.missingCount = Math.max(1, Math.min(64, need));
+            p.lacks(item, Math.max(1, Math.min(64, need)), level.getGameTime());
             // en attendant, il avance ce qu'il peut plus loin dans le chantier
             int j = deferred(level, c, steps, p.step + 1);
             if (j < 0) return Status.FAILURE;
@@ -485,10 +483,19 @@ public class BuildAction extends Action {
             return Status.RUNNING;
         }
         // 3) le fabriquer ou l'acheter à un habitant (Candidates) : le chantier attend
-        p.missing = item;
-        p.missingCount = need;
+        p.lacks(item, need, level.getGameTime());
+        return Status.SUCCESS;
+    }
+
+    /** Il a cherché partout sans trouver : le seigneur est prévenu et le chantier de la Guilde affiche ce qui manque. */
+    public static void warnIfStuck(ColonistEntity npc, ColonyData.Colony c) {
+        Project p = c.project;
+        if (p == null || !(npc.level() instanceof ServerLevel level) || !p.stuck(level.getGameTime())) return;
+        Item item = p.missing;
+        int need = p.missingCount;
         warnMissing(level, c, p, item);
-        if (!order.paused || !order.missing.startsWith(need + " ")) {
+        ProjectOrder order = p.guildId >= 0 ? Guild.byId(c, p.guildId) : null;
+        if (order != null && (!order.paused || !order.missing.startsWith(need + " "))) {
             order.paused = true;
             order.missing = need + " × " + item.getDescription().getString();
             ColonyData.get(level).markDirty();
@@ -498,7 +505,6 @@ public class BuildAction extends Action {
                     Component.translatable("guild.colonie.bubble", need, item.getDescription()).withStyle(ChatFormatting.GOLD)));
             npc.setCustomNameVisible(true);
         }
-        return Status.SUCCESS;
     }
 
     /** Le matériau est arrivé : le chantier reprend, la bulle disparaît. */

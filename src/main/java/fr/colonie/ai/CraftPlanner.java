@@ -100,6 +100,7 @@ public final class CraftPlanner {
         int bestMissingCount = Integer.MAX_VALUE;
         int bestMissingKinds = Integer.MAX_VALUE;
         Set<Item> bestAll = Set.of();
+        boolean bestReachable = false;
         for (RecipeHolder<CraftingRecipe> h : recipes) {
             CraftingRecipe r = h.value();
             NonNullList<Ingredient> ings = r.getIngredients();
@@ -157,7 +158,14 @@ public final class CraftPlanner {
                 ItemStack result = r.getResultItem(level.registryAccess()).copy();
                 return new Plan(new Craft(h, uses, result, needsTable(r)), null, 0, Set.of());
             }
-            if (missing.size() < bestMissingKinds) {
+            // entre deux recettes, celle dont les ingrédients se trouvent (des bâtons de planches plutôt que de bambou)
+            boolean reachable = lookahead;
+            for (Item m : missing.keySet()) {
+                reachable = reachable && (elsewhere.test(m) || plan(level, m, available, elsewhere, false).possible()
+                        || nearby(level, m, available, elsewhere));
+            }
+            if (reachable == bestReachable ? missing.size() < bestMissingKinds : reachable) {
+                bestReachable = reachable;
                 Map.Entry<Item, Integer> first = missing.entrySet().iterator().next();
                 bestMissing = first.getKey();
                 bestMissingCount = first.getValue();

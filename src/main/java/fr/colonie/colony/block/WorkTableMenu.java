@@ -130,7 +130,7 @@ public class WorkTableMenu extends AbstractContainerMenu {
             }
         }
         if (job == JobType.BUILDER && c != null && c.project != null) {
-            lines.add(c.project.missing != null
+            lines.add(c.project.stuck(level.getGameTime())
                     ? Component.translatable("screen.colonie.table.missing", Math.max(1, c.project.missingCount),
                             c.project.missing.getDescription()).withStyle(ChatFormatting.RED)
                     : Component.translatable("screen.colonie.table.site", c.project.type.displayName(c.project.job)).withStyle(ChatFormatting.GRAY));

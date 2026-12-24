@@ -34,6 +34,21 @@ public final class Project {
     @Nullable
     public transient net.minecraft.world.item.Item missing;
     public transient int missingCount;
+    /** Depuis quand (temps du monde) il manque ; un bâtisseur qui part le fabriquer ne « manque » encore de rien. */
+    private transient long missingSince;
+    /** Le temps d'aller le chercher ou de le fabriquer, avant de réclamer (une minute). */
+    private static final int PATIENCE = 1200;
+
+    public void lacks(net.minecraft.world.item.Item item, int count, long now) {
+        if (missing != item) missingSince = now;
+        missing = item;
+        missingCount = count;
+    }
+
+    /** Manque-t-il vraiment : le bâtisseur a eu le temps de chercher partout et n'en a pas trouvé ? */
+    public boolean stuck(long now) {
+        return missing != null && now - missingSince >= PATIENCE;
+    }
 
     public Project(BuildingType type, @Nullable JobType job, long seed, BlockPos origin, Rotation rotation, @Nullable BlockPos hut) {
         this.type = type;

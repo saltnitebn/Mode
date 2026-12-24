@@ -442,6 +442,7 @@ public class ColonistEntity extends PathfinderMob {
         if (level().isClientSide || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return super.hurt(source, amount);
         }
+        if (source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) && stepOut()) return false;
         if (isDowned()) return false;
         if (fr.colonie.player.Party.friendlyFire(this, source)) return false; // on ne blesse pas les siens
         if (amount >= getHealth() && !isBandit()) { // un brigand, lui, tombe pour de bon
@@ -473,6 +474,18 @@ public class ColonistEntity extends PathfinderMob {
             return true;
         }
         return super.hurt(source, amount);
+    }
+
+    /** Pris dans un mur (le bâtisseur pose des blocs là où il se tient) : il se dégage au lieu d'étouffer. */
+    private boolean stepOut() {
+        BlockPos at = blockPosition();
+        for (BlockPos p : BlockPos.withinManhattan(at, 4, 3, 4)) {
+            if (!fr.colonie.ai.WorkSite.standable(level(), p)) continue;
+            getNavigation().stop();
+            teleportTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
+            return true;
+        }
+        return false;
     }
 
     /** À terre, le colon reste facile à viser (la pose couchée vanilla fait 0,2 bloc). */

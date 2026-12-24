@@ -220,8 +220,10 @@ public class ChopTreeAction extends Action {
         double bestD = Double.MAX_VALUE;
         int tested = 0;
         List<BoundingBox> sites = level instanceof ServerLevel sl ? Guild.sites(sl, center) : List.of();
-        for (int dx = -radius; dx <= radius; dx += step) {
-            for (int dz = -radius; dz <= radius; dz += step) {
+        // une colonne sur deux seulement : on décale d'une recherche à l'autre pour finir par les voir toutes
+        int offX = step > 1 ? npc.getRandom().nextInt(step) : 0, offZ = step > 1 ? npc.getRandom().nextInt(step) : 0;
+        for (int dx = offX - radius; dx <= radius; dx += step) {
+            for (int dz = offZ - radius; dz <= radius; dz += step) {
                 int x = center.getX() + dx;
                 int z = center.getZ() + dz;
                 if (step > 1 && !level.hasChunkAt(new BlockPos(x, center.getY(), z))) continue; // terrain pas chargé : on n'y va pas

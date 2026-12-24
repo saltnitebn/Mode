@@ -151,6 +151,7 @@ public final class Candidates {
                         int n = m.getDefaultMaxStackSize() == 1 ? 1 : Math.max(1, Math.min(64, colony.project.missingCount));
                         list.add(new ObtainAction(npc, fr.colonie.construction.ConstructionService.alternatives(m), n, true, 0.6,
                                 "build_material", null));
+                        fr.colonie.construction.BuildAction.warnIfStuck(npc, colony);
                     } else {
                         colony.project.missing = null; // il l'a : retour au chantier
                     }
