@@ -67,6 +67,36 @@ public final class ColonieCommands {
                             return 1;
                         })))
                 .then(Commands.literal("politique").executes(ctx -> fr.colonie.politics.Politics.command(ctx.getSource())))
+                .then(Commands.literal("echoppes").requires(s -> s.hasPermission(2)).executes(ctx -> {
+                    var src = ctx.getSource();
+                    var level = src.getLevel();
+                    BlockPos hall = ColonyData.get(level).nearestTownHall(BlockPos.containing(src.getPosition()), 400);
+                    if (hall == null) {
+                        src.sendFailure(Component.literal("aucune ville"));
+                        return 0;
+                    }
+                    var shops = fr.colonie.social.Trades.shops(level, hall);
+                    for (var r : shops) {
+                        var stall = fr.colonie.ai.WorkSite.container(level, r.chest());
+                        if (stall == null) continue;
+                        var line = Component.empty().append(fr.colonie.social.Trades.title(r)).append(" " + r.firstName() + " ("
+                                + r.chest().toShortString() + ", " + r.coins() + " pièces) vend :");
+                        java.util.Set<net.minecraft.world.item.Item> sold = new java.util.HashSet<>();
+                        for (var w : fr.colonie.social.Trades.wares(level, r, stall)) {
+                            sold.add(w.sample().getItem());
+                            line.append(" " + w.count() + " ").append(w.sample().getHoverName()).append(",");
+                        }
+                        line.append(" | en réserve :");
+                        java.util.Map<net.minecraft.world.item.Item, Integer> back = new java.util.LinkedHashMap<>();
+                        for (int i = 0; i < stall.getContainerSize(); i++) {
+                            var s = stall.getItem(i);
+                            if (!s.isEmpty() && !sold.contains(s.getItem())) back.merge(s.getItem(), s.getCount(), Integer::sum);
+                        }
+                        back.forEach((it, n) -> line.append(" " + n + " ").append(it.getDescription()).append(","));
+                        src.sendSuccess(() -> line, false);
+                    }
+                    return shops.size();
+                }))
                 .then(Commands.literal("activite").requires(s -> s.hasPermission(2)).executes(ctx -> {
                     var src = ctx.getSource();
                     var level = src.getLevel();

@@ -79,7 +79,7 @@ public class ProvisionAction extends Action {
             if (seller == null || seller.pos().equals(pantry)) return Status.FAILURE;
             if (!moveNear(seller.pos(), 2.5)) return ticks > travelLimit(seller.pos()) ? Status.FAILURE : Status.RUNNING;
             // seulement ce qu'il peut payer comptant : pas de crédit ni d'aumône pour faire des réserves
-            ItemStack sample = sample(seller.container());
+            ItemStack sample = sample(sl, seller);
             if (sample.isEmpty()) return Status.FAILURE;
             int price = WorkSite.askingPrice(sl, seller, sample);
             int want = (int) Math.min(Math.min(BATCH, missing(sl)), npc.record().coins() / Math.max(1, price));
@@ -106,10 +106,14 @@ public class ProvisionAction extends Action {
         return Status.SUCCESS;
     }
 
-    private static ItemStack sample(Container c) {
+    /** Ce que ce vendeur lui servira (sa spécialité d'abord). */
+    private static ItemStack sample(ServerLevel sl, WorkSite.Seller seller) {
+        Container c = seller.container();
+        NpcRecord owner = seller.owner() == null ? null : fr.colonie.npc.NpcRegistry.get(sl.getServer()).find(seller.owner());
+        fr.colonie.social.Trades.Offer offer = owner == null ? null : WorkSite.offer(sl, owner, c, JobRules::isFood);
         for (int i = 0; i < c.getContainerSize(); i++) {
             ItemStack s = c.getItem(i);
-            if (JobRules.isFood(s)) return s;
+            if (offer != null ? offer.goods().test(s) : JobRules.isFood(s)) return s;
         }
         return ItemStack.EMPTY;
     }

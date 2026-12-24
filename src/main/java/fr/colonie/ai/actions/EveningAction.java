@@ -135,9 +135,11 @@ public class EveningAction extends Action {
         Container chest = WorkSite.container(sl, keeper.chest());
         if (chest == null || Economy.count(chest, JobRules::isFood) == 0) return true; // le garde-manger est vide : on cause
         WorkSite.Seller seller = new WorkSite.Seller(keeper.chest(), chest, keeper.id());
+        fr.colonie.social.Trades.Offer menu = WorkSite.offer(sl, keeper, chest, JobRules::isFood);
+        if (menu == null) return true;
         ItemStack sample = ItemStack.EMPTY;
         for (int i = 0; i < chest.getContainerSize() && sample.isEmpty(); i++) {
-            if (JobRules.isFood(chest.getItem(i))) sample = chest.getItem(i);
+            if (menu.goods().test(chest.getItem(i))) sample = chest.getItem(i);
         }
         if (npc.record().coins() < WorkSite.askingPrice(sl, seller, sample)) return true; // pas de quoi payer : pas de souper
         if (WorkSite.buy(npc, seller, JobRules::isFood, 1) <= 0) return true;

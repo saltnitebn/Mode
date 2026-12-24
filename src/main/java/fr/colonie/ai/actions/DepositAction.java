@@ -9,18 +9,23 @@ import fr.colonie.colony.Economy;
 import fr.colonie.colony.JobType;
 import fr.colonie.npc.ColonistEntity;
 import fr.colonie.npc.NpcRecord;
+import fr.colonie.social.Trades;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 
 /**
  * Écouler sa production : au poste hors de la ville (bois, champs, mine), il la range dans le coffre de son poste
  * quand un marchand de la ville fait la tournée avec son âne (il viendra la lui acheter, voir {@link
- * fr.colonie.social.Peddlers}) ; sinon, dans une ville à échoppes, il la vend au marchand (l'impôt est payé en pièces) ;
+ * fr.colonie.social.Peddlers}) ; sinon, dans une ville à échoppes, il la vend à l'échoppe dont c'est la spécialité
+ * (l'impôt est payé en pièces), et l'artisan qui tient échoppe met en vente chez lui ce qu'il fabrique ;
  * sinon il la range dans son coffre (la part des taxes part au grenier de l'hôtel de ville) pour la vendre
  * aux autres, ou, sans coffre, la vend à l'hôtel de ville.
  */
@@ -52,6 +57,35 @@ public class DepositAction extends Action {
         return n;
     }
 
+    /** Ce qu'il a sur lui à vendre à une échoppe : ni ce qu'il garde, ni ce qu'il vend lui-même à la sienne. */
+    private static List<ItemStack> goods(ColonistEntity npc) {
+        NpcRecord r = npc.record();
+        List<ItemStack> out = new ArrayList<>();
+        if (r.job() == JobType.MERCHANT || !(npc.level() instanceof ServerLevel sl)) return out;
+        int food = 0;
+        for (int i = 0; i < npc.getInventory().getContainerSize(); i++) {
+            ItemStack s = npc.getInventory().getItem(i);
+            if (s.isEmpty() || JobRules.keeps(r.job(), s) || fr.colonie.player.Justice.isStolen(s) || Trades.deals(sl, r, s)) continue;
+            if (JobRules.isFood(s) && food < JobRules.keepFood(r.job())) {
+                food += s.getCount();
+                continue;
+            }
+            out.add(s);
+        }
+        return out;
+    }
+
+    /** L'artisan qui tient échoppe a-t-il sur lui de quoi garnir son étal ? */
+    private static boolean ownWares(ColonistEntity npc) {
+        NpcRecord r = npc.record();
+        if (!(npc.level() instanceof ServerLevel sl) || !Trades.shopkeeper(r)) return false;
+        for (int i = 0; i < npc.getInventory().getContainerSize(); i++) {
+            ItemStack s = npc.getInventory().getItem(i);
+            if (!JobRules.keeps(r.job(), s) && Trades.deals(sl, r, s)) return true;
+        }
+        return false;
+    }
+
     @Override
     public double score() {
         int products = products(npc);
@@ -60,7 +94,7 @@ public class DepositAction extends Action {
             boolean day = WorkDay.workTime(npc.level());
             if (day && npc.emptySlots() > 2 && npc.count(fr.colonie.colony.ToolKind.PICKAXE::matches) > 0 && !MineAction.exhausted(npc)) return 0;
             if (!day && !WorkDay.night(npc.level())
-                    && (WorkSite.utility(npc, WorkSite.Utility.CHEST) != null || WorkSite.stall(npc) != null)) return 0.88;
+                    && (WorkSite.utility(npc, WorkSite.Utility.CHEST) != null || WorkSite.stall(npc, goods(npc)) != null)) return 0.88;
         }
         // poste hors de la ville, et un marchand qui fait la tournée avec son âne : la production reste au poste
         if (fr.colonie.social.Peddlers.keepsAtPost(npc)) {
@@ -69,8 +103,8 @@ public class DepositAction extends Action {
             if (products >= 16) return 0.5;
             return products >= 4 ? 0.3 : 0.1;
         }
-        // une échoppe en ville : on y vend sa production au marchand
-        if (npc.record().job() != JobType.MERCHANT && products > 0 && WorkSite.stall(npc) != null) {
+        // une échoppe en ville : on y vend sa production
+        if (npc.record().job() != JobType.MERCHANT && products > 0 && WorkSite.stall(npc, goods(npc)) != null) {
             if (npc.emptySlots() <= 2) return 0.85;
             if (products >= 16) return 0.5;
             return products >= 4 ? 0.3 : 0.1;
@@ -85,7 +119,8 @@ public class DepositAction extends Action {
         if (!npc.record().pending().isEmpty()) return 0.6;
         if (products == 0) return 0;
         // ville à échoppes, marchand sans le sou : il garde sa production pour la lui vendre plus tard
-        if (npc.record().job() != JobType.MERCHANT && npc.emptySlots() > 2 && stallTown()) return 0;
+        // (l'artisan, lui, met la sienne à son propre étal)
+        if (npc.record().job() != JobType.MERCHANT && npc.emptySlots() > 2 && stallTown() && !ownWares(npc)) return 0;
         if (npc.emptySlots() <= 2) return 0.85;
         if (products >= 24) return 0.5;
         return products >= 8 ? 0.3 : 0.1;
@@ -108,7 +143,7 @@ public class DepositAction extends Action {
     @Override
     protected Status tick() {
         if (ticks == 1 && npc.record().job() != JobType.MERCHANT && products(npc) > 0
-                && !fr.colonie.social.Peddlers.keepsAtPost(npc)) stall = WorkSite.stall(npc);
+                && !fr.colonie.social.Peddlers.keepsAtPost(npc)) stall = WorkSite.stall(npc, goods(npc));
         if (stall != null) return sellToStall(stall);
         BlockPos chestPos = WorkSite.utility(npc, WorkSite.Utility.CHEST);
         if (chestPos == null) return sellToHall();
@@ -181,47 +216,20 @@ public class DepositAction extends Action {
     }
 
     /**
-     * Vendre au marchand : il paie chaque objet à son prix (tant qu'il a de quoi) et le range dans son échoppe,
-     * pour le revendre plus cher. La part des taxes va d'abord à l'hôtel de ville.
+     * Vendre à une échoppe : elle paie chaque objet de son commerce au cours (tant qu'elle a de quoi) et le range, pour
+     * le revendre plus cher. La part des taxes va à l'hôtel de ville. Le reste ira à une autre échoppe, au voyage suivant.
      */
     private Status sellToStall(WorkSite.Seller st) {
         if (!moveNear(st.pos(), 2.5)) return ticks > travelLimit(st.pos()) ? Status.FAILURE : Status.RUNNING;
         if (!(npc.level() instanceof net.minecraft.server.level.ServerLevel sl)) return Status.FAILURE;
         NpcRecord merchant = fr.colonie.npc.NpcRegistry.get(sl.getServer()).find(st.owner());
         if (merchant == null) return Status.FAILURE;
-        ColonyData.Colony colony = npc.colony();
-        double rate = colony == null || !colony.founded ? 0 : colony.taxRate;
         NpcRecord r = npc.record();
         JobType job = r.job();
-        int food = 0;
         long earned = 0;
-        for (int i = 0; i < npc.getInventory().getContainerSize(); i++) {
-            ItemStack s = npc.getInventory().getItem(i);
-            if (s.isEmpty() || JobRules.keeps(job, s) || fr.colonie.player.Justice.isStolen(s)) continue;
-            if (JobRules.isFood(s) && food < JobRules.keepFood(job)) {
-                food += s.getCount();
-                continue;
-            }
-            int unit = Math.max(1, Economy.price(s));
-            int n = (int) Math.min(s.getCount(), merchant.coins() / unit);
-            if (n <= 0) break; // le marchand n'a plus de quoi payer
-            ItemStack rest = Economy.insert(st.container(), s.copyWithCount(n));
-            n -= rest.getCount();
-            if (n <= 0) break; // échoppe pleine
-            s.shrink(n);
-            merchant.addCoins(-(long) n * unit);
-            r.addCoins((long) n * unit);
-            earned += (long) n * unit;
-        }
+        for (ItemStack s : goods(npc)) earned += Trades.sell(sl, r, merchant, st.container(), s, s.getCount());
         // l'impôt de la ville, en pièces, sur ce qu'il a gagné
-        if (earned > 0 && colony != null && rate > 0) {
-            long tax = Math.round(earned * rate);
-            if (tax > 0) {
-                r.addCoins(-tax);
-                colony.treasury += tax;
-                ColonyData.get(sl).markDirty();
-            }
-        }
+        if (earned > 0) Trades.tax(sl, r, earned);
         npc.playSound(SoundEvents.VILLAGER_TRADE, 0.6f, 1.0f);
         // le mineur : ce que le marchand n'a pas pu payer va dans son coffre, il ne le redescend pas au fond
         if (job == JobType.MINER && products(npc) > 0 && WorkSite.utility(npc, WorkSite.Utility.CHEST) != null) {

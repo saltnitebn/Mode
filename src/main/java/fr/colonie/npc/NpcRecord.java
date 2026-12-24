@@ -132,6 +132,9 @@ public class NpcRecord {
     /** Où l'on a vu la bête pour la dernière fois (pour savoir si elle est perdue ou seulement hors de portée). */
     @javax.annotation.Nullable
     private BlockPos packSeen;
+    /** Marchand : la spécialité de son échoppe (voir {@link fr.colonie.social.Trades.Line}), null : pas encore choisie. */
+    @Nullable
+    private fr.colonie.social.Trades.Line stallLine;
     /** Son rêve et son épargne (voir {@link Ambition}), ou null : il n'en a pas (ou pas encore). */
     @Nullable
     private Ambition ambition;
@@ -239,6 +242,15 @@ public class NpcRecord {
 
     public void setPackAnimal(@javax.annotation.Nullable UUID id) {
         this.packAnimal = id;
+    }
+
+    @Nullable
+    public fr.colonie.social.Trades.Line stallLine() {
+        return stallLine;
+    }
+
+    public void setStallLine(@Nullable fr.colonie.social.Trades.Line line) {
+        this.stallLine = line;
     }
 
     @javax.annotation.Nullable
@@ -837,6 +849,7 @@ public class NpcRecord {
         if (purse) tag.putBoolean("purse", true);
         if (packAnimal != null) tag.putUUID("pack", packAnimal);
         putPos(tag, "packSeen", packSeen);
+        if (stallLine != null) tag.putString("stallLine", stallLine.id);
         if (ambition != null) tag.put("ambition", ambition.save(registries));
         if (master != null) tag.putUUID("master", master);
         if (retired) tag.putBoolean("retired", true);
@@ -919,6 +932,7 @@ public class NpcRecord {
         r.purse = tag.getBoolean("purse");
         if (tag.hasUUID("pack")) r.packAnimal = tag.getUUID("pack");
         r.packSeen = getPos(tag, "packSeen");
+        r.stallLine = fr.colonie.social.Trades.Line.byId(tag.getString("stallLine"));
         if (tag.contains("ambition", Tag.TAG_COMPOUND)) r.ambition = Ambition.load(tag.getCompound("ambition"), registries);
         if (tag.hasUUID("master")) r.master = tag.getUUID("master");
         r.retired = tag.getBoolean("retired");

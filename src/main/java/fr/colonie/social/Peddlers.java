@@ -243,27 +243,40 @@ public final class Peddlers {
         return chest.distSqr(c.hall) > (double) r * r;
     }
 
-    /** Un marchand de la ville a-t-il une bête pour faire la tournée des postes ? (recalculé toutes les 10 secondes) */
-    public static boolean served(ServerLevel level, BlockPos hall) {
+    /**
+     * Un marchand de la ville qui fait commerce de ces marchandises a-t-il une bête pour faire la tournée des postes ?
+     * (recalculé toutes les 10 secondes ; {@code goods} null : n'importe quel marchand)
+     */
+    public static boolean served(ServerLevel level, BlockPos hall, @Nullable Trades.Goods goods) {
         long now = level.getGameTime();
         long[] s = SERVED.get(hall);
         if (s == null || now - s[0] > 200) {
-            boolean any = false;
+            long kinds = 0; // un bit par rayon
             for (NpcRecord r : WorkSite.members(level, hall)) {
                 if (r.job() == JobType.MERCHANT && r.packAnimal() != null && r.chest() != null) {
-                    any = true;
-                    break;
+                    for (Trades.Goods g : Trades.deals(level, r)) kinds |= 1L << g.ordinal();
                 }
             }
-            s = new long[]{now, any ? 1 : 0};
+            s = new long[]{now, kinds};
             SERVED.put(hall, s);
         }
-        return s[1] == 1;
+        return goods == null ? s[1] != 0 : (s[1] >> goods.ordinal() & 1) != 0;
+    }
+
+    /** Ce que produit surtout ce travailleur, null si rien de particulier. */
+    @Nullable
+    private static Trades.Goods product(JobType job) {
+        return switch (job) {
+            case LUMBERJACK -> Trades.Goods.WOOD;
+            case MINER -> Trades.Goods.STONE;
+            case FARMER -> Trades.Goods.FARM;
+            default -> null;
+        };
     }
 
     /**
      * Le travailleur garde-t-il sa production à son poste, pour le marchand qui passera ? Oui s'il a un coffre hors de
-     * la ville, qu'il y reste de la place, et qu'un marchand de la ville a une bête de somme. Sinon il va vendre à
+     * la ville, qu'il y reste de la place, et qu'un marchand de ce commerce a une bête de somme. Sinon il va vendre à
      * l'échoppe, comme avant (rien ne reste bloqué).
      */
     public static boolean keepsAtPost(ColonistEntity npc) {
@@ -271,7 +284,7 @@ public final class Peddlers {
         if (r.job() == null || r.job() == JobType.MERCHANT || !(npc.level() instanceof ServerLevel sl)) return false;
         ColonyData.Colony c = npc.colony();
         BlockPos chest = r.chest();
-        if (c == null || chest == null || !served(sl, c.hall) || !outside(sl, c, chest)) return false;
+        if (c == null || chest == null || !served(sl, c.hall, product(r.job())) || !outside(sl, c, chest)) return false;
         Container box = WorkSite.container(sl, chest);
         return box != null && free(box) >= 2;
     }
@@ -291,6 +304,16 @@ public final class Peddlers {
         return v;
     }
 
+    /** La même valeur, en ne comptant que ce qui est du commerce de ce marchand. */
+    public static int tradeValue(ServerLevel level, NpcRecord merchant, Container box, @Nullable JobType workerJob) {
+        int v = 0;
+        for (int i = 0; i < box.getContainerSize(); i++) {
+            ItemStack s = box.getItem(i);
+            if (buyable(workerJob, s) && Trades.deals(level, merchant, s)) v += Economy.price(s) * s.getCount();
+        }
+        return v;
+    }
+
     // ---------- le marché conclu ----------
 
     /** Un lot : ce que le marchand emporterait (place du coffre et quantité), et sa valeur. */
@@ -298,15 +321,17 @@ public final class Peddlers {
 
     /**
      * Ce que le marchand peut emporter : ce qui tient dans le coffre de la bête et ce qu'il peut payer (au plus le
-     * juste prix, en gardant sa réserve).
+     * juste prix, en gardant sa réserve). D'abord ce qui est de son commerce ; s'il reste de la place, il débarrasse le
+     * travailleur du reste, qu'il revendra en ville à l'échoppe qui convient.
      */
-    public static Lot lot(AbstractChestedHorse d, Container box, @Nullable JobType workerJob, long budget) {
+    public static Lot lot(ServerLevel level, NpcRecord merchant, AbstractChestedHorse d, Container box, @Nullable JobType workerJob, long budget) {
         SimpleContainer room = copy(d);
         List<int[]> takes = new ArrayList<>();
         int value = 0;
-        for (int i = 0; i < box.getContainerSize(); i++) {
+        for (int k = 0; k < 2 * box.getContainerSize(); k++) {
+            int i = k % box.getContainerSize();
             ItemStack s = box.getItem(i);
-            if (!buyable(workerJob, s)) continue;
+            if (!buyable(workerJob, s) || Trades.deals(level, merchant, s) != k < box.getContainerSize()) continue;
             int unit = Math.max(1, Economy.price(s));
             int n = (int) Math.min(s.getCount(), (budget - value) / unit);
             if (n <= 0) continue;

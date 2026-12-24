@@ -105,7 +105,7 @@ public class PeddleAction extends Action {
         if (c == null || !c.hall.equals(w.hall()) || !Peddlers.outside(sl, c, w.chest())) return false;
         if (refused().getOrDefault(w.id(), 0L) > now) return false;
         Container box = WorkSite.container(sl, w.chest());
-        return box != null && Peddlers.stockValue(box, w.job()) >= Peddlers.WORTH_TRIP;
+        return box != null && Peddlers.tradeValue(sl, npc.record(), box, w.job()) >= Peddlers.WORTH_TRIP;
     }
 
     @SuppressWarnings("unchecked")
@@ -186,7 +186,7 @@ public class PeddleAction extends Action {
         Container box = WorkSite.container(sl, post);
         AbstractChestedHorse d = Peddlers.pack(sl, npc.record());
         if (box == null || d == null) return Status.FAILURE;
-        lot = Peddlers.lot(d, box, wr.job(), npc.record().coins() - Peddlers.RESERVE);
+        lot = Peddlers.lot(sl, npc.record(), d, box, wr.job(), npc.record().coins() - Peddlers.RESERVE);
         if (lot.value() <= 0) return giveUp(null);
         haggle = new Peddlers.Haggle(npc.record(), wr, box, lot.value());
         Peddlers.say(sl, npc, Component.translatable("talk.colonie.peddle.open", haggle.offer));

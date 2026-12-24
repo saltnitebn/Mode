@@ -76,6 +76,7 @@ public final class Candidates {
         if (npc.isChild()) return list; // les enfants jouent, mangent et dorment
         list.add(new fr.colonie.ai.actions.ProvisionAction(npc)); // à l'automne : les réserves pour l'hiver
         list.add(new DepositAction(npc));
+        list.add(new fr.colonie.ai.actions.ResellAction(npc)); // ce qui n'est pas de sa spécialité va à l'échoppe qui le vend
         list.add(new GatherItemsAction(npc));
         // la journée de travail : à son poste, même quand il n'y a rien de pressé
         list.add(new fr.colonie.ai.actions.WorkShiftAction(npc));
@@ -245,12 +246,23 @@ public final class Candidates {
         int bread = npc.count(s -> s.is(Items.BREAD));
         Container chest = WorkSite.ownChest(npc);
         int stock = bread + (chest == null ? 0 : Economy.count(chest, s -> s.is(Items.BREAD)));
-        if (stock >= 48) return; // assez de pain en réserve
+        if (stock >= breadStock(npc)) return; // assez de pain en réserve
         int wheat = npc.count(s -> s.is(Items.WHEAT)) + (chest == null ? 0 : Economy.count(chest, s -> s.is(Items.WHEAT)));
         boolean market = wheat < 3 && WorkSite.findSeller(npc, s -> s.is(Items.WHEAT)) != null;
         if (wheat >= 3 || market) {
             list.add(new ObtainAction(npc, List.of(Items.BREAD), bread + 1, false, 0.5, "cook", null));
         }
+    }
+
+    /** Le pain que le cuisinier tient prêt : c'est lui qui le vend à toute la ville (à partager entre les cuisiniers). */
+    private static int breadStock(ColonistEntity npc) {
+        if (!(npc.level() instanceof net.minecraft.server.level.ServerLevel sl) || npc.getTownHall() == null) return 48;
+        int people = 0, cooks = 0;
+        for (NpcRecord r : WorkSite.members(sl, npc.getTownHall())) {
+            people++;
+            if (r.job() == JobType.COOK) cooks++;
+        }
+        return Math.max(48, Math.min(192, people * 4 / Math.max(1, cooks)));
     }
 
     private static void addSmith(ColonistEntity npc, List<Action> list) {
@@ -261,7 +273,7 @@ public final class Candidates {
             list.add(new ObtainAction(npc, List.of(Items.FURNACE), 1, true, 0.45, "furnace", WorkSite.Utility.FURNACE));
         }
         orders(npc, list, JobType.SMITH);
-        // il forge ce qui manque au marché (une pièce de chaque) : outils, puis armures de fer ; le marchand les vend
+        // il forge ce qui manque au marché (une pièce de chaque) : outils, puis armures de fer ; il les vend à son échoppe
         if (WorkSite.ownChest(npc) == null) return;
         for (ToolKind kind : new ToolKind[]{ToolKind.AXE, ToolKind.PICKAXE, ToolKind.HOE, ToolKind.SWORD}) {
             if (onMarket(npc, kind::matches)) continue;
@@ -299,13 +311,13 @@ public final class Candidates {
     }
 
     /**
-     * Les commandes de la colonie (ce que personne n'a pu acheter ni fabriquer) : l'artisan fait les objets du mod,
-     * le forgeron tout le reste.
+     * Les commandes de la colonie (ce que personne n'a pu acheter ni fabriquer) : le forgeron fait les outils et
+     * le métal, l'artisan tout le reste.
      */
     private static void orders(ColonistEntity npc, List<Action> list, JobType me) {
         ColonyData.Colony colony = npc.colony();
         if (colony == null || colony.requests.isEmpty() || !(npc.level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
-        // à l'artisan les objets du mod (charrettes, roues…), au forgeron tout le reste
+        // au forgeron les outils et le métal, à l'artisan le reste (charrettes, roues, coffres…)
         java.util.Set<JobType> present = java.util.EnumSet.of(me);
         for (NpcRecord r : WorkSite.members(sl, colony.hall)) if (r.job() != null) present.add(r.job());
         Container chest = WorkSite.ownChest(npc);

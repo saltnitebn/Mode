@@ -286,7 +286,7 @@ public class ColonistEntity extends PathfinderMob {
         Component title = fr.colonie.colony.Ranks.title(r);
         if (title != null) name = name.copy().append(Component.literal(" – ")).append(title);
         else if (r.role() != NpcRole.NONE) name = name.copy().append(Component.literal(" – ")).append(r.role().displayName(r.female()));
-        else if (job != null) name = name.copy().append(Component.literal(" – ")).append(job.displayName());
+        else if (job != null) name = name.copy().append(Component.literal(" – ")).append(fr.colonie.social.Trades.title(r));
         return name;
     }
 
@@ -764,6 +764,7 @@ public class ColonistEntity extends PathfinderMob {
             // l'échoppe du marchand (comptoir, panneau, étalage), en ville de PNJ comme dans la colonie d'un joueur
             fr.colonie.social.Shops.moveIn(this, sl, home.npcOwned);
             fr.colonie.colony.TownLife.stallSign(this, sl);
+            if (r.job() == JobType.MERCHANT) refreshName(); // sa spécialité a pu changer
             fr.colonie.social.StallDisplay.refresh(this, sl);
         }
     }
