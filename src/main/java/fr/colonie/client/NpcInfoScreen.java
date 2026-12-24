@@ -142,7 +142,7 @@ public class NpcInfoScreen extends ColonieScreen {
                 addRenderableWidget(ColonieButton.wood(bx, by, bw, 19, label, b -> {
                     fr.colonie.core.network.ColonieNetwork.toServer(new AssignJobPayload(info.entityId(), id));
                     onClose();
-                }).item(AbilityIcons.ofJob(j)).left());
+                }).item(j == null ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK) : j.icon()).left());
             }
         }
     }

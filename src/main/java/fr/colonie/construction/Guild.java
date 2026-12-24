@@ -709,9 +709,15 @@ public final class Guild {
         long day = NpcInteractions.today(level);
         if (c.lastGuildDay == day) return;
         c.lastGuildDay = day;
-        c.guildRequests.removeIf(r -> day - r.day >= REQUEST_DAYS);
+        c.guildRequests.removeIf(r -> day - r.day >= REQUEST_DAYS || !stillAsks(level, r));
         for (Need n : needs(level, c)) addRequest(level, c, n, day);
         ColonyData.get(level).markDirty();
+    }
+
+    /** Le demandeur est toujours en vie (sinon sa requête tombe). */
+    public static boolean stillAsks(ServerLevel level, Request r) {
+        NpcRecord who = NpcRegistry.get(level.getServer()).find(r.requester);
+        return who != null && who.status() == NpcRecord.Status.VIVANT;
     }
 
     private static void addRequest(ServerLevel level, ColonyData.Colony c, Need n, long day) {
@@ -722,9 +728,7 @@ public final class Guild {
         if (e == null || rank(level, c).ordinal() < e.rank.ordinal()) return; // la ville ne peut pas encore le commander
         Request r = new Request(c.nextGuildId++, n.type, n.job, n.level, n.requester, n.requesterName, n.reason, day, n.upgradeOf);
         c.guildRequests.add(r);
-        PopulationService.tellLord(level.getServer(), c, Component.translatable("guild.colonie.request.new", n.requesterName,
-                Component.translatable("guild.colonie.order_name", n.type.displayName(n.job), n.level),
-                Component.translatable("guild.colonie.reason." + n.reason)).withStyle(ChatFormatting.AQUA));
+        fr.colonie.colony.HallMenu.ping(level, c);
     }
 
     /** Un bébé est né dans la colonie du joueur : sa famille demande une maison. */

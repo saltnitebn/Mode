@@ -82,7 +82,7 @@ Poser un hôtel de ville crée d'abord un **camp** : des voyageurs peuvent s'y i
 ni impôts ni naissances. Pour **fonder** la colonie (accroupi + clic sur l'hôtel de ville, ou
 `/colonie fonder`), il faut réunir **5 personnes** (le seigneur compte, pas les enfants), dont **un
 bâtisseur**, et **120 points de nourriture** dans l'hôtel de ville (un pain = 5). Un clic normal sur
-l'hôtel de ville affiche ce qui manque. Les colonies des anciennes sauvegardes sont déjà fondées.
+l'hôtel de ville ouvre son menu, qui liste ce qui manque. Les colonies des anciennes sauvegardes sont déjà fondées.
 
 ### Recrutement
 
@@ -156,11 +156,18 @@ serveur revérifie tout. Un parchemin perdu se refait depuis la Table des plans.
 noblesse : village au départ, **bourg quand vous êtes baron** (ou plus) ; la cité reste réservée à Unterlinden.
 
 **4. Les requêtes des habitants** (colonie du joueur) : chaque jour, les habitants affichent leurs besoins au
-**Tableau des requêtes** (**Maj + clic droit sur l'hôtel de ville**) : une famille sans maison ou un bébé né → une
+**menu de l'hôtel de ville** (**clic droit**, voir « Le menu de l'hôtel de ville ») : une famille sans maison ou un bébé né → une
 maison ; le refuge plein → un refuge ; un ouvrier plus doué que son atelier (10 niveaux de métier par niveau
 d'atelier) → l'amélioration ; moins d'un garde pour 8 habitants et pas de caserne → une caserne (si le rang le
 permet). **Accepter** = commande + paiement, et **+5 de confiance** du demandeur ; **refuser** = **−3**. Une requête
 non traitée disparaît au bout de 5 jours.
+
+**Le menu de l'hôtel de ville** (**clic droit sur l'hôtel de ville**) rassemble toutes les requêtes, qui ne passent plus
+par le chat : matériaux qui manquent au chantier ou aux réparations, outils que personne ne peut vendre ni fabriquer,
+bâtiments demandés, ordres sans emplacement, rêves qui attendent le seigneur ; pour un camp, ce qu'il manque pour
+fonder. **Donner** prend dans l'inventaire ce qu'il faut (jamais un objet enchanté ou renommé) et le range au grenier, où
+l'habitant vient se servir. En bas : le **grenier** (ou **accroupi + clic droit, mains vides**) et la Table des plans. Une nouvelle
+requête affiche seulement un court rappel au-dessus de la barre d'objets, une fois par minute au plus.
 
 **5. Les chefs des villes de PNJ** : chaque mois (5 jours), le chef de chaque ville (le roi, sinon le seigneur, sinon le
 maire) examine les besoins avec les mêmes règles, **commande le plus urgent s'il a le trésor**, et choisit seul

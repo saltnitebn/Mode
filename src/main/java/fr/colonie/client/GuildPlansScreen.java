@@ -20,7 +20,7 @@ import java.util.List;
 
 /**
  * La « Table des plans » de la Guilde des bâtisseurs (clic droit sur la hutte du bâtisseur) et le « Tableau des
- * requêtes » (Maj + clic droit sur l'hôtel de ville). À gauche, le catalogue ; à droite, le bâtiment choisi :
+ * requêtes » (aussi au menu de l'hôtel de ville, {@link HallScreen}). À gauche, le catalogue ; à droite, le bâtiment choisi :
  * aperçu (taille, nombre de blocs), prix, matériaux, durée, effet en jeu, rang requis, et le bouton « Commander »
  * (grisé si le trésor ne suffit pas ou si le rang est trop bas). En bas : la file des commandes de la ville.
  */
@@ -69,7 +69,7 @@ public class GuildPlansScreen extends ColonieScreen {
 
     private static ItemStack icon(CompoundTag t) {
         BuildingType bt = type(t);
-        return bt == null ? ItemStack.EMPTY : BuildOrdersScreen.icon(bt, job(t));
+        return bt == null ? ItemStack.EMPTY : bt.icon(job(t));
     }
 
     @Nullable
@@ -226,7 +226,7 @@ public class GuildPlansScreen extends ColonieScreen {
         // trésor, rang, bâtisseurs
         Component head = Component.translatable("screen.colonie.guild.head", data.getLong("treasury"),
                 fr.colonie.construction.Guild.Rank.values()[Math.min(2, data.getInt("rank"))].displayName(), data.getInt("builders"));
-        ColonieGui.ink(g, font, head, x0 + w - 12 - font.width(head), y0 + 26, ColonieGui.INK_SOFT);
+        ColonieGui.ink(g, font, head, x0 + w - 12 - font.width(head), y0 + 13, ColonieGui.INK_SOFT);
 
         if (tab.equals("plans")) renderPlans(g);
         else renderRequests(g);

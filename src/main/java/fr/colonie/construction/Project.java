@@ -30,6 +30,8 @@ public final class Project {
     /** Le panneau du chantier, ou null. */
     @Nullable
     public BlockPos sign;
+    /** Barrières qui manquaient pour la palissade (colonie du joueur : demandées au menu de l'hôtel de ville). */
+    public int fencesMissing;
     /** Objet qui manque en ce moment (pour la fiche et les commandes), ou null. */
     @Nullable
     public transient net.minecraft.world.item.Item missing;
@@ -56,6 +58,7 @@ public final class Project {
         t.putInt("level", level);
         t.putInt("guild", guildId);
         t.putLongArray("site", siteBlocks.stream().mapToLong(BlockPos::asLong).toArray());
+        if (fencesMissing > 0) t.putInt("fences", fencesMissing);
         if (sign != null) t.putLong("sign", sign.asLong());
         return t;
     }
@@ -76,6 +79,7 @@ public final class Project {
         p.level = Math.max(1, t.getInt("level"));
         p.guildId = t.contains("guild") ? t.getInt("guild") : -1;
         for (long l : t.getLongArray("site")) p.siteBlocks.add(BlockPos.of(l));
+        p.fencesMissing = t.getInt("fences");
         if (t.contains("sign")) p.sign = BlockPos.of(t.getLong("sign"));
         return p;
     }

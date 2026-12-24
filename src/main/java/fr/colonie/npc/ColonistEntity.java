@@ -372,6 +372,7 @@ public class ColonistEntity extends PathfinderMob {
         NpcRecord r = record();
         if (r.hut() != null) ColonyData.get(sl).release(r.hut(), getUUID());
         r.setHut(null);
+        if (r.job() != job) ColonyData.get(sl).clearRequests(r.hall(), getUUID());
         r.setJob(job);
         r.setWorkplace(null);
         mineStep = 0;
