@@ -36,7 +36,14 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 ## Nouveautés de cette version
 
-### Les bâtisseurs réparent les dégâts (dernière mise à jour)
+### L'échoppe posée par le joueur marche (dernière mise à jour)
+
+- Posez l'**échoppe du marchand** près de votre hôtel de ville, puis un **coffre simple et vide** juste contre elle :
+  le marchand de la colonie en fait son étal, avec le panneau « Échoppe de … » et les marchandises posées dessus.
+- Il ne touche jamais à un coffre qui contient déjà quelque chose : vos affaires ne sont pas mises en vente.
+- Clic droit sur l'échoppe : elle dit ce qui lui manque (un marchand, un coffre ou un hôtel de ville).
+
+### Les bâtisseurs réparent les dégâts
 
 Un creeper explose au milieu de la ville ? Un zombie enfonce une porte ? La ville se répare toute seule :
 
