@@ -36,7 +36,21 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 ## Nouveautés de cette version
 
-### La cathédrale couverte, des maisons entières, des huttes plus belles (dernière mise à jour)
+### Tout se fait depuis la table de métier (dernière mise à jour)
+
+- **Plus de coffre ni d'établi à côté** : la hutte d'un ouvrier est sa table de métier. Clic droit dessus : son stock
+  (54 cases), ce qu'il fait, son outil, et ses consignes. Mettez-y directement une pioche ou une hache, il la prendra.
+- **Bûcheron** : deux boutons, **Replanter** (il coupe et remet une pousse) ou **Raser** (il coupe sans replanter, puis
+  arrache les pousses et les herbes autour de sa hutte).
+- **Bâtisseur** : le bouton **Plans** ouvre les plans de construction. Le bouton **Fiche** ouvre la fiche de l'ouvrier.
+- **Chacun fabrique sa table** : donnez un métier à un habitant, il prend le bois et la pierre à l'hôtel de ville (ou
+  chez les autres, ou coupe un arbre) et pose sa table lui-même. Il faut un peu de pierre pour l'outil de la recette.
+- **Le bâtisseur construit seul** : il prend n'importe quel bois de l'hôtel de ville ou des habitants, en fait des
+  planches, et ne réclame un matériau qu'après avoir cherché partout pendant une minute.
+- **Vos anciens mondes** : le contenu du coffre d'un ouvrier passe tout seul dans sa table, sans rien perdre, et le
+  coffre vide y est rangé. Le marchand garde son coffre : c'est son comptoir.
+
+### La cathédrale couverte, des maisons entières, des huttes plus belles
 
 - **La cathédrale a son toit** : une couverture d'ardoise sur la nef, le transept et le chœur, et des lanternes sous
   la charpente.

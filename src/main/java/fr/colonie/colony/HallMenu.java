@@ -74,7 +74,7 @@ public final class HallMenu {
         Container granary = WorkSite.container(level, c.hall);
         Component builder = builderName(level, c);
         Project p = c.project;
-        if (p != null && p.missing != null) {
+        if (p != null && p.stuck(level.getGameTime())) { // pas ce qu'il est encore en train de chercher ou de fabriquer
             out.add(supply(granary, "site", p.missing, ConstructionService.accepts(p.missing), p.missingCount, builder,
                     material(p.missing, Component.translatable("hall.colonie.why.site", p.type.displayName(p.job)))));
         }

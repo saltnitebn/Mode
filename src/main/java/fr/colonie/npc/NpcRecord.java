@@ -60,7 +60,7 @@ public class NpcRecord {
     /** Lieu de travail : l'atelier, ou un coin choisi près de l'hôtel de ville. */
     @Nullable
     private BlockPos workplace;
-    /** Coffre, établi et fourneau du colon (posés par lui). */
+    /** Coffre, établi et fourneau du colon (posés par lui) ; avec un atelier, coffre et établi sont sa table de métier. */
     @Nullable
     private BlockPos chest;
     @Nullable
@@ -563,7 +563,12 @@ public class NpcRecord {
         return hut;
     }
 
+    /** Change d'atelier. La table de métier qu'il quitte reste à l'atelier, avec son contenu : elle n'est plus son rangement. */
     public void setHut(@Nullable BlockPos hut) {
+        if (this.hut != null && !this.hut.equals(hut)) {
+            if (this.hut.equals(chest)) chest = null;
+            if (this.hut.equals(table)) table = null;
+        }
         this.hut = hut;
     }
 

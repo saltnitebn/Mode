@@ -160,7 +160,7 @@ public final class StallDisplay {
     /** Celui qui tient l'échoppe de ce coffre, ou null. */
     @Nullable
     private static NpcRecord owner(ServerLevel sl, BlockPos chest) {
-        if (!sl.getBlockState(chest).is(Blocks.CHEST)) return null;
+        if (!fr.colonie.colony.TownLife.isStall(sl, chest)) return null;
         for (NpcRecord r : NpcRegistry.get(sl.getServer()).all()) {
             if (r.status() == NpcRecord.Status.VIVANT && Trades.shopkeeper(r) && chest.equals(r.chest())) return r;
         }

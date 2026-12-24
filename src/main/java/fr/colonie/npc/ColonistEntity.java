@@ -75,6 +75,9 @@ public class ColonistEntity extends PathfinderMob {
     /** Cause de la mort à graver (clé de traduction). */
     private String deathCause = "death.colonie.accident";
     private final NpcBrain brain = new NpcBrain(this);
+    private final Attention attention = new Attention(this);
+    /** Sans hôtel de ville depuis tant de ticks (0 : il en a un, ou n'en a jamais eu). */
+    private int hallLost;
     /** Le corps disparaît sans que la personne meure (retour « sur le papier »). */
     private boolean vanishing;
 
@@ -243,6 +246,11 @@ public class ColonistEntity extends PathfinderMob {
 
     public NpcBrain brain() {
         return brain;
+    }
+
+    /** Ce qui l'arrête quand un joueur l'aborde. */
+    public Attention attention() {
+        return attention;
     }
 
     public int getMineStep() {
@@ -443,6 +451,7 @@ public class ColonistEntity extends PathfinderMob {
         if (level().isClientSide || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return super.hurt(source, amount);
         }
+        if (source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) && stepOut()) return false;
         if (isDowned()) return false;
         if (fr.colonie.player.Party.friendlyFire(this, source)) return false; // on ne blesse pas les siens
         if (amount >= getHealth() && !isBandit()) { // un brigand, lui, tombe pour de bon
@@ -474,6 +483,18 @@ public class ColonistEntity extends PathfinderMob {
             return true;
         }
         return super.hurt(source, amount);
+    }
+
+    /** Pris dans un mur (le bâtisseur pose des blocs là où il se tient) : il se dégage au lieu d'étouffer. */
+    private boolean stepOut() {
+        BlockPos at = blockPosition();
+        for (BlockPos p : BlockPos.withinManhattan(at, 4, 3, 4)) {
+            if (!fr.colonie.ai.WorkSite.standable(level(), p)) continue;
+            getNavigation().stop();
+            teleportTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
+            return true;
+        }
+        return false;
     }
 
     /** À terre, le colon reste facile à viser (la pose couchée vanilla fait 0,2 bloc). */
@@ -589,6 +610,18 @@ public class ColonistEntity extends PathfinderMob {
         return best;
     }
 
+    /** Son meilleur outil de cette famille (vide : il n'en a pas). */
+    public ItemStack bestToolStack(fr.colonie.colony.ToolKind kind) {
+        int best = bestTool(kind);
+        if (best < 0) return ItemStack.EMPTY;
+        if (kind.matches(getMainHandItem()) && fr.colonie.colony.ToolKind.quality(getMainHandItem()) == best) return getMainHandItem();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack s = inventory.getItem(i);
+            if (kind.matches(s) && fr.colonie.colony.ToolKind.quality(s) == best) return s;
+        }
+        return ItemStack.EMPTY;
+    }
+
     /** Ramasse ce qui traîne par terre (pommes, pousses, butin…) s'il a de la place dans son sac. */
     @Override
     public boolean wantsToPickUp(ItemStack stack) {
@@ -653,6 +686,7 @@ public class ColonistEntity extends PathfinderMob {
             }
             return; // à terre : plus d'IA
         }
+        if (level() instanceof ServerLevel sl) attention.tick(sl);
         super.customServerAiStep();
         if (++maintainTimer % 20 == 0) maintain();
     }
@@ -715,13 +749,18 @@ public class ColonistEntity extends PathfinderMob {
 
         if (townHall == null) {
             setTownHall(data.nearestTownHall(blockPosition(), 64));
-            if (townHall == null) return;
+            if (townHall == null) {
+                // sa colonie n'existe plus : il attend cinq minutes qu'on repose un hôtel de ville, puis s'en va hors de vue
+                if (hallLost > 0 && (hallLost += 20) > HALL_LOST_PATIENCE && fr.colonie.world.Wanderers.unseen(sl, this)) discard();
+                return;
+            }
+            hallLost = 0;
         }
         BlockPos moved = data.forward(townHall); // l'hôtel de ville a déménagé dans un plus grand bâtiment
         if (!moved.equals(townHall)) setTownHall(moved);
         if (!townHall.equals(r.hall())) r.setHall(townHall);
         if (sl.isLoaded(townHall) && !(sl.getBlockState(townHall).getBlock() instanceof TownHallBlock)) {
-            discard(); // l'hôtel de ville a disparu : la colonie se dissout
+            loseHall(sl);
             return;
         }
 
@@ -730,6 +769,7 @@ public class ColonistEntity extends PathfinderMob {
             boolean ok = sl.getBlockState(r.hut()).getBlock() instanceof HutBlock hb && hb.job() == r.job()
                     && getUUID().equals(data.workerOf(r.hut()));
             if (!ok) {
+                fr.colonie.ai.WorkTable.lost(this);
                 r.setHut(null);
                 r.setWorkplace(null);
             }
@@ -752,6 +792,8 @@ public class ColonistEntity extends PathfinderMob {
             }
         }
         if (r.job() != null && r.workplace() == null) r.setWorkplace(WorkSite.pickWorkplace(this, sl));
+        // à son atelier, tout se fait depuis la table de métier : l'ancien coffre y est vidé
+        if (r.hut() != null && maintainTimer % 100 == 0) fr.colonie.ai.WorkTable.settle(this);
         // le marchand et son âne : la bête reste près de l'échoppe entre deux tournées
         if (r.packAnimal() != null && maintainTimer % 100 == 60) fr.colonie.social.Peddlers.tend(this, sl);
         // l'éleveur et son enclos : les petits adoptés, les bêtes ramenées, les bêtes à vendre en trop à l'écurie
@@ -770,12 +812,36 @@ public class ColonistEntity extends PathfinderMob {
         }
     }
 
+    /** Cinq minutes. */
+    private static final int HALL_LOST_PATIENCE = 6000;
+
+    /**
+     * L'hôtel de ville a disparu : il ne s'évapore pas avec lui. Il garde ses affaires et reste sur place ; un hôtel de
+     * ville reposé tout près le reprend, sinon il finit par quitter la région.
+     */
+    private void loseHall(ServerLevel sl) {
+        BlockPos old = townHall;
+        assignJob(null);
+        record().setHall(null);
+        townHall = null;
+        clearRestriction();
+        hallLost = 20;
+        if (level().getGameTime() - lastHallNews > 200) { // une annonce pour toute la colonie, pas une par habitant
+            lastHallNews = level().getGameTime();
+            fr.colonie.world.Wanderers.tellNear(sl, old, 96,
+                    Component.translatable("msg.colonie.hall_lost", HALL_LOST_PATIENCE / 1200).withStyle(net.minecraft.ChatFormatting.YELLOW));
+        }
+    }
+
+    private static long lastHallNews = -1000;
+
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (player instanceof ServerPlayer sp) {
             ItemStack held = player.getItemInHand(hand);
             NpcRecord r = record();
+            attention.talk(sp);
             if (isDowned()) {
                 if (held.is(net.minecraft.world.item.Items.GOLDEN_APPLE) || held.is(net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE)) {
                     if (!player.getAbilities().instabuild) held.shrink(1);
@@ -850,6 +916,8 @@ public class ColonistEntity extends PathfinderMob {
         boolean lord = c != null && c.isLord(sp.getUUID());
         NpcDescriber.Sheet sheet = NpcDescriber.sheet(r, ColonieCalendar.get(sp.server).totalTicks(), jobName(), sp.getUUID(), this);
         java.util.List<Component> about = new java.util.ArrayList<>(fr.colonie.social.NpcActions.infoLines(sp, this));
+        Component where = WorkerSheet.whereabouts(sp, this);
+        if (where != null) about.addFirst(where.copy().withStyle(net.minecraft.ChatFormatting.GOLD));
         if (c != null) {
             about.add(Component.translatable("npc.colonie.colony_line", ColonyData.displayName(c))
                     .withStyle(net.minecraft.ChatFormatting.GRAY));
@@ -866,11 +934,16 @@ public class ColonistEntity extends PathfinderMob {
         about.addAll(sheet.about());
         Relation rel = r.relation(sp.getUUID());
         Component what = r.role() != NpcRole.NONE ? r.role().displayName() : jobName();
-        Component subtitle = c == null ? what
-                : Component.empty().append(what).append(" · ").append(ColonyData.displayName(c));
+        net.minecraft.network.chat.MutableComponent subtitle = Component.empty().append(what).append(" · ")
+                .append(Component.translatable("npc.colonie.years", r.years(ColonieCalendar.get(sp.server).totalTicks())));
+        if (c != null) subtitle.append(" · ").append(ColonyData.displayName(c));
+        // de loin (fiche ouverte depuis l'atelier), on lit sa fiche ; pour ses quêtes et ses affaires, il faut aller le voir
+        java.util.List<fr.colonie.core.network.QuestOffer> offers = where != null ? java.util.List.of()
+                : fr.colonie.quest.QuestService.offers(sp, this);
+        if (offers.size() > NpcInfoPayload.MAX_OFFERS) offers = offers.subList(0, NpcInfoPayload.MAX_OFFERS);
         fr.colonie.core.network.ColonieNetwork.toPlayer(sp, new NpcInfoPayload(getId(), lord, Component.literal(r.fullName()),
                 subtitle, Math.round(r.food()), rel.trust(), rel.level().displayName(), about, sheet.skillXp(),
-                sheet.memories(), fr.colonie.quest.QuestService.offers(sp, this)));
+                sheet.memories(), offers));
     }
 
     // ---------- sauvegarde ----------

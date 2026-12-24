@@ -3,6 +3,8 @@ package fr.colonie.ai;
 import fr.colonie.colony.ColonyData;
 import fr.colonie.colony.Economy;
 import fr.colonie.colony.JobType;
+import fr.colonie.colony.block.HutBlock;
+import fr.colonie.colony.block.WorkTableBlockEntity;
 import fr.colonie.npc.ColonistEntity;
 import fr.colonie.npc.NpcRecord;
 import fr.colonie.npc.NpcRegistry;
@@ -16,15 +18,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -111,6 +112,17 @@ public final class WorkSite {
             return block.asItem();
         }
 
+        /** Ce bloc convient-il ? La table de métier sert de coffre et d'établi. */
+        boolean fits(Level level, BlockPos p) {
+            BlockState s = level.getBlockState(p);
+            if (s.is(block)) return true;
+            return switch (this) {
+                case CHEST -> level.getBlockEntity(p) instanceof WorkTableBlockEntity;
+                case TABLE -> s.getBlock() instanceof HutBlock;
+                case FURNACE -> false;
+            };
+        }
+
         @Nullable
         BlockPos get(NpcRecord r) {
             return switch (this) {
@@ -131,15 +143,19 @@ public final class WorkSite {
 
     /**
      * Le bloc utilitaire du colon s'il existe encore. S'il a disparu, on en cherche un du même type
-     * libre autour du lieu de travail (que personne d'autre n'utilise) ; sinon null.
+     * libre autour du lieu de travail (que personne d'autre n'utilise) ; sinon null. Celui qui a un atelier fait
+     * tout à sa table de métier : c'est son coffre et son établi.
      */
     @Nullable
     public static BlockPos utility(ColonistEntity npc, Utility u) {
         NpcRecord r = npc.record();
         Level level = npc.level();
+        if (u != Utility.FURNACE && r.hut() != null && !r.hut().equals(u.get(r))) WorkTable.settle(npc);
         BlockPos p = u.get(r);
-        if (p != null && level.isLoaded(p) && level.getBlockState(p).is(u.block)) return p;
         if (p != null && !level.isLoaded(p)) return p;
+        // une table de métier n'est à lui que s'il tient encore l'atelier
+        boolean left = p != null && level.getBlockState(p).getBlock() instanceof HutBlock && !p.equals(r.hut());
+        if (p != null && !left && u.fits(level, p)) return p;
         u.set(r, null);
         // les établis peuvent être partagés : on réutilise celui qu'on trouve à côté
         if (u == Utility.TABLE && r.workplace() != null) {
@@ -159,19 +175,20 @@ public final class WorkSite {
         NpcRecord r = npc.record();
         BlockPos base = around != null ? around : r.workplace() != null ? r.workplace() : npc.blockPosition();
         Level level = npc.level();
-        BlockPos spot = findSpot(level, base);
-        if (spot == null && around == null) spot = findSpot(level, npc.blockPosition()); // ex. lieu de travail au bord de l'eau
+        BlockPos spot = findSpot(level, base, q -> true);
+        if (spot == null && around == null) spot = findSpot(level, npc.blockPosition(), q -> true); // ex. lieu de travail au bord de l'eau
         if (spot == null) return null;
         if (npc.remove(s -> s.is(u.item()), 1) < 1) return null;
         level.setBlockAndUpdate(spot, u.block.defaultBlockState());
         u.set(r, spot.immutable());
+        if (u == Utility.TABLE) WorkTable.rememberSpareTable(npc, spot);
         npc.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         return spot;
     }
 
     /** Une case libre, au sol ferme, au sec, dans un rayon de 6 blocs. */
     @Nullable
-    private static BlockPos findSpot(Level level, BlockPos base) {
+    static BlockPos findSpot(Level level, BlockPos base, Predicate<BlockPos> allowed) {
         BlockPos spot = null;
         for (int radius = 1; radius <= 6 && spot == null; radius++) {
             for (int dx = -radius; dx <= radius && spot == null; dx++) {
@@ -181,7 +198,7 @@ public final class WorkSite {
                         BlockPos q = base.offset(dx, dy, dz);
                         if (level.getBlockState(q).canBeReplaced() && level.getFluidState(q).isEmpty()
                                 && level.getBlockState(q.below()).isFaceSturdy(level, q.below(), net.minecraft.core.Direction.UP)
-                                && level.getBlockState(q.above()).isAir()) {
+                                && level.getBlockState(q.above()).isAir() && allowed.test(q)) {
                             spot = q;
                             break;
                         }
@@ -264,20 +281,6 @@ public final class WorkSite {
         return best;
     }
 
-    /** Tout ce qui se trouve dans les échoppes de la ville (pour choisir un ingrédient qu'on pourra vraiment acheter). */
-    public static Set<Item> onSale(ColonistEntity npc) {
-        Set<Item> out = new HashSet<>();
-        if (!(npc.level() instanceof ServerLevel level) || npc.getTownHall() == null) return out;
-        for (NpcRecord r : Trades.shops(level, npc.getTownHall())) {
-            Container c = r.id().equals(npc.getUUID()) ? null : container(level, r.chest());
-            for (int i = 0; c != null && i < c.getContainerSize(); i++) {
-                ItemStack s = c.getItem(i);
-                if (!s.isEmpty() && Trades.offer(level, r, c, st -> st.is(s.getItem())) != null) out.add(s.getItem());
-            }
-        }
-        return out;
-    }
-
     /**
      * Ce que cet habitant vend, de ce qui est cherché ; null : rien. Dans une ville sans marchand, chacun vend à ses
      * voisins ce qu'il a dans son coffre, comme avant.
@@ -286,6 +289,34 @@ public final class WorkSite {
     public static Trades.Offer offer(ServerLevel level, NpcRecord r, Container c, Predicate<ItemStack> wanted) {
         if (Trades.shopkeeper(r)) return Trades.offer(level, r, c, wanted);
         return forSale(c, r.job(), wanted) > 0 ? new Trades.Offer(wanted, true) : null;
+    }
+
+    /**
+     * En dernier recours, pour travailler (son outil, sa table, un chantier) : ce que l'échoppe n'a pas, chez un autre
+     * habitant au-delà de la réserve de son métier, sinon au grenier de l'hôtel de ville. Sans cela, dans une ville à
+     * échoppes, le bois du bûcheron et du grenier dormait pendant que le bâtisseur réclamait des planches.
+     *
+     * @param townPays le trésor de la ville paie (chantier) : peu importe ce qu'il a en bourse
+     */
+    @Nullable
+    public static Seller lastResort(ColonistEntity npc, Predicate<ItemStack> wanted, boolean townPays) {
+        if (!(npc.level() instanceof ServerLevel level) || npc.getTownHall() == null) return null;
+        Seller best = null;
+        double bestD = Double.MAX_VALUE;
+        for (NpcRecord r : members(level, npc.getTownHall())) {
+            if (r.id().equals(npc.getUUID()) || r.chest() == null) continue;
+            Container c = container(level, r.chest());
+            if (c == null || forSale(c, r.job(), wanted) == 0) continue;
+            if (!townPays && !canAfford(npc, c, wanted, Trades.marksUp(level, r))) continue;
+            double d = r.chest().distSqr(npc.blockPosition());
+            if (d < bestD) {
+                bestD = d;
+                best = new Seller(r.chest(), c, r.id());
+            }
+        }
+        if (best != null) return best;
+        Container hall = container(level, npc.getTownHall());
+        return hall != null && Economy.count(hall, wanted) > 0 ? new Seller(npc.getTownHall(), hall, null) : null;
     }
 
     /** La ville a-t-elle au moins une échoppe tenue (un marchand avec son coffre) ? */

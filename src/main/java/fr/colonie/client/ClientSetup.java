@@ -22,6 +22,11 @@ public final class ClientSetup {
         private ModEvents() {}
 
         @SubscribeEvent
+        public static void onSetup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
+            event.enqueueWork(() -> net.minecraft.client.gui.screens.MenuScreens.register(Reg.WORK_TABLE_MENU.get(), WorkTableScreen::new));
+        }
+
+        @SubscribeEvent
         public static void onRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(Reg.COLONIST.get(), ColonistRenderer::new);
             event.registerEntityRenderer(Reg.CART_ENTITY.get(), CartRenderer::new);
@@ -64,7 +69,8 @@ public final class ClientSetup {
         /** Infobulles aux couleurs du thème (fond sombre, liseré doré) dans les écrans du mod. */
         @SubscribeEvent
         public static void onTooltipColor(net.minecraftforge.client.event.RenderTooltipEvent.Color event) {
-            if (!(net.minecraft.client.Minecraft.getInstance().screen instanceof ColonieScreen)) return;
+            var screen = net.minecraft.client.Minecraft.getInstance().screen;
+            if (!(screen instanceof ColonieScreen) && !(screen instanceof WorkTableScreen)) return;
             event.setBackground(ColonieTheme.alpha(ColonieTheme.DEEP, 0xF0));
             event.setBorderStart(ColonieTheme.OLD_GOLD);
             event.setBorderEnd(ColonieTheme.shade(ColonieTheme.OLD_GOLD, 0.55));

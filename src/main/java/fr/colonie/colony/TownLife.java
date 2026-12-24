@@ -83,6 +83,12 @@ public final class TownLife {
     /** Écart entre le panneau d'un artisan sans atelier et celui d'une autre échoppe, en blocs. */
     private static final int SPACING = 4;
 
+    /** Un étal : le coffre du marchand (ou de l'artisan sans atelier), ou la table de métier de l'artisan. */
+    public static boolean isStall(ServerLevel sl, BlockPos pos) {
+        return sl.getBlockState(pos).is(Blocks.CHEST)
+                || sl.getBlockEntity(pos) instanceof fr.colonie.colony.block.WorkTableBlockEntity;
+    }
+
     /** Une autre échoppe a déjà son panneau à deux pas : un artisan sans atelier n'en ajoute pas un de plus. */
     private static boolean crowded(ServerLevel sl, BlockPos at) {
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-SPACING, -2, -SPACING), at.offset(SPACING, 2, SPACING))) {
@@ -98,7 +104,7 @@ public final class TownLife {
     public static void stallSign(ColonistEntity npc, ServerLevel sl) {
         NpcRecord r = npc.record();
         BlockPos chest = r.chest();
-        if (chest == null || !sl.isLoaded(chest) || !sl.getBlockState(chest).is(Blocks.CHEST)) return;
+        if (chest == null || !sl.isLoaded(chest) || !isStall(sl, chest)) return;
         BlockPos at = chest.above();
         boolean shop = r.job() == JobType.MERCHANT || fr.colonie.social.Trades.shopkeeper(r)
                 && (r.hut() != null ? r.hut().distSqr(chest) <= WORKSHOP * WORKSHOP
@@ -112,11 +118,11 @@ public final class TownLife {
         // échoppe, deux côtés sont libres : celui de la rue (où s'ouvre le coffre) passe avant celui du marchand
         int rot = 0;
         int best = -1;
-        net.minecraft.core.Direction opens = sl.getBlockState(chest).getValue(net.minecraft.world.level.block.ChestBlock.FACING);
+        net.minecraft.core.Direction opens = sl.getBlockState(chest).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING);
         for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
             BlockPos front = chest.relative(d);
-            if (!sl.getBlockState(front).isAir() || !sl.getBlockState(front.above()).isAir()) continue;
-            int score = d == opens ? 2 : 1;
+            if (!sl.getBlockState(front.above()).isAir()) continue; // on ne lirait pas le panneau
+            int score = (sl.getBlockState(front).isAir() ? 2 : 0) + (d == opens ? 1 : 0);
             if (score > best) {
                 best = score;
                 rot = net.minecraft.world.level.block.state.properties.RotationSegment.convertToSegment(d);
@@ -157,6 +163,20 @@ public final class TownLife {
                 && be.getFrontText().getMessage(1, false).getContents()
                         instanceof net.minecraft.network.chat.contents.TranslatableContents t
                 && (t.getKey().startsWith(TRADE_SIGN) || t.getKey().equals("sign.colonie.stall.1")); // l'ancien « Échoppe de … »
+    }
+
+    /** L'artisan emporte son étal à sa table de métier : l'ancien coffre perd son panneau (celui d'un marchand reste). */
+    public static void closeCraftStall(ServerLevel sl, BlockPos chest) {
+        BlockPos at = chest.above();
+        if (!isStallSign(sl, at) || !(sl.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.SignBlockEntity be)) return;
+        if (!(be.getFrontText().getMessage(1, false).getContents()
+                instanceof net.minecraft.network.chat.contents.TranslatableContents t)) return;
+        for (JobType j : new JobType[]{JobType.SMITH, JobType.COOK, JobType.ARTISAN}) {
+            if (t.getKey().startsWith(TRADE_SIGN + j.id() + ".")) {
+                sl.removeBlock(at, false);
+                return;
+            }
+        }
     }
 
     /** Un métier vient de changer : il faudra rechoisir le lieu de travail. */

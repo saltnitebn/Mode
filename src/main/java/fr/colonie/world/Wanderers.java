@@ -140,6 +140,11 @@ public final class Wanderers {
         else FADING.add(body.getUUID());
     }
 
+    /** Finalement, il reste : son corps n'a plus à s'en aller. */
+    static void stay(ColonistEntity body) {
+        FADING.remove(body.getUUID());
+    }
+
     /** Une fois par seconde. */
     static void tickFading(ServerLevel level) {
         if (FADING.isEmpty()) return;
@@ -201,6 +206,31 @@ public final class Wanderers {
         return r.status() == NpcRecord.Status.VIVANT && r.hall() != null && idle
                 && r.role() == fr.colonie.npc.NpcRole.NONE && r.attire() == 0 && r.caravan() == 0 && r.clan() == 0 && !r.fence() && r.hunting() == null && r.companion() == null
                 && r.training() <= 0 && r.stage(now) == NpcRecord.LifeStage.ADULTE;
+    }
+
+    /**
+     * À défaut d'un endroit hors de vue : le bord de la ville le plus loin des joueurs (à plus de 24 blocs), d'où il
+     * arrivera à pied ; ou null.
+     */
+    @Nullable
+    public static BlockPos edgeSpot(ServerLevel level, BlockPos hall, int radius) {
+        BlockPos best = null;
+        double bestD = 24 * 24;
+        double turn = level.random.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < 16; i++) {
+            double a = turn + i * Math.PI / 8;
+            BlockPos p = new BlockPos(hall.getX() + (int) (Math.cos(a) * radius), hall.getY(), hall.getZ() + (int) (Math.sin(a) * radius));
+            if (!level.isPositionEntityTicking(p)) continue;
+            BlockPos s = surface(level, p.getX(), p.getZ());
+            if (!fr.colonie.ai.WorkSite.standable(level, s) || Math.abs(s.getY() - hall.getY()) > 12) continue;
+            double d = Double.MAX_VALUE;
+            for (ServerPlayer pl : level.players()) if (!pl.isSpectator()) d = Math.min(d, pl.distanceToSqr(Vec3.atCenterOf(s)));
+            if (d > bestD) {
+                bestD = d;
+                best = s;
+            }
+        }
+        return best;
     }
 
     /** Un endroit libre dans la ville, hors de vue, où quelqu'un qui rentre peut réapparaître ; ou null. */

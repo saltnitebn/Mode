@@ -25,6 +25,7 @@ public class ColonieMod {
         Reg.BLOCKS.register(modBus);
         Reg.ITEMS.register(modBus);
         Reg.BLOCK_ENTITIES.register(modBus);
+        Reg.MENUS.register(modBus);
         Reg.ENTITIES.register(modBus);
         Reg.TABS.register(modBus);
         modBus.addListener(ColonieMod::onAttributes);

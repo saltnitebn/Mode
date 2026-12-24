@@ -66,7 +66,7 @@ import java.util.UUID;
 public class Caravans extends SavedData {
     private static final String NAME = "colonie_caravans";
     /** Vitesse sur le papier, en blocs par seconde (à peu près le pas d'un marcheur). */
-    private static final double SPEED = 2.2;
+    public static final double SPEED = 2.2;
     /** Un joueur à moins de cette distance : la caravane apparaît. */
     private static final double SHOW = 96, HIDE = 150;
     /** Repos au marché, et attente d'une escorte (en ticks). */
@@ -1297,12 +1297,25 @@ public class Caravans extends SavedData {
                 r.setStatus(NpcRecord.Status.PARTI, fr.colonie.time.ColonieCalendar.get(level.getServer()).totalTicks());
                 return true;
             }
-            if (Wanderers.body(level, r.id()) != null) return false; // son ancien corps n'est pas encore parti
+            ColonistEntity walker = Wanderers.body(level, r.id());
+            if (walker != null) {
+                if (walker.blockPosition().distSqr(town.hall) > Math.pow(ColonyData.radius(town.hall), 2)) return false; // pas encore parti
+                // un joueur l'a suivi des yeux tout du long : il est arrivé sur ses deux jambes
+                r.setCaravan(0);
+                Wanderers.stay(walker);
+                walker.setTownHall(town.hall);
+                walker.refreshName();
+                return true;
+            }
             if (!level.isLoaded(town.hall)) {
                 // la ville dort : il est rentré ; son corps reviendra avec la ville (il n'y en a pas d'autre)
                 return false;
             }
-            BlockPos spot = Wanderers.homeSpot(level, town.hall, town.radius);
+            // le rayon de la colonie d'un joueur n'est pas enregistré (0) : on demande le rayon réel
+            int radius = ColonyData.radius(town.hall);
+            BlockPos spot = Wanderers.homeSpot(level, town.hall, radius);
+            // un joueur qui reste au milieu de sa colonie en terrain découvert : on entre par le bord, au loin
+            if (spot == null && now > h.readyAt() + 600) spot = Wanderers.edgeSpot(level, town.hall, radius);
             if (spot == null) return false;
             r.setCaravan(0);
             ColonistEntity body = Wanderers.spawn(level, r, spot);
@@ -1313,6 +1326,8 @@ public class Caravans extends SavedData {
             body.setTownHall(town.hall);
             body.refreshName();
             if (r.job() == JobType.GUARD) Ranks.equipGuard(body, Ranks.rank(r));
+            if (!town.npcOwned) fr.colonie.population.PopulationService.tellLord(level.getServer(), town,
+                    Component.translatable("msg.colonie.came_home", r.fullName(), ColonyData.displayName(town)).withStyle(ChatFormatting.GREEN));
             return true;
         });
         setDirty();
