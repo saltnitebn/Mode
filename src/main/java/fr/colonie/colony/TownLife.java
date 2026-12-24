@@ -101,22 +101,38 @@ public final class TownLife {
         }
         var rotation = net.minecraft.world.level.block.StandingSignBlock.ROTATION;
         if (sl.getBlockState(at).is(BlockTags.STANDING_SIGNS)) {
+            if (!isStallSign(sl, at)) return; // le panneau d'un joueur : on n'y touche pas
             // un panneau déjà posé (avant cette version, il pouvait regarder un mur) : on le tourne vers l'allée
             if (sl.getBlockState(at).getValue(rotation) != rot) sl.setBlock(at, sl.getBlockState(at).setValue(rotation, rot), 3);
+            writeStallSign(sl, at, r.firstName()); // l'échoppe a pu changer de marchand
             return;
         }
         if (!sl.getBlockState(at).isAir()) return;
         sl.setBlock(at, Blocks.SPRUCE_SIGN.defaultBlockState().setValue(rotation, rot), 3);
-        if (sl.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.SignBlockEntity be) {
-            var text = new net.minecraft.world.level.block.entity.SignText()
-                    .setMessage(1, Component.translatable("sign.colonie.stall.1"))
-                    .setMessage(2, Component.translatable("sign.colonie.stall.2", r.firstName()));
-            be.setText(text, true);
-            be.setText(text, false);
-            be.setWaxed(true);
-            be.setChanged();
-            sl.sendBlockUpdated(at, be.getBlockState(), be.getBlockState(), 3);
-        }
+        writeStallSign(sl, at, r.firstName());
+    }
+
+    private static void writeStallSign(ServerLevel sl, BlockPos at, String name) {
+        if (!(sl.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.SignBlockEntity be)) return;
+        Component line = Component.translatable("sign.colonie.stall.2", name);
+        if (be.getFrontText().getMessage(2, false).equals(line)) return;
+        var text = new net.minecraft.world.level.block.entity.SignText()
+                .setMessage(1, Component.translatable("sign.colonie.stall.1"))
+                .setMessage(2, line);
+        be.setText(text, true);
+        be.setText(text, false);
+        be.setWaxed(true);
+        be.setChanged();
+        sl.sendBlockUpdated(at, be.getBlockState(), be.getBlockState(), 3);
+    }
+
+    /** Est-ce un panneau « Échoppe de … » posé par un marchand (et non le panneau d'un joueur) ? */
+    public static boolean isStallSign(ServerLevel sl, BlockPos pos) {
+        return sl.getBlockState(pos).is(BlockTags.STANDING_SIGNS)
+                && sl.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.SignBlockEntity be
+                && be.getFrontText().getMessage(1, false).getContents()
+                        instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                && t.getKey().equals("sign.colonie.stall.1");
     }
 
     /** Un métier vient de changer : il faudra rechoisir le lieu de travail. */

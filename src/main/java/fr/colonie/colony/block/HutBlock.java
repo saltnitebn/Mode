@@ -4,6 +4,9 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import fr.colonie.colony.JobType;
 import fr.colonie.colony.ColonyData;
+import fr.colonie.npc.NpcRecord;
+import fr.colonie.npc.NpcRegistry;
+import fr.colonie.social.Shops;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -81,6 +84,8 @@ public class HutBlock extends HorizontalDirectionalBlock {
             BlockPos hall = ColonyData.get(sl).nearestTownHall(pos, ColonyData.maxRadius());
             if (hall == null) {
                 player.displayClientMessage(Component.translatable("msg.colonie.no_town_hall", ColonyData.radius()), true);
+            } else if (job == JobType.MERCHANT) {
+                player.sendSystemMessage(Component.translatable("msg.colonie.shop_hut.placed"));
             }
         }
     }
@@ -99,6 +104,7 @@ public class HutBlock extends HorizontalDirectionalBlock {
             }
             UUID workerId = ColonyData.get(sl).workerOf(pos);
             Entity worker = workerId == null ? null : sl.getEntity(workerId);
+            if (job == JobType.MERCHANT && merchantHint(sl, pos, workerId, player)) return InteractionResult.SUCCESS;
             Component who = worker != null && worker.isAlive()
                     ? worker.getDisplayName()
                     : Component.translatable("msg.colonie.no_worker");
@@ -106,5 +112,21 @@ public class HutBlock extends HorizontalDirectionalBlock {
             player.displayClientMessage(Component.translatable("msg.colonie.hut_info_level", job.displayName(), who, h == null ? 1 : h.level), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Échoppe d'une colonie de joueur qui ne marche pas encore : dit ce qui lui manque. Faux si tout va bien. */
+    private static boolean merchantHint(ServerLevel sl, BlockPos pos, @Nullable UUID workerId, Player player) {
+        ColonyData data = ColonyData.get(sl);
+        BlockPos hall = data.nearestTownHall(pos, ColonyData.maxRadius());
+        ColonyData.Colony c = hall == null ? null : data.colony(hall);
+        if (hall != null && (c == null || c.npcOwned)) return false;
+        NpcRecord r = workerId == null ? null : NpcRegistry.get(sl.getServer()).find(workerId);
+        Component hint;
+        if (hall == null) hint = Component.translatable("msg.colonie.no_town_hall", ColonyData.radius());
+        else if (r == null) hint = Component.translatable("msg.colonie.shop_hut.no_merchant");
+        else if (!Shops.atCounter(pos, r.chest())) hint = Component.translatable("msg.colonie.shop_hut.no_chest", r.firstName());
+        else return false;
+        player.sendSystemMessage(hint);
+        return true;
     }
 }

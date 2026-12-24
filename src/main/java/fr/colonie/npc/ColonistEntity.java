@@ -743,9 +743,10 @@ public class ColonistEntity extends PathfinderMob {
         if (r.ambition() != null && maintainTimer % 100 == 20) fr.colonie.social.Ambitions.tend(this, sl);
         // dans une ville de PNJ : le bûcheron en forêt, le fermier aux champs, le mineur hors des rues
         ColonyData.Colony home = data.colony(townHall);
-        if (home != null && home.npcOwned && r.job() != null && maintainTimer % 100 == 40) {
-            fr.colonie.colony.TownLife.place(this, sl, home);
-            fr.colonie.social.Shops.moveIn(this, sl);
+        if (home != null && r.job() != null && maintainTimer % 100 == 40) {
+            if (home.npcOwned) fr.colonie.colony.TownLife.place(this, sl, home);
+            // l'échoppe du marchand (comptoir, panneau, étalage), en ville de PNJ comme dans la colonie d'un joueur
+            fr.colonie.social.Shops.moveIn(this, sl, home.npcOwned);
             fr.colonie.colony.TownLife.stallSign(this, sl);
             fr.colonie.social.StallDisplay.refresh(this, sl);
         }
