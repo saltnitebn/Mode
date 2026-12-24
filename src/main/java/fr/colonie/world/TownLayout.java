@@ -117,6 +117,13 @@ public final class TownLayout {
             Room church = churches.stream().max(Comparator.comparingInt(r -> r.cells.size())).get();
             List<NpcRecord> clergy = new ArrayList<>(people(level, hall, NpcRole.PRIEST));
             clergy.addAll(people(level, hall, NpcRole.POPE));
+            if (clergy.isEmpty()) { // une église sans personne pour la servir : la ville a son prêtre
+                ColonistEntity pr = Populator.spawn(level, hall, church.spot, false, null, NpcRole.PRIEST, null);
+                if (pr != null) {
+                    Populator.arm(pr, fr.colonie.player.PlayerClass.PRIEST);
+                    clergy.add(pr.record());
+                }
+            }
             for (int i = 0; i < clergy.size(); i++) {
                 send(level, clergy.get(i), church.cells.get((int) ((long) i * 7919 % church.cells.size())));
             }

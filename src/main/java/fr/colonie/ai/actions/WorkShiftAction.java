@@ -72,7 +72,7 @@ public class WorkShiftAction extends Action {
         }
         if (!equipped) {
             JobType job = npc.record().job();
-            if (job != null && job.tool() != fr.colonie.colony.ToolKind.NONE) npc.equip(job.tool()::matches);
+            if (job != null && job.tool() != fr.colonie.colony.ToolKind.NONE) npc.equipBest(job.tool());
             equipped = true;
         }
         if (focus != null) npc.getLookControl().setLookAt(Vec3.atCenterOf(focus));
