@@ -4,6 +4,8 @@ import com.mojang.serialization.Codec;
 import fr.colonie.skills.Skill;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import javax.annotation.Nullable;
 
@@ -69,6 +71,24 @@ public enum JobType implements StringRepresentable {
     /** Un colon sans emploi peut-il choisir ce métier tout seul ? */
     public boolean autoAssignable() {
         return autoAssignable;
+    }
+
+    /** L'objet qui représente ce métier dans les menus. */
+    public ItemStack icon() {
+        return new ItemStack(switch (this) {
+            case LUMBERJACK -> Items.IRON_AXE;
+            case MINER -> Items.IRON_PICKAXE;
+            case FARMER -> Items.IRON_HOE;
+            case SMITH -> Items.ANVIL;
+            case COOK -> Items.BREAD;
+            case GUARD -> Items.IRON_SWORD;
+            case BUILDER -> Items.BRICKS;
+            case ENGINEER -> Items.CRAFTING_TABLE;
+            case MERCHANT -> Items.EMERALD;
+            case ARTISAN -> fr.colonie.core.Reg.WHEEL.get();
+            case BREEDER -> Items.SADDLE;
+            case HEALER -> Items.ALLIUM;
+        });
     }
 
     public Component displayName() {
