@@ -8,12 +8,15 @@ import fr.colonie.ColonieMod;
 import fr.colonie.colony.block.HutBlock;
 import fr.colonie.colony.block.TownHallBlock;
 import fr.colonie.colony.block.TownHallBlockEntity;
+import fr.colonie.colony.block.WorkTableBlockEntity;
+import fr.colonie.colony.block.WorkTableMenu;
 import fr.colonie.npc.ColonistEntity;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -37,6 +40,7 @@ public final class Reg {
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, ColonieMod.MODID);
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ColonieMod.MODID);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, ColonieMod.MODID);
+    public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, ColonieMod.MODID);
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ColonieMod.MODID);
 
     private static <B extends Block> RegistryObject<B> block(String name, Function<BlockBehaviour.Properties, B> factory,
@@ -134,6 +138,14 @@ public final class Reg {
     // ---- bloc-entité ----
     public static final RegistryObject<BlockEntityType<TownHallBlockEntity>> TOWN_HALL_BE = BLOCK_ENTITIES.register("town_hall",
             () -> BlockEntityType.Builder.of(TownHallBlockEntity::new, TOWN_HALL.get()).build(null));
+    /** La table de métier : une pour chaque hutte, sauf l'échoppe du marchand (son étal est un coffre). */
+    public static final RegistryObject<BlockEntityType<WorkTableBlockEntity>> WORK_TABLE_BE = BLOCK_ENTITIES.register("work_table",
+            () -> BlockEntityType.Builder.of(WorkTableBlockEntity::new, BLOCKS.getEntries().stream().map(RegistryObject::get)
+                    .filter(b -> b instanceof HutBlock h && h.job() != JobType.MERCHANT).toArray(Block[]::new)).build(null));
+
+    // ---- écrans avec cases ----
+    public static final RegistryObject<MenuType<WorkTableMenu>> WORK_TABLE_MENU = MENUS.register("work_table",
+            () -> net.minecraftforge.common.extensions.IForgeMenuType.create(WorkTableMenu::new));
 
     public static final RegistryObject<BlockEntityType<GraveBlockEntity>> GRAVE_BE = BLOCK_ENTITIES.register("grave",
             () -> BlockEntityType.Builder.of(GraveBlockEntity::new, GRAVE.get()).build(null));

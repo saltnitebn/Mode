@@ -588,6 +588,18 @@ public class ColonistEntity extends PathfinderMob {
         return best;
     }
 
+    /** Son meilleur outil de cette famille (vide : il n'en a pas). */
+    public ItemStack bestToolStack(fr.colonie.colony.ToolKind kind) {
+        int best = bestTool(kind);
+        if (best < 0) return ItemStack.EMPTY;
+        if (kind.matches(getMainHandItem()) && fr.colonie.colony.ToolKind.quality(getMainHandItem()) == best) return getMainHandItem();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack s = inventory.getItem(i);
+            if (kind.matches(s) && fr.colonie.colony.ToolKind.quality(s) == best) return s;
+        }
+        return ItemStack.EMPTY;
+    }
+
     /** Ramasse ce qui traîne par terre (pommes, pousses, butin…) s'il a de la place dans son sac. */
     @Override
     public boolean wantsToPickUp(ItemStack stack) {
@@ -729,6 +741,7 @@ public class ColonistEntity extends PathfinderMob {
             boolean ok = sl.getBlockState(r.hut()).getBlock() instanceof HutBlock hb && hb.job() == r.job()
                     && getUUID().equals(data.workerOf(r.hut()));
             if (!ok) {
+                fr.colonie.ai.WorkTable.lost(this);
                 r.setHut(null);
                 r.setWorkplace(null);
             }
@@ -751,6 +764,8 @@ public class ColonistEntity extends PathfinderMob {
             }
         }
         if (r.job() != null && r.workplace() == null) r.setWorkplace(WorkSite.pickWorkplace(this, sl));
+        // à son atelier, tout se fait depuis la table de métier : l'ancien coffre y est vidé
+        if (r.hut() != null && maintainTimer % 100 == 0) fr.colonie.ai.WorkTable.settle(this);
         // le marchand et son âne : la bête reste près de l'échoppe entre deux tournées
         if (r.packAnimal() != null && maintainTimer % 100 == 60) fr.colonie.social.Peddlers.tend(this, sl);
         // l'éleveur et son enclos : les petits adoptés, les bêtes ramenées, les bêtes à vendre en trop à l'écurie

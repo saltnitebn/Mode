@@ -30,13 +30,14 @@ import java.util.Set;
 
 /**
  * Bûcheron : abat un arbre naturel près de son lieu de travail, bûche par bûche en partant du haut, puis replante
- * une pousse. Sans hache, il va trois fois moins vite. Il ne touche ni aux chantiers ni aux constructions.
+ * une pousse (sauf si sa table de métier dit de raser). Un ouvrier d'un autre métier qui ne trouve de bois nulle part
+ * coupe aussi le sien (voir {@link ObtainAction}). Sans hache, il va trois fois moins vite. Il ne touche ni aux chantiers ni aux constructions.
  */
 public class ChopTreeAction extends Action {
     private static final int RADIUS = 24;
     /** Temps pour couper une bûche à la hache (3 secondes), divisé par l'efficacité du bûcheron. */
     private static final int TICKS_PER_LOG = 60;
-    private static final String MEM_TREE = "tree";
+    public static final String MEM_TREE = "tree";
     private static final String SAVED_TREE = "colonieTree";
     private static final String MEM_SEARCH = "treeSearch";
 
@@ -99,7 +100,7 @@ public class ChopTreeAction extends Action {
         ticks = 0; // le délai d'abandon ne compte que le temps passé sans avancer
         tree = null;
         if (!log.equals(base)) return Status.RUNNING;
-        replant(level, state);
+        if (!fr.colonie.ai.WorkTable.clearLand(npc)) replant(level, state); // consigne « raser » : il ne replante rien
         forget();
         return Status.SUCCESS;
     }

@@ -338,34 +338,39 @@ public class RepairAction extends Action {
     }
 
     /**
-     * Une échoppe de la ville qui vend ce matériau, à un prix que le trésor peut payer. Partagé avec les chantiers
-     * de la Guilde des bâtisseurs ({@link BuildAction}) : même chaîne de matériaux que les réparations.
+     * Qui vend ce matériau en ville, à un prix que le trésor peut payer : une échoppe, sinon un autre habitant (le bois
+     * du bûcheron, la pierre du mineur) au-delà de la réserve de son métier. Partagé avec les chantiers de la Guilde des bâtisseurs ({@link BuildAction}) : même chaîne de matériaux que les réparations.
      */
     @Nullable
     static BlockPos stallFor(ColonistEntity npc, ServerLevel level, ColonyData.Colony c, Predicate<ItemStack> ok) {
         BlockPos best = null;
         double bestD = Double.MAX_VALUE;
+        boolean fromShop = false;
         for (NpcRecord r : WorkSite.members(level, c.hall)) {
-            if (r.job() != JobType.MERCHANT || r.chest() == null || r.id().equals(npc.getUUID())) continue;
+            if (r.chest() == null || r.id().equals(npc.getUUID())) continue;
             Container box = WorkSite.container(level, r.chest());
             if (box == null) continue;
-            ItemStack sample = sample(box, ok);
+            boolean shop = r.job() == JobType.MERCHANT;
+            if (!shop && fromShop) continue; // l'échoppe d'abord, puis le bûcheron, le mineur…
+            ItemStack sample = sample(box, r.job(), ok);
             if (sample.isEmpty()) continue;
             int price = WorkSite.askingPrice(level, new WorkSite.Seller(r.chest(), box, r.id()), sample);
             if (c.treasury < price) continue;
             double d = r.chest().distSqr(npc.blockPosition());
-            if (d < bestD) {
+            if (d < bestD || shop && !fromShop) {
                 bestD = d;
                 best = r.chest();
+                fromShop = shop;
             }
         }
         return best;
     }
 
-    private static ItemStack sample(Container box, Predicate<ItemStack> ok) {
+    /** Un objet de ce coffre qui convient et que son propriétaire vend (hors réserve de son métier). */
+    private static ItemStack sample(Container box, @Nullable JobType job, Predicate<ItemStack> ok) {
         for (int i = 0; i < box.getContainerSize(); i++) {
             ItemStack s = box.getItem(i);
-            if (!s.isEmpty() && ok.test(s)) return s;
+            if (!s.isEmpty() && ok.test(s) && WorkSite.forSale(box, job, o -> o.is(s.getItem())) > 0) return s;
         }
         return ItemStack.EMPTY;
     }
@@ -428,16 +433,18 @@ public class RepairAction extends Action {
      * Achète jusqu'à {@code want} objets à cette échoppe, payés sur le trésor de la ville (le marchand est payé, rien
      * ne se crée). Retourne le nombre acheté. Partagé avec les chantiers de la Guilde des bâtisseurs.
      */
-    static int buyAt(ColonistEntity npc, ServerLevel level, ColonyData.Colony c, BlockPos source, Predicate<ItemStack> ok, int want) {
+    public static int buyAt(ColonistEntity npc, ServerLevel level, ColonyData.Colony c, BlockPos source, Predicate<ItemStack> ok, int want) {
         Container box = WorkSite.container(level, source);
         NpcRecord owner = null;
         for (NpcRecord r : WorkSite.members(level, c.hall)) if (source.equals(r.chest())) owner = r;
         if (box == null || owner == null || want <= 0) return 0;
-        ItemStack sample = sample(box, ok);
+        ItemStack sample = sample(box, owner.job(), ok);
         if (sample.isEmpty()) return 0;
         int price = Math.max(1, WorkSite.askingPrice(level, new WorkSite.Seller(source, box, owner.id()), sample));
-        int n = (int) Math.min(want, c.treasury / price);
-        ItemStack got = n > 0 ? Economy.take(box, ok, n) : ItemStack.EMPTY;
+        Item kind = sample.getItem();
+        // chez un habitant qui n'est pas marchand, la réserve de son métier n'est pas à vendre
+        int n = (int) Math.min(Math.min(want, c.treasury / price), WorkSite.forSale(box, owner.job(), s -> s.is(kind)));
+        ItemStack got = n > 0 ? Economy.take(box, s -> s.is(kind), n) : ItemStack.EMPTY;
         if (got.isEmpty()) return 0;
         long cost = (long) price * got.getCount();
         c.treasury -= cost;

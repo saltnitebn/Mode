@@ -299,12 +299,13 @@ public class BuildAction extends Action {
         if (!moveNear(target, 3.0)) return moveTicks() > 900 ? Status.FAILURE : Status.RUNNING;
         Container from = ownHas ? ownC : WorkSite.container(npc.level(), c.hall);
         if (from != null) {
+            makeRoom(from);
             for (Map.Entry<Item, Integer> e : toFetch.entrySet()) {
                 var ok = ConstructionService.accepts(e.getKey());
                 int have = npc.count(ok);
                 int want = e.getValue() - have;
                 // les lits ne s'empilent pas : un emplacement par lit
-                for (int guard = 0; want > 0 && npc.emptySlots() > 2 && guard < 16; guard++) {
+                for (int guard = 0; want > 0 && npc.emptySlots() > 0 && guard < 16; guard++) {
                     ItemStack got = Economy.take(from, ok, want);
                     if (got.isEmpty()) break;
                     want -= got.getCount();
@@ -319,6 +320,20 @@ public class BuildAction extends Action {
         }
         toFetch = null;
         return Status.RUNNING;
+    }
+
+    /**
+     * Le sac plein de terre et de pierres des chantiers d'avant, il ne pouvait plus rien prendre : il allait et venait sans
+     * poser un bloc. Il laisse donc ce qui ne sert pas à ce ravitaillement là où il se sert.
+     */
+    private void makeRoom(Container at) {
+        if (npc.emptySlots() > 4) return;
+        for (int i = 0; i < npc.getInventory().getContainerSize(); i++) {
+            ItemStack s = npc.getInventory().getItem(i);
+            if (!(s.getItem() instanceof net.minecraft.world.item.BlockItem)) continue;
+            if (toFetch.keySet().stream().anyMatch(it -> ConstructionService.accepts(it).test(s))) continue;
+            npc.getInventory().setItem(i, Economy.insert(at, s));
+        }
     }
 
     private void perform(ServerLevel level, ColonyData.Colony c, ConstructionService.Step s, @Nullable Item item, boolean guild) {
