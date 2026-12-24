@@ -2,6 +2,7 @@ package fr.colonie.ai.actions;
 
 import fr.colonie.ai.Action;
 import fr.colonie.ai.JobRules;
+import fr.colonie.ai.WorkDay;
 import fr.colonie.ai.WorkSite;
 import fr.colonie.colony.ColonyData;
 import fr.colonie.colony.Economy;
@@ -30,6 +31,11 @@ public class DepositAction extends Action {
 
     /** Nombre d'objets qui seraient rangés. */
     public static int products(ColonistEntity npc) {
+        return products(npc, false);
+    }
+
+    /** @param granary seulement ce que le grenier de la ville accepte */
+    private static int products(ColonistEntity npc, boolean granary) {
         JobType job = npc.record().job();
         int food = 0;
         int n = 0;
@@ -40,6 +46,7 @@ public class DepositAction extends Action {
                 food += s.getCount();
                 continue;
             }
+            if (granary && !JobRules.granaryAccepts(s)) continue;
             n += s.getCount();
         }
         return n;
@@ -48,6 +55,13 @@ public class DepositAction extends Action {
     @Override
     public double score() {
         int products = products(npc);
+        if (npc.record().job() == JobType.MINER && products > 0) {
+            // le mineur reste au fond toute la journée (sauf sac plein) et remonte tout le soir, avant la taverne
+            boolean day = WorkDay.workTime(npc.level());
+            if (day && npc.emptySlots() > 2 && npc.count(fr.colonie.colony.ToolKind.PICKAXE::matches) > 0 && !MineAction.exhausted(npc)) return 0;
+            if (!day && !WorkDay.night(npc.level())
+                    && (WorkSite.utility(npc, WorkSite.Utility.CHEST) != null || WorkSite.stall(npc) != null)) return 0.88;
+        }
         // poste hors de la ville, et un marchand qui fait la tournée avec son âne : la production reste au poste
         if (fr.colonie.social.Peddlers.keepsAtPost(npc)) {
             if (products == 0) return 0;
@@ -63,7 +77,9 @@ public class DepositAction extends Action {
         }
         if (WorkSite.utility(npc, WorkSite.Utility.CHEST) == null) {
             // pas de coffre : il vend sa production à l'hôtel de ville (seulement là où il n'y a pas d'échoppe)
-            if (npc.colony() == null || products < 8 || stallTown()) return 0;
+            if (npc.colony() == null || stallTown()) return 0;
+            products = products(npc, true);
+            if (products < 8) return 0;
             return npc.emptySlots() <= 2 ? 0.8 : 0.4;
         }
         if (!npc.record().pending().isEmpty()) return 0.6;
@@ -147,6 +163,7 @@ public class DepositAction extends Action {
                 food += s.getCount();
                 continue;
             }
+            if (!JobRules.granaryAccepts(s)) continue; // une hache en bois n'intéresse pas la ville
             int tax = Economy.taxShare(s.getCount(), colony.founded ? colony.taxRate : 0, npc.getRandom());
             int sold = s.getCount() - tax;
             long price = (long) Economy.price(s) * sold;
@@ -206,13 +223,18 @@ public class DepositAction extends Action {
             }
         }
         npc.playSound(SoundEvents.VILLAGER_TRADE, 0.6f, 1.0f);
+        // le mineur : ce que le marchand n'a pas pu payer va dans son coffre, il ne le redescend pas au fond
+        if (job == JobType.MINER && products(npc) > 0 && WorkSite.utility(npc, WorkSite.Utility.CHEST) != null) {
+            stall = null;
+            return Status.RUNNING;
+        }
         return earned > 0 ? Status.SUCCESS : Status.FAILURE;
     }
 
     /** Range une pile : la part des taxes à l'hôtel de ville, le reste dans le coffre. Retourne ce qui reste. */
     private ItemStack depositTaxed(ItemStack stack, Container chest, Container hall, double rate) {
         ItemStack s = stack.copy();
-        if (hall != null && rate > 0) {
+        if (hall != null && rate > 0 && JobRules.granaryAccepts(s)) {
             int tax = Economy.taxShare(s.getCount(), rate, npc.getRandom());
             if (tax > 0) {
                 ItemStack notTaken = Economy.insert(hall, s.copyWithCount(tax));

@@ -76,6 +76,8 @@ final class Populator implements BuildTask {
                                 c.lordTitle = Nobility.Title.BARON.ordinal() + random.nextInt(3);
                                 arm(npc, pick(PlayerClass.SWORDSMAN, PlayerClass.SWORDSMAN, PlayerClass.ARCHER, PlayerClass.MAGE));
                                 lordAt = at;
+                            } else if (role == NpcRole.PRIEST) {
+                                arm(npc, PlayerClass.PRIEST);
                             }
                         }
                     }

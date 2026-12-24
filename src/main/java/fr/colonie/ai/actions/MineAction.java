@@ -1,6 +1,7 @@
 package fr.colonie.ai.actions;
 
 import fr.colonie.ai.Action;
+import fr.colonie.ai.WorkDay;
 import fr.colonie.colony.ToolKind;
 import fr.colonie.colony.block.HutBlock;
 import fr.colonie.npc.ColonistEntity;
@@ -22,11 +23,14 @@ import javax.annotation.Nullable;
 /**
  * Mineur : creuse un escalier depuis son lieu de travail (30 blocs de profondeur), puis une galerie,
  * en ramassant les minerais proches. S'arrête devant l'eau ou la lave et repart dans une autre direction.
+ * Il y reste toute la journée ; le soir, il remonte ce qu'il a trouvé (voir {@link DepositAction}).
  * Il lui faut une pioche (les minerais ne tombent qu'avec le bon outil).
  */
 public class MineAction extends Action {
     private static final int MINE_DEPTH = 30;
     private static final int FLAT_LENGTH = 40;
+    /** Nouvelles mines ouvertes à côté de la première, au plus. */
+    private static final int MAX_CYCLES = 6;
     private static final String MEM_ROT = "mineRotation";
     private static final String MEM_CYCLE = "mineCycle";
 
@@ -40,6 +44,7 @@ public class MineAction extends Action {
 
     @Override
     public double score() {
+        if (!WorkDay.workTime(npc.level())) return 0; // au soir, il remonte
         if (npc.count(ToolKind.PICKAXE::matches) == 0) return 0;
         if (npc.isMineDone()) rotate();
         return npc.isMineDone() ? 0 : 0.5;
@@ -56,12 +61,18 @@ public class MineAction extends Action {
         npc.setMineDone(true);
     }
 
+    /** Plus aucun tunnel à ouvrir : toutes les directions de toutes ses mines sont épuisées. */
+    static boolean exhausted(ColonistEntity npc) {
+        return npc.isMineDone() && (int) npc.brain().memory().getOrDefault(MEM_ROT, 0) >= 3
+                && (int) npc.brain().memory().getOrDefault(MEM_CYCLE, 0) >= MAX_CYCLES;
+    }
+
     private void rotate() {
         int rot = (int) npc.brain().memory().getOrDefault(MEM_ROT, 0);
         if (rot >= 3) {
             // les quatre directions sont épuisées : nouvelle mine un peu plus loin
             int cycle = (int) npc.brain().memory().getOrDefault(MEM_CYCLE, 0);
-            if (cycle >= 6) return;
+            if (cycle >= MAX_CYCLES) return;
             npc.brain().memory().put(MEM_CYCLE, cycle + 1);
             rot = -1;
         }
@@ -72,11 +83,13 @@ public class MineAction extends Action {
 
     @Override
     protected Status tick() {
-        if (!npc.equip(ToolKind.PICKAXE::matches)) return Status.FAILURE;
+        if (!WorkDay.workTime(npc.level())) return Status.SUCCESS;
+        if (!npc.equipBest(ToolKind.PICKAXE)) return Status.FAILURE;
         if (target == null) {
             target = findTarget();
             work = 0;
-            if (target == null) return npc.isMineDone() ? Status.SUCCESS : Status.FAILURE;
+            // rien à creuser ici (une grotte, un bout déjà ouvert) : il avance, sans abandonner le tunnel
+            if (target == null) return npc.isMineDone() ? Status.SUCCESS : Status.RUNNING;
         }
         Level level = npc.level();
         BlockState st = level.getBlockState(target);

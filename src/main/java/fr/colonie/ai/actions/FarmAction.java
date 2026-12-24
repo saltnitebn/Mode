@@ -84,7 +84,7 @@ public class FarmAction extends Action {
             }
             case PLANT -> plant(sl, p);
             case TILL -> {
-                if (!npc.equip(ToolKind.HOE::matches)) return;
+                if (!npc.equipBest(ToolKind.HOE)) return;
                 BlockPos ground = p.below();
                 if (!sl.getBlockState(p).isAir()) sl.destroyBlock(p, false, npc); // herbe, fleurs
                 sl.setBlockAndUpdate(ground, Blocks.FARMLAND.defaultBlockState());

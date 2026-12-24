@@ -59,6 +59,15 @@ public final class JobRules {
     }
 
     /**
+     * Le grenier de la ville garde ce qui sert à tous : ni outils et armes de bois, de pierre ou d'or, ni nourriture
+     * avariée. Ces objets restent dans le coffre (ou le sac) de leur propriétaire.
+     */
+    public static boolean granaryAccepts(ItemStack s) {
+        if (s.getItem() instanceof net.minecraft.world.item.TieredItem) return ToolKind.quality(s) >= 2;
+        return !s.is(Items.ROTTEN_FLESH) && !s.is(Items.SPIDER_EYE) && !s.is(Items.POISONOUS_POTATO);
+    }
+
+    /**
      * Qui prend une commande dans une ville où vivent ces métiers : l'artisan les objets du mod (charrettes, roues,
      * ateliers…), le forgeron tout le reste. S'il manque l'un des deux, l'autre s'en charge.
      */

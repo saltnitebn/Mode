@@ -4,6 +4,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TieredItem;
 
 import java.util.List;
 
@@ -30,6 +31,11 @@ public enum ToolKind {
             case HOE -> stack.is(ItemTags.HOES);
             case SWORD -> stack.is(ItemTags.SWORDS);
         };
+    }
+
+    /** Qualité d'un outil (0 : bois ou or, 1 : pierre, 2 : fer, 3 : diamant, 4 : netherite). */
+    public static int quality(ItemStack stack) {
+        return stack.getItem() instanceof TieredItem t ? (int) t.getTier().getAttackDamageBonus() : 0;
     }
 
     /** Variantes à fabriquer, de la meilleure à la plus simple. */
