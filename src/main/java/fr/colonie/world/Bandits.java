@@ -37,8 +37,8 @@ import java.util.UUID;
 /**
  * Les clans de bandits. De temps en temps, une bande s'installe dans les bois près d'une route : un chef et
  * quelques brigands, dans un camp à palissade. Ils guettent les caravanes de marchands ; chaque pillage les
- * enrichit et attire de nouvelles recrues. Quand le clan devient grand (huit brigands ou plus), il ose attaquer
- * une ville : la garde se défend. Un clan dont tous les membres sont morts est anéanti, et son butin reste dans
+ * enrichit et attire de nouvelles recrues. Ils détroussent aussi les voyageurs (les joueurs) loin des villes. Quand le
+ * clan devient grand (six brigands ou plus), il ose attaquer une ville : la garde se défend. Un clan dont tous les membres sont morts est anéanti, et son butin reste dans
  * le camp.
  * <p>
  * Près d'un joueur, tout se passe pour de vrai (combats, pillage) ; loin des joueurs, les combats sont tirés au
@@ -47,13 +47,22 @@ import java.util.UUID;
 public class Bandits extends SavedData {
     private static final String NAME = "colonie_bandits";
     /** Assez grand pour attaquer une ville. */
-    public static final int RAID_SIZE = 8;
+    public static final int RAID_SIZE = 6;
     private static final int MAX_MEMBERS = 14;
     private static final double SHOW = 140, HIDE = 180;
     /** Les recrues viennent des villes à moins de cette distance du camp. */
     private static final double RECRUIT_RANGE = 600;
 
-    public static final int ORDER_NONE = 0, ORDER_AMBUSH = 1, ORDER_RAID = 2;
+    /** Il faut au moins tant de désespérés autour d'un endroit pour qu'une bande s'y forme. */
+    private static final int MIN_DESPERATE = 4;
+    /** Jusqu'où la bande s'éloigne de son camp pour tendre une embuscade sur les chemins. */
+    private static final double PROWL = 350;
+    /** Chance (une sur tant, chaque seconde) qu'une proie à portée soit attaquée : deux minutes en moyenne. */
+    private static final int PROWL_ODDS = 120;
+    /** Répit d'un joueur entre deux embuscades (ticks). */
+    private static final long HOLDUP_REST = 20 * 60 * 20;
+
+    public static final int ORDER_NONE = 0, ORDER_AMBUSH = 1, ORDER_RAID = 2, ORDER_HOLDUP = 3;
 
     public static final class Clan {
         public int id;
@@ -77,6 +86,10 @@ public class Bandits extends SavedData {
         @Nullable
         public transient UUID ambushMerchant;
         public transient int ambushCaravan;
+        /** Le joueur détroussé, et les brigands envoyés contre lui. */
+        @Nullable
+        public transient UUID prey;
+        public final transient List<UUID> party = new ArrayList<>();
         public transient long orderEnd;
         @Nullable
         public transient BlockPos raidHall, raidSpot;
@@ -189,7 +202,11 @@ public class Bandits extends SavedData {
             data.leadAmbush(level, c);
             if (c.order == ORDER_AMBUSH) data.ambushing(level, c, m);
             else if (c.order == ORDER_RAID) data.raiding(level, plan, c, m);
-            else data.lookForCaravans(level, c);
+            else if (c.order == ORDER_HOLDUP) data.holdingUp(level, c);
+            else {
+                data.lookForCaravans(level, c);
+                if (c.order == ORDER_NONE) data.lookForTravellers(level, c);
+            }
         }
     }
 
@@ -207,8 +224,8 @@ public class Bandits extends SavedData {
             if (!c.alive) continue;
             alive++;
             List<NpcRecord> m = members(c);
-            // de nouvelles recrues : toujours au début, puis si le butin le permet
-            if (m.size() < MAX_MEMBERS && (m.size() < 5 || c.loot >= 25L * (m.size() - 3))) {
+            // de nouvelles recrues : toujours tant que la bande est petite, puis si le butin le permet
+            if (m.size() < MAX_MEMBERS && (m.size() < RAID_SIZE || c.loot >= 25L * (m.size() - 3))) {
                 NpcRecord r = recruit(level, c, NpcRole.BANDIT);
                 if (r != null && c.built && Wanderers.playerNear(level, c.camp, SHOW) && level.isLoaded(c.camp)) spawnAtCamp(level, c, r);
             }
@@ -220,7 +237,15 @@ public class Bandits extends SavedData {
             }
         }
         int max = Math.max(1, Math.min(4, 1 + ColonieWorld.roadLinks(plan).size() / 2));
-        if (alive < max && rnd.nextFloat() < 0.35f) found(level, plan);
+        // pas plus de bandes que de villes peuplées : sinon elles videraient la première ville de tous ses bras
+        int towns = 0;
+        for (BlockPos hall : ColonyData.get(level).townHalls()) {
+            ColonyData.Colony col = ColonyData.get(level).colony(hall);
+            if (col != null && col.npcOwned) towns++;
+        }
+        max = Math.min(max, towns);
+        // la toute première bande n'attend pas : un royaume a toujours ses brigands
+        if (alive < max && (clans.isEmpty() || rnd.nextFloat() < 0.35f)) found(level, plan);
     }
 
     // ================================================================ fondation
@@ -231,8 +256,6 @@ public class Bandits extends SavedData {
         BlockPos spot = campSpot(level, plan);
         if (spot == null) return null;
         RandomSource rnd = level.random;
-        // il faut assez de désespérés dans les villes voisines pour former une bande
-        if (desperate(level, spot) < 4) return null;
         Clan c = new Clan();
         c.id = nextId++;
         c.camp = spot;
@@ -295,18 +318,17 @@ public class Bandits extends SavedData {
         return r;
     }
 
-    /** Combien d'habitants pourraient prendre le maquis près de cet endroit. */
-    private static int desperate(ServerLevel level, BlockPos near) {
+    /** Combien d'habitants de chaque ville pourraient prendre le maquis. */
+    private static Map<BlockPos, Integer> desperate(ServerLevel level) {
         long now = fr.colonie.time.ColonieCalendar.get(level.getServer()).totalTicks();
         ColonyData data = ColonyData.get(level);
-        int n = 0;
+        Map<BlockPos, Integer> out = new HashMap<>();
         for (NpcRecord r : NpcRegistry.get(level.getServer()).all()) {
             if (!Wanderers.free(r, now)) continue;
             ColonyData.Colony col = data.colony(r.hall());
-            if (col == null || !col.npcOwned) continue;
-            if (r.hall().distSqr(new BlockPos(near.getX(), r.hall().getY(), near.getZ())) <= RECRUIT_RANGE * RECRUIT_RANGE) n++;
+            if (col != null && col.npcOwned) out.merge(r.hall(), 1, Integer::sum);
         }
-        return n;
+        return out;
     }
 
     @Nullable
@@ -315,9 +337,13 @@ public class Bandits extends SavedData {
         Terrain t = new Terrain(level);
         WorldBorder wb = level.getWorldBorder();
         List<Site[]> links = ColonieWorld.roadLinks(plan);
+        // Au début, seules les villes déjà visitées sont peuplées : une bande ne peut se former qu'autour d'elles.
+        Map<BlockPos, Integer> poor = desperate(level);
+        List<BlockPos> towns = new ArrayList<>(poor.keySet());
+        if (towns.isEmpty()) return null;
         for (int attempt = 0; attempt < 160; attempt++) {
             int x, z;
-            if (!links.isEmpty()) {
+            if (!links.isEmpty() && attempt < 80) {
                 Site[] l = links.get(rnd.nextInt(links.size()));
                 double f = 0.2 + rnd.nextDouble() * 0.6;
                 double ax = l[0].center.getX(), az = l[0].center.getZ(), bx = l[1].center.getX(), bz = l[1].center.getZ();
@@ -326,10 +352,17 @@ public class Bandits extends SavedData {
                 x = (int) (ax + (bx - ax) * f - (bz - az) / len * off);
                 z = (int) (az + (bz - az) * f + (bx - ax) / len * off);
             } else {
-                x = (int) (wb.getMinX() + 64 + rnd.nextDouble() * (wb.getSize() - 128));
-                z = (int) (wb.getMinZ() + 64 + rnd.nextDouble() * (wb.getSize() - 128));
+                // pas de place le long des routes : dans les bois autour d'une ville peuplée
+                BlockPos town = towns.get(rnd.nextInt(towns.size()));
+                double a = rnd.nextDouble() * Math.PI * 2, d = 150 + rnd.nextDouble() * 250;
+                x = (int) (town.getX() + Math.cos(a) * d);
+                z = (int) (town.getZ() + Math.sin(a) * d);
             }
             if (x < wb.getMinX() + 40 || x > wb.getMaxX() - 40 || z < wb.getMinZ() + 40 || z > wb.getMaxZ() - 40) continue;
+            // il faut assez de désespérés dans les villes voisines pour former une bande
+            int recruits = 0;
+            for (BlockPos t0 : towns) if (Math.hypot(t0.getX() - x, t0.getZ() - z) <= RECRUIT_RANGE) recruits += poor.get(t0);
+            if (recruits < MIN_DESPERATE) continue;
             boolean ok = true;
             for (Site s : plan.sites()) {
                 double d = Math.hypot(s.center.getX() - x, s.center.getZ() - z);
@@ -504,8 +537,16 @@ public class Bandits extends SavedData {
         setDirty();
     }
 
-    /** Une vraie caravane passe près d'un camp habité : les bandits sortent du bois. */
+    /** Une vraie caravane passe près d'un camp habité : les bandits sortent du bois. Plus loin, ils l'attendent parfois en chemin. */
     private void lookForCaravans(ServerLevel level, Clan c) {
+        if (level.random.nextInt(PROWL_ODDS) == 0) {
+            for (Caravans.Caravan car : Caravans.get(level).all()) {
+                if (!car.live || car.ambushed || !car.laden()) continue;
+                ColonistEntity m = Wanderers.body(level, car.merchant);
+                if (m == null || !onTheRoad(level, c, m.blockPosition())) continue;
+                if (forceAmbush(level, c, m.blockPosition())) return;
+            }
+        }
         int bodies = 0;
         for (NpcRecord r : members(c)) {
             ColonistEntity b = Wanderers.body(level, r.id());
@@ -525,6 +566,92 @@ public class Bandits extends SavedData {
                     Caravans.describe(level, car)).withStyle(ChatFormatting.RED));
             return;
         }
+    }
+
+    /** Cet endroit est-il à portée du clan, et loin de toute ville ? */
+    private static boolean onTheRoad(ServerLevel level, Clan c, BlockPos p) {
+        if (Math.hypot(c.camp.getX() - p.getX(), c.camp.getZ() - p.getZ()) > PROWL) return false;
+        for (BlockPos hall : ColonyData.get(level).townHalls()) {
+            if (Math.hypot(hall.getX() - p.getX(), hall.getZ() - p.getZ()) < ColonyData.radius(hall) + 24) return false;
+        }
+        return true;
+    }
+
+    // ================================================================ les voyageurs détroussés
+
+    /** Prochaine embuscade possible contre chaque joueur (temps du jeu). */
+    private final transient Map<UUID, Long> spared = new HashMap<>();
+
+    /** Un joueur voyage loin des villes, dans les parages du clan : une embuscade l'attend peut-être. */
+    private void lookForTravellers(ServerLevel level, Clan c) {
+        if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return;
+        for (ServerPlayer p : level.players()) {
+            if (!prey(p) || level.getGameTime() < spared.getOrDefault(p.getUUID(), 0L)) continue;
+            if (level.random.nextInt(PROWL_ODDS) != 0 || !onTheRoad(level, c, p.blockPosition())) continue;
+            if (p.getY() < level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getBlockX(), p.getBlockZ()) - 6) continue; // sous terre
+            if (holdUp(level, c, p)) return;
+        }
+    }
+
+    /** Un joueur qu'on peut détrousser : vivant, qui joue pour de vrai, et pas brigand lui-même. */
+    private static boolean prey(ServerPlayer p) {
+        return p.isAlive() && !p.isCreative() && !p.isSpectator() && !fr.colonie.player.PlayerData.isBrigand(p);
+    }
+
+    /** Les brigands sortent du bois contre ce joueur : deux contre un voyageur sans armure, jusqu'à quatre s'il est bien équipé. */
+    public boolean holdUp(ServerLevel level, Clan c, ServerPlayer p) {
+        if (c.order != ORDER_NONE) return false;
+        BlockPos from = null;
+        for (int t = 0; t < 24 && from == null; t++) {
+            double a = level.random.nextDouble() * Math.PI * 2, d = 22 + level.random.nextInt(20);
+            BlockPos s = Wanderers.surface(level, (int) (p.getX() + Math.cos(a) * d), (int) (p.getZ() + Math.sin(a) * d));
+            if (Math.abs(s.getY() - p.getY()) < 14 && Wanderers.dry(level, s) && level.isPositionEntityTicking(s) && Wanderers.unseen(level, s)) from = s;
+        }
+        if (from == null) return false; // en terrain découvert, pas de surprise : ils attendent un meilleur moment
+        int want = p.getArmorValue() < 6 ? 2 : p.getArmorValue() < 14 ? 3 : 4;
+        c.party.clear();
+        for (NpcRecord r : members(c)) {
+            if (c.party.size() >= want) break;
+            if (r.role() == NpcRole.BANDIT_CHIEF && members(c).size() > want) continue; // le chef reste au camp
+            ColonistEntity b = Wanderers.body(level, r.id());
+            if (b != null) {
+                if (b.isDowned() || !Wanderers.unseen(level, b)) continue;
+                b.vanish();
+            }
+            b = Wanderers.spawn(level, r, from);
+            if (b == null) continue;
+            arm(b, r, level.random);
+            c.party.add(r.id());
+        }
+        if (c.party.isEmpty()) return false;
+        c.order = ORDER_HOLDUP;
+        c.prey = p.getUUID();
+        c.orderEnd = level.getGameTime() + 20 * 120;
+        spared.put(p.getUUID(), level.getGameTime() + HOLDUP_REST);
+        p.sendSystemMessage(Component.translatable("bandits.colonie.holdup", c.name).withStyle(ChatFormatting.RED));
+        ColonieMod.LOGGER.info("Bandits : « {} » tend une embuscade à un joueur ({} brigands)", c.name, c.party.size());
+        return true;
+    }
+
+    private void holdingUp(ServerLevel level, Clan c) {
+        ServerPlayer p = c.prey == null ? null : level.getServer().getPlayerList().getPlayer(c.prey);
+        boolean fighting = false;
+        for (UUID u : c.party) {
+            ColonistEntity b = Wanderers.body(level, u);
+            fighting |= b != null && !b.isDowned();
+        }
+        boolean gone = p == null || p.level() != level || !prey(p);
+        if (fighting && !gone && level.getGameTime() < c.orderEnd) return;
+        if (!fighting && !gone) p.sendSystemMessage(Component.translatable("bandits.colonie.holdup_won", c.name).withStyle(ChatFormatting.GREEN));
+        for (UUID u : c.party) {
+            ColonistEntity b = Wanderers.body(level, u);
+            if (b == null || b.isDowned()) continue;
+            b.setTarget(null);
+            Wanderers.fade(level, b); // ils retournent dans les bois
+        }
+        c.party.clear();
+        c.prey = null;
+        c.order = ORDER_NONE;
     }
 
     // ================================================================ les joueurs du clan
@@ -717,14 +844,16 @@ public class Bandits extends SavedData {
 
     // ================================================================ attaques de villes
 
-    /** La ville la plus proche du camp (à moins de 700 blocs). */
+    /** La ville la plus proche du camp (à moins de 700 blocs) ; de préférence une ville où un joueur assistera à l'attaque. */
     @Nullable
     private BlockPos target(ServerLevel level, Clan c) {
         ColonyData data = ColonyData.get(level);
         BlockPos best = null;
-        double bestD = 700 * 700;
+        double bestD = Double.MAX_VALUE;
         for (BlockPos hall : data.townHalls()) {
             double d = hall.distSqr(new BlockPos(c.camp.getX(), hall.getY(), c.camp.getZ()));
+            if (d > 700 * 700) continue;
+            if (!Wanderers.playerNear(level, hall, ColonyData.radius(hall) + 40)) d += 700 * 700;
             if (d < bestD) {
                 bestD = d;
                 best = hall;

@@ -707,6 +707,8 @@
   "bandits.colonie.robbed": "Brigands (%2$s) plundered %1$s near %3$s!",
   "bandits.colonie.repelled_caravan": "The escort of %s fought off the bandits (%s) near %s!",
   "bandits.colonie.ambush": "⚔ Ambush! Brigands (%1$s) burst out of the woods and attack %2$s!",
+  "bandits.colonie.holdup": "⚔ Ambush! Bandits (%s) burst out of the woods: your money or your life!",
+  "bandits.colonie.holdup_won": "You drove off the bandits (%s)!",
   "bandits.colonie.raid": "⚔ %2$s is attacked by %1$s! (%3$s brigands)",
   "bandits.colonie.raid_won": "%2$s was plundered by %1$s: %3$s coins stolen from the town treasury.",
   "bandits.colonie.raid_lost": "The guard of %s fought off the brigands (%s)!",

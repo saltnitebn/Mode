@@ -49,6 +49,15 @@ public class BanditAction extends Action {
                 return Status.RUNNING;
             }
         }
+        if (c.order == Bandits.ORDER_HOLDUP && c.party.contains(npc.getUUID())
+                && c.prey != null && sl.getPlayerByUUID(c.prey) instanceof net.minecraft.world.entity.player.Player prey && prey.isAlive()) {
+            if (npc.distanceToSqr(prey) < 16 * 16) {
+                if (npc.getTarget() == null || !npc.getTarget().isAlive()) npc.setTarget(prey);
+            } else if (ticks % 20 == 1 || npc.getNavigation().isDone()) {
+                npc.getNavigation().moveTo(prey, 1.15);
+            }
+            return Status.RUNNING;
+        }
         if (c.order == Bandits.ORDER_RAID && c.raidHall != null) {
             // d'abord forcer la porte, puis marcher sur l'hôtel de ville
             if (c.raidGate != null && !passedGate
