@@ -40,6 +40,7 @@ public final class JobRules {
         // l'artisan vend coffres, établis et fourneaux (les siens sont déjà posés)
         if (s.is(Items.CRAFTING_TABLE) || s.is(Items.CHEST) || s.is(Items.FURNACE)) return job != JobType.SMITH;
         if (job == null) return false;
+        if (WorkTable.isTableOf(job, s)) return true; // sa table de métier, à poser
         if (job.tool() != ToolKind.NONE && job.tool().matches(s)) return true;
         return switch (job) {
             case FARMER -> s.is(Tags.Items.SEEDS) || s.is(Items.CARROT) || s.is(Items.POTATO);

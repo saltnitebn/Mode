@@ -451,6 +451,7 @@ public class ColonistEntity extends PathfinderMob {
         if (level().isClientSide || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return super.hurt(source, amount);
         }
+        if (source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) && stepOut()) return false;
         if (isDowned()) return false;
         if (fr.colonie.player.Party.friendlyFire(this, source)) return false; // on ne blesse pas les siens
         if (amount >= getHealth() && !isBandit()) { // un brigand, lui, tombe pour de bon
@@ -482,6 +483,18 @@ public class ColonistEntity extends PathfinderMob {
             return true;
         }
         return super.hurt(source, amount);
+    }
+
+    /** Pris dans un mur (le bâtisseur pose des blocs là où il se tient) : il se dégage au lieu d'étouffer. */
+    private boolean stepOut() {
+        BlockPos at = blockPosition();
+        for (BlockPos p : BlockPos.withinManhattan(at, 4, 3, 4)) {
+            if (!fr.colonie.ai.WorkSite.standable(level(), p)) continue;
+            getNavigation().stop();
+            teleportTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
+            return true;
+        }
+        return false;
     }
 
     /** À terre, le colon reste facile à viser (la pose couchée vanilla fait 0,2 bloc). */
@@ -595,6 +608,18 @@ public class ColonistEntity extends PathfinderMob {
             if (kind.matches(s)) best = Math.max(best, fr.colonie.colony.ToolKind.quality(s));
         }
         return best;
+    }
+
+    /** Son meilleur outil de cette famille (vide : il n'en a pas). */
+    public ItemStack bestToolStack(fr.colonie.colony.ToolKind kind) {
+        int best = bestTool(kind);
+        if (best < 0) return ItemStack.EMPTY;
+        if (kind.matches(getMainHandItem()) && fr.colonie.colony.ToolKind.quality(getMainHandItem()) == best) return getMainHandItem();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack s = inventory.getItem(i);
+            if (kind.matches(s) && fr.colonie.colony.ToolKind.quality(s) == best) return s;
+        }
+        return ItemStack.EMPTY;
     }
 
     /** Ramasse ce qui traîne par terre (pommes, pousses, butin…) s'il a de la place dans son sac. */
@@ -744,6 +769,7 @@ public class ColonistEntity extends PathfinderMob {
             boolean ok = sl.getBlockState(r.hut()).getBlock() instanceof HutBlock hb && hb.job() == r.job()
                     && getUUID().equals(data.workerOf(r.hut()));
             if (!ok) {
+                fr.colonie.ai.WorkTable.lost(this);
                 r.setHut(null);
                 r.setWorkplace(null);
             }
@@ -766,6 +792,8 @@ public class ColonistEntity extends PathfinderMob {
             }
         }
         if (r.job() != null && r.workplace() == null) r.setWorkplace(WorkSite.pickWorkplace(this, sl));
+        // à son atelier, tout se fait depuis la table de métier : l'ancien coffre y est vidé
+        if (r.hut() != null && maintainTimer % 100 == 0) fr.colonie.ai.WorkTable.settle(this);
         // le marchand et son âne : la bête reste près de l'échoppe entre deux tournées
         if (r.packAnimal() != null && maintainTimer % 100 == 60) fr.colonie.social.Peddlers.tend(this, sl);
         // l'éleveur et son enclos : les petits adoptés, les bêtes ramenées, les bêtes à vendre en trop à l'écurie

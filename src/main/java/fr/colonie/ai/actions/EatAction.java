@@ -57,8 +57,14 @@ public class EatAction extends Action {
         if (npc.level() instanceof ServerLevel sl && Households.foodAtHome(sl, npc.record()) > 0) return true;
         Container chest = WorkSite.ownChest(npc);
         if (chest != null && Economy.count(chest, this::meal) > 0) return true;
-        WorkSite.Seller seller = WorkSite.findSeller(npc, this::meal);
-        return seller != null; // l'échoppe fait crédit à qui a faim ; ailleurs findSeller ne garde que ce qu'il peut payer
+        return market() != null; // l'échoppe fait crédit à qui a faim ; ailleurs findSeller ne garde que ce qu'il peut payer
+    }
+
+    /** Où acheter à manger : l'échoppe ; quand elle n'a plus rien et qu'il a vraiment faim, un habitant ou le grenier. */
+    @Nullable
+    private WorkSite.Seller market() {
+        WorkSite.Seller s = WorkSite.findSeller(npc, this::meal);
+        return s == null && npc.record().food() <= 6 ? WorkSite.lastResort(npc, this::meal, false) : s;
     }
 
     @Override
@@ -91,7 +97,7 @@ public class EatAction extends Action {
             step = Step.FETCH_CHEST;
             return;
         }
-        seller = WorkSite.findSeller(npc, this::meal);
+        seller = market();
         step = Step.BUY;
     }
 

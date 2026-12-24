@@ -44,7 +44,7 @@ public final class OrdersUi {
                             st.pos().toShortString()).withStyle(ChatFormatting.DARK_AQUA));
                 }
             }
-            if (p.missing != null) {
+            if (p.stuck(level.getGameTime())) {
                 out.add(Component.translatable("build.colonie.waiting", p.missingCount, p.missing.getDescription())
                         .withStyle(ChatFormatting.GOLD));
             }

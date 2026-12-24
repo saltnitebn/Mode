@@ -83,11 +83,21 @@ public final class Candidates {
         // un coffre à soi pour ranger sa production
         // (le forgeron et le marchand en ont toujours besoin : son stock, son échoppe)
         boolean shop = job == JobType.SMITH || job == JobType.MERCHANT || job == JobType.ARTISAN || job == JobType.HEALER;
-        if (WorkSite.utility(npc, WorkSite.Utility.CHEST) == null && (shop || DepositAction.products(npc) > 0)) {
+        // s'il va se faire sa table de métier, un coffre à part ne sert que si son sac déborde en attendant
+        if (WorkSite.utility(npc, WorkSite.Utility.CHEST) == null && (shop || DepositAction.products(npc) > 0)
+                && (npc.emptySlots() <= 2 || !WorkTable.needsOwn(npc))) {
             list.add(new ObtainAction(npc, List.of(Items.CHEST), 1, true,
                     npc.emptySlots() <= 4 ? 0.75 : 0.45, "chest", WorkSite.Utility.CHEST));
         }
         if (job == null) return list;
+
+        // pas d'atelier : il fabrique sa table de métier (son établi et son rangement) et la pose à son poste
+        if (WorkTable.makesOwn(npc)) {
+            Item table = WorkTable.item(job);
+            if (table != null) list.add(new ObtainAction(npc, List.of(table), 1, true, 0.62, "work_table", null));
+        }
+        // du bois nulle part en ville pour ce qu'il doit fabriquer : il va couper un arbre lui-même
+        if (job != JobType.LUMBERJACK && needsWood(npc)) list.add(new ChopTreeAction(npc));
 
         // son outil de travail
         ToolKind tool = job.tool();
@@ -101,7 +111,8 @@ public final class Candidates {
         switch (job) {
             case LUMBERJACK -> {
                 list.add(new ChopTreeAction(npc));
-                list.add(new PlantSaplingsAction(npc));
+                if (WorkTable.clearLand(npc)) list.add(new fr.colonie.ai.actions.ClearLandAction(npc));
+                else list.add(new PlantSaplingsAction(npc));
             }
             case MINER -> list.add(new MineAction(npc));
             case FARMER -> {
@@ -140,6 +151,7 @@ public final class Candidates {
                         int n = m.getDefaultMaxStackSize() == 1 ? 1 : Math.max(1, Math.min(64, colony.project.missingCount));
                         list.add(new ObtainAction(npc, fr.colonie.construction.ConstructionService.alternatives(m), n, true, 0.6,
                                 "build_material", null));
+                        fr.colonie.construction.BuildAction.warnIfStuck(npc, colony);
                     } else {
                         colony.project.missing = null; // il l'a : retour au chantier
                     }
@@ -147,6 +159,17 @@ public final class Candidates {
             }
         }
         return list;
+    }
+
+    /** Doit-il couper son propre bois (voir {@link ObtainAction#MEM_WOOD}) ? Huit bûches lui suffisent, puis il s'y remet. */
+    private static boolean needsWood(ColonistEntity npc) {
+        if (!(npc.brain().memory().get(ObtainAction.MEM_WOOD) instanceof Long until)) return false;
+        if (npc.level().getGameTime() < until && (npc.count(s -> s.is(net.minecraft.tags.ItemTags.LOGS)) < 8
+                || npc.brain().memory().containsKey(ChopTreeAction.MEM_TREE))) { // l'arbre entamé, il le finit
+            return WorkDay.workTime(npc.level()) && npc.emptySlots() > 1;
+        }
+        npc.brain().memory().remove(ObtainAction.MEM_WOOD);
+        return false;
     }
 
     /**

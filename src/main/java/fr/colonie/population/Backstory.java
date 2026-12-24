@@ -2,6 +2,7 @@ package fr.colonie.population;
 
 import fr.colonie.ColonieMod;
 import fr.colonie.ai.WorkSite;
+import fr.colonie.ai.WorkTable;
 import fr.colonie.build.Placer;
 import fr.colonie.colony.ColonyData;
 import fr.colonie.colony.Economy;
@@ -186,7 +187,9 @@ public final class Backstory {
                 if (r.chest() == null && level.getBlockState(q).is(Blocks.CHEST) && !taken.contains(q)
                         && (nearest == null || q.distSqr(base) < nearest.distSqr(base))) nearest = q.immutable();
             }
-            if (nearest != null) {
+            // une table de métier n'a pas besoin du coffre d'à côté (le marchand, lui, tient le comptoir)
+            if (WorkTable.of(e) != null) WorkTable.settle(e);
+            else if (nearest != null) {
                 r.setChest(nearest);
                 taken.add(nearest);
             }

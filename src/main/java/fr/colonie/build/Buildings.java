@@ -201,6 +201,7 @@ public final class Buildings {
 
     // ================= ateliers =================
 
+    /** L'atelier d'un métier : le bloc du métier est l'établi et le rangement de l'ouvrier, sans coffre ni établi à côté. */
     public static Blueprint workshop(Palette p, RandomSource r, JobType job) {
         if (job == JobType.MERCHANT) return shop(p, r);
         int w = 7 + r.nextInt(2), d = 7;
@@ -214,13 +215,13 @@ public final class Buildings {
         b.set(w - 2, 1, 1, lantern());
         switch (job) {
             case LUMBERJACK -> {
-                b.set(w - 2, 1, d - 2, Blocks.CRAFTING_TABLE);
+                b.set(w - 2, 1, d - 2, p.log());
                 b.set(w - 2, 1, d - 3, p.log());
                 b.fill(1, 1, 1, 1, 2, 2, p.log().setValue(BlockStateProperties.AXIS, Direction.Axis.Z)); // tas de bûches
             }
             case MINER -> {
                 b.set(w - 2, 1, d - 2, Blocks.BARREL);
-                b.set(w - 2, 1, d - 3, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+                b.set(w - 2, 1, d - 3, Blocks.COBBLESTONE);
                 b.set(w - 2, 1, 2, Blocks.RAIL);
             }
             case FARMER -> {
@@ -243,29 +244,29 @@ public final class Buildings {
                 b.bed(2, 1, d - 2, Direction.NORTH, Blocks.RED_BED);
                 b.set(w - 2, 1, d - 2, Blocks.TARGET);
                 b.set(w - 2, 1, d - 3, Blocks.HAY_BLOCK);
-                b.set(w - 2, 1, 2, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+                b.set(w - 2, 1, 2, Blocks.HAY_BLOCK);
             }
             case BUILDER -> {
-                b.set(w - 2, 1, d - 2, Blocks.CRAFTING_TABLE);
-                b.set(w - 2, 1, d - 3, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+                b.set(w - 2, 1, d - 2, p.log());
+                b.set(w - 2, 1, d - 3, Blocks.COBBLESTONE);
                 b.set(w - 2, 1, 2, Blocks.STONECUTTER);
             }
             case ARTISAN -> {
-                b.set(w - 2, 1, d - 2, Blocks.CRAFTING_TABLE);
-                b.set(w - 2, 1, d - 3, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+                b.set(w - 2, 1, d - 2, p.log());
+                b.set(w - 2, 1, d - 3, p.planks());
                 b.set(w - 2, 1, 2, Blocks.FLETCHING_TABLE);
                 b.set(2, 1, 1, Blocks.GRINDSTONE);
             }
             case BREEDER -> {
                 b.set(w - 2, 1, d - 2, Blocks.HAY_BLOCK);
-                b.set(w - 2, 1, d - 3, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+                b.set(w - 2, 1, d - 3, Blocks.HAY_BLOCK);
                 b.set(w - 2, 1, 2, Blocks.HAY_BLOCK);
                 b.set(w - 2, 2, 2, Blocks.HAY_BLOCK);
                 b.set(2, 1, 1, Blocks.COMPOSTER);
             }
-            case HEALER -> { // l'officine : l'alambic, le coffre aux herbes, les simples en pot
+            case HEALER -> { // l'officine : l'alambic, le bac aux herbes, les simples en pot
                 b.set(w - 2, 1, d - 2, Blocks.BREWING_STAND);
-                b.set(w - 2, 1, d - 3, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+                b.set(w - 2, 1, d - 3, Blocks.COMPOSTER);
                 b.set(w - 2, 1, 2, Blocks.CAULDRON);
                 b.set(2, 1, 1, Blocks.POTTED_ALLIUM);
                 b.set(3, 1, 1, Blocks.POTTED_OXEYE_DAISY);
