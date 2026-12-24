@@ -272,7 +272,7 @@ bataille jouée en vrai sous les yeux du joueur.
 |---|---|---|
 | Table des plans (clic droit sur la hutte du bâtisseur), 3 commandes max, paiement bloqué en séquestre | construction/Guild, client/GuildPlansScreen | à tester en jeu |
 | Parchemin de chantier + hologramme vert/rouge, rotation shift + molette | construction/SiteScrollItem, client/Hologram | à tester en jeu |
-| Requêtes des habitants (sans-abri, refuge plein, gardes, atelier trop petit), acceptées +5 / refusées −3 | Guild.needs/dailyRequests, hôtel de ville shift + clic droit | à tester en jeu |
+| Requêtes des habitants (sans-abri, refuge plein, gardes, atelier trop petit), acceptées +5 / refusées −3 | Guild.needs/dailyRequests, menu de l'hôtel de ville (clic droit) | à tester en jeu |
 | Villes PNJ : le chef commande seul tous les 5 jours (ColonieConfig.DAYS_PER_MONTH) | Guild.chiefReview, TownLife.run | à tester en jeu |
 | Chantier vivant : palissade, panneau, échafaudage, pause faute de matériaux, badauds | construction/SiteLife, BuildAction, WatchSiteAction | à tester en jeu |
 | Inauguration : cloche, feux d'artifice du grenier, confiance +5 | SiteLife.inaugurate | à tester en jeu |
@@ -448,7 +448,7 @@ Rien n'a pu être compilé dans cette session : `maven.minecraftforge.net` est b
 | Il coupe tout l'arbre d'un coup | Fait : une bûche à la fois, du haut vers le pied, avec les fissures visibles ; 3 s par bûche à la hache (divisé par son efficacité), trois fois plus à mains nues. Un arbre entamé est repris plus tard, même après un redémarrage | `ai/actions/ChopTreeAction` |
 | Les arbres repoussent trop vite | Fait : pousse naturelle 6 fois plus lente (environ 1 h 35 de jeu au lieu de 16 min), réglable avec `lenteurArbres` ; la poudre d'os n'est pas ralentie | `mixin/SaplingBlockMixin`, `core/ColonieConfig` |
 | Il casse les chantiers du bâtisseur | Fait : aucun arbre coupé ni planté dans l'emprise d'un chantier (en cours ou placé, avec sa palissade), ni aucun tronc qui touche une construction | `construction/Guild.sites`, `ai/actions/ChopTreeAction`, `ai/actions/PlantSaplingsAction` |
-| Interface à l'établi (désherber, raser, replanter) | Pas commencé (reporté) | |
+| Interface à l'établi (désherber, raser, replanter) | Fait, voir « La table de métier » plus bas | `colony/block/WorkTableMenu` |
 
 # Suivi : les bandits attaquent (24 décembre 2026, testé sur serveur avec un joueur connecté)
 
@@ -460,3 +460,26 @@ Rien n'a pu être compilé dans cette session : `maven.minecraftforge.net` est b
 | Attaques de villes | Dès 6 brigands (au lieu de 8), de préférence la ville où se trouve un joueur | `world/Bandits.target` |
 
 Test : `/colonie bandits <n°> detrousser` lance une embuscade contre soi, `/colonie bandits <n°> attaque` une attaque de ville.
+
+# Suivi : le menu de l'hôtel de ville (24 décembre 2026, testé sur serveur avec un joueur connecté)
+
+| Demande | État | Où |
+|---|---|---|
+| Un menu au clic sur l'hôtel de ville pour voir les requêtes, au lieu du chat | Fait : clic droit = la liste (matériaux du chantier et des réparations, outils, bâtiments demandés, ordres sans place, rêves), avec Donner, Accepter, Refuser ; camp = ce qu'il manque pour fonder | `colony/HallMenu`, `client/HallScreen` |
+| Plus de requêtes dans le chat | Fait : un court rappel au-dessus de la barre d'objets, une fois par minute au plus | `colony/HallMenu.ping` |
+| Le coffre de la ville | Bouton « Ouvrir le grenier », ou accroupi + clic droit mains vides | `colony/block/TownHallBlock` |
+
+# Suivi : la table de métier (24 décembre 2026, testé sur serveur avec un joueur connecté)
+
+| Demande | État | Où |
+|---|---|---|
+| Plus de coffre et d'établi séparés | Fait : la hutte (sauf l'échoppe du marchand) est l'établi et le rangement de l'ouvrier, 54 cases. L'ancien coffre y est vidé objet par objet, seulement si tout tient, puis rangé ; un coffre double, une boutique de joueur ou un étal reste en place | `colony/block/WorkTableBlockEntity`, `ai/WorkTable.settle` |
+| Une interface | Fait : stock, activité, outil, matériau qui manque ; boutons Replanter / Raser (bûcheron), Plans (bâtisseur), Fiche. Seul le seigneur change les consignes | `colony/block/WorkTableMenu`, `client/WorkTableScreen` |
+| Raser ou replanter | Fait : en mode raser, il ne replante pas et arrache pousses et herbes à 24 blocs autour de sa hutte | `ai/actions/ClearLandAction` |
+| Chacun fabrique sa table et ses outils | Fait dans les colonies de joueurs, avec les matières de l'hôtel de ville (gratuites pour la table), des habitants, ou un arbre coupé soi-même. Pas pour le marchand, le garde et l'ingénieur | `ai/WorkTable.placeOwn`, `ai/actions/ObtainAction` |
+| Le bâtisseur manque de planches alors qu'il y en a | Corrigé : dès qu'une échoppe existait, il ne regardait plus ni le grenier ni les habitants ; la recette choisie pouvait être introuvable (bâtons de bambou) ; un sac plein l'empêchait de se servir. Il ne réclame qu'après une minute de recherche | `ai/CraftPlanner`, `ai/WorkSite.lastResort`, `construction/BuildAction` |
+| Vu en essai | Corrigé : le bâtisseur mourait étouffé dans le mur qu'il posait ; un habitant affamé ne mangeait pas le pain du grenier quand l'échoppe était vide | `npc/ColonistEntity.stepOut`, `ai/actions/EatAction` |
+
+Limites : la recette d'une table demande un outil de pierre (il faut donc un peu de pierre) ; l'artisan a besoin de fer
+et l'éleveur de foin et d'une laisse ; le four du forgeron reste un bloc à part ; dans les villes de PNJ, un ouvrier sans
+atelier garde un coffre.

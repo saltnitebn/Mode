@@ -3,6 +3,7 @@ package fr.colonie.construction;
 import fr.colonie.ai.Action;
 import fr.colonie.ai.WorkSite;
 import fr.colonie.colony.ColonyData;
+import fr.colonie.colony.HallMenu;
 import fr.colonie.colony.Economy;
 import fr.colonie.core.ColonieConfig;
 import fr.colonie.npc.ColonistEntity;
@@ -115,8 +116,7 @@ public class BuildAction extends Action {
             if (p == null) {
                 o.blockedUntil = fr.colonie.npc.NpcInteractions.today(level) + 1;
                 ColonyData.get(level).markDirty();
-                PopulationService.tellLord(level.getServer(), c, Component.translatable("msg.colonie.build_no_room",
-                        o.type.displayName(o.job), o.placement.displayName()).withStyle(ChatFormatting.YELLOW));
+                HallMenu.ping(level, c);
                 return Status.FAILURE;
             }
             c.project = p;
@@ -236,17 +236,16 @@ public class BuildAction extends Action {
     @Nullable
     private BlockPos stand, standFor;
 
-    /** Dernier avertissement par colonie et par matériau (pas plus d'un toutes les 2 minutes). */
+    /** Dernier rappel par colonie et par matériau (pas plus d'un toutes les 10 minutes) ; le détail est au menu de l'hôtel de ville. */
     private static final Map<String, Long> WARNED = new java.util.HashMap<>();
 
-    private static void warnMissing(ServerLevel level, ColonyData.Colony c, Project p, Item item) {
+    private static void warnMissing(ServerLevel level, ColonyData.Colony c, Item item) {
         String key = c.hall.asLong() + ":" + item;
         long now = level.getGameTime();
         Long last = WARNED.get(key);
-        if (last != null && now - last < 2400) return;
+        if (last != null && now - last < 12000) return;
         WARNED.put(key, now);
-        PopulationService.tellLord(level.getServer(), c, Component.translatable("msg.colonie.build_missing",
-                p.type.displayName(p.job), item.getDescription()).withStyle(ChatFormatting.GOLD));
+        HallMenu.ping(level, c);
     }
 
     private boolean inReach(BlockPos pos) {
@@ -493,7 +492,7 @@ public class BuildAction extends Action {
         if (p == null || !(npc.level() instanceof ServerLevel level) || !p.stuck(level.getGameTime())) return;
         Item item = p.missing;
         int need = p.missingCount;
-        warnMissing(level, c, p, item);
+        warnMissing(level, c, item);
         ProjectOrder order = p.guildId >= 0 ? Guild.byId(c, p.guildId) : null;
         if (order != null && (!order.paused || !order.missing.startsWith(need + " "))) {
             order.paused = true;
@@ -558,7 +557,7 @@ public class BuildAction extends Action {
                 toFetch.put(k.item(), k.count());
                 continue;
             }
-            warnMissing(level, c, p, k.item());
+            warnMissing(level, c, k.item());
             p.missing = k.item();
             p.missingCount = k.count() - have;
             return Status.FAILURE;

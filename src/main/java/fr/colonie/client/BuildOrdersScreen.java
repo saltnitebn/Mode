@@ -9,8 +9,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,28 +43,6 @@ public class BuildOrdersScreen extends ColonieScreen {
     public BuildOrdersScreen(BuildOrdersPayload data) {
         super(Component.translatable("screen.colonie.build_orders"));
         this.data = data;
-    }
-
-    static ItemStack icon(BuildingType t, JobType job) {
-        return switch (t) {
-            case HOUSE -> new ItemStack(Items.OAK_DOOR);
-            case REFUGE -> new ItemStack(Items.RED_BED);
-            case MANOR -> new ItemStack(Items.RED_BANNER);
-            case WORKSHOP -> AbilityIcons.ofJob(job);
-            case FARM -> new ItemStack(Items.WHEAT);
-            case WELL -> new ItemStack(Items.WATER_BUCKET);
-            case CEMETERY -> new ItemStack(Items.SKELETON_SKULL);
-            case CHURCH -> new ItemStack(Items.BELL);
-            case TAVERN -> new ItemStack(Items.BARREL);
-            case STALL -> new ItemStack(Items.EMERALD);
-            case BARRACKS -> new ItemStack(Items.SHIELD);
-            case UPGRADE -> new ItemStack(Items.EXPERIENCE_BOTTLE);
-            case FORGE -> new ItemStack(Items.ANVIL);
-            case WALLS -> new ItemStack(Items.STONE_BRICK_WALL);
-            case WATCHTOWER -> new ItemStack(Items.CROSSBOW);
-            case CATHEDRAL -> new ItemStack(Items.BELL);
-            case PORT -> new ItemStack(Items.OAK_BOAT);
-        };
     }
 
     private Choice current() {
@@ -132,7 +108,7 @@ public class BuildOrdersScreen extends ColonieScreen {
         addRenderableWidget(ColonieButton.wood(x, ay, typeW, 18, cur.type().displayName(cur.job()), b -> {
             choice++;
             rebuild();
-        }).item(icon(cur.type(), cur.job())).left());
+        }).item(cur.type().icon(cur.job())).left());
         x += typeW + 1;
         addRenderableWidget(ColonieButton.wood(x, ay, 16, 18, Component.literal("▶"), b -> {
             choice++;

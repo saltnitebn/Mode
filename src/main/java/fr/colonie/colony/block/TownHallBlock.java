@@ -115,18 +115,12 @@ public class TownHallBlock extends BaseEntityBlock {
                 fr.colonie.colony.Founding.tryFound(sl, c, sp);
                 return InteractionResult.SUCCESS;
             }
-            // Maj + clic : le tableau des requêtes des habitants (Guilde des bâtisseurs)
-            if (c != null && c.founded && player.isShiftKeyDown() && c.isLord(player.getUUID())
-                    && player instanceof net.minecraft.server.level.ServerPlayer sp) {
-                fr.colonie.construction.Guild.open(sp, c, "requests");
+            // clic : le menu (requêtes des habitants, grenier, plans) ; Maj + clic : le grenier tout de suite
+            if (c != null && !c.npcOwned && !player.isShiftKeyDown() && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                fr.colonie.colony.HallMenu.open(sp, c);
                 return InteractionResult.SUCCESS;
             }
             player.openMenu(be);
-            player.displayClientMessage(be.statusMessage(sl), true);
-            if (c != null && !c.founded) {
-                player.sendSystemMessage(Component.translatable("msg.colonie.camp_hint"));
-                player.sendSystemMessage(fr.colonie.colony.Founding.progress(sl, c).describe());
-            }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

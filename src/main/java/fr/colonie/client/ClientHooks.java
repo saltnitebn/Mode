@@ -35,6 +35,13 @@ public final class ClientHooks {
         Minecraft.getInstance().setScreen(new GuildPlansScreen(tag));
     }
 
+    /** Le menu de l'hôtel de ville, mis à jour sur place s'il est déjà ouvert. */
+    public static void openHall(fr.colonie.core.network.HallScreenPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof HallScreen hs && hs.hall().equals(payload.hall())) hs.update(payload);
+        else mc.setScreen(new HallScreen(payload));
+    }
+
     /** Guilde des bâtisseurs : le plan reçu pour l'hologramme du parchemin. */
     public static void hologram(CompoundTag tag) {
         Hologram.receive(tag);

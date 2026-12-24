@@ -471,7 +471,7 @@ public class RepairAction extends Action {
         return best;
     }
 
-    /** Dernier avertissement au seigneur par ville et par matériau (pas plus d'un toutes les 5 minutes). */
+    /** Dernier rappel par ville et par matériau (pas plus d'un toutes les 10 minutes) ; le détail est au menu de l'hôtel de ville. */
     private static final Map<String, Long> WARNED = new HashMap<>();
 
     private static void warnMissing(ServerLevel level, ColonyData.Colony c, Item m) {
@@ -479,10 +479,9 @@ public class RepairAction extends Action {
         String key = c.hall.asLong() + ":" + m;
         long now = level.getGameTime();
         Long last = WARNED.get(key);
-        if (last != null && now - last < 6000) return;
+        if (last != null && now - last < 12000) return;
         WARNED.put(key, now);
-        PopulationService.tellLord(level.getServer(), c, Component.translatable("msg.colonie.repair.missing",
-                ColonyData.displayName(c), m.getDescription()).withStyle(ChatFormatting.GOLD));
+        fr.colonie.colony.HallMenu.ping(level, c);
     }
 
     // ------------------------------------------------------------------ la pose
