@@ -38,6 +38,11 @@ FEATURES = [(59, 1, 73, 9), (59, 123, 73, 131), (1, 59, 9, 73), (123, 59, 131, 7
 # pas de la structure : plantes, feuilles, clôtures, torches… (pour trouver les maisons)
 LIGHT = {0, 31, 37, 38, 175, 106, 18, 161, 85, 113, 188, 189, 190, 191, 192, 139, 59, 141, 142, 50, 76, 65, 171}
 
+# ce qui pousse : ne compte pas comme un morceau de maison
+PLANTS = [0, 31, 37, 38, 175, 106, 18, 161, 59, 141, 142]
+# blocs de maison (bois, tuiles, laine, verre, bibliothèques…), absents du rempart
+HOUSE = [5, 17, 20, 35, 47, 53, 54, 64, 96, 102, 113, 114, 125, 126, 134, 135, 136]
+
 
 def load(path):
     t = nbtlib.load(path)
@@ -200,7 +205,10 @@ def main():
 
     # le mur entre elles : chaque colonne prend la coupe du mur d'origine au même angle (ou au plus proche
     # angle où le mur est libre de porte, de tour et de maison accolée)
-    clean = (r >= WALL_IN) & (r <= WALL_OUT + 0.5) & ~feat & (top <= 7)
+    # (ni bois, ni tuiles, ni feuilles, ni cultures : sinon des bouts de maisons se retrouvent dans le rempart)
+    foreign = np.isin(b, HOUSE + [18, 161, 59, 60, 86, 91, 141, 142, 170])
+    foreign[:G] = False
+    clean = (r >= WALL_IN) & (r <= WALL_OUT + 0.5) & ~feat & (top <= 7) & ~foreign.any(axis=0)
     for tz in range(NW):
         for tx in range(NW):
             if owner[tz, tx] == -1:
@@ -241,8 +249,71 @@ def main():
     nb[:G][:, under] = DIRT
     nd[:G][:, under] = 0
 
+    # ---- les morceaux de maisons au-dessus des rues (avancées de toit, étages en encorbellement, murs bâtis sur le
+    # gravier) : le découpage en pâtés s'arrête au bord des rues et les laissait derrière, d'où des maisons coupées.
+    # Chaque colonne oubliée suit le pâté auquel elle est accrochée.
+    solid_above = ~np.isin(b, PLANTS)
+    solid_above[:G + 1] = False
+    leaning = np.isin(b, HOUSE)  # maisons adossées au rempart : on n'emporte que leurs blocs, pas ceux du mur
+    leaning[:G + 1] = False
+    against = (r >= WALL_IN) & (r <= WALL_OUT + 1) & ~feat & leaning.any(axis=0)
+    lost = (inside & (lab == 0) & solid_above.any(axis=0)) | against
+    # le bon pâté est celui dont les blocs touchent la colonne à la même hauteur (une avancée de toit peut frôler
+    # la maison d'en face) ; de proche en proche, le contact le plus large d'abord
+    grown = lab.copy()
+    todo = {(int(z), int(x)) for z, x in zip(*np.nonzero(lost))}
+    while todo:
+        best = {}
+        for z, x in todo:
+            score = {}
+            for dz, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                o = grown[z + dz, x + dx]
+                if o == 0:
+                    continue
+                here, there = solid_above[:, z, x], solid_above[:, z + dz, x + dx]
+                near_y = there.copy()
+                near_y[1:] |= there[:-1]
+                near_y[:-1] |= there[1:]
+                # même hauteur : plein contact ; un cran d'écart (pente de toit) : contact faible
+                touch = 4 * int((here & there).sum()) + int((here & near_y).sum())
+                if touch:
+                    score[int(o)] = score.get(int(o), 0) + touch
+            if score:
+                o = max(score, key=score.get)
+                best[(z, x)] = (score[o], o)
+        if not best:
+            break
+        top_score = max(v for v, _ in best.values())
+        for c, (v, o) in best.items():
+            if v * 2 >= top_score:
+                grown[c] = o
+                todo.discard(c)
+    shift = {u['id']: (u['dx'] + NC - C, u['dz'] + NC - C) for u in units}
+    mended = np.zeros((NW, NW), bool)
+    for sz, sx in zip(*np.nonzero(lost & (grown > 0))):
+        ddx, ddz = shift[grown[sz, sx]]
+        tx, tz = sx + ddx, sz + ddz
+        if owner[tz, tx] != 0 or plaza[tz, tx] or not within[tz, tx]:
+            continue
+        low = G + 1 + int(np.argmax(solid_above[G + 1:, sz, sx]))
+        if avenue[tz, tx] and low < G + 4:
+            continue  # on n'obstrue pas une avenue
+        if against[sz, sx]:
+            col = leaning[:, sz, sx]
+            nb[col, tz, tx], nd[col, tz, tx] = b[col, sz, sx], d[col, sz, sx]
+            owner[tz, tx] = grown[sz, sx]
+            mended[tz, tx] = True
+            continue
+        if ground[sz, sx] not in (GRASS, DIRT, GRAVEL):
+            nb[G, tz, tx], nd[G, tz, tx] = b[G, sz, sx], d[G, sz, sx]
+        nb[G + 1:, tz, tx], nd[G + 1:, tz, tx] = b[G + 1:, sz, sx], d[G + 1:, sz, sx]
+        owner[tz, tx] = grown[sz, sx]
+        moves[(sx, sz)] = (tx, tz)
+        mended[tz, tx] = True
+    print(f'maisons complétées : {mended.sum()} colonnes sur {lost.sum()} oubliées')
+
     # ---- l'herbe qui reste : potagers clos, vergers, lampadaires le long des avenues
-    grass = free & ~street & ~plaza
+    grass = free & ~street & ~plaza & ~mended
     used = np.zeros_like(grass)
 
     # terrain de la caserne (posée par le mod) : au sud de l'avenue de l'est, sa cour donnant sur l'avenue
@@ -344,6 +415,20 @@ def main():
             te['x'] = nbtlib.Int(moves[key][0])
             te['z'] = nbtlib.Int(moves[key][1])
             tes.append(te)
+
+    # l'eau dont le bord n'a pas suivi (abreuvoir, bassin) se répandrait dans la rue : on la retire
+    while True:
+        water = np.isin(nb, (8, 9))
+        water[:G + 1] = False
+        empty = nb == 0
+        spill = np.zeros_like(water)
+        for axis in (1, 2):
+            for step in (-1, 1):
+                spill |= water & np.roll(empty, step, axis=axis)
+        spill |= water & np.roll(empty, 1, axis=0)
+        if not spill.any():
+            break
+        nb[spill], nd[spill] = 0, 0
 
     out = nbtlib.File({
         'Width': nbtlib.Short(NW), 'Height': nbtlib.Short(H), 'Length': nbtlib.Short(NW),
