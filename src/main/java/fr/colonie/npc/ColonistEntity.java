@@ -572,6 +572,22 @@ public class ColonistEntity extends PathfinderMob {
         return false;
     }
 
+    /** Prend en main son meilleur outil de cette famille (celui qu'on lui a donné plutôt que sa vieille pioche en bois). */
+    public boolean equipBest(fr.colonie.colony.ToolKind kind) {
+        int best = bestTool(kind);
+        return best >= 0 && equip(s -> kind.matches(s) && fr.colonie.colony.ToolKind.quality(s) >= best);
+    }
+
+    /** La qualité du meilleur outil de cette famille qu'il porte (-1 : il n'en a pas). */
+    public int bestTool(fr.colonie.colony.ToolKind kind) {
+        int best = kind.matches(getMainHandItem()) ? fr.colonie.colony.ToolKind.quality(getMainHandItem()) : -1;
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack s = inventory.getItem(i);
+            if (kind.matches(s)) best = Math.max(best, fr.colonie.colony.ToolKind.quality(s));
+        }
+        return best;
+    }
+
     /** Ramasse ce qui traîne par terre (pommes, pousses, butin…) s'il a de la place dans son sac. */
     @Override
     public boolean wantsToPickUp(ItemStack stack) {

@@ -57,6 +57,8 @@ public final class NpcInteractions {
                 case NEUTRE -> TrustEvent.CADEAU;
             };
             delta = apply(player, record, event, 1.0, day);
+            // le cadeau va dans son sac, il ne disparaît pas (une pioche offerte au mineur lui servira)
+            if (npc instanceof ColonistEntity ce) ce.storeItem(gift.copy());
         }
         if (!player.getAbilities().instabuild) held.shrink(1);
         feedback(player, npc, record, event, delta);

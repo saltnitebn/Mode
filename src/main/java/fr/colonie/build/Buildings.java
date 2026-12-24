@@ -478,6 +478,7 @@ public final class Buildings {
             b.marker(Blueprint.MarkerKind.ROLE, cx, 2, d - 5, "abbot");
             b.bed(1, 2, d - 3, Direction.NORTH, Blocks.WHITE_BED);
         }
+        else b.marker(Blueprint.MarkerKind.ROLE, cx, 1, d - 5, "priest"); // le prêtre, devant le chœur
         b.foundationBlock = stone;
         return b;
     }

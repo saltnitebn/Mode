@@ -314,6 +314,7 @@
   "action.colonie.obtain": "se procure ce qu'il lui manque",
   "action.colonie.chop": "abat un arbre",
   "action.colonie.mine": "creuse la mine",
+  "action.colonie.take_tool": "prend un meilleur outil dans son coffre",
   "action.colonie.farm": "travaille aux champs",
   "action.colonie.smelt": "s'occupe du fourneau",
   "action.colonie.gate": "de garde à la porte",

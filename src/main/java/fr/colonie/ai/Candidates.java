@@ -95,6 +95,9 @@ public final class Candidates {
             list.add(new ObtainAction(npc, tool.craftTargets(), 1, true, 0.7, "tool", null));
         }
 
+        // un meilleur outil dans son coffre : il l'échange contre le sien
+        if (tool != ToolKind.NONE) list.add(new fr.colonie.ai.actions.TakeToolAction(npc, tool));
+
         switch (job) {
             case LUMBERJACK -> {
                 list.add(new ChopTreeAction(npc));
