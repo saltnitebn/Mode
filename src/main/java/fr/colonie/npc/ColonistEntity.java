@@ -55,7 +55,8 @@ public class ColonistEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> DATA_LOOK = SynchedEntityData.defineId(ColonistEntity.class, EntityDataSerializers.INT);
     public static final int INVENTORY_SIZE = 18;
     /** Faim perdue par minute de jeu (20 → 0 en une journée de 20 minutes). */
-    private static final float FOOD_PER_MINUTE = 1.0f;
+    // un pain par personne et par jour (20 minutes) : ce que les champs d'une ville peuvent produire
+    private static final float FOOD_PER_MINUTE = 0.25f;
 
     private final SimpleContainer inventory = new SimpleContainer(INVENTORY_SIZE);
     @Nullable
