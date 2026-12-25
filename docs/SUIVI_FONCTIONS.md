@@ -517,3 +517,4 @@ Dans le journal du serveur, « à terre » donne maintenant l'endroit : utile po
 Chaque habitant mangeait l'équivalent de quatre pains par jour, soit environ 380 blés pour 32 personnes, alors que la ville
 n'a qu'une centaine de cultures : les réserves de départ duraient trois jours, puis plus rien. La faim avance maintenant
 quatre fois moins vite, un pain par personne et par jour (`npc/ColonistEntity.FOOD_PER_MINUTE`).
+Essai : six jours sans joueur (1 affamé sur 34, contre 33 sur 34 avant), puis trois jours avec un joueur connecté (0 à 2 affamés).
