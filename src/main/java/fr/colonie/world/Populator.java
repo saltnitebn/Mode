@@ -261,6 +261,8 @@ final class Populator implements BuildTask {
         List<ColonistEntity> born = SPAWNED;
         SPAWNED = null;
         people += fr.colonie.population.Backstory.settle(level, hall, site.kind, random, job.placed, born);
+        ColonyData.Colony settled = ColonyData.get(level).colony(hall);
+        if (settled != null) settled.settlers = people;
         // le grenier commun : les réserves d'une ville qui vit là depuis longtemps, à la mesure de ses habitants
         // (environ une semaine de pain par tête, des semences pour ses champs, le fer et le charbon de l'hiver)
         if (level.getBlockEntity(hall) instanceof TownHallBlockEntity be) {

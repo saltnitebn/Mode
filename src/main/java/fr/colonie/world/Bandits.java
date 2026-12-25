@@ -253,14 +253,17 @@ public class Bandits extends SavedData {
     /** Une nouvelle bande s'installe dans les bois, près d'une route. */
     @Nullable
     public Clan found(ServerLevel level, WorldPlan plan) {
-        BlockPos spot = campSpot(level, plan);
+        // la toute première bande du monde vit dans les bois depuis longtemps : comme les habitants du bourg, elle fait
+        // partie du peuplement de départ. Ensuite, un brigand est toujours quelqu'un qui a quitté sa ville.
+        boolean old = clans.isEmpty();
+        BlockPos spot = campSpot(level, plan, old);
         if (spot == null) return null;
         RandomSource rnd = level.random;
         Clan c = new Clan();
         c.id = nextId++;
         c.camp = spot;
         c.founded = level.getDayTime() / 24000L;
-        NpcRecord chief = recruit(level, c, NpcRole.BANDIT_CHIEF);
+        NpcRecord chief = old ? outlaw(level, c, NpcRole.BANDIT_CHIEF) : recruit(level, c, NpcRole.BANDIT_CHIEF);
         if (chief == null) {
             nextId--;
             return null;
@@ -269,7 +272,10 @@ public class Bandits extends SavedData {
         if (Ranks.level(chief) < 8) chief.skills().addXp(Skill.COMBAT, 25L * 7 * 7);
         c.name = BanditNames.clan(rnd, chief.fullName());
         int n = 2 + rnd.nextInt(3);
-        for (int i = 0; i < n; i++) recruit(level, c, NpcRole.BANDIT);
+        for (int i = 0; i < n; i++) {
+            if (old) outlaw(level, c, NpcRole.BANDIT);
+            else recruit(level, c, NpcRole.BANDIT);
+        }
         clans.add(c);
         setDirty();
         Site near = nearestSite(plan, spot);
@@ -289,26 +295,38 @@ public class Bandits extends SavedData {
         setDirty();
     }
 
+    /** Un brigand de la première bande : il n'a jamais été d'ici (peuplement de départ du monde). */
+    private NpcRecord outlaw(ServerLevel level, Clan c, NpcRole role) {
+        NpcRecord r = NpcRegistry.get(level.getServer()).getOrCreate(level.getServer(), UUID.randomUUID(), level.random);
+        enlist(level, c, r, role);
+        return r;
+    }
+
+    /** Il entre dans la bande, sous un surnom de brigand. */
+    private void enlist(ServerLevel level, Clan c, NpcRecord r, NpcRole role) {
+        r.setHall(null);
+        r.setFamilyName(BanditNames.nickname(level.random, r.female()));
+        r.setRole(role);
+        r.setJob(null);
+        r.setClan(c.id);
+        members.computeIfAbsent(c.id, k -> new ArrayList<>()).add(r);
+    }
+
     /**
-     * Une recrue : un habitant sans travail d'une ville voisine (à moins de 600 blocs du camp) qui prend le
-     * maquis. Rien ne se crée : s'il n'y a personne, le clan ne grandit pas. Il quitte sa maison et sa ville,
+     * Une recrue : un habitant sans travail ni famille d'une ville voisine (à moins de 600 blocs du camp) qui prend le
+     * maquis. Rien ne se crée : s'il n'y a personne de trop en ville (voir {@link Wanderers#surplus}), le clan ne
+     * grandit pas. Il quitte sa maison et sa ville,
      * et prend un surnom de brigand.
      */
     @Nullable
     private NpcRecord recruit(ServerLevel level, Clan c, NpcRole role) {
-        RandomSource rnd = level.random;
-        NpcRecord r = Wanderers.takeFromTown(level, null, c.camp, RECRUIT_RANGE,
+        NpcRecord r = Wanderers.takeForGood(level, c.camp, RECRUIT_RANGE,
                 role == NpcRole.BANDIT_CHIEF ? Comparator.comparingInt((NpcRecord x) -> x.skills().level(Skill.COMBAT)).reversed() : null);
         if (r == null) return null;
         String before = r.fullName();
         BlockPos town = r.hall();
         fr.colonie.population.PopulationService.releaseHome(level, r);
-        r.setHall(null);
-        r.setFamilyName(BanditNames.nickname(rnd, r.female()));
-        r.setRole(role);
-        r.setJob(null);
-        r.setClan(c.id);
-        members.computeIfAbsent(c.id, k -> new ArrayList<>()).add(r);
+        enlist(level, c, r, role);
         Site from = WorldPlan.get(level).byHall(town);
         if (from != null) {
             Wanderers.tellNear(level, from.center, from.radius() + 120, Component.translatable("bandits.colonie.deserted",
@@ -318,28 +336,22 @@ public class Bandits extends SavedData {
         return r;
     }
 
-    /** Combien d'habitants de chaque ville pourraient prendre le maquis. */
-    private static Map<BlockPos, Integer> desperate(ServerLevel level) {
-        long now = fr.colonie.time.ColonieCalendar.get(level.getServer()).totalTicks();
-        ColonyData data = ColonyData.get(level);
-        Map<BlockPos, Integer> out = new HashMap<>();
-        for (NpcRecord r : NpcRegistry.get(level.getServer()).all()) {
-            if (!Wanderers.free(r, now)) continue;
-            ColonyData.Colony col = data.colony(r.hall());
-            if (col != null && col.npcOwned) out.merge(r.hall(), 1, Integer::sum);
-        }
-        return out;
-    }
-
     @Nullable
-    private BlockPos campSpot(ServerLevel level, WorldPlan plan) {
+    private BlockPos campSpot(ServerLevel level, WorldPlan plan, boolean first) {
         RandomSource rnd = level.random;
         Terrain t = new Terrain(level);
         WorldBorder wb = level.getWorldBorder();
         List<Site[]> links = ColonieWorld.roadLinks(plan);
         // Au début, seules les villes déjà visitées sont peuplées : une bande ne peut se former qu'autour d'elles.
-        Map<BlockPos, Integer> poor = desperate(level);
-        List<BlockPos> towns = new ArrayList<>(poor.keySet());
+        Map<BlockPos, Integer> poor = Wanderers.surplus(level);
+        List<BlockPos> towns = new ArrayList<>();
+        if (first) {
+            ColonyData data = ColonyData.get(level);
+            for (BlockPos hall : data.townHalls()) {
+                ColonyData.Colony col = data.colony(hall);
+                if (col != null && col.npcOwned) towns.add(hall);
+            }
+        } else towns.addAll(poor.keySet());
         if (towns.isEmpty()) return null;
         for (int attempt = 0; attempt < 160; attempt++) {
             int x, z;
@@ -359,9 +371,11 @@ public class Bandits extends SavedData {
                 z = (int) (town.getZ() + Math.sin(a) * d);
             }
             if (x < wb.getMinX() + 40 || x > wb.getMaxX() - 40 || z < wb.getMinZ() + 40 || z > wb.getMaxZ() - 40) continue;
-            // il faut assez de désespérés dans les villes voisines pour former une bande
+            // il faut assez de désespérés dans les villes voisines pour former une bande (la première a déjà ses hommes)
             int recruits = 0;
-            for (BlockPos t0 : towns) if (Math.hypot(t0.getX() - x, t0.getZ() - z) <= RECRUIT_RANGE) recruits += poor.get(t0);
+            for (BlockPos t0 : towns) {
+                if (Math.hypot(t0.getX() - x, t0.getZ() - z) <= RECRUIT_RANGE) recruits += first ? MIN_DESPERATE : poor.get(t0);
+            }
             if (recruits < MIN_DESPERATE) continue;
             boolean ok = true;
             for (Site s : plan.sites()) {

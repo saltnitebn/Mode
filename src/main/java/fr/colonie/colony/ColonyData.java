@@ -67,6 +67,8 @@ public class ColonyData extends SavedData {
         public final List<String> chronicle = new ArrayList<>();
         /** Morts qui n'ont pas pu être enterrés (pas de cimetière) : la colonie en est moins attirante. */
         public int unburied;
+        /** Habitants de la ville à son peuplement (0 : inconnu). Les départs sans retour ne l'entament pas. */
+        public int settlers;
         /** Dernier jour du calendrier où une arrivée a été tirée au sort. */
         public long lastArrivalDay = -1;
         /** Faux tant que la colonie n'est qu'un camp : ni taxes ni naissances (voir {@link Founding}). */
@@ -166,6 +168,7 @@ public class ColonyData extends SavedData {
                 t.put("chronicle", chron);
             }
             t.putInt("unburied", unburied);
+            if (settlers > 0) t.putInt("settlers", settlers);
             t.putLong("lastArrivalDay", lastArrivalDay);
             t.putBoolean("founded", founded);
             t.putString("name", name);
@@ -229,6 +232,7 @@ public class ColonyData extends SavedData {
             if (t.contains("cemetery")) c.cemetery = BlockPos.of(t.getLong("cemetery"));
             for (Tag raw : t.getList("chronicle", Tag.TAG_STRING)) c.chronicle.add(raw.getAsString());
             c.unburied = t.getInt("unburied");
+            c.settlers = t.getInt("settlers");
             c.lastArrivalDay = t.contains("lastArrivalDay") ? t.getLong("lastArrivalDay") : -1;
             // anciennes sauvegardes : les colonies existantes sont considérées comme fondées
             c.founded = !t.contains("founded") || t.getBoolean("founded");
