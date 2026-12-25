@@ -511,3 +511,9 @@ Essai final : quatre jours avec un joueur connecté dans la ville de départ, et
 autres mondes (avant la correction des monstres, qui ne joue qu'avec un joueur).
 
 Dans le journal du serveur, « à terre » donne maintenant l'endroit : utile pour repérer un piège.
+
+# Suivi : la moitié de la ville avait faim au 4e jour (25 décembre 2026)
+
+Chaque habitant mangeait l'équivalent de quatre pains par jour, soit environ 380 blés pour 32 personnes, alors que la ville
+n'a qu'une centaine de cultures : les réserves de départ duraient trois jours, puis plus rien. La faim avance maintenant
+quatre fois moins vite, un pain par personne et par jour (`npc/ColonistEntity.FOOD_PER_MINUTE`).
