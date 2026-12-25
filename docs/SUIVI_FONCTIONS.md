@@ -497,3 +497,17 @@ Test sur serveur : `/colonie echoppes` (opérateur) liste chaque échoppe de la 
 Limites : la recette d'une table demande un outil de pierre (il faut donc un peu de pierre) ; l'artisan a besoin de fer
 et l'éleveur de foin et d'une laisse ; le four du forgeron reste un bloc à part ; dans les villes de PNJ, un ouvrier sans
 atelier garde un coffre.
+
+# Suivi : la ville de départ perdait ses habitants (25 décembre 2026, testé sur serveur)
+
+| Cause trouvée | Correction | Où |
+|---|---|---|
+| Les brigands se servaient en ville : la première bande prenait 4 ou 5 habitants le premier matin, puis presque un par jour | La première bande fait partie du peuplement de départ du monde (elle vit dans les bois, personne ne quitte la ville). Ensuite, une recrue est toujours un habitant sans atelier ni conjoint, pris seulement si la ville garde les neuf dixièmes de sa population de départ : ce sont les naissances et les nouveaux venus qui font les recrues | `world/Bandits.found`, `world/Wanderers.surplus`, `ColonyData.Colony.settlers` |
+| Chutes mortelles : un habitant coincé se hissait sur une barrière, passait la rambarde et tombait de la tour, toujours au même endroit | Il ne se hisse plus que sur un vrai sol (ni barrière, ni muret, ni trappe, ni feuillage) ; il ne grimpe plus sur un toit pour ramasser un objet et l'oublie trois minutes s'il est hors d'atteinte | `ai/Action.footing`, `ai/actions/GatherItemsAction` |
+| La nuit, près d'un joueur, les monstres naissaient en pleine ville (15 zombies près de l'hôtel de ville) : 5 gardes sur 6 tués dès la première nuit | Aucun monstre ne naît plus dans une ville de PNJ ni au pied de ses portes ; il peut y entrer à pied, et les grottes restent dangereuses. Les colonies des joueurs suivent les règles du jeu. Un garde ne court plus après un monstre lointain, laisse les creepers tranquilles et se replie quand il est gravement blessé | `npc/NpcEvents.onSpawn`, `npc/ColonistEntity.threatens` |
+| Les petites blessures ne guérissaient jamais et finissaient par tuer | Un point de vie par minute, s'il mange à sa faim et n'est pas malade | `npc/ColonistEntity.maintain` |
+
+Essai final : quatre jours avec un joueur connecté dans la ville de départ, et trois à six jours sans joueur sur quatre
+autres mondes (avant la correction des monstres, qui ne joue qu'avec un joueur).
+
+Dans le journal du serveur, « à terre » donne maintenant l'endroit : utile pour repérer un piège.

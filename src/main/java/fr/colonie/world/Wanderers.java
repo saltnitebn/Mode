@@ -171,6 +171,12 @@ public final class Wanderers {
     @Nullable
     public static NpcRecord takeFromTown(ServerLevel level, @Nullable BlockPos hall, BlockPos near, double maxDist,
                                          @Nullable Comparator<NpcRecord> prefer) {
+        return takeFromTown(level, hall, near, maxDist, prefer, r -> true);
+    }
+
+    @Nullable
+    private static NpcRecord takeFromTown(ServerLevel level, @Nullable BlockPos hall, BlockPos near, double maxDist,
+                                          @Nullable Comparator<NpcRecord> prefer, java.util.function.Predicate<NpcRecord> who) {
         fr.colonie.colony.ColonyData data = fr.colonie.colony.ColonyData.get(level);
         long now = fr.colonie.time.ColonieCalendar.get(level.getServer()).totalTicks();
         List<NpcRecord> pool = new ArrayList<>();
@@ -179,7 +185,7 @@ public final class Wanderers {
             if (r.status() == NpcRecord.Status.VIVANT && r.hall() != null && r.caravan() == 0) size.merge(r.hall(), 1, Integer::sum);
         }
         for (NpcRecord r : fr.colonie.npc.NpcRegistry.get(level.getServer()).all()) {
-            if (!free(r, now)) continue;
+            if (!free(r, now) || !who.test(r)) continue;
             if (size.getOrDefault(r.hall(), 0) < MIN_TOWN) continue; // une ville ne se vide pas pour autant
             if (hall != null ? !hall.equals(r.hall()) : r.hall().distSqr(new BlockPos(near.getX(), r.hall().getY(), near.getZ())) > maxDist * maxDist) continue;
             fr.colonie.colony.ColonyData.Colony c = data.colony(r.hall());
@@ -194,6 +200,52 @@ public final class Wanderers {
         NpcRecord r = pool.get(0);
         if (level.getEntity(r.id()) instanceof ColonistEntity body) body.vanish();
         return r;
+    }
+
+    /**
+     * Combien d'habitants de chaque ville de PNJ peuvent partir pour de bon (prendre le maquis) : des gens libres et
+     * sans attaches, et jamais assez pour que la ville tombe sous les neuf dixièmes de sa population de départ. Les
+     * naissances et les nouveaux venus font les recrues, pas le fonds de la ville.
+     */
+    static java.util.Map<BlockPos, Integer> surplus(ServerLevel level) {
+        fr.colonie.colony.ColonyData data = fr.colonie.colony.ColonyData.get(level);
+        long now = fr.colonie.time.ColonieCalendar.get(level.getServer()).totalTicks();
+        java.util.Map<BlockPos, Integer> size = new java.util.HashMap<>(), ready = new java.util.HashMap<>();
+        for (NpcRecord r : fr.colonie.npc.NpcRegistry.get(level.getServer()).all()) {
+            if (r.status() != NpcRecord.Status.VIVANT || r.hall() == null) continue;
+            size.merge(r.hall(), 1, Integer::sum);
+            if (unattached(r, now)) ready.merge(r.hall(), 1, Integer::sum);
+        }
+        java.util.Map<BlockPos, Integer> out = new java.util.HashMap<>();
+        ready.forEach((hall, n) -> {
+            fr.colonie.colony.ColonyData.Colony c = data.colony(hall);
+            if (c == null || !c.npcOwned) return;
+            int people = size.get(hall);
+            if (c.settlers <= 0) { // ville d'une ancienne sauvegarde : on part de ce qu'elle est aujourd'hui
+                c.settlers = people;
+                data.markDirty();
+            }
+            int spare = Math.min(n, people - Math.max(MIN_TOWN, (int) Math.ceil(c.settlers * 0.9)));
+            if (spare > 0) out.put(hall, spare);
+        });
+        return out;
+    }
+
+    /** Libre de partir sans laisser personne derrière lui : ni conjoint, ni enfant à naître. */
+    private static boolean unattached(NpcRecord r, long now) {
+        return free(r, now) && r.partner() == null && !r.pregnant();
+    }
+
+    /**
+     * Quelqu'un qui quitte sa ville pour de bon, pris dans une ville qui en a de trop ({@link #surplus}) à moins de
+     * {@code maxDist} de {@code near}, ou null.
+     */
+    @Nullable
+    static NpcRecord takeForGood(ServerLevel level, BlockPos near, double maxDist, @Nullable Comparator<NpcRecord> prefer) {
+        java.util.Map<BlockPos, Integer> spare = surplus(level);
+        long now = fr.colonie.time.ColonieCalendar.get(level.getServer()).totalTicks();
+        return spare.isEmpty() ? null : takeFromTown(level, null, near, maxDist, prefer,
+                r -> spare.containsKey(r.hall()) && unattached(r, now));
     }
 
     /** On ne prend personne dans une ville de moins de tant d'habitants. */

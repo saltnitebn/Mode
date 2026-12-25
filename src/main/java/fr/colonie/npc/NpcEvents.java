@@ -1,5 +1,6 @@
 package fr.colonie.npc;
 
+import fr.colonie.colony.ColonyData;
 import fr.colonie.ColonieMod;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -53,6 +54,32 @@ public final class NpcEvents {
         if (e instanceof Zombie || e instanceof AbstractSkeleton || e instanceof AbstractIllager) {
             Mob mob = (Mob) e;
             mob.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(mob, ColonistEntity.class, true));
+        }
+    }
+
+    /** Du rayon de la ville jusqu'au pied de ses portes (le mur du bourg est une vingtaine de blocs au-delà du rayon). */
+    private static final int WATCHED = 30;
+
+    /**
+     * Une ville de PNJ est éclairée, murée et gardée : aucun monstre n'y naît de la nuit, ni au pied de ses portes. Il
+     * peut toujours y entrer à pied, et les grottes en dessous restent dangereuses. Les colonies des joueurs suivent les
+     * règles du jeu : à eux d'éclairer.
+     */
+    @SubscribeEvent
+    public static void onSpawn(net.minecraftforge.event.entity.living.MobSpawnEvent.FinalizeSpawn event) {
+        if (!(event.getEntity() instanceof Enemy) || !(event.getLevel().getLevel() instanceof ServerLevel sl) || sl != sl.getServer().overworld()) return;
+        switch (event.getSpawnType()) {
+            case NATURAL, CHUNK_GENERATION, REINFORCEMENT, PATROL, JOCKEY -> { }
+            default -> { return; } // œuf, générateur, commande, donjon : voulus
+        }
+        ColonyData data = ColonyData.get(sl);
+        for (net.minecraft.core.BlockPos hall : data.townHalls()) {
+            double r = ColonyData.radius(hall) + WATCHED, dx = event.getX() - hall.getX(), dz = event.getZ() - hall.getZ();
+            if (dx * dx + dz * dz > r * r || event.getY() < hall.getY() - 10) continue;
+            ColonyData.Colony c = data.colony(hall);
+            if (c == null || !c.npcOwned) continue;
+            event.setSpawnCancelled(true);
+            return;
         }
     }
 

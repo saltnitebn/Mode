@@ -106,7 +106,7 @@ public class ColonistEntity extends PathfinderMob {
         goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Monster.class, 10.0f, 1.0, 1.25) {
             @Override
             public boolean canUse() {
-                return !isGuard() && !isBandit() && !isHunter() && !isCompanion() && super.canUse();
+                return (!isGuard() || wounded()) && !isBandit() && !isHunter() && !isCompanion() && super.canUse();
             }
         });
         // les gens qui ne se battent pas fuient les bandits
@@ -136,10 +136,12 @@ public class ColonistEntity extends PathfinderMob {
             }
         });
         targetSelector.addGoal(1, new fr.colonie.player.Party.TargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Monster.class, true) {
+        // un garde défend la ville : il ne court pas la campagne après chaque monstre de la nuit, et laisse le creeper
+        // tranquille (il n'en veut qu'aux joueurs, tant qu'on ne le frappe pas)
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false, this::threatens) {
             @Override
             public boolean canUse() {
-                return isGuard() && super.canUse();
+                return isGuard() && !wounded() && super.canUse();
             }
         });
         // … et les hors-la-loi (meurtriers) qui s'approchent, dans les villes des PNJ
@@ -176,6 +178,20 @@ public class ColonistEntity extends PathfinderMob {
                 return isBandit() && super.canUse();
             }
         });
+    }
+
+    /** Ce monstre est-il l'affaire d'un garde ? Tout près de lui, ou en ville ; jamais un creeper. */
+    private boolean threatens(net.minecraft.world.entity.LivingEntity e) {
+        if (e instanceof net.minecraft.world.entity.monster.Creeper) return false;
+        double d = e.distanceToSqr(this);
+        if (d < 8 * 8) return true;
+        double r = townHall == null ? 0 : ColonyData.radius(townHall);
+        return d < 24 * 24 && townHall != null && e.blockPosition().distSqr(townHall.atY(e.getBlockY())) < r * r;
+    }
+
+    /** Trop blessé pour se battre : moins d'un tiers de ses forces. Il se replie et se remet avant d'y retourner. */
+    private boolean wounded() {
+        return getHealth() < getMaxHealth() / 3;
     }
 
     /** Ce bandit attaque-t-il une ville en ce moment ? */
@@ -465,8 +481,8 @@ public class ColonistEntity extends PathfinderMob {
                 downedBy = null;
             }
             deathCause = source.getEntity() != null ? "death.colonie.killed" : "death.colonie.accident";
-            fr.colonie.ColonieMod.LOGGER.info("{} à terre ({}, par {})", record().fullName(), source.getMsgId(),
-                    source.getEntity() == null ? "-" : source.getEntity().getName().getString());
+            fr.colonie.ColonieMod.LOGGER.info("{} à terre ({}, par {}) en {}", record().fullName(), source.getMsgId(),
+                    source.getEntity() == null ? "-" : source.getEntity().getName().getString(), blockPosition().toShortString());
             setHealth(1.0f);
             setTarget(null);
             brain.interrupt();
@@ -695,7 +711,8 @@ public class ColonistEntity extends PathfinderMob {
         if (!(level() instanceof ServerLevel sl)) return;
         if (getTarget() != null) {
             chaseTicks += 20;
-            if (chaseTicks > 600 || !getTarget().isAlive()) {
+            boolean retreat = isGuard() && wounded() && !isCompanion() && getTarget() instanceof Monster;
+            if (chaseTicks > 600 || !getTarget().isAlive() || retreat) {
                 setTarget(null);
                 chaseTicks = 0;
             }
@@ -722,6 +739,9 @@ public class ColonistEntity extends PathfinderMob {
             // l'hiver, le froid creuse : un quart de faim en plus
             r.setFood(r.food() - (float) (FOOD_PER_MINUTE * fr.colonie.time.Season.current(sl.getServer()).hunger));
         }
+
+        // les petites blessures guérissent : un point de vie par minute, s'il mange à sa faim et n'est pas malade
+        if (maintainTimer % 1200 == 0 && getHealth() < getMaxHealth() && r.food() >= 6 && !r.sick()) heal(1f);
 
         // âge : taille des enfants, mort de vieillesse
         long now = ColonieCalendar.get(sl.getServer()).totalTicks();

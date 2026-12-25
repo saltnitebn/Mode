@@ -153,8 +153,20 @@ public abstract class Action {
     private static boolean free(Level level, BlockPos p) {
         return level.getBlockState(p).getCollisionShape(level, p).isEmpty()
                 && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
-                && !level.getBlockState(p.below()).getCollisionShape(level, p.below()).isEmpty()
+                && footing(level, p.below())
                 && level.getFluidState(p).isEmpty();
+    }
+
+    /**
+     * Peut-on tenir debout dessus ? Un sol large et pas plus haut que son bloc : ni barrière, ni muret, ni trappe ouverte,
+     * ni échelle, ni feuillage (celui qui s'y hissait passait par-dessus la rambarde et tombait de la tour).
+     */
+    private static boolean footing(Level level, BlockPos p) {
+        var state = level.getBlockState(p);
+        var shape = state.getCollisionShape(level, p);
+        if (shape.isEmpty() || state.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock) return false;
+        var box = shape.bounds();
+        return box.maxY <= 1.0 && box.minX <= 0.2 && box.maxX >= 0.8 && box.minZ <= 0.2 && box.maxZ >= 0.8;
     }
 
     /**
