@@ -28,6 +28,8 @@ public class ColonieMod {
         Reg.MENUS.register(modBus);
         Reg.ENTITIES.register(modBus);
         Reg.TABS.register(modBus);
+        Reg.DENSITY.register(modBus);
+        Reg.BIOME_SOURCES.register(modBus);
         modBus.addListener(ColonieMod::onAttributes);
         modBus.addListener(ColonieMod::onCommonSetup);
     }

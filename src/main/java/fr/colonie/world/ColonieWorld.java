@@ -62,15 +62,18 @@ public final class ColonieWorld {
         // les lieux (et la carte limitée) existent aussi dans les mondes normaux (option)
         if (!colonie && !ColonieConfig.SITES_IN_NORMAL_WORLDS.get()) return;
         WorldPlan plan = WorldPlan.get(level);
-        int size = ColonieConfig.MAP_SIZE.get();
+        boolean earth = EarthPlanner.isEarth(level);
+        int size = earth ? EarthMap.get().size : ColonieConfig.MAP_SIZE.get();
         // les schématiques des villes sont lues en arrière-plan (sinon une seconde de gel quand on approche)
         var blocks = level.holderLookup(Registries.BLOCK);
         java.util.concurrent.CompletableFuture.runAsync(() -> {
             for (Templates.Piece p : Templates.all()) fr.colonie.build.Schematic.get(p.file(), blocks);
+            if (earth) for (Templates.Piece p : Templates.countries()) fr.colonie.build.Schematic.get(p.file(), blocks);
         });
         if (!plan.planned()) {
             // la carte (limitée) est centrée sur une grande terre proche du point de départ, pas sur l'océan
-            BlockPos origin = SitePlanner.landCenter(level, colonie ? BlockPos.ZERO : level.getSharedSpawnPos(), size);
+            BlockPos origin = earth ? new BlockPos(EarthMap.get().centerX, 0, EarthMap.get().centerZ)
+                    : SitePlanner.landCenter(level, colonie ? BlockPos.ZERO : level.getSharedSpawnPos(), size);
             WorldBorder border = level.getWorldBorder();
             border.setCenter(origin.getX(), origin.getZ());
             border.setSize(size);
@@ -117,6 +120,7 @@ public final class ColonieWorld {
             double best = Double.MAX_VALUE;
             for (Site c : cities) {
                 for (Site l : linked) {
+                    if (!sameLand(c, l)) continue;
                     double d = c.center.distSqr(l.center);
                     if (d < best) {
                         best = d;
@@ -125,11 +129,22 @@ public final class ColonieWorld {
                     }
                 }
             }
+            if (bestTo == null) { // plus rien de ce côté de la mer : la capitale d'une autre terre commence son réseau
+                linked.add(cities.remove(0));
+                continue;
+            }
             cities.remove(bestTo);
             linked.add(bestTo);
             links.add(new Site[]{bestFrom, bestTo});
         }
         return links;
+    }
+
+    /** Vrai si l'on va d'un lieu à l'autre à pied (dans « La Terre », les îles ont leurs propres routes). */
+    static boolean sameLand(Site a, Site b) {
+        if (a.country == null || b.country == null || a.country.equals(b.country)) return true;
+        EarthMap.Country ca = EarthMap.byId(a.country), cb = EarthMap.byId(b.country);
+        return ca == null || cb == null || ca.land().equals(cb.land());
     }
 
     private static void queueRoads(ServerLevel level) {
@@ -350,6 +365,8 @@ public final class ColonieWorld {
         boolean first = prof.discovered().add(site.id);
         if (first) prof.markDirty();
         MutableComponent sub = site.kind.displayName().copy();
+        EarthMap.Country land = EarthMap.byId(site.country);
+        if (land != null) sub.append(" – " + land.name());
         ServerLevel level = p.serverLevel();
         WorldPlan plan = WorldPlan.get(level);
         Site lord = plan.byId(site.suzerain);

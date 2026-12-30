@@ -424,21 +424,22 @@ public class Caravans extends SavedData {
     /** Une caravane de marchand sur chaque route entre deux villes construites, et une caravane royale sur celles du roi. */
     private void ensure(ServerLevel level, WorldPlan plan) {
         long day = level.getDayTime() / 24000L;
-        Site capital = capital(level, plan);
+        java.util.Set<Site> kings = kings(level, plan);
         List<Site[]> roads = ColonieWorld.roadLinks(plan);
         List<Site[]> links = new ArrayList<>(roads);
         links.addAll(tracks(plan));
+        links.addAll(seaLanes(plan));
         for (Site[] link : links) {
             Site a = link[0], b = link[1];
             if (!a.built || !b.built || a.hall == null || b.hall == null) continue;
             for (int kind : new int[]{MERCHANT, ROYAL}) {
-                if (kind == ROYAL && ((capital != a && capital != b) || !roads.contains(link))) continue;
+                if (kind == ROYAL && ((!kings.contains(a) && !kings.contains(b)) || !roads.contains(link))) continue;
                 String key = routeKey(kind, a.id, b.id);
                 boolean exists = false;
                 for (Caravan c : caravans) exists |= c.kind == kind && routeKey(kind, c.from, c.to).equals(key);
                 if (exists || lostUntil.getOrDefault(key, -1L) > day) continue;
                 // la caravane royale part de chez le roi ; un marchand, de la première des deux villes qui veut bien
-                Site home = kind == ROYAL ? capital : a, other = home == a ? b : a;
+                Site home = kind == ROYAL && !kings.contains(a) ? b : a, other = home == a ? b : a;
                 Caravan c = create(level, plan, home, other, kind);
                 if (c == null && kind == MERCHANT) c = create(level, plan, b, a, kind);
                 if (c != null) {
@@ -460,7 +461,7 @@ public class Caravans extends SavedData {
             Site best = null;
             double bd = 1000.0 * 1000.0;
             for (Site t : plan.sites()) {
-                if (t.kind != SiteKind.VILLE && t.kind != SiteKind.BOURG) continue;
+                if (t.kind != SiteKind.VILLE && t.kind != SiteKind.BOURG || !ColonieWorld.sameLand(s, t)) continue;
                 double d = t.center.distSqr(s.center);
                 if (d < bd) {
                     bd = d;
@@ -472,13 +473,35 @@ public class Caravans extends SavedData {
         return out;
     }
 
-    /** La ville où vit le roi, ou null. */
-    @Nullable
-    static Site capital(ServerLevel level, WorldPlan plan) {
+    /** Les villes où vit un roi (une par royaume dans « La Terre »). */
+    static java.util.Set<Site> kings(ServerLevel level, WorldPlan plan) {
+        java.util.Set<Site> out = new java.util.HashSet<>();
         for (NpcRecord r : NpcRegistry.get(level.getServer()).all()) {
-            if (r.role() == NpcRole.KING && r.status() == NpcRecord.Status.VIVANT && r.hall() != null) return plan.byHall(r.hall());
+            if (r.role() != NpcRole.KING || r.status() != NpcRecord.Status.VIVANT || r.hall() == null) continue;
+            Site s = plan.byHall(r.hall());
+            if (s != null) out.add(s);
         }
-        return null;
+        return out;
+    }
+
+    /**
+     * Les traversées de « La Terre » : le port de chaque pays commerce avec le plus proche port d'une autre terre.
+     * Le marchand s'embarque avec sa cargaison : en mer, personne ne le voit ni ne l'attaque.
+     */
+    static List<Site[]> seaLanes(WorldPlan plan) {
+        List<Site[]> out = new ArrayList<>();
+        for (Site s : plan.sites()) {
+            if (s.kind != SiteKind.PORT || s.country == null) continue;
+            Site best = null;
+            for (Site t : plan.sites()) {
+                if (t.kind != SiteKind.PORT || t.country == null || ColonieWorld.sameLand(s, t)) continue;
+                if (best == null || t.center.distSqr(s.center) < best.center.distSqr(s.center)) best = t;
+            }
+            if (best == null) continue;
+            Site a = s.id < best.id ? s : best, b = a == s ? best : s;
+            if (out.stream().noneMatch(l -> l[0] == a && l[1] == b)) out.add(new Site[]{a, b});
+        }
+        return out;
     }
 
     @Nullable
@@ -613,7 +636,7 @@ public class Caravans extends SavedData {
                 // sous la pluie, on avance moins vite ; une charrette aussi
                 if (!camping(level, c)) c.progress += (level.isRaining() ? SPEED * 0.6 : SPEED) * (c.cart() ? 0.85 : 1.0);
                 BlockPos p = c.at(c.progress);
-                Bandits.onCaravanPassing(level, c, p);
+                if (!atSea(plan, c)) Bandits.onCaravanPassing(level, c, p);
                 if (c.progress < c.total() - 4 && level.isPositionEntityTicking(p) && Wanderers.playerNear(level, p, SHOW)) {
                     show(level, c, p);
                 }
@@ -1334,6 +1357,12 @@ public class Caravans extends SavedData {
     }
 
     // ================================================================ en vrai
+
+    /** Un trajet entre deux terres séparées par la mer. */
+    private static boolean atSea(WorldPlan plan, Caravan c) {
+        Site a = plan.byId(c.from), b = plan.byId(c.to);
+        return a != null && b != null && !ColonieWorld.sameLand(a, b);
+    }
 
     private static void show(ServerLevel level, Caravan c, BlockPos p) {
         BlockPos at = Wanderers.surface(level, p.getX(), p.getZ());

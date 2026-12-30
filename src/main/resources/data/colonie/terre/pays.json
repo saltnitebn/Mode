@@ -1,0 +1,272 @@
+{
+  "aide": "Un pays = une entrée ici, puis « python3 tools/terre.py modeles <id> ». Voir docs/PAYS.md.",
+  "projection": {
+    "x": [
+      [-180, -6840],
+      [-170, -6540],
+      [-30, -2340],
+      [-12, -1540],
+      [30, 3080],
+      [122, 6120],
+      [150, 8620],
+      [180, 9260]
+    ],
+    "z": [
+      [84, -4000],
+      [72, -3500],
+      [35, 1680],
+      [-60, 7380],
+      [-90, 7900]
+    ]
+  },
+  "centre": [1210, 1940],
+  "taille": 16384,
+  "montagnes": [
+    [9.5, 45.9, 330, -0.45],
+    [0.5, 42.6, 200, -0.3],
+    [86, 30, 900, -0.7],
+    [44, 42.5, 300, -0.45],
+    [-70, -25, 700, -0.5],
+    [-110, 42, 600, -0.4],
+    [7.5, 63.5, 500, -0.35]
+  ],
+  "pays": [
+    {
+      "id": "france",
+      "nom": "France",
+      "iso": [250],
+      "terre": "europe",
+      "biomes": ["plains", "flower_forest", "forest", "birch_forest"],
+      "montagne": "meadow",
+      "relief": 0.3,
+      "bourg": {"lon": 2.3, "lat": 48.9},
+      "capitale": {"nom": "Colmar", "lon": 7.3, "lat": 48.1, "piece": "unterlinden"},
+      "villages": {
+        "lieux": [
+          {"nom": "Honfleur", "lon": 0.2, "lat": 49.4},
+          {"nom": "Rocamadour", "lon": 1.6, "lat": 44.8, "piece": "dolinni"},
+          {"nom": "Gordes", "lon": 5.2, "lat": 43.9}
+        ]
+      },
+      "abbayes": [
+        {"nom": "Cluny", "lon": 4.7, "lat": 46.4, "piece": "eglise_blanche"}
+      ],
+      "autres": {
+        "CHATEAU": [
+          {"nom": "Château de Chambord", "lon": 1.5, "lat": 47.6}
+        ],
+        "PORT": [
+          {"nom": "Saint-Malo", "lon": -2, "lat": 48.6}
+        ],
+        "MINE": [
+          {"nom": "Mine de Carmaux", "lon": 2.2, "lat": 44}
+        ],
+        "RUINE": [
+          {"nom": "Ruines d'Alésia", "lon": 4.5, "lat": 47.5}
+        ],
+        "DONJON": [
+          {"nom": "", "lon": 0.5, "lat": 46}
+        ]
+      }
+    },
+    {
+      "id": "italie",
+      "nom": "Italie",
+      "iso": [380, 336, 674],
+      "terre": "europe",
+      "biomes": ["sunflower_plains", "plains", "forest"],
+      "montagne": "windswept_forest",
+      "relief": 0.3,
+      "capitale": {"nom": "Rome", "lon": 12.5, "lat": 41.9, "elargir": 110, "piece": "ring_city"},
+      "villages": {
+        "lieux": [
+          {"nom": "Portofino", "lon": 9.2, "lat": 44.4},
+          {"nom": "Alberobello", "lon": 17.2, "lat": 40.8}
+        ]
+      },
+      "noms": {
+        "hommes": ["Lorenzo", "Marco", "Giovanni", "Matteo", "Paolo", "Antonio", "Cesare", "Dante", "Luca", "Pietro"],
+        "femmes": ["Beatrice", "Lucia", "Giulia", "Francesca", "Isabella", "Chiara", "Bianca", "Caterina", "Elena", "Sofia"],
+        "familles": ["Rossi", "Bianchi", "Ricci", "Conti", "Moretti", "Ferrari", "Romano", "Colombo", "Greco", "Marino"]
+      },
+      "abbayes": [
+        {"nom": "Mont-Cassin", "lon": 13.8, "lat": 41.5, "piece": "eglise"}
+      ],
+      "autres": {
+        "PORT": [
+          {"nom": "Venise", "lon": 12.3, "lat": 45.4}
+        ],
+        "MINE": [
+          {"nom": "Mine de Carrare", "lon": 10.1, "lat": 44.1}
+        ],
+        "RUINE": [
+          {"nom": "Ruines de Pompéi", "lon": 14.5, "lat": 40.7}
+        ],
+        "DONJON": [
+          {"nom": "", "lon": 11.5, "lat": 44.5}
+        ]
+      }
+    },
+    {
+      "id": "angleterre",
+      "nom": "Angleterre",
+      "iso": [826],
+      "terre": "grande-bretagne",
+      "biomes": ["plains", "forest", "birch_forest", "dark_forest"],
+      "montagne": "windswept_hills",
+      "relief": 0.35,
+      "capitale": {"nom": "Londres", "lon": -0.1, "lat": 51.5, "roi": true, "demande": "ville médiévale de 34 maisons sans remparts avec un palais Westminster"},
+      "villages": {
+        "lieux": [
+          {"nom": "Castle Combe", "lon": -2.2, "lat": 51.5},
+          {"nom": "Lavenham", "lon": 0.6, "lat": 52.6},
+          {"nom": "Haworth", "lon": -1.9, "lat": 53.8}
+        ],
+        "style": "médiéval"
+      },
+      "noms": {
+        "hommes": ["William", "Henry", "Edward", "Richard", "Arthur", "Oliver", "Thomas", "Geoffrey", "Alfred", "Robert", "Walter", "Harold"],
+        "femmes": ["Alice", "Eleanor", "Margaret", "Elizabeth", "Matilda", "Rowena", "Edith", "Emma", "Winifred", "Agnes", "Beatrix", "Cecily"],
+        "familles": ["Smith", "Baker", "Cooper", "Wright", "Taylor", "Fletcher", "Miller", "Carter", "Ashford", "Hawthorne", "Whitmore", "Blackwood"]
+      },
+      "autres": {
+        "CHATEAU": [
+          {"nom": "Château de Warwick", "lon": -1.6, "lat": 52.3}
+        ],
+        "PORT": [
+          {"nom": "Douvres", "lon": 1.3, "lat": 51.1}
+        ],
+        "MINE": [
+          {"nom": "Mine de Cornouailles", "lon": -5, "lat": 50.3}
+        ],
+        "RUINE": [
+          {"nom": "Ruines de Tintern", "lon": -2.7, "lat": 51.7}
+        ],
+        "DONJON": [
+          {"nom": "", "lon": -4, "lat": 56.5}
+        ]
+      }
+    },
+    {
+      "id": "allemagne",
+      "nom": "Allemagne",
+      "iso": [276],
+      "terre": "europe",
+      "biomes": ["forest", "dark_forest", "plains", "old_growth_birch_forest"],
+      "montagne": "taiga",
+      "relief": 0.3,
+      "capitale": {"nom": "Cologne", "lon": 7, "lat": 50.9, "roi": true, "culte": true, "demande": "ville gothique de 34 maisons avec une cathédrale Cologne et des remparts"},
+      "villages": {
+        "lieux": [
+          {"nom": "Rothenburg", "lon": 10.2, "lat": 49.4},
+          {"nom": "Quedlinbourg", "lon": 11.1, "lat": 51.8},
+          {"nom": "Görlitz", "lon": 14.5, "lat": 51.2}
+        ],
+        "style": "gothique"
+      },
+      "noms": {
+        "hommes": ["Heinrich", "Friedrich", "Konrad", "Otto", "Ludwig", "Dietrich", "Wilhelm", "Karl", "Johann", "Ulrich", "Siegfried", "Albrecht"],
+        "femmes": ["Hildegard", "Greta", "Brunhilde", "Adelheid", "Kunigunde", "Elsa", "Gertrud", "Mathilda", "Liesel", "Ingrid", "Frieda", "Klara"],
+        "familles": ["Müller", "Schmidt", "Schneider", "Fischer", "Weber", "Bauer", "Zimmermann", "Krüger", "Vogel", "Wagner", "Hofmann", "Steinbach"]
+      },
+      "autres": {
+        "CHATEAU": [
+          {"nom": "Château de Neuschwanstein", "lon": 10.7, "lat": 47.6}
+        ],
+        "PORT": [
+          {"nom": "Lübeck", "lon": 10.7, "lat": 53.9}
+        ],
+        "MINE": [
+          {"nom": "Mine de Rammelsberg", "lon": 10.4, "lat": 51.9}
+        ],
+        "RUINE": [
+          {"nom": "Ruines de Heidelberg", "lon": 8.7, "lat": 49.4}
+        ],
+        "DONJON": [
+          {"nom": "", "lon": 13, "lat": 53}
+        ]
+      }
+    },
+    {
+      "id": "norvege",
+      "nom": "Norvège",
+      "iso": [578],
+      "terre": "scandinavie",
+      "biomes": ["snowy_taiga", "snowy_taiga", "snowy_plains", "snowy_taiga"],
+      "montagne": "grove",
+      "cote": "snowy_beach",
+      "relief": 0.0,
+      "capitale": {"nom": "Bergen", "lon": 7.2, "lat": 60.7, "elargir": 80, "roi": true, "culte": true, "demande": "ville nordique de 34 maisons sans remparts avec une cathédrale Borgund"},
+      "villages": {
+        "lieux": [
+          {"nom": "Borgund", "lon": 7.8, "lat": 61},
+          {"nom": "Røros", "lon": 11.4, "lat": 62.6},
+          {"nom": "Lillehammer", "lon": 10.5, "lat": 61.1}
+        ],
+        "style": "nordique"
+      },
+      "noms": {
+        "hommes": ["Harald", "Olav", "Erik", "Bjørn", "Sigurd", "Leif", "Magnus", "Håkon", "Ragnar", "Sverre", "Torstein", "Gunnar"],
+        "femmes": ["Astrid", "Ingrid", "Sigrid", "Freya", "Solveig", "Gudrun", "Ragnhild", "Thyra", "Liv", "Helga", "Runa", "Signe"],
+        "familles": ["Haugen", "Dahl", "Berg", "Solberg", "Nygård", "Strand", "Lund", "Hagen", "Fjeld", "Bakken", "Moen", "Vik"]
+      },
+      "autres": {
+        "CHATEAU": [
+          {"nom": "Château d'Akershus", "lon": 10.7, "lat": 59.9}
+        ],
+        "PORT": [
+          {"nom": "Ålesund", "lon": 6.2, "lat": 62.5}
+        ],
+        "MINE": [
+          {"nom": "Mine de Kongsberg", "lon": 9.6, "lat": 59.7}
+        ],
+        "RUINE": [
+          {"nom": "Ruines de Hamar", "lon": 11.1, "lat": 60.8}
+        ],
+        "DONJON": [
+          {"nom": "", "lon": 8.5, "lat": 59}
+        ]
+      }
+    },
+    {
+      "id": "japon",
+      "nom": "Japon",
+      "iso": [392],
+      "terre": "japon",
+      "biomes": ["cherry_grove", "forest", "cherry_grove", "bamboo_jungle"],
+      "montagne": "cherry_grove",
+      "relief": 0.2,
+      "capitale": {"nom": "Kyoto", "lon": 135.8, "lat": 35.2, "roi": true, "culte": true, "demande": "ville japonaise de 34 maisons sans remparts avec une cathédrale Kiyomizu"},
+      "villages": {
+        "lieux": [
+          {"nom": "Shirakawa", "lon": 136.9, "lat": 36.3},
+          {"nom": "Nikkō", "lon": 139.6, "lat": 36.7},
+          {"nom": "Hiraizumi", "lon": 141.1, "lat": 39}
+        ],
+        "style": "japonais"
+      },
+      "noms": {
+        "hommes": ["Haruto", "Kenji", "Takeshi", "Hiroshi", "Nobunaga", "Ieyasu", "Musashi", "Akira", "Daichi", "Ryota", "Shinji", "Kaito"],
+        "femmes": ["Sakura", "Yuki", "Hana", "Aiko", "Tomoe", "Michiko", "Emi", "Kaede", "Naomi", "Ayame", "Haruka", "Keiko"],
+        "familles": ["Tanaka", "Sato", "Suzuki", "Takahashi", "Watanabe", "Yamamoto", "Nakamura", "Kobayashi", "Fujiwara", "Minamoto", "Hayashi", "Ishikawa"]
+      },
+      "autres": {
+        "CHATEAU": [
+          {"nom": "Château de Himeji", "lon": 134.7, "lat": 34.8}
+        ],
+        "PORT": [
+          {"nom": "Yokohama", "lon": 139.6, "lat": 35.4}
+        ],
+        "MINE": [
+          {"nom": "Mine d'Iwami", "lon": 132.4, "lat": 35.1}
+        ],
+        "RUINE": [
+          {"nom": "Ruines d'Azuchi", "lon": 136.1, "lat": 35.2}
+        ],
+        "DONJON": [
+          {"nom": "", "lon": 140.5, "lat": 38}
+        ]
+      }
+    }
+  ]
+}

@@ -42,6 +42,15 @@ final class Populator implements BuildTask {
 
     @Override
     public boolean step(ServerLevel level) {
+        NpcNames.speak(site.country);
+        try {
+            return populate(level);
+        } finally {
+            NpcNames.speak(null);
+        }
+    }
+
+    private boolean populate(ServerLevel level) {
         BlockPos hall = job.hall;
         if (hall == null) {
             ColonieMod.LOGGER.warn("Lieu {} sans hôtel de ville : pas d'habitants", site.name);
@@ -184,7 +193,7 @@ final class Populator implements BuildTask {
         if (site.kind == SiteKind.VILLE && site.template != null) {
             int rank = Templates.cityRank(site.template);
             String family = NpcNames.familyName(random);
-            if (rank == 0) {
+            if (Templates.royal(site)) {
                 // la plus grande ville : le roi, la reine et la garde royale
                 ColonistEntity king = spawn(level, hall, near(level, hall, 4, 0), false, family, NpcRole.KING, null);
                 if (king != null) {

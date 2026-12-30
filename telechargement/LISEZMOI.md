@@ -37,7 +37,17 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 ## Nouveautés de cette version
 
-### Un début de partie clair (dernière mise à jour)
+### « La Terre » : un monde en forme de vraie carte (dernière mise à jour)
+
+- **Nouveau type de monde** : à la création, onglet *Monde*, cliquer sur « Type de monde » jusqu'à **La Terre (Colonie)**.
+  Les continents, les mers et les climats sont ceux de la vraie carte, en réduit. On commence en France.
+- **Des pays, chacun avec sa capitale, ses villages, son port et son château** : Angleterre (Londres et Westminster),
+  Allemagne (Cologne et sa cathédrale), Norvège (Bergen et son église en bois), Japon (Kyoto et son temple), et aussi
+  la France et l'Italie. Les habitants portent des noms de leur pays et chaque pays a son roi.
+- **Construction des villes sans blocage** : le jeu ne se fige plus quand une ville apparaît, dans tous les mondes.
+- Les anciens mondes ne changent pas : il faut un nouveau monde pour voir La Terre.
+
+### Un début de partie clair
 
 - **« Premiers pas » commence en ville** : on parle, on rend un premier service (payé 2 émeraudes par la ville), on
   découvre le marché, puis on choisit sa voie. Fonder sa colonie vient après, sauf si on fabrique déjà son hôtel de ville.

@@ -402,7 +402,7 @@ final class RoadJob {
         var source = level.getChunkSource();
         boolean ok = true;
         for (int cx = (x - margin) >> 4; cx <= (x + margin) >> 4; cx++) {
-            for (int cz = (z - margin) >> 4; cz <= (z + margin) >> 4; cz++) ok &= source.hasChunk(cx, cz) && heldKeys.contains(ChunkPos.asLong(cx, cz));
+            for (int cz = (z - margin) >> 4; cz <= (z + margin) >> 4; cz++) ok &= source.getChunkNow(cx, cz) != null && heldKeys.contains(ChunkPos.asLong(cx, cz));
         }
         if (ok) {
             waited = 0;

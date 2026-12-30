@@ -26,6 +26,10 @@ public final class Site {
     @Nullable
     public String template;
 
+    /** Pays de « La Terre » ({@link EarthMap}), ou null dans les autres mondes. */
+    @Nullable
+    public String country;
+
     public Site(int id, SiteKind kind, String name, BlockPos center, long seed, @Nullable Direction sea) {
         this.id = id;
         this.kind = kind;
@@ -52,6 +56,7 @@ public final class Site {
         if (hall != null) t.putLong("hall", hall.asLong());
         t.putInt("suzerain", suzerain);
         if (template != null) t.putString("template", template);
+        if (country != null) t.putString("country", country);
         return t;
     }
 
@@ -63,6 +68,7 @@ public final class Site {
         if (t.contains("hall")) s.hall = BlockPos.of(t.getLong("hall"));
         s.suzerain = t.contains("suzerain") ? t.getInt("suzerain") : -1;
         if (t.contains("template")) s.template = t.getString("template");
+        if (t.contains("country")) s.country = t.getString("country");
         return s;
     }
 }
