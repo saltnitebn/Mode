@@ -410,10 +410,11 @@ public final class Bank {
         } else if (broke) borrow(level, town, people, r, Purpose.HARVEST, HARVEST_LOAN, day);
         else if (trader && r.coins() < EMPTY_SHOP) borrow(level, town, people, r, Purpose.STOCK, STOCK_LOAN, day);
         else if (trader && r.coins() >= RICH) {
+            for (Loan l : town.bank.loans) if (l.purpose == Purpose.COMPANY) return; // un seul à la fois : la ville n'a qu'une compagnie
             Coaches.Need n = Coaches.need(level, town, r);
             if (n == null) return;
             long most = town.bank.cap();
-            for (NpcRecord o : people) if (canLend(o, r)) most = Math.max(most, o.coins() - RICH);
+            for (NpcRecord o : people) if (canLend(town, o, r)) most = Math.max(most, o.coins() - RICH);
             long amount = Math.min(most, n.wanted() - r.coins());
             if (amount > 0 && r.coins() + amount >= n.least()) borrow(level, town, people, r, Purpose.COMPANY, amount, day);
         }
@@ -430,8 +431,8 @@ public final class Bank {
         return borrow(level, town, WorkSite.members(level, town.hall), r, purpose, price - r.coins(), NpcInteractions.today(level));
     }
 
-    private static boolean canLend(NpcRecord o, NpcRecord borrower) {
-        return o != borrower && (o.job() == JobType.MERCHANT || o.role() == NpcRole.MERCHANT_MASTER) && o.caravan() == 0 && o.clan() == 0;
+    private static boolean canLend(ColonyData.Colony town, NpcRecord o, NpcRecord borrower) {
+        return o != borrower && town.bank.loanOf(o.id()) == null && (o.job() == JobType.MERCHANT || o.role() == NpcRole.MERCHANT_MASTER) && o.caravan() == 0 && o.clan() == 0;
     }
 
     /** Le maire d'abord pour la terre et les récoltes ; sinon la banque, puis le marchand le plus riche. */
@@ -450,7 +451,7 @@ public final class Bank {
         }
         NpcRecord rich = null;
         for (NpcRecord o : people) {
-            if (canLend(o, r) && o.coins() - RICH >= amount && (rich == null || o.coins() > rich.coins())) rich = o;
+            if (canLend(town, o, r) && o.coins() - RICH >= amount && (rich == null || o.coins() > rich.coins())) rich = o;
         }
         if (rich == null) return false;
         rich.addCoins(-amount);
