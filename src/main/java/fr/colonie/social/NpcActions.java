@@ -75,6 +75,7 @@ public final class NpcActions {
                     Component.translatable("action.colonie.party_invite.tip", prof.party().size(), fr.colonie.player.Party.MAX)));
         }
         out.addAll(Commerce.actions(p, npc));
+        out.addAll(Bank.actions(p, npc));
         out.addAll(Ambitions.actions(p, npc));
         out.addAll(fr.colonie.player.Justice.actions(p, npc));
         out.addAll(fr.colonie.player.Bounties.actions(p, npc));
@@ -175,7 +176,7 @@ public final class NpcActions {
         int guild = Guilds.guildOf(role);
         PlayerProfile prof = PlayerData.get(p);
         ServerLevel level = p.serverLevel();
-        if (Commerce.handle(p, npc, a) || Ambitions.handle(p, npc, a) || fr.colonie.player.Justice.handle(p, npc, a) || fr.colonie.player.Bounties.handle(p, npc, a)
+        if (Commerce.handle(p, npc, a) || Bank.handle(p, npc, a) || Ambitions.handle(p, npc, a) || fr.colonie.player.Justice.handle(p, npc, a) || fr.colonie.player.Bounties.handle(p, npc, a)
                 || fr.colonie.world.Bandits.handle(p, npc, a) || fr.colonie.transport.Coaches.handle(p, npc, a)
                 || Contracts.handle(p, npc, a) || fr.colonie.politics.Politics.handle(p, npc, a)) return;
         if (a.equals("party_invite")) {
@@ -386,6 +387,7 @@ public final class NpcActions {
         List<Component> lines = new ArrayList<>();
         fr.colonie.player.Justice.infoLines(p, npc, lines);
         Ambitions.infoLines(p, npc, lines);
+        Bank.infoLines(npc, lines);
         fr.colonie.population.Apprenticeship.infoLines(p, npc, lines);
         NpcRole role = npc.record().role();
         if (role == NpcRole.NONE) return lines;

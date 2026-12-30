@@ -3,6 +3,7 @@ package fr.colonie.transport;
 import fr.colonie.ColonieMod;
 import fr.colonie.colony.ColonyData;
 import fr.colonie.colony.Economy;
+import fr.colonie.colony.JobType;
 import fr.colonie.colony.block.TownHallBlockEntity;
 import fr.colonie.core.Reg;
 import fr.colonie.core.network.QuestOffer;
@@ -217,6 +218,30 @@ public class Coaches extends SavedData {
         return null;
     }
 
+    /** Ce qu'il faut à un marchand riche pour se lancer : {@code least} pièces au moins, {@code wanted} pour être à l'aise. */
+    public record Need(long least, long wanted) {}
+
+    /** Ce marchand peut-il emprunter pour une compagnie ? Pour fonder celle de sa ville, ou acheter le carrosse de la sienne. */
+    @Nullable
+    public static Need need(ServerLevel level, ColonyData.Colony town, NpcRecord r) {
+        Site s = WorldPlan.get(level).byId(town.siteId);
+        if (s == null || (s.kind != SiteKind.VILLE && s.kind != SiteKind.BOURG) || !founder(r, level.getGameTime())) return null;
+        // pas d'artisan, pas de carrosse : il s'endetterait pour rien
+        boolean artisan = false;
+        for (NpcRecord o : fr.colonie.ai.WorkSite.members(level, town.hall)) artisan |= o.job() == JobType.ARTISAN;
+        if (!artisan) return null;
+        long coach = Economy.price(new ItemStack(Reg.COACH.get()));
+        Company c = get(level).bySite(s.id);
+        if (c == null) return new Need(FOUNDING, FOUNDING + coach);
+        return c.owner.equals(r.id()) && c.coach.isEmpty() ? new Need(coach, coach + 60) : null;
+    }
+
+    /** Qui peut fonder : un habitant libre, ou un marchand établi (son échoppe continue, le cocher fait la route). */
+    private static boolean founder(NpcRecord r, long now) {
+        return Wanderers.free(r, now) || r.job() == JobType.MERCHANT && r.role() == NpcRole.NONE && r.status() == NpcRecord.Status.VIVANT
+                && r.caravan() == 0 && r.clan() == 0 && !r.fence() && r.companion() == null;
+    }
+
     /** Dans chaque ville et chaque bourg, l'habitant le plus riche (s'il l'est assez) fonde une compagnie. */
     private void found(ServerLevel level) {
         WorldPlan plan = WorldPlan.get(level);
@@ -228,7 +253,7 @@ public class Coaches extends SavedData {
             if (town == null || !town.npcOwned) continue;
             NpcRecord best = null;
             for (NpcRecord r : fr.colonie.ai.WorkSite.members(level, town.hall)) {
-                if (!Wanderers.free(r, now) || r.coins() < FOUNDING) continue;
+                if (!founder(r, now) || r.coins() < FOUNDING) continue;
                 if (best == null || r.coins() > best.coins()) best = r;
             }
             if (best == null) continue;

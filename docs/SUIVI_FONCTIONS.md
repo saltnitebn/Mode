@@ -573,3 +573,17 @@ Il faut un nouveau monde pour les voir.
 Personne d'autre que les vendeurs n'y pose de coffre ni n'y travaille, et les mineurs n'y creusent pas (`WorkSite.openGround`,
 `Colony.market`). Plantage corrigé : un lit de PNJ cassé arrêtait le serveur (« POI never registered », `PopulationService.freeBed`).
 Il faut un nouveau monde pour voir la place.
+
+# Suivi : les prêts et la banque (30 décembre 2026)
+
+| Demande de Nathan | État | Où |
+| --- | --- | --- |
+| Le maire prête à l'agriculteur qui n'a pas assez d'argent | Fait : un fermier sous 12 pièces emprunte 30 pièces au trésor (5 % d'intérêts, 20 jours). Dans la colonie du joueur, la demande s'affiche au menu de l'hôtel de ville : prêter ou refuser | `social/Bank.apply`, `Bank.asks` |
+| Une banque | Fait : villes et bourgs, ouverte avec un tiers du trésor. Les habitants prudents ou très riches y déposent, les intérêts sont partagés chaque semaine. Le joueur dépose, retire, emprunte (selon sa réputation) et rembourse auprès du maître marchand, ou du maire là où il n'y en a pas | `social/Bank`, écran `client/HallScreen` |
+| Les marchands très riches empruntent | Fait : à partir de 160 pièces, pour fonder une compagnie de transport et acheter son carrosse (s'il y a un artisan pour le faire) ; un marchand ruiné emprunte pour regarnir son échoppe | `Bank.apply`, `transport/Coaches.need` |
+| Les marchands riches prêtent | Fait : quand ni le maire ni la banque ne le peuvent | `Bank.borrow` |
+| Acheter un terrain au maire | Seul le prêt est prêt : `Bank.finance(…, Purpose.LAND, prix)`. L'achat viendra avec les champs hors de la ville | `Bank.finance` |
+
+Rien ne se crée : coffre + prêts en cours = part de la ville + comptes + intérêts à partager. Un mort rend d'abord ses
+prêts ; un prêt jamais rendu est une perte pour le prêteur. Un joueur en retard perd 2 de réputation par jour.
+Commandes de test (op) : `/colonie banque` et `/colonie banque terrain <prix>`. La banque n'a pas encore de bâtiment à elle.
