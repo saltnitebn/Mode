@@ -714,43 +714,6 @@ public final class Buildings {
         return b;
     }
 
-    public static Blueprint guild(Palette p, RandomSource r, boolean merchant) {
-        int w = 11, d = 11;
-        Blueprint b = new Blueprint(merchant ? "guilde_marchande" : "guilde_aventuriers",
-                merchant ? Blueprint.Use.GUILD_MERCHANT : Blueprint.Use.GUILD_ADVENTURER, w, 16, d);
-        shell(b, p, r, true, true);
-        int cx = w / 2;
-        b.marker(Blueprint.MarkerKind.ROLE, cx, 1, d - 4, merchant ? "merchant_master" : "adventurer_master");
-        b.set(cx, 1, d - 2, Blocks.LECTERN.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
-        Block bannerBlock = merchant ? Blocks.YELLOW_WALL_BANNER : Blocks.RED_WALL_BANNER;
-        BlockState banner = bannerBlock.defaultBlockState().setValue(WallBannerBlock.FACING, Direction.NORTH);
-        b.set(cx - 2, 3, -1, banner);
-        b.set(cx + 2, 3, -1, banner);
-        b.set(cx - 2, 7, -1, banner);
-        b.set(cx + 2, 7, -1, banner);
-        if (merchant) {
-            for (int z = 2; z < d - 2; z++) {
-                b.set(1, 1, z, Blocks.BARREL);
-                b.set(w - 2, 1, z, z % 2 == 0 ? Blocks.BOOKSHELF : Blocks.BARREL);
-            }
-            b.set(cx - 1, 1, d - 2, Blocks.CARTOGRAPHY_TABLE);
-            b.set(cx + 1, 1, d - 2, Blocks.LOOM);
-        } else {
-            b.set(1, 1, 2, Blocks.ANVIL);
-            b.set(1, 1, 4, Blocks.GRINDSTONE);
-            b.set(1, 1, 6, Blocks.SMITHING_TABLE);
-            for (int z = 2; z < d - 2; z += 2) b.set(w - 2, 1, z, Blocks.TARGET);
-            b.set(cx - 1, 1, d - 2, Blocks.FLETCHING_TABLE);
-            b.set(cx + 1, 1, d - 2, Blocks.CHEST.defaultBlockState());
-        }
-        b.set(2, 1, 1, lantern());
-        b.set(w - 3, 1, 1, lantern());
-        b.bed(1, 5, d - 2, Direction.NORTH, merchant ? Blocks.YELLOW_BED : Blocks.RED_BED);
-        b.set(cx, 5, d - 2, Blocks.CHEST.defaultBlockState());
-        b.set(cx, 5, 2, lantern());
-        return b;
-    }
-
     // ================= château =================
 
     public static Blueprint castle(Palette p, RandomSource r) {

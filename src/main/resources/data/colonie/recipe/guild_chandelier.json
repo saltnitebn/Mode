@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  " C ",
+  "BSB",
+  "SBS"
+ ],
+ "key": {
+  "C": {
+   "item": "minecraft:chain"
+  },
+  "B": {
+   "item": "minecraft:candle"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "id": "colonie:guild_chandelier",
+  "count": 1
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "colonie:block/weapon_rack"
+  },
+  "facing=east": {
+   "model": "colonie:block/weapon_rack",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "colonie:block/weapon_rack",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "colonie:block/weapon_rack",
+   "y": 270
+  }
+ }
+}

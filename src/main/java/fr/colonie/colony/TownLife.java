@@ -474,7 +474,8 @@ public final class TownLife {
             Skill skill = role == NpcRole.MERCHANT_MASTER ? Skill.COMMERCE : Skill.COMBAT;
             NpcRecord best = null;
             for (NpcRecord r : people) {
-                if (r.role() != NpcRole.NONE || r.job() == JobType.GUARD || r.caravan() != 0 || r.clan() != 0 || r.fence() || r.companion() != null
+                boolean own = role == NpcRole.ADVENTURER_MASTER && r.role() == NpcRole.ADVENTURER; // un aventurier de la maison
+                if ((r.role() != NpcRole.NONE && !own) || r.job() == JobType.GUARD || r.caravan() != 0 || r.clan() != 0 || r.fence() || r.companion() != null
                         || r.stage(now) == NpcRecord.LifeStage.ENFANT || !(sl.getEntity(r.id()) instanceof ColonistEntity)) continue;
                 // un marchand est tout désigné pour la guilde des marchands
                 int score = r.skills().level(skill) + (role == NpcRole.MERCHANT_MASTER && r.job() == JobType.MERCHANT ? 20 : 0);

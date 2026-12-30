@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -40,7 +41,8 @@ final class TownStalls {
     private static final int GAP = 14;
 
     /** Pose les échoppes de cette ville ; chacune est signalée à {@code placed} (le peuplement y fait naître le vendeur). */
-    static void build(ServerLevel level, SchematicPlacer pl, BlockPos hall, int ground, Palette palette, SiteKind kind, Consumer<Placer.Placed> placed) {
+    static void build(ServerLevel level, SchematicPlacer pl, BlockPos hall, int ground, Palette palette, SiteKind kind,
+                      List<BoundingBox> reserved, Consumer<Placer.Placed> placed) {
         List<JobType> jobs = new ArrayList<>(kind == SiteKind.VILLE ? CITY : kind == SiteKind.VILLAGE ? VILLAGE : List.of());
         List<BlockPos> taken = new ArrayList<>();
         int[] cp = pl.schematic().centrePiece;
@@ -69,6 +71,7 @@ final class TownStalls {
                     BlockPos origin = new BlockPos(x, y, z);
                     boolean near = false;
                     for (BlockPos t : taken) near |= Math.hypot(t.getX() - x, t.getZ() - z) < GAP;
+                    for (BoundingBox b : reserved) near |= b.inflatedBy(4).isInside(x, b.minY(), z);
                     if (near) continue;
                     for (Direction front : Direction.Plane.HORIZONTAL) {
                         Rotation rot = Blueprint.rotationFor(front);

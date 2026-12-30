@@ -13,6 +13,16 @@
     "colonie:hut_engineer",
     "colonie:hut_merchant",
     "colonie:trade_counter",
-    "colonie:hut_artisan"
+    "colonie:hut_artisan",
+    "colonie:contract_board",
+    "colonie:weapon_rack",
+    "colonie:tankards",
+    "colonie:guild_chandelier",
+    "colonie:coin_piles",
+    "colonie:reception_bell",
+    "colonie:guild_sign_adventurers",
+    "colonie:guild_sign_merchants",
+    "colonie:trophy",
+    "colonie:goods_crate"
   ]
 }

@@ -1671,5 +1671,20 @@
   "screen.colonie.table.clear.tip": "Il coupe les arbres sans replanter, puis arrache les pousses et les herbes autour de sa hutte.",
   "action.colonie.build": "construit",
   "action.colonie.breed": "s'occupe des bêtes",
-  "action.colonie.clear_land": "désherbe le terrain"
+  "action.colonie.clear_land": "désherbe le terrain",
+  "role.colonie.adventurer": "Aventurier",
+  "role.colonie.adventurer.female": "Aventurière",
+  "sign.colonie.contract_board.1": "Contrats",
+  "sign.colonie.contract_board.2": "(clic droit)",
+  "msg.colonie.guild_nobody": "Personne à l'accueil pour l'instant : le maître de la guilde n'est pas dans la salle.",
+  "block.colonie.contract_board": "Tableau des contrats",
+  "block.colonie.weapon_rack": "Râtelier d'armes",
+  "block.colonie.tankards": "Chopes et victuailles",
+  "block.colonie.guild_chandelier": "Grand lustre",
+  "block.colonie.coin_piles": "Piles de pièces du changeur",
+  "block.colonie.reception_bell": "Sonnette d'accueil",
+  "block.colonie.guild_sign_adventurers": "Enseigne des aventuriers",
+  "block.colonie.guild_sign_merchants": "Enseigne des marchands",
+  "block.colonie.trophy": "Trophée de chasse",
+  "block.colonie.goods_crate": "Caisse de marchandises"
 }

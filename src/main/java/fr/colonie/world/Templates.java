@@ -36,6 +36,21 @@ public final class Templates {
     public static final String RING_CITY = "ring_city";
     public static final int[] RING_CITY_BARRACKS = {211, 129};
 
+    /** Le terrain d'une guilde ({@code GuildHalls}) dans une ville : son coin (le plus petit x et z), et où regarde sa façade. */
+    public record Plot(int x, int z, net.minecraft.core.Direction front, boolean merchants) {}
+
+    /** Les deux guildes de chaque ville, face à face. Ceux de la ville ronde sont réservés par tools/expand_ring_city.py. */
+    public static List<Plot> guildPlots(String id) {
+        return switch (id) {
+            case RING_CITY -> List.of(new Plot(17, 99, net.minecraft.core.Direction.SOUTH, false),
+                    new Plot(17, 128, net.minecraft.core.Direction.NORTH, true));
+            // la grande esplanade du nord
+            case "unterlinden" -> List.of(new Plot(70, 12, net.minecraft.core.Direction.EAST, false),
+                    new Plot(102, 12, net.minecraft.core.Direction.WEST, true));
+            default -> List.of();
+        };
+    }
+
     /** Les églises, à la place des abbayes : des prêtres y vivent. */
     public static final List<Piece> CHURCHES = List.of(
             // petite église blanche à clocher pointu

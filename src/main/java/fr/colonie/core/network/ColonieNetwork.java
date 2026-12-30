@@ -99,7 +99,7 @@ public final class ColonieNetwork {
                         return;
                     }
                     if (!(sp.serverLevel().getEntity(payload.entityId()) instanceof fr.colonie.npc.ColonistEntity npc)
-                            || npc.distanceToSqr(sp) > 10 * 10) {
+                            || npc.distanceTo(sp) > fr.colonie.colony.block.GuildDecorBlock.talkRange(npc)) {
                         sp.displayClientMessage(net.minecraft.network.chat.Component.translatable("msg.colonie.npc_too_far"), true);
                         return;
                     }
