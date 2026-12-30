@@ -85,13 +85,11 @@ public class HallScreen extends ColonieScreen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
-        ColonieGui.ribbon(g, font, Component.translatable("hall.colonie.title", data.name()), width / 2, y0 - 6, 200);
+        ColonieGui.ribbon(g, font, data.title(), width / 2, y0 - 6, 200);
         ColonieGui.ink(g, font, ColonieGui.ellipsize(font, data.status(), iw), ix, y0 + 18, ColonieGui.INK_SOFT);
 
         List<HallScreenPayload.Row> rows = data.rows();
-        int open = 0;
-        for (HallScreenPayload.Row r : rows) if (!r.settled()) open++;
-        g.drawString(font, Component.translatable(data.camp() ? "hall.colonie.list.camp" : "hall.colonie.list", open), ix, listTop - 11,
+        g.drawString(font, data.heading(), ix, listTop - 11,
                 ColonieGui.INK_TITLE, false);
         if (rows.size() > visibleRows) {
             String more = (scroll + 1) + "–" + Math.min(rows.size(), scroll + visibleRows) + " / " + rows.size();

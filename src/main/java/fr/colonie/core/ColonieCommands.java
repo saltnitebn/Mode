@@ -99,6 +99,9 @@ public final class ColonieCommands {
                     }
                     return shops.size();
                 }))
+                .then(Commands.literal("banque").requires(s -> s.hasPermission(2)).executes(ctx -> bank(ctx.getSource(), 0))
+                        .then(Commands.literal("terrain").then(Commands.argument("prix", IntegerArgumentType.integer(1, 10_000))
+                                .executes(ctx -> bank(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "prix"))))))
                 .then(Commands.literal("activite").requires(s -> s.hasPermission(2)).executes(ctx -> {
                     var src = ctx.getSource();
                     var level = src.getLevel();
@@ -435,6 +438,23 @@ public final class ColonieCommands {
         ColonieCalendar.Date date = cal.date();
         src.sendSuccess(() -> Component.translatable("msg.colonie.date", date.describe(), date.totalDays() + 1, cal.totalTicks()), false);
         return (int) Math.min(Integer.MAX_VALUE, date.totalDays());
+    }
+
+    /** Les prêts et la banque de la ville la plus proche ; {@code land} > 0 : essai d'un terrain vendu par le maire à ce prix. */
+    private static int bank(CommandSourceStack src, int land) {
+        ServerLevel level = src.getLevel();
+        BlockPos hall = ColonyData.get(level).nearestTownHall(BlockPos.containing(src.getPosition()), 400);
+        ColonyData.Colony town = hall == null ? null : ColonyData.get(level).colony(hall);
+        if (town == null) {
+            src.sendFailure(Component.literal("aucune ville"));
+            return 0;
+        }
+        if (land > 0) {
+            Component done = fr.colonie.social.Bank.tryLand(level, town, land);
+            src.sendSuccess(() -> done, false);
+        }
+        for (Component line : fr.colonie.social.Bank.report(level, town)) src.sendSuccess(() -> line, false);
+        return 1;
     }
 
     private static int advance(CommandSourceStack src, long ticks) {

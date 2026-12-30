@@ -56,6 +56,8 @@ public class ColonyData extends SavedData {
         public double taxRate = 0.10;
         /** Pièces de la colonie (achats faits à l'hôtel de ville). */
         public long treasury;
+        /** Les prêts en cours et, dans les villes et les bourgs, la banque. */
+        public fr.colonie.social.Bank.Book bank = new fr.colonie.social.Bank.Book();
         public final List<Request> requests = new ArrayList<>();
         /** Bloc du cimetière, ou null. */
         @Nullable
@@ -155,6 +157,7 @@ public class ColonyData extends SavedData {
             if (owner != null) t.putUUID("owner", owner);
             t.putDouble("tax", taxRate);
             t.putLong("treasury", treasury);
+            if (!bank.isEmpty()) t.put("bank", bank.save());
             ListTag reqs = new ListTag();
             for (Request r : requests) {
                 CompoundTag rt = new CompoundTag();
@@ -229,6 +232,7 @@ public class ColonyData extends SavedData {
             if (t.hasUUID("owner")) c.owner = t.getUUID("owner");
             if (t.contains("tax")) c.taxRate = t.getDouble("tax");
             c.treasury = t.getLong("treasury");
+            if (t.contains("bank")) c.bank = fr.colonie.social.Bank.Book.load(t.getCompound("bank"));
             for (Tag raw : t.getList("requests", Tag.TAG_COMPOUND)) {
                 CompoundTag rt = (CompoundTag) raw;
                 Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(rt.getString("item")));

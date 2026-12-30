@@ -36,6 +36,7 @@ public final class Inheritance {
     public static void settle(ServerLevel level, NpcRecord dead) {
         dead.dropAmbition(); // son épargne et ce qu'il avait réuni pour son rêve font partie de l'héritage
         fr.colonie.social.Debts.settleEstate(level, dead); // on paie d'abord ses dettes
+        fr.colonie.social.Bank.settle(level, dead); // son compte à la banque, puis ses emprunts
         long coins = dead.coins();
         List<ItemStack> items = new ArrayList<>();
         for (ItemStack s : dead.pending()) if (!s.isEmpty()) items.add(s.copy());
@@ -81,7 +82,7 @@ public final class Inheritance {
     }
 
     /** Conjoint vivant, sinon enfants vivants. */
-    private static List<NpcRecord> heirs(ServerLevel level, NpcRecord dead) {
+    public static List<NpcRecord> heirs(ServerLevel level, NpcRecord dead) {
         NpcRegistry reg = NpcRegistry.get(level.getServer());
         List<NpcRecord> out = new ArrayList<>();
         UUID p = dead.partner();

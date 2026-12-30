@@ -17,10 +17,11 @@ import java.util.List;
  * Serveur → client : le menu de l'hôtel de ville. Le serveur compose tout (lignes et boutons) ; l'écran affiche et
  * renvoie l'action du bouton cliqué ({@link HallActionPayload}).
  *
+ * @param title   titre de l'écran, et {@code heading} celui de la liste (l'écran sert aussi au guichet de la banque)
  * @param notice résultat du dernier bouton cliqué (vide à l'ouverture)
  * @param footer boutons du bas (grenier, plans, fonder)
  */
-public record HallScreenPayload(BlockPos hall, Component name, Component status, Component notice, boolean camp,
+public record HallScreenPayload(BlockPos hall, Component title, Component status, Component notice, Component heading,
                                 List<Row> rows, List<Action> footer) implements CustomPacketPayload {
     public static final Type<HallScreenPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(ColonieMod.MODID, "hall_screen"));
 
@@ -49,16 +50,16 @@ public record HallScreenPayload(BlockPos hall, Component name, Component status,
     public static final StreamCodec<RegistryFriendlyByteBuf, HallScreenPayload> STREAM_CODEC = StreamCodec.of(
             (buf, p) -> {
                 buf.writeBlockPos(p.hall);
-                ComponentSerialization.STREAM_CODEC.encode(buf, p.name);
+                ComponentSerialization.STREAM_CODEC.encode(buf, p.title);
                 ComponentSerialization.STREAM_CODEC.encode(buf, p.status);
                 ComponentSerialization.STREAM_CODEC.encode(buf, p.notice);
-                buf.writeBoolean(p.camp);
+                ComponentSerialization.STREAM_CODEC.encode(buf, p.heading);
                 ROWS.encode(buf, p.rows);
                 ACTIONS.encode(buf, p.footer);
             },
             buf -> new HallScreenPayload(buf.readBlockPos(), ComponentSerialization.STREAM_CODEC.decode(buf),
                     ComponentSerialization.STREAM_CODEC.decode(buf), ComponentSerialization.STREAM_CODEC.decode(buf),
-                    buf.readBoolean(), ROWS.decode(buf), ACTIONS.decode(buf)));
+                    ComponentSerialization.STREAM_CODEC.decode(buf), ROWS.decode(buf), ACTIONS.decode(buf)));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
