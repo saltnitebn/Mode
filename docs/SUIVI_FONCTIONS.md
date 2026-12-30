@@ -532,3 +532,21 @@ Essai : six jours sans joueur (1 affamé sur 34, contre 33 sur 34 avant), puis t
 
 Recette de la balance : bâton, lingot de fer, bâton, sur trois planches. Les villes déjà bâties des anciens mondes gardent
 leurs boutiques (remises au modèle si le comptoir est là) ; la cathédrale demande un nouveau monde.
+
+Marchands ruinés (même jour) : après trois journées, le marchand de matériaux n'avait plus une pièce et plus de 200 blocs de
+terre. Un marchand achète maintenant aux habitants, de chaque chose, au plus 16 blocs de terre, sable ou gravier, 64 autres
+marchandises, 192 vivres, stock compris ; et il garde 24 pièces en bourse, sauf pour les vivres (`Trades.wants`, `Trades.stock`,
+tournées de l'âne comprises). Le refusé va au grenier, payé par le trésor, comme avant. Le joueur n'a pas cette limite.
+Essai : trois journées, marchands à 100 et 148 pièces, aucun affamé ; 128 blocs de terre donnés au forgeron, 16 achetés par
+le marchand, le reste au grenier.
+
+## Une maison pour chacun (30/12/2026)
+
+| Demande | État | Où |
+|---|---|---|
+| Pas plus d'habitants que de maisons | Fait, testé sur serveur : un foyer par maison, un lit par personne ; naissances, voyageurs et recrues seulement si un logement est libre | `Households.roomForChild`, `Households.vacancy`, `PopulationService` |
+| Plus d'énormes maisons vides | Fait : les trois maisons géantes du bourg sont supprimées ; dans les villes faites à la main, on repère les maisons et on meuble des pièces s'il en manque | `SettlementJob`, `world/Lodgings` |
+| Des coffres de partout | Fait : 13 coffres dans le bourg au lieu de 90 environ, un garde-manger par maison | `Buildings`, `world/Lodgings`, `WorkSite.homeSpot` |
+| Les SDF dans les coins des murs et des murailles | Fait, testé avec 21 sans-abri forcés : tous au pied des remparts ou dans un angle, chacun sa place | `population/Corners` |
+
+Il faut un nouveau monde. Les grandes villes gardent des maisons libres pour pouvoir grandir.

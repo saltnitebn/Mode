@@ -83,7 +83,7 @@ public final class Households {
         long now = level.getGameTime();
         Cached c = CACHE.get(inside);
         if (c != null && now - c.at < CACHE_TICKS) return c.house == NONE ? null : c.house;
-        if (!level.isLoaded(inside)) return c == null || c.house == NONE ? null : c.house;
+        if (!around(level, inside)) return c == null || c.house == NONE ? null : c.house;
         House h = scan(level, inside);
         if (CACHE.size() > 8192) CACHE.clear();
         CACHE.put(inside.immutable(), new Cached(h == null ? NONE : h, now));
@@ -93,6 +93,11 @@ public final class Households {
             CACHE.put(h.chest, new Cached(h, now));
         }
         return h;
+    }
+
+    /** Tout ce que {@link #scan} peut parcourir est-il chargé ? Sinon une maison au bord passerait pour détruite. */
+    private static boolean around(ServerLevel level, BlockPos p) {
+        return level.hasChunksAt(p.offset(-MAX_XZ - 1, 0, -MAX_XZ - 1), p.offset(MAX_XZ + 1, 0, MAX_XZ + 1));
     }
 
     /** Oublie une maison (lit cassé, coffre déplacé…) : elle sera réexaminée. */
@@ -177,7 +182,7 @@ public final class Households {
     public static House houseOf(ServerLevel level, NpcRecord r) {
         if (r.house() == null) return null;
         House h = houseAt(level, r.house());
-        if (h == null && level.isLoaded(r.house())) {
+        if (h == null && around(level, r.house())) {
             r.setHouse(null); // maison détruite ou coffre enlevé
             return null;
         }
@@ -268,9 +273,13 @@ public final class Households {
                 }
                 if (r.home() == null) takeBedIn(level, r, current);
                 // ensemble mais chez les parents : on regarde plus bas s'il y a une maison libre pour le couple
-            } else if ((!ownHome || freeBed(poi, withPartner)) && onlyFamily(level, hall, withPartner.chest, r)) {
-                moveIn(level, r, withPartner);
-                return;
+            } else if (onlyFamily(level, hall, withPartner.chest, r)) {
+                if (freeBed(poi, withPartner) || !ownHome && r.home() == null) {
+                    moveIn(level, r, withPartner);
+                    return;
+                }
+                // pas de lit pour lui là-bas : une maison pour deux s'il y en a une, sinon chacun garde son lit en attendant
+                if (moveFamily(level, hall, withPartner, occupants(level, hall, withPartner.chest).size() + 1)) return;
             }
         }
 
@@ -416,7 +425,9 @@ public final class Households {
         if (h == null) return false;
         if (h.refuge()) return false; // un enfant naît dans une vraie maison : settle en donne une au couple dès qu'il y en a
         int need = 1;
-        for (NpcRecord o : occupants(level, hall, h.chest)) need += o.pregnant() ? 2 : 1;
+        for (NpcRecord o : WorkSite.members(level, hall)) {
+            if (h.chest.equals(o.house()) || o.home() != null && h.beds.contains(o.home())) need += o.pregnant() ? 2 : 1;
+        }
         return h.beds.size() >= need || moveFamily(level, hall, h, need);
     }
 
@@ -427,13 +438,16 @@ public final class Households {
         return refuge != null && freeBed(level.getPoiManager(), refuge);
     }
 
-    /** Un adulte encore chez ses parents, avec son conjoint, faute de maison libre (il en demande une), ou null. */
+    /** Un adulte encore chez ses parents avec son conjoint, ou logé loin de lui, faute de maison libre (il en demande une), ou null. */
     @Nullable
     public static NpcRecord waitingForHouse(ServerLevel level, BlockPos hall) {
         for (NpcRecord r : WorkSite.members(level, hall)) {
             if (r.partner() == null || r.house() == null || r.caravan() != 0) continue;
             House h = houseOf(level, r);
-            if (h != null && !h.refuge() && livesWithParents(level, hall, h, r)) return r;
+            if (h == null || h.refuge()) continue;
+            if (livesWithParents(level, hall, h, r)) return r;
+            NpcRecord p = NpcRegistry.get(level.getServer()).find(r.partner());
+            if (p != null && p.status() == NpcRecord.Status.VIVANT && hall.equals(p.hall()) && p.home() != null && !r.house().equals(p.house())) return r;
         }
         return null;
     }
@@ -492,6 +506,7 @@ public final class Households {
 
     /** S'installe dans la maison : quitte son ancien lit s'il est ailleurs, prend un lit libre s'il y en a. */
     private static void moveIn(ServerLevel level, NpcRecord r, House h) {
+        if (r.chest() != null && r.chest().equals(r.house()) && !h.chest.equals(r.house())) r.setChest(null); // l'ancien garde-manger n'est plus le sien
         r.setHouse(h.chest);
         if (r.home() != null && h.beds.contains(r.home())) return;
         if (r.home() != null) {

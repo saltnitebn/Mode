@@ -98,7 +98,7 @@ public class ResellAction extends Action {
             long v = 0;
             for (Map.Entry<Item, Integer> e : spare.entrySet()) {
                 ItemStack like = new ItemStack(e.getKey());
-                if (Trades.deals(sl, s, like) && WorkSite.room(c, like)) v += (long) Economy.price(like) * e.getValue();
+                if (Trades.deals(sl, s, like) && WorkSite.room(c, like)) v += (long) Economy.price(like) * Math.min(e.getValue(), Trades.wants(s, c, like));
             }
             v = Math.min(v, s.coins());
             if (v > bestV) {
@@ -135,7 +135,9 @@ public class ResellAction extends Action {
         if (me.job() == JobType.MERCHANT) {
             int keep = me.coins() < BROKE ? STOCK_BROKE : STOCK;
             for (Trades.Ware w : Trades.wares(sl, me, own)) {
-                if (w.count() > keep) out.put(w.sample().getItem(), w.count() - keep);
+                int most = Math.min(keep, Trades.stock(w.sample())); // la terre achetée autrefois par centaines s'en va aussi
+                if (keep == STOCK && most < keep && w.count() <= most + 16) continue; // pas de voyage pour quelques blocs
+                if (w.count() > most) out.put(w.sample().getItem(), w.count() - most);
             }
         }
         out.keySet().removeIf(it -> !JobRules.granaryAccepts(new ItemStack(it)));
@@ -235,6 +237,8 @@ public class ResellAction extends Action {
             if (to != null && !Trades.deals(sl, to, like)) continue;
             int unit = Math.max(1, Economy.price(like));
             int left = (int) Math.min(e.getValue(), budget / unit);
+            Container shelf = to == null ? null : WorkSite.container(sl, to.chest());
+            if (shelf != null) left = Math.min(left, Trades.wants(to, shelf, like));
             while (left > 0 && npc.emptySlots() > SPARE_SLOTS) {
                 ItemStack got = Economy.take(own, s -> s.is(it) && !fr.colonie.player.Justice.isStolen(s), Math.min(left, like.getMaxStackSize()));
                 if (got.isEmpty()) break;

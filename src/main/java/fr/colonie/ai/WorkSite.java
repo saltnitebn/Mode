@@ -157,6 +157,17 @@ public final class WorkSite {
         boolean left = p != null && level.getBlockState(p).getBlock() instanceof HutBlock && !p.equals(r.hut());
         if (p != null && !left && u.fits(level, p)) return p;
         u.set(r, null);
+        // en ville, un seul coffre de travail par foyer : on range avec son conjoint, son parent...
+        if (u == Utility.CHEST && storesAtHome(npc) && level instanceof ServerLevel sl) {
+            for (NpcRecord o : members(sl, r.hall())) {
+                if (o == r || !r.house().equals(o.house()) || o.hut() != null || o.job() == JobType.MERCHANT || o.chest() == null
+                        || o.chest().distSqr(r.house()) > 200 || container(level, o.chest()) == null) continue;
+                var at = fr.colonie.population.Households.houseAt(sl, o.chest());
+                if (at == null || !at.chest().equals(r.house())) continue;
+                r.setChest(o.chest());
+                return r.chest();
+            }
+        }
         // les établis peuvent être partagés : on réutilise celui qu'on trouve à côté
         if (u == Utility.TABLE && r.workplace() != null) {
             for (BlockPos q : BlockPos.betweenClosed(r.workplace().offset(-4, -2, -4), r.workplace().offset(4, 2, 4))) {
@@ -175,8 +186,22 @@ public final class WorkSite {
         NpcRecord r = npc.record();
         BlockPos base = around != null ? around : r.workplace() != null ? r.workplace() : npc.blockPosition();
         Level level = npc.level();
-        // un coffre n'a rien à faire dans la rue : en ville, celui qui n'a pas d'atelier range chez lui
-        BlockPos spot = u == Utility.CHEST && around == null ? homeSpot(npc) : null;
+        // un coffre n'a rien à faire dans la rue : en ville, celui qui n'a pas d'atelier range chez lui ; s'il n'y a plus de
+        // place, il se sert du garde-manger (où il laisse le coffre qu'il avait en main)
+        BlockPos spot = null;
+        if (u == Utility.CHEST && storesAtHome(npc)) {
+            spot = homeSpot(npc);
+            if (spot == null) {
+                Container pantry = container(level, r.house());
+                if (pantry == null) return null;
+                if (npc.remove(s -> s.is(u.item()), 1) > 0) {
+                    ItemStack rest = Economy.insert(pantry, new ItemStack(u.item()));
+                    if (!rest.isEmpty()) npc.storeItem(rest);
+                }
+                u.set(r, r.house());
+                return r.house();
+            }
+        }
         if (spot == null) spot = findSpot(level, base, q -> true);
         if (spot == null && around == null) spot = findSpot(level, npc.blockPosition(), q -> true); // ex. lieu de travail au bord de l'eau
         if (spot == null) return null;
@@ -188,16 +213,22 @@ public final class WorkSite {
         return spot;
     }
 
+    /** Ville de PNJ, un foyer, et ni atelier ni échoppe : sa production se range à la maison. */
+    private static boolean storesAtHome(ColonistEntity npc) {
+        NpcRecord r = npc.record();
+        ColonyData.Colony c = npc.colony();
+        return c != null && c.npcOwned && r.hall() != null && r.house() != null && r.hut() == null && r.job() != JobType.MERCHANT;
+    }
+
     /**
-     * Ville de PNJ : une place pour son coffre à l'intérieur de sa maison, ou null (atelier, échoppe, pas de maison). Le
+     * Ville de PNJ : une place pour son coffre à l'intérieur de sa maison, ou null (plus de place). Le
      * garde-manger est le coffre de plus petite position (voir {@link fr.colonie.population.Households}) : on ne pose
      * jamais avant lui, la maison changerait d'identité.
      */
     @Nullable
     private static BlockPos homeSpot(ColonistEntity npc) {
         NpcRecord r = npc.record();
-        ColonyData.Colony c = npc.colony();
-        if (c == null || !c.npcOwned || r.hut() != null || r.job() == JobType.MERCHANT || !(npc.level() instanceof ServerLevel level)) return null;
+        if (!(npc.level() instanceof ServerLevel level)) return null;
         var house = fr.colonie.population.Households.houseOf(level, r);
         if (house == null) return null;
         return findSpot(level, house.chest(), q -> {
@@ -389,7 +420,7 @@ public final class WorkSite {
             if (c == null || d >= bestD) continue;
             boolean buys = false;
             for (ItemStack s : goods) {
-                if (Trades.deals(level, r, s) && r.coins() >= Economy.price(s) && room(c, s)) {
+                if (Trades.deals(level, r, s) && Trades.wants(r, c, s) > 0 && room(c, s)) {
                     buys = true;
                     break;
                 }
