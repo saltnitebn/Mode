@@ -5,7 +5,6 @@ import fr.colonie.ai.WorkSite;
 import fr.colonie.npc.ColonistEntity;
 import fr.colonie.npc.NpcRecord;
 import fr.colonie.npc.NpcRegistry;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -41,10 +40,8 @@ import java.util.List;
  *   à côté du panneau du métier. Ce ne sont que des images (des entités d'affichage, sans boîte de
  *   collision, qu'on ne peut ni ramasser ni casser) : rien n'est sorti du coffre, rien n'est créé.
  *   Elles suivent le stock à chaque passage du marchand ;</li>
- *   <li>en lisant le panneau (clic droit) : la liste complète, avec la quantité et le prix que <em>vous</em>
- *   paieriez (remise de classe, de guilde, d'amitié, cours de la ville comprises).</li>
+ *   <li>en cliquant sur la balance, le panneau ou le coffre : l'écran d'échange (voir {@link TradeMenu}).</li>
  * </ul>
- * L'achat lui-même se fait toujours en parlant au marchand (sa fiche).
  */
 @EventBusSubscriber(modid = ColonieMod.MODID)
 public final class StallDisplay {
@@ -139,50 +136,29 @@ public final class StallDisplay {
         if (chest != null) shown(sl, chest).forEach(Entity::discard);
     }
 
-    // ================================================================ lire le panneau
+    // ================================================================ cliquer sur l'étal
 
-    /** Clic droit sur le panneau d'une échoppe : la liste de ce qui est à vendre, au prix du joueur. */
+    /**
+     * Clic droit sur le panneau, le coffre ou la table de métier d'une échoppe ouverte : l'écran d'échange, comme sur la
+     * balance. Le coffre d'une ville ne s'ouvre qu'accroupi (et se servir est un vol) ; dans sa colonie, le joueur ouvre
+     * le coffre normalement.
+     */
     @SubscribeEvent
     public static void onClick(PlayerInteractEvent.RightClickBlock event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || event.getHand() != InteractionHand.MAIN_HAND) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || p.isSecondaryUseActive()) return;
         ServerLevel sl = p.serverLevel();
         BlockPos pos = event.getPos();
-        if (!sl.getBlockState(pos).is(BlockTags.STANDING_SIGNS)) return;
-        NpcRecord merchant = owner(sl, pos.below());
-        if (merchant == null) return;
-        Container c = WorkSite.container(sl, pos.below());
-        if (c == null) return;
+        boolean sign = sl.getBlockState(pos).is(BlockTags.STANDING_SIGNS);
+        BlockPos stall = sign ? pos.below() : pos;
+        if (!fr.colonie.colony.TownLife.isStall(sl, stall)) return;
+        NpcRecord keeper = Shops.keeper(sl, stall);
+        if (keeper == null) return;
+        if (!sign) {
+            var c = keeper.hall() == null ? null : fr.colonie.colony.ColonyData.get(sl).colony(keeper.hall());
+            if (c == null || !c.npcOwned || p.isCreative() && p.hasPermissions(2) && !sl.getBlockState(stall).is(Blocks.CHEST)) return;
+        }
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
-        list(p, merchant, c);
-    }
-
-    /** Celui qui tient l'échoppe de ce coffre, ou null. */
-    @Nullable
-    private static NpcRecord owner(ServerLevel sl, BlockPos chest) {
-        if (!fr.colonie.colony.TownLife.isStall(sl, chest)) return null;
-        for (NpcRecord r : NpcRegistry.get(sl.getServer()).all()) {
-            if (r.status() == NpcRecord.Status.VIVANT && Trades.shopkeeper(r) && chest.equals(r.chest())) return r;
-        }
-        return null;
-    }
-
-    private static void list(ServerPlayer p, NpcRecord merchant, Container stall) {
-        List<Trades.Ware> st = Trades.wares(p.serverLevel(), merchant, stall);
-        if (st.isEmpty()) {
-            p.sendSystemMessage(Component.translatable("msg.colonie.stall_list.empty", merchant.firstName())
-                    .withStyle(ChatFormatting.GRAY));
-            return;
-        }
-        p.sendSystemMessage(Component.translatable("msg.colonie.stall_list.header", Trades.title(merchant), merchant.firstName())
-                .withStyle(ChatFormatting.GOLD));
-        for (Trades.Ware w : st) {
-            int unit = Commerce.buyPrice(p, merchant, merchant.hall(), w.sample());
-            p.sendSystemMessage(Component.translatable("msg.colonie.stall_list.line", w.count(),
-                    w.sample().getHoverName(), unit).withStyle(ChatFormatting.YELLOW));
-        }
-        int pct = (int) Math.round(Commerce.discount(p, merchant) * 100);
-        p.sendSystemMessage(Component.translatable("msg.colonie.stall_list.footer", merchant.firstName(), pct,
-                Commerce.wallet(p)).withStyle(ChatFormatting.GRAY));
+        if (event.getHand() == InteractionHand.MAIN_HAND) TradeMenu.send(p, stall, Component.empty());
     }
 }

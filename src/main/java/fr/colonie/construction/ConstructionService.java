@@ -509,6 +509,7 @@ public final class ConstructionService {
     /** Le bloc à poser avec l'objet réellement utilisé (essence du bois, couleur du lit ou de la laine). */
     public static BlockState withItem(BlockState s, Item used) {
         Block b = Block.byItem(used);
+        if (s.is(BlockTags.WOOL)) return s; // la toile est teinte à la couleur du plan (auvent rouge et blanc)
         Family f = family(s);
         if (f != null && b.defaultBlockState().is(f.blocks)) return b.withPropertiesOf(s);
         return s;

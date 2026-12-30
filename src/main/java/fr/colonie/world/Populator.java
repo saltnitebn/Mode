@@ -167,6 +167,10 @@ final class Populator implements BuildTask {
                 if (level.getFluidState(at.below()).isEmpty() && level.getBlockState(at).isAir() && level.getBlockState(at.above()).isAir()
                         && Math.abs(y - hall.getY()) < 20) beds.add(at);
             }
+            // ceux qui tiennent les échoppes (voir TownStalls) sont déjà là : autant d'habitants de moins à loger
+            for (Placer.Placed p : job.placed) {
+                if (p.blueprint().use == Blueprint.Use.MARKET && !beds.isEmpty()) beds.remove(beds.size() - 1);
+            }
             JobType[] jobs = {JobType.FARMER, JobType.COOK, JobType.SMITH, JobType.LUMBERJACK, JobType.GUARD, JobType.MINER, null};
             String family = null;
             for (int i = 0; i < beds.size(); i++) {

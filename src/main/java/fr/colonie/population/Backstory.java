@@ -212,7 +212,9 @@ public final class Backstory {
                 }
             }
         }
-        if (r.chest() == null && shop) {
+        // une vraie échoppe (comptoir, balance, auvent) : ouverte tout de suite ; sans elle, son coffre n'est qu'un rangement
+        fr.colonie.social.Shops.refresh(level, r, true);
+        if (r.chest() == null && shop && job != JobType.MERCHANT) {
             e.storeItem(new ItemStack(Items.CHEST));
             BlockPos placed = WorkSite.place(e, WorkSite.Utility.CHEST, null);
             if (placed != null) taken.add(placed);

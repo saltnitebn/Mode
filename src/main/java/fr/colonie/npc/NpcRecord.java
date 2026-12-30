@@ -135,6 +135,7 @@ public class NpcRecord {
     /** Marchand : la spécialité de son échoppe (voir {@link fr.colonie.social.Trades.Line}), null : pas encore choisie. */
     @Nullable
     private fr.colonie.social.Trades.Line stallLine;
+    private boolean shopOpen;
     /** Son rêve et son épargne (voir {@link Ambition}), ou null : il n'en a pas (ou pas encore). */
     @Nullable
     private Ambition ambition;
@@ -587,7 +588,17 @@ public class NpcRecord {
     }
 
     public void setChest(@Nullable BlockPos chest) {
+        if (!java.util.Objects.equals(chest, this.chest)) shopOpen = false; // un autre coffre : une vraie échoppe, ou non ?
         this.chest = chest;
+    }
+
+    /** Son coffre est au comptoir d'une vraie échoppe (voir {@link fr.colonie.social.Shops#check}) : il peut vendre. */
+    public boolean shopOpen() {
+        return shopOpen;
+    }
+
+    public void setShopOpen(boolean open) {
+        shopOpen = open;
     }
 
     @Nullable
@@ -855,6 +866,7 @@ public class NpcRecord {
         if (packAnimal != null) tag.putUUID("pack", packAnimal);
         putPos(tag, "packSeen", packSeen);
         if (stallLine != null) tag.putString("stallLine", stallLine.id);
+        if (shopOpen) tag.putBoolean("shopOpen", true);
         if (ambition != null) tag.put("ambition", ambition.save(registries));
         if (master != null) tag.putUUID("master", master);
         if (retired) tag.putBoolean("retired", true);
@@ -972,6 +984,7 @@ public class NpcRecord {
         r.hut = getPos(tag, "hut");
         r.workplace = getPos(tag, "workplace");
         r.chest = getPos(tag, "chest");
+        r.shopOpen = tag.getBoolean("shopOpen");
         r.table = getPos(tag, "table");
         r.furnace = getPos(tag, "furnace");
         r.food = tag.contains("food") ? tag.getFloat("food") : 20;

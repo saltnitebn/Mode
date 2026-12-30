@@ -75,6 +75,11 @@ public final class Reg {
                 BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.0f).sound(SoundType.WOOD).noOcclusion());
     }
 
+    /** La balance du marchand, sur le comptoir d'une échoppe : c'est là qu'on achète et qu'on vend. */
+    public static final RegistryObject<fr.colonie.colony.block.TradeCounterBlock> TRADE_COUNTER = block("trade_counter",
+            fr.colonie.colony.block.TradeCounterBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion());
+
     public static final RegistryObject<CemeteryBlock> CEMETERY = block("cemetery", CemeteryBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.0f).sound(SoundType.STONE).noOcclusion());
     public static final RegistryObject<GraveBlock> GRAVE = block("grave", GraveBlock::new,
@@ -94,6 +99,8 @@ public final class Reg {
     public static final RegistryObject<BlockItem> HUT_ARTISAN_ITEM = blockItem("hut_artisan", HUT_ARTISAN);
     public static final RegistryObject<BlockItem> HUT_BREEDER_ITEM = blockItem("hut_breeder", HUT_BREEDER);
     public static final RegistryObject<BlockItem> HUT_HEALER_ITEM = blockItem("hut_healer", HUT_HEALER);
+
+    public static final RegistryObject<BlockItem> TRADE_COUNTER_ITEM = blockItem("trade_counter", TRADE_COUNTER);
 
     /** La roue de charrette (bois et un clou de fer) et la charrette, faites par l'artisan ou par le joueur. */
     public static final RegistryObject<Item> WHEEL = ITEMS.register("wheel", () -> new Item(new Item.Properties().stacksTo(16)));
@@ -165,6 +172,7 @@ public final class Reg {
                         output.accept(HUT_GUARD_ITEM.get());
                         output.accept(HUT_BUILDER_ITEM.get());
                         output.accept(HUT_MERCHANT_ITEM.get());
+                        output.accept(TRADE_COUNTER_ITEM.get());
                         output.accept(HUT_ENGINEER_ITEM.get());
                         output.accept(HUT_ARTISAN_ITEM.get());
                         output.accept(HUT_BREEDER_ITEM.get());
