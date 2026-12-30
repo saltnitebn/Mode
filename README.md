@@ -467,9 +467,13 @@ anciennes, remplace ceux des versions plus récentes par leur plus proche équiv
 infestés ; `build/SchematicPlacer` les pose par petites étapes, au niveau du terrain.
 
 - **Bourg de départ** : petite ville pauvre et lugubre derrière de hautes murailles (tours, porte à herse),
-  avec trois maisons sombres importées ; construit à la création du monde, on apparaît sur sa place.
-- **Villes** : Unterlinden (quartier alsacien, loin du départ) et une ville ronde fortifiée ; habitants dans les
-  lits, prévôt et maîtres des guildes autour de l'hôtel de ville.
+  de petites maisons toutes habitées ; construit à la création du monde, on apparaît sur sa place.
+- **Villes** : Unterlinden (quartier alsacien, loin du départ) et une ville ronde fortifiée ; une famille par
+  maison, un seul coffre par maison, prévôt et maîtres des guildes autour de l'hôtel de ville.
+- **Une maison pour chacun** : pas plus d'habitants que de lits. Une famille partage sa maison, chacun y a son lit ;
+  un enfant ne naît que s'il a un lit, un voyageur ne s'installe que s'il y a un logement libre, et un enfant devenu
+  grand prend la première maison vide. Les sans-abri se tiennent à l'angle des murs et des remparts
+  (`population/Households`, `population/Corners`, `world/Lodgings`).
 - **Routes** de terre entre le bourg et les villes (ponts sur l'eau, lanternes).
 - Ajouter une ville : déposer le fichier, puis une ligne dans `Templates.CITIES`.
 
