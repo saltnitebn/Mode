@@ -635,7 +635,8 @@ public final class SettlementJob {
         }));
         tasks.addAll(guilds);
         if (site.country != null) tasks.add(l -> {
-            snow(l, rx0, rz0, rx1, rz1);
+            quay(l, rx0 - 5, rz0 - 5, rx1 + 5, rz1 + 5);
+            snow(l, rx0 - 40, rz0 - 40, rx1 + 40, rz1 + 40); // les pentes de raccord aussi
             return true;
         });
         if (Templates.RING_CITY.equals(piece.id())) {
@@ -754,6 +755,26 @@ public final class SettlementJob {
         return street != null ? street : findHallSpot(level, center.getY(), 24, 60);
     }
 
+    /** Une ville au bord de l'eau : la terre à nu face à l'eau devient un quai de pierre. */
+    private static void quay(ServerLevel level, int x0, int z0, int x1, int z1) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) - 1;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    int nx = x + d.getStepX(), nz = z + d.getStepZ();
+                    int sea = level.getHeight(Heightmap.Types.WORLD_SURFACE, nx, nz) - 1;
+                    if (sea >= top || !level.getFluidState(p.set(nx, sea, nz)).is(net.minecraft.tags.FluidTags.WATER)) continue;
+                    for (int y = top - 1; y >= sea - 3; y--) {
+                        if (!level.getBlockState(p.set(x, y, z)).is(BlockTags.DIRT)) continue;
+                        int mix = Math.floorMod(x * 7 + y * 13 + z * 5, 9);
+                        level.setBlock(p, (mix == 0 ? Blocks.MOSSY_STONE_BRICKS : mix == 4 ? Blocks.CRACKED_STONE_BRICKS : Blocks.STONE_BRICKS).defaultBlockState(), 2 | 16);
+                    }
+                }
+            }
+        }
+    }
+
     /** Dans un pays enneigé, la neige couvre aussi la ville qu'on vient de bâtir (toits, prés et arbres ; pas les rues). */
     private static void snow(ServerLevel level, int x0, int z0, int x1, int z1) {
         for (int x = x0; x <= x1; x++) {
@@ -761,7 +782,8 @@ public final class SettlementJob {
                 BlockPos p = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
                 if (!level.getBiome(p).value().coldEnoughToSnow(p)) continue;
                 BlockState at = level.getBlockState(p), below = level.getBlockState(p.below());
-                if (below.is(Blocks.DIRT_PATH) || below.is(Blocks.GRAVEL) || below.is(BlockTags.STONE_BRICKS) || below.is(Blocks.COBBLESTONE)) continue;
+                if (below.is(Blocks.DIRT_PATH) || below.is(Blocks.GRAVEL) || below.is(BlockTags.STONE_BRICKS) || below.is(Blocks.COBBLESTONE)
+                        || below.is(BlockTags.BASE_STONE_OVERWORLD) && x >= x0 + 40 && x <= x1 - 40 && z >= z0 + 40 && z <= z1 - 40) continue;
                 // herbes et fleurs disparaissent sous la neige ; ni culture, ni tapis, ni lanterne
                 if (!at.isAir() && !(at.canBeReplaced() && at.getFluidState().isEmpty()) && !at.is(BlockTags.FLOWERS)) continue;
                 if (at.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock) level.setBlock(p.above(), Blocks.AIR.defaultBlockState(), 2 | 16);
