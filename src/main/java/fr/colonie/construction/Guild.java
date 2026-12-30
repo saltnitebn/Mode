@@ -294,6 +294,7 @@ public final class Guild {
     /** Prix de la main-d'œuvre : une pièce par bloc (comme les réparations), ×1,5 au niveau 2, ×2 au niveau 3. */
     public static long cost(Blueprint bp, int level) {
         double f = level >= 3 ? 2.0 : level == 2 ? 1.5 : 1.0;
+        if (bp.use == Blueprint.Use.FARMSTEAD) f *= 0.25; // une chaumière et des clôtures : la famille aide au chantier
         return Math.max(10, Math.round(blockCount(bp) * f));
     }
 

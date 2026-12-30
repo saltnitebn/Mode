@@ -251,7 +251,7 @@ public final class GarrisonService {
             java.util.Map<JobType, List<ColonistEntity>> byJob = new java.util.EnumMap<>(JobType.class);
             for (ColonistEntity e : people) {
                 JobType j = e.record().job();
-                if (j != null && j != JobType.BUILDER) byJob.computeIfAbsent(j, k -> new ArrayList<>()).add(e);
+                if (j != null && j != JobType.BUILDER && fr.colonie.colony.Farm.of(e.record()) == null) byJob.computeIfAbsent(j, k -> new ArrayList<>()).add(e);
             }
             List<ColonistEntity> most = null;
             for (List<ColonistEntity> l : byJob.values()) if (l.size() >= 2 && (most == null || l.size() > most.size())) most = l;

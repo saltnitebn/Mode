@@ -617,6 +617,7 @@ public final class TownLife {
                 int most = 2; // on ne prend pas le dernier d'un métier
                 for (Map.Entry<JobType, List<NpcRecord>> e : byJob.entrySet()) {
                     if (e.getKey() == JobType.GUARD || e.getKey() == JobType.BUILDER || e.getKey() == need) continue;
+                    if (e.getValue().stream().allMatch(r -> Farm.of(r) != null)) continue; // on n'arrache pas un paysan à sa terre
                     if (e.getValue().size() - want(sl, c, e.getKey(), kind) + 1 >= most) {
                         most = e.getValue().size() - want(sl, c, e.getKey(), kind) + 1;
                         crowded = e.getKey();
@@ -625,7 +626,7 @@ public final class TownLife {
                 if (crowded == null) return;
                 NpcRecord pick = null;
                 for (NpcRecord r : byJob.get(crowded)) {
-                    if (!(sl.getEntity(r.id()) instanceof ColonistEntity)) continue;
+                    if (Farm.of(r) != null || !(sl.getEntity(r.id()) instanceof ColonistEntity)) continue;
                     if (pick == null || r.skills().level(need.skill()) > pick.skills().level(need.skill())) pick = r;
                 }
                 if (pick == null || !(sl.getEntity(pick.id()) instanceof ColonistEntity e)) return;

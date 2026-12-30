@@ -49,7 +49,14 @@ public final class Farms {
     /** Une fois par jour, dans une ville de PNJ chargée. */
     static void daily(ServerLevel level, ColonyData.Colony c, List<NpcRecord> people) {
         for (Farm f : c.farms) if (f.order == 0) inherit(level, c, f, people);
-        for (ProjectOrder o : c.guild) if (o.status.active() && o.type == BuildingType.FARMSTEAD) return; // une à la fois
+        boolean busy = false, farm = false;
+        for (ProjectOrder o : c.guild) {
+            if (!o.status.active()) continue;
+            busy = true;
+            farm |= o.type == BuildingType.FARMSTEAD;
+        }
+        if (busy) Repairs.appointBuilder(level, c); // le bâtisseur est mort ou parti : le chantier ne reste pas en plan
+        if (farm) return; // une à la fois
         for (NpcRecord r : people) if (landless(level, c, r) && settle(level, c, r)) return;
     }
 
@@ -98,8 +105,8 @@ public final class Farms {
         if (chief == null || c.farms.size() >= MOST) return false;
         long seed = Guild.seedFor(c, BuildingType.FARMSTEAD, null);
         Blueprint bp = ConstructionService.blueprint(level, c, BuildingType.FARMSTEAD, null, seed, 1);
-        // le trésor prête parfois le prix de la terre, mais il le retrouve aussitôt : seul compte le chantier
-        if (bp == null || c.treasury < Guild.cost(bp, 1) + TOWN_KEEPS) return false;
+        // le trésor prête parfois le prix de la terre, mais il le retrouve aussitôt, avec les pièces du fermier en plus
+        if (bp == null || c.treasury + Math.min(price, r.coins()) < Guild.cost(bp, 1) + TOWN_KEEPS) return false;
         ConstructionService.Placed at = Farmsteads.plot(level, c);
         if (at == null || !pay(level, c, r, price)) return false;
         ProjectOrder o = Guild.order(level, c, BuildingType.FARMSTEAD, null, 1, Guild.sponsorOf(chief), chief.id(), chief.fullName(), r.id());
@@ -203,7 +210,8 @@ public final class Farms {
                     .append((int) Math.sqrt(f.post().distSqr(c.hall))).append(" blocs\n");
         }
         for (NpcRecord r : people) if (landless(level, c, r)) out.append("sans terre : ").append(r.fullName()).append(" (").append(r.coins()).append(" pièces)\n");
-        return out.append("trésor ").append(c.treasury).toString();
+        Blueprint bp = ConstructionService.blueprint(level, c, BuildingType.FARMSTEAD, null, 0, 1);
+        return out.append("trésor ").append(c.treasury).append(", chantier d'une ferme ").append(bp == null ? 0 : Guild.cost(bp, 1)).toString();
     }
 
     private static void tell(ServerLevel level, ColonyData.Colony c, String key, Object... args) {
