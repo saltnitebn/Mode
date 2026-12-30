@@ -50,6 +50,10 @@ final class Populator implements BuildTask {
         }
     }
 
+    /** Première étape faite : les habitants sont là, il reste à leur donner un passé (fait d'un coup, le jeu gelait). */
+    private List<ColonistEntity> born;
+    private int arrived;
+
     private boolean populate(ServerLevel level) {
         BlockPos hall = job.hall;
         if (hall == null) {
@@ -63,6 +67,7 @@ final class Populator implements BuildTask {
             finish(level, null);
             return true;
         }
+        if (born != null) return settle(level, hall, data, c);
         int people = 0, adventurers = 0;
         // tous ceux qui naissent ici pendant ce peuplement : certains tombent dans des chunks dont les entités ne sont
         // pas encore accessibles, et une recherche dans le monde ne les verrait pas (ils resteraient sans passé)
@@ -251,10 +256,16 @@ final class Populator implements BuildTask {
                 }
             }
         }
+        born = SPAWNED;
+        SPAWNED = null;
+        arrived = people;
+        return false;
+    }
+
+    private boolean settle(ServerLevel level, BlockPos hall, ColonyData data, ColonyData.Colony c) {
+        int people = arrived;
         // une vie avant : métier, atelier, outils usés, stocks, bourse, garde-manger, voisins (voir Backstory)
         // et l'histoire de la ville : mariages, enfants, morts et tombes, familles, rancunes (voir Chronicle)
-        List<ColonistEntity> born = SPAWNED;
-        SPAWNED = null;
         people += fr.colonie.population.Backstory.settle(level, hall, site.kind, random, job.placed, born);
         ColonyData.Colony settled = ColonyData.get(level).colony(hall);
         if (settled != null) settled.settlers = people;
