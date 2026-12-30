@@ -367,10 +367,6 @@ public final class ColonieWorld {
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 20));
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(site.name).withStyle(ChatFormatting.GOLD)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(sub.withStyle(ChatFormatting.GRAY)));
-        if (first) {
-            p.sendSystemMessage(Component.translatable("msg.colonie.site_discovered", site.name, site.kind.displayName())
-                    .withStyle(ChatFormatting.YELLOW));
-        }
     }
 
     /** Le lieu le plus proche d'un genre donné, ou null. */

@@ -21,14 +21,14 @@ import java.util.List;
 public final class Guide {
     private Guide() {}
 
-    static final int PAGES = 9;
+    static final int PAGES = 10;
 
     public static ItemStack book() {
         List<Filterable<Component>> pages = new ArrayList<>();
         for (int i = 1; i <= PAGES; i++) {
             Object[] args = switch (i) {
-                case 3 -> new Object[]{ColonieConfig.FOUNDING_MIN_MEMBERS.get(), ColonieConfig.FOUNDING_PROVISIONS.get()};
-                case 5 -> new Object[]{ColonieConfig.COLONY_RADIUS.get()};
+                case 4 -> new Object[]{ColonieConfig.FOUNDING_MIN_MEMBERS.get(), ColonieConfig.FOUNDING_PROVISIONS.get()};
+                case 6 -> new Object[]{ColonieConfig.COLONY_RADIUS.get()};
                 default -> new Object[0];
             };
             pages.add(Filterable.passThrough(Component.translatable("guide.colonie.page." + i, args)));
@@ -56,7 +56,6 @@ public final class Guide {
             give(player);
             p.setGuideGiven(true);
             PlayerData.store(player);
-            player.sendSystemMessage(Component.translatable("msg.colonie.guide_given"));
         }
     }
 }

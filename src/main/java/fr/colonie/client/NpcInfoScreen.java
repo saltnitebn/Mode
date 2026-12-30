@@ -159,6 +159,16 @@ public class NpcInfoScreen extends ColonieScreen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         ColonieGui.ribbon(g, font, info.name(), width / 2, y0 - 6, 150);
+        // premiers pas : le bouton à cliquer clignote, avec un mot pour le dire
+        for (int i = 0; tab == Tab.QUESTS && i < info.quests().size(); i++) {
+            int row = cy + 5 + i * ROW - scroll;
+            if (!TutorialHud.wants(info.quests().get(i)) || row < cy + 2 || row + 18 > cy + ch - 2) continue;
+            int a = (int) (150 + 105 * Math.sin(net.minecraft.Util.getMillis() / 220.0));
+            g.renderOutline(rx + 3, row - 2, rw - 12, 22, ColonieTheme.alpha(0xFFD24A, a));
+            g.renderOutline(rx + 4, row - 1, rw - 14, 20, ColonieTheme.alpha(0xFFD24A, a));
+            g.drawString(font, Component.translatable("tuto.colonie.click"), rx + 7, cy + ch - 13, ColonieGui.INK_SOFT, false);
+            break;
+        }
         ColonieGui.inkCentered(g, font, ColonieGui.ellipsize(font, info.subtitle(), w - 30), x0 + w / 2, y0 + 16, ColonieGui.INK_SOFT);
 
         // portrait

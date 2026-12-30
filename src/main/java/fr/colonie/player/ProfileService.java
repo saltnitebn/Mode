@@ -48,7 +48,7 @@ public final class ProfileService {
         if (chosen == PlayerClass.FARMER) spawnDog(player);
         p.setMana(p.maxMana());
         refreshAttributes(player);
-        player.sendSystemMessage(Component.translatable("msg.colonie.class_chosen", chosen.displayName()).withStyle(ChatFormatting.GOLD));
+        Status.notice(player, Component.translatable("msg.colonie.class_chosen", chosen.displayName()), true);
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1f, 1f);
         sync(player);
         Status.offerGift(player); // puis le don unique, s'il n'en a pas encore
@@ -151,7 +151,6 @@ public final class ProfileService {
         int heroBefore = p.heroLevel();
         int up = p.addXp(skill, xp);
         if (up > 0) {
-            player.sendSystemMessage(Component.translatable("msg.colonie.skill_up", skill.displayName(), up).withStyle(ChatFormatting.AQUA));
             Status.notice(player, Component.translatable("status.colonie.skill_up", skill.displayName(), up), false);
             if (p.heroLevel() > heroBefore) Status.heroLevelUp(player, p.heroLevel());
             Status.checkTitles(player);

@@ -25,10 +25,11 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 - Les villages, châteaux, abbayes, mines et ruines se construisent quand on s'en approche. La carte est
   limitée (2 048 blocs), centrée sur une grande terre.
 - Les mondes créés avec une version plus ancienne du mod gardent leurs défauts : en créer un nouveau.
-- Au début, on choisit sa **classe**. Un panneau **« Premiers pas »** s'affiche alors en haut à gauche : il
-  montre chaque fabrication avec la vraie grille de l'établi et les vrais objets, et passe tout seul à
-  l'étape suivante (hôtel de ville, cabane du bâtisseur, autres huttes, fonder la colonie).
-  Touche **H** pour le cacher ou le remettre. Les recettes sont aussi dans le livre de recettes de l'établi.
+- Au début, on choisit sa **classe**, puis un don. Un panneau **« Premiers pas »** s'affiche alors en haut à gauche,
+  avec une **flèche** vers la personne ou l'endroit à trouver. Il fait découvrir la ville en 5 minutes : parler à un
+  habitant, lui rendre un service, acheter et vendre au marché, trouver la guilde, ouvrir son journal. Il montre
+  ensuite comment fonder sa colonie, avec la vraie grille de l'établi et ce qui manque encore.
+  Touche **H** pour le cacher ou le remettre, **Maj + H** pour passer une étape.
 - On reçoit aussi le **Guide du colon**, un livre qui explique le jeu (commande `/colonie guide` pour le retrouver).
 - **Clic droit** sur un habitant : sa fiche, ses quêtes, et ce qu'on peut faire avec lui.
 - **H** : cacher / afficher le tutoriel. **K** : fiche de personnage et talents. **J** : journal de quêtes.
@@ -36,7 +37,14 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 ## Nouveautés de cette version
 
-### Des routes partout, des pancartes, un terrain propre (dernière mise à jour)
+### Un début de partie clair (dernière mise à jour)
+
+- **« Premiers pas » commence en ville** : on parle, on rend un premier service (payé 2 émeraudes par la ville), on
+  découvre le marché, puis on choisit sa voie. Fonder sa colonie vient après, sauf si on fabrique déjà son hôtel de ville.
+- **Une flèche et une distance** montrent où aller ; la personne à voir brille, le bouton à cliquer clignote.
+- **Moins de messages dans le chat** : quêtes, classe, don et niveaux s'affichent en haut de l'écran.
+
+### Des routes partout, des pancartes, un terrain propre
 
 - **Tous les lieux sont reliés** : villes, villages, ports, mines, châteaux et abbayes. Les routes montent en pente
   douce, comblent les trous et passent l'eau et les ravins sur des ponts.
