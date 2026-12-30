@@ -181,7 +181,13 @@ public final class SitePlanner {
      * {@code bound} (le meilleur emplacement déjà trouvé). Une seule sonde du relief par point : c'est le coût.
      */
     @Nullable
-    static Candidate probeArea(Terrain t, int x, int z, int hx, int hz, int margin, double bound, boolean grass) {
+    private static Candidate probeArea(Terrain t, int x, int z, int hx, int hz, int margin, double bound, boolean grass) {
+        return probeArea(t, x, z, hx, hz, margin, bound, grass, true);
+    }
+
+    /** {@code mild} : préférer un climat tempéré (sauf dans « La Terre », où chaque pays a le sien). */
+    @Nullable
+    static Candidate probeArea(Terrain t, int x, int z, int hx, int hz, int margin, double bound, boolean grass, boolean mild) {
         if (grass && !grassy(t, x, z, hx, hz, false)) return null;
         int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE, wet = 0, n = 0;
         int step = Math.max(16, (hx + hz + 2 * margin) / 8);
@@ -189,7 +195,8 @@ public final class SitePlanner {
         var center = t.biome(x, 64, z);
         double penalty = 0;
         // un bourg ou une ville médiévale : climat tempéré de préférence (ni désert, ni neige, ni jungle)
-        if (center.value().getBaseTemperature() >= 1.5f || center.value().getBaseTemperature() < 0.15f
+        if (!mild) penalty = 0;
+        else if (center.value().getBaseTemperature() >= 1.5f || center.value().getBaseTemperature() < 0.15f
                 || center.is(net.minecraft.tags.BiomeTags.IS_BADLANDS) || center.is(net.minecraft.tags.BiomeTags.IS_JUNGLE)) penalty = 30;
         else if (center.is(net.minecraft.tags.BiomeTags.IS_BEACH) || center.is(net.minecraft.tags.BiomeTags.IS_MOUNTAIN)) penalty = 10;
         for (int dx = -hx - margin; dx <= hx + margin; dx += step) {

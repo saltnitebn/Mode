@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
-/** Place les lieux de « La Terre » : chaque capitale à sa vraie place, puis les lieux de son pays autour d'elle. */
+/** Place les lieux de « La Terre » : chaque lieu au plus près de ses vraies coordonnées, dans son pays. */
 final class EarthPlanner {
     private EarthPlanner() {}
 
@@ -30,26 +30,21 @@ final class EarthPlanner {
         for (EarthMap.Country c : map.countries) {
             if (c.start() == null) continue;
             String name = fr.colonie.colony.TownNames.generate(random, new java.util.HashSet<>(), SiteKind.BOURG.naming);
-            around(t, sites, c, SiteKind.BOURG, name, null, map.x(c.start().lon()), map.z(c.start().lat()), 0, 260, random);
+            around(t, sites, c, SiteKind.BOURG, name, null, map.x(c.start().lon()), map.z(c.start().lat()), 220, random);
         }
         for (EarthMap.Country c : map.countries) {
-            around(t, sites, c, SiteKind.VILLE, c.capital().name(), c.capitalPiece(), map.x(c.capital().lon()), map.z(c.capital().lat()), 0, 320, random);
+            around(t, sites, c, SiteKind.VILLE, c.capital().name(), c.capitalPiece(), map.x(c.capital().lon()), map.z(c.capital().lat()), 260, random);
         }
         for (EarthMap.Country c : map.countries) {
-            int x = map.x(c.capital().lon()), z = map.z(c.capital().lat());
             int first = sites.size();
-            for (Map.Entry<String, String> a : c.abbeys().entrySet()) around(t, sites, c, SiteKind.ABBAYE, a.getKey(), a.getValue(), x, z, 200, 800, random);
-            for (int i = 0; i < c.villagePieces().size(); i++) {
-                String piece = c.villagePieces().get(i);
-                around(t, sites, c, SiteKind.VILLAGE, c.villages().get(i), piece.isEmpty() ? null : piece, x, z, 200, 800, random);
-            }
-            for (Map.Entry<SiteKind, List<String>> o : c.others().entrySet()) {
-                for (String name : o.getValue()) {
+            for (Map.Entry<SiteKind, List<EarthMap.Spot>> o : c.places().entrySet()) {
+                for (EarthMap.Spot p : o.getValue()) {
+                    String name = p.name();
                     if (o.getKey() == SiteKind.DONJON) {
                         List<DungeonDef> defs = new ArrayList<>(DungeonLoader.all());
                         name = defs.isEmpty() ? "Donjon" : defs.get(random.nextInt(defs.size())).name();
                     }
-                    around(t, sites, c, o.getKey(), name, null, x, z, 200, o.getKey() == SiteKind.PORT ? 1500 : 900, random);
+                    around(t, sites, c, o.getKey(), name, p.piece(), map.x(p.lon()), map.z(p.lat()), o.getKey() == SiteKind.PORT ? 420 : 280, random);
                 }
             }
             // le château du pays tient ses villages, son port et sa mine
@@ -64,9 +59,9 @@ final class EarthPlanner {
         return sites;
     }
 
-    /** Le meilleur emplacement du pays entre {@code near} et {@code far} blocs du point donné ; les plus proches d'abord. */
+    /** Le meilleur emplacement du pays à moins de {@code far} blocs du point donné (plus loin si rien ne convient). */
     private static void around(Terrain t, List<Site> sites, EarthMap.Country c, SiteKind kind, String name, @Nullable String pieceId,
-                               int cx, int cz, int near, int far, Random random) {
+                               int cx, int cz, int far, Random random) {
         EarthMap map = EarthMap.get();
         Templates.Piece piece = Templates.piece(pieceId);
         int radius = piece != null ? piece.radius() : kind.radius;
@@ -74,23 +69,35 @@ final class EarthPlanner {
         boolean area = piece != null || kind == SiteKind.BOURG;
         SitePlanner.Candidate best = null;
         double bestScore = 1e9;
-        int tries = area ? 90 : 160;
+        // le sondage du relief est long : par paquets, sur tous les processeurs (le générateur du jeu le permet)
+        int batch = 12, tries = area ? 48 : 120;
         for (int pass = 0; pass < 3 && best == null; pass++) {
-            for (int k = 0; k < tries; k++) {
-                double r = near + (far * (1 + 0.5 * pass) - near) * (k + random.nextDouble()) / tries, a = random.nextDouble() * Math.PI * 2;
-                int x = cx + (int) (Math.cos(a) * r), z = cz + (int) (Math.sin(a) * r);
-                if (map.at(x, z) != c) continue;
-                double shore = map.shore(x, z);
-                if (kind == SiteKind.PORT ? shore < 20 || shore > 130 : shore < radius * (pass == 0 ? 1.0 : 0.6)) continue;
-                if (!SitePlanner.farEnough(sites, radius, kind.populated, x, z)) continue;
-                SitePlanner.Candidate s = area ? SitePlanner.probeArea(t, x, z, hx, hz, 20, 1e9, false)
-                        : SitePlanner.probe(t, kind, radius, x, z, pass == 0 ? 1 : 1.8, false);
-                if (s == null) continue;
-                double score = s.score() + (near == 0 ? r / 25 : 0); // une capitale reste près de sa vraie place
-                if (score >= bestScore) continue;
-                best = s;
-                bestScore = score;
-                if (score < (area ? 5 : 7)) break;
+            for (int k = 0; k < tries && bestScore > (area ? 14 : 9); k += batch) {
+                List<int[]> spots = new ArrayList<>();
+                for (int n = k; n < k + batch; n++) {
+                    // les emplacements refusés par la carte ne coûtent rien : on en retire un autre
+                    for (int again = 0; again < 12; again++) {
+                        double r = far * (1 + 0.7 * pass) * (n + random.nextDouble()) / tries, a = random.nextDouble() * Math.PI * 2;
+                        int x = cx + (int) (Math.cos(a) * r), z = cz + (int) (Math.sin(a) * r);
+                        if (map.at(x, z) != c) continue;
+                        double shore = map.shore(x, z);
+                        if (kind == SiteKind.PORT ? shore < 20 || shore > 130 : shore < radius * (pass == 0 ? 0.8 : 0.5)) continue;
+                        if (!SitePlanner.farEnough(sites, radius, kind.populated, x, z)) continue;
+                        spots.add(new int[]{x, z, (int) r});
+                        break;
+                    }
+                }
+                double relax = pass == 0 ? 1 : 1.8, bound = bestScore;
+                List<SitePlanner.Candidate> found = spots.parallelStream().map(p -> area ? SitePlanner.probeArea(t, p[0], p[1], hx, hz, 20, bound, false, false)
+                        : SitePlanner.probe(t, kind, radius, p[0], p[1], relax, false)).toList();
+                for (int n = 0; n < found.size(); n++) {
+                    SitePlanner.Candidate s = found.get(n);
+                    if (s == null) continue;
+                    double score = s.score() + spots.get(n)[2] / 20.0; // le plus près possible de sa vraie place
+                    if (score >= bestScore) continue;
+                    best = s;
+                    bestScore = score;
+                }
             }
         }
         if (best == null) {
@@ -101,6 +108,6 @@ final class EarthPlanner {
         if (piece != null) site.template = piece.id();
         site.country = c.id();
         sites.add(site);
-        ColonieMod.LOGGER.debug("{} : {} en {} (écart {})", c.name(), name, site.center.toShortString(), (int) bestScore);
+        ColonieMod.LOGGER.info("{} : {} en {} (écart {})", c.name(), name, site.center.toShortString(), (int) bestScore);
     }
 }

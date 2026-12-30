@@ -28,12 +28,12 @@ import java.util.Map;
  */
 public final class EarthMap {
     /** Une ville ou un village du pays, à un endroit de la vraie carte. */
-    public record Spot(String name, double lon, double lat) {}
+    public record Spot(String name, double lon, double lat, @Nullable String piece) {}
 
     /** Un pays : climat, relief, et ce qu'on y bâtit. {@code land} : les pays reliés par la terre ferme. */
     public record Country(String id, String name, String land, List<String> biomes, @Nullable String mountain, @Nullable String coast,
                           double relief, @Nullable Spot start, Spot capital, @Nullable String capitalPiece, boolean king, boolean clergy,
-                          List<String> villages, List<String> villagePieces, Map<String, String> abbeys, Map<SiteKind, List<String>> others,
+                          Map<SiteKind, List<Spot>> places,
                           String[] men, String[] women, String[] families) {}
 
     private record Bump(double x, double z, double radius, double erosion) {}
@@ -49,6 +49,8 @@ public final class EarthMap {
     final List<Country> countries = new ArrayList<>();
     final int centerX, centerZ, size;
     private final List<Bump> bumps = new ArrayList<>();
+    /** Côtes poussées vers le large (« elargir » dans pays.json) : une grande ville ne tient pas sur la botte de l'Italie. */
+    private final List<Bump> wider = new ArrayList<>();
     private final SimplexNoise jag = new SimplexNoise(RandomSource.create(1789));
 
     public static synchronized EarthMap get() {
@@ -86,6 +88,8 @@ public final class EarthMap {
             countries.add(k);
             // une plaine autour de la capitale et du bourg : on n'y bâtit pas à flanc de montagne
             bumps.add(new Bump(x(k.capital.lon), z(k.capital.lat), 380, 0.36));
+            JsonObject cap = o.getAsJsonObject("capitale");
+            if (cap.has("elargir")) wider.add(new Bump(x(k.capital.lon), z(k.capital.lat), 420, cap.get("elargir").getAsDouble()));
             if (k.start != null) bumps.add(new Bump(x(k.start.lon), z(k.start.lat), 300, 0.36));
         }
         for (JsonElement e : root.getAsJsonArray("montagnes")) {
@@ -117,21 +121,15 @@ public final class EarthMap {
     private static Country country(JsonObject o) {
         JsonObject cap = o.getAsJsonObject("capitale"), vil = o.getAsJsonObject("villages");
         String id = o.get("id").getAsString();
-        Map<String, String> abbeys = new LinkedHashMap<>();
-        if (o.has("abbayes")) for (JsonElement a : o.getAsJsonArray("abbayes")) {
-            abbeys.put(a.getAsJsonObject().get("nom").getAsString(), a.getAsJsonObject().get("piece").getAsString());
-        }
-        Map<SiteKind, List<String>> others = new LinkedHashMap<>();
-        for (var e : o.getAsJsonObject("autres").entrySet()) others.put(SiteKind.valueOf(e.getKey()), strings(e.getValue()));
-        int n = vil.get("nombre").getAsInt();
-        List<String> pieces = new ArrayList<>();
-        for (int i = 0; i < n; i++) pieces.add(vil.has("style") ? "village_" + id + "_" + (i + 1) : "");
-        if (vil.has("pieces")) for (int i = 0; i < Math.min(n, vil.getAsJsonArray("pieces").size()); i++) pieces.set(i, vil.getAsJsonArray("pieces").get(i).getAsString());
+        Map<SiteKind, List<Spot>> places = new LinkedHashMap<>();
+        if (o.has("abbayes")) places.put(SiteKind.ABBAYE, spots(o.getAsJsonArray("abbayes"), null));
+        places.put(SiteKind.VILLAGE, spots(vil.getAsJsonArray("lieux"), vil.has("style") ? "village_" + id + "_" : null));
+        for (var e : o.getAsJsonObject("autres").entrySet()) places.put(SiteKind.valueOf(e.getKey()), spots(e.getValue().getAsJsonArray(), null));
         JsonObject names = o.has("noms") ? o.getAsJsonObject("noms") : null;
         return new Country(id, o.get("nom").getAsString(), o.get("terre").getAsString(), strings(o.get("biomes")), text(o, "montagne"), text(o, "cote"),
                 o.get("relief").getAsDouble(), o.has("bourg") ? spot(o.getAsJsonObject("bourg")) : null, spot(cap),
                 cap.has("piece") ? cap.get("piece").getAsString() : "capitale_" + id, cap.has("roi"), cap.has("culte"),
-                strings(vil.get("noms")), pieces, abbeys, others, names(names, "hommes"), names(names, "femmes"), names(names, "familles"));
+                places, names(names, "hommes"), names(names, "femmes"), names(names, "familles"));
     }
 
     private static String[] names(@Nullable JsonObject o, String key) {
@@ -139,7 +137,17 @@ public final class EarthMap {
     }
 
     private static Spot spot(JsonObject o) {
-        return new Spot(o.has("nom") ? o.get("nom").getAsString() : "", o.get("lon").getAsDouble(), o.get("lat").getAsDouble());
+        return new Spot(o.has("nom") ? o.get("nom").getAsString() : "", o.get("lon").getAsDouble(), o.get("lat").getAsDouble(), text(o, "piece"));
+    }
+
+    /** {@code model} : début du nom des modèles bâtis avec l'outil (un par lieu), ou null. */
+    private static List<Spot> spots(JsonArray a, @Nullable String model) {
+        List<Spot> out = new ArrayList<>();
+        for (JsonElement e : a) {
+            Spot s = spot(e.getAsJsonObject());
+            out.add(model == null ? s : new Spot(s.name, s.lon, s.lat, model + (out.size() + 1)));
+        }
+        return out;
     }
 
     @Nullable
@@ -194,7 +202,10 @@ public final class EarthMap {
         double a = Mth.lerp2(u - i, v - j, coast[j * w + i], coast[j * w + i + 1], coast[(j + 1) * w + i], coast[(j + 1) * w + i + 1]);
         // hors de la carte : l'océan
         double out = Math.max(Math.max(x0 - x, x - x0 - w * CELL), Math.max(z0 - z, z - z0 - h * CELL));
-        return out > 0 ? -Math.max(300, out) : a * Math.abs(a);
+        if (out > 0) return -Math.max(300, out);
+        double d = a * Math.abs(a);
+        for (Bump b : wider) d += b.erosion * Mth.smoothstep(Math.max(0, 1 - Math.hypot(x - b.x, z - b.z) / b.radius));
+        return d;
     }
 
     /** Le pays le plus proche de ce point, s'il est de ceux qu'on a bâtis. */
@@ -224,7 +235,15 @@ public final class EarthMap {
     private static final double[][] HUMIDITY = {{0, 0.5}, {12, 0.1}, {18, -0.5}, {30, -0.5}, {38, 0}, {50, 0.1}, {90, 0}};
 
     double continents(double x, double z) {
-        return read(CONTINENTS, 0, shore(x, z));
+        double shore = shore(x, z), c = read(CONTINENTS, 0, shore);
+        if (shore < 20) return c;
+        // près d'une capitale, la terre est ferme jusqu'à la côte (Rome et Bergen tiennent sur une bande étroite)
+        double k = Math.min(1, (shore - 20) / 25);
+        for (Bump b : bumps) {
+            double d = Math.hypot(x - b.x, z - b.z) / b.radius;
+            if (b.erosion > 0 && d < 1) c = Math.max(c, Mth.lerp(k * Mth.smoothstep(Math.min(1, 3 * (1 - d))), c, 0.08));
+        }
+        return c;
     }
 
     /** Plus c'est grand, plus c'est plat. */

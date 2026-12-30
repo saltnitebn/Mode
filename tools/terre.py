@@ -204,7 +204,7 @@ def modeles(ids, apercu):
         if 'demande' in c:
             faire('capitale_' + p['id'], c['demande'], True)
         if 'style' in p['villages']:
-            for i in range(p['villages']['nombre']):
+            for i in range(len(p['villages']['lieux'])):
                 faire(f"village_{p['id']}_{i + 1}", f"village {p['villages']['style']} de {13 + i} maisons graine={11 + i + 10 * P['pays'].index(p)}", False)
     with open(f, 'w') as h:
         json.dump(out, h, indent=1)
