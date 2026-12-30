@@ -155,6 +155,8 @@ public final class HallMenu {
                             new Action("refuse", id, Component.translatable("screen.colonie.guild.refuse"),
                                     Component.translatable(lord ? "hall.colonie.refuse.tip" : "guild.colonie.refuse.not_yours"), lord))));
         }
+        // les fermiers qui demandent un prêt
+        rows.addAll(fr.colonie.social.Bank.asks(sp, c));
         // ce qui bloque le bâtisseur
         long day = NpcInteractions.today(level);
         for (BuildOrder o : c.orders) {
@@ -205,13 +207,21 @@ public final class HallMenu {
             footer.add(new Action("found", "", Component.translatable("hall.colonie.found"),
                     Component.translatable(ready ? "hall.colonie.found.tip" : "hall.colonie.found.not_yet"), ready));
         }
-        ColonieNetwork.toPlayer(sp, new HallScreenPayload(c.hall, Component.literal(ColonyData.displayName(c)),
-                Component.translatable("hall.colonie.status", be.statusMessage(level), c.treasury), notice, !c.founded, rows(sp, c), footer));
+        List<Row> rows = rows(sp, c);
+        int open = 0;
+        for (Row r : rows) if (!r.settled()) open++;
+        ColonieNetwork.toPlayer(sp, new HallScreenPayload(c.hall, Component.translatable("hall.colonie.title", ColonyData.displayName(c)),
+                Component.translatable("hall.colonie.status", be.statusMessage(level), c.treasury), notice,
+                Component.translatable(c.founded ? "hall.colonie.list" : "hall.colonie.list.camp", open), rows, footer));
     }
 
     // ================================================================ les boutons
 
     public static void handle(ServerPlayer sp, HallActionPayload a) {
+        if (a.op().startsWith("bank_")) { // le guichet de la banque se sert du même écran
+            fr.colonie.social.Bank.handle(sp, a);
+            return;
+        }
         ServerLevel level = sp.serverLevel();
         // à portée de main, comme pour le coffre
         if (!sp.canInteractWithBlock(a.hall(), 4.0) || !level.isLoaded(a.hall())) return;
@@ -231,6 +241,7 @@ public final class HallMenu {
                 if (!c.founded) Founding.tryFound(level, c, sp);
             }
             case "give" -> notice = give(sp, c, be, a.arg());
+            case "lend", "lend_no" -> notice = fr.colonie.social.Bank.answer(sp, c, a.arg(), a.op().equals("lend"));
             case "accept", "refuse" -> {
                 if (!c.isLord(sp.getUUID())) return;
                 int id;
