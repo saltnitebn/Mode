@@ -500,7 +500,8 @@ public final class Bank {
         }
         if (day - l.start < l.purpose.grace) return;
         if (late) r.addCoins(town.bank.withdraw(r.id(), l.left()));
-        long spare = r.coins() - (r.job() == JobType.MERCHANT ? EMPTY_SHOP + 10 : Debts.KEEP);
+        // il garde de quoi vivre (le marchand, de quoi acheter) ; en retard, il se serre la ceinture
+        long spare = r.coins() - (late ? 4 : r.job() == JobType.MERCHANT ? EMPTY_SHOP + 10 : Debts.KEEP);
         if (spare > 0) {
             // l'échéance, tout ce qu'il peut s'il est en retard, ou le reste d'un coup s'il est à l'aise
             long part = late || spare >= l.left() * 4 ? l.left() : l.instalment();
@@ -664,20 +665,24 @@ public final class Bank {
         return new Action("bank_" + op, String.valueOf(amount), Component.translatable(key, amount), tip, active);
     }
 
+    private static Component coins(long n) {
+        return Component.translatable("bank.colonie.coins", n);
+    }
+
     private static void send(ServerPlayer p, ColonyData.Colony town, Component notice) {
         ServerLevel level = p.serverLevel();
         Book b = town.bank;
         long day = NpcInteractions.today(level);
-        long purse = wallet(p), mine = b.accounts.getOrDefault(p.getUUID(), 0L), out = Math.min(mine, b.vault);
+        long purse = Commerce.wallet(p), mine = b.accounts.getOrDefault(p.getUUID(), 0L), out = Math.min(mine, b.vault);
         List<Row> rows = new ArrayList<>();
         Component none = Component.empty();
         rows.add(new Row(new ItemStack(Items.CHEST), Component.translatable("bank.colonie.account", mine), Component.translatable("bank.colonie.account.why"), false,
                 List.of(button("in", 20, "bank.colonie.in", none, purse >= 20),
-                        button("in", purse, "bank.colonie.in", none, purse > 0))));
+                        button("in", purse, "bank.colonie.all", coins(purse), purse > 0))));
         if (mine > 0) {
             rows.add(new Row(new ItemStack(Items.GOLD_NUGGET), Component.translatable("bank.colonie.take"), Component.translatable("bank.colonie.take.why", b.vault), false,
                     List.of(button("out", 20, "bank.colonie.out", none, out >= 20),
-                            button("out", out, "bank.colonie.out", none, out > 0))));
+                            button("out", out, "bank.colonie.all", coins(out), out > 0))));
         }
         Loan l = b.loanOf(p.getUUID());
         if (l != null) {
@@ -685,7 +690,7 @@ public final class Bank {
             rows.add(new Row(new ItemStack(Items.PAPER), Component.translatable("bank.colonie.owe", l.left()),
                     left >= 0 ? Component.translatable("bank.colonie.owe.why", left) : Component.translatable("bank.colonie.owe.late", -left), false,
                     List.of(button("pay", 20, "bank.colonie.pay", none, purse >= 20 && l.left() > 20),
-                            button("pay", l.left(), "bank.colonie.pay", none, purse >= l.left()))));
+                            button("pay", l.left(), "bank.colonie.all", coins(l.left()), purse >= l.left()))));
         } else {
             long max = credit(p, town);
             List<Action> offers = new ArrayList<>();
@@ -728,7 +733,7 @@ public final class Bank {
         Component notice = Component.empty();
         switch (a.op()) {
             case "bank_in" -> {
-                if (!take(p, n)) return;
+                if (!Commerce.take(p, n)) return;
                 b.deposit(me, n);
                 notice = Component.translatable("bank.colonie.done.in", n);
             }
@@ -748,7 +753,7 @@ public final class Bank {
             case "bank_pay" -> {
                 if (l == null) return;
                 n = Math.min(n, l.left());
-                if (!take(p, n)) return;
+                if (!Commerce.take(p, n)) return;
                 pay(level, town, l, n);
                 notice = Component.translatable("bank.colonie.done.pay", n);
             }
@@ -760,15 +765,6 @@ public final class Bank {
         p.inventoryMenu.broadcastChanges();
         level.playSound(null, p.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 0.6f, 1.6f);
         send(p, town, notice);
-    }
-
-    private static long wallet(ServerPlayer p) {
-        return Commerce.wallet(p);
-    }
-
-    /** De vraies pièces, même en créatif : sinon un dépôt en ferait naître. */
-    private static boolean take(ServerPlayer p, long coins) {
-        return Commerce.take(p, coins);
     }
 
     // ================================================================ commande de test

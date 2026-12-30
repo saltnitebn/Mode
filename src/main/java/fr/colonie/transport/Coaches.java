@@ -226,6 +226,10 @@ public class Coaches extends SavedData {
     public static Need need(ServerLevel level, ColonyData.Colony town, NpcRecord r) {
         Site s = WorldPlan.get(level).byId(town.siteId);
         if (s == null || (s.kind != SiteKind.VILLE && s.kind != SiteKind.BOURG) || !founder(r, level.getGameTime())) return null;
+        // pas d'artisan, pas de carrosse : il s'endetterait pour rien
+        boolean artisan = false;
+        for (NpcRecord o : fr.colonie.ai.WorkSite.members(level, town.hall)) artisan |= o.job() == JobType.ARTISAN;
+        if (!artisan) return null;
         long coach = Economy.price(new ItemStack(Reg.COACH.get()));
         Company c = get(level).bySite(s.id);
         if (c == null) return new Need(FOUNDING, FOUNDING + coach);
