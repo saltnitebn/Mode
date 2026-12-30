@@ -1,0 +1,57 @@
+{
+ "variants": {
+  "facing=north": [
+   {
+    "model": "colonie:block/tankards"
+   },
+   {
+    "model": "colonie:block/tankards_1"
+   },
+   {
+    "model": "colonie:block/tankards_2"
+   }
+  ],
+  "facing=east": [
+   {
+    "model": "colonie:block/tankards",
+    "y": 90
+   },
+   {
+    "model": "colonie:block/tankards_1",
+    "y": 90
+   },
+   {
+    "model": "colonie:block/tankards_2",
+    "y": 90
+   }
+  ],
+  "facing=south": [
+   {
+    "model": "colonie:block/tankards",
+    "y": 180
+   },
+   {
+    "model": "colonie:block/tankards_1",
+    "y": 180
+   },
+   {
+    "model": "colonie:block/tankards_2",
+    "y": 180
+   }
+  ],
+  "facing=west": [
+   {
+    "model": "colonie:block/tankards",
+    "y": 270
+   },
+   {
+    "model": "colonie:block/tankards_1",
+    "y": 270
+   },
+   {
+    "model": "colonie:block/tankards_2",
+    "y": 270
+   }
+  ]
+ }
+}

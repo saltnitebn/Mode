@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -21,8 +22,8 @@ import java.util.function.Consumer;
 
 /**
  * Les échoppes des villes faites à la main (schématiques), qui n'ont pas d'atelier du mod : de vraies échoppes, du même
- * modèle que partout ({@link Buildings#marketStall}), espacées. Dans la ville du pape, d'abord celles des bas-côtés de la
- * cathédrale, adossées aux murs ; ailleurs, les places dégagées près du centre.
+ * modèle que partout ({@link Buildings#marketStall}), espacées. Dans la ville du pape, elles sont
+ * toutes sur la place du marché, devant la cathédrale (réservée aux prêtres) ; ailleurs, aux places dégagées près du centre.
  */
 final class TownStalls {
     private TownStalls() {}
@@ -31,34 +32,33 @@ final class TownStalls {
             JobType.ARTISAN, JobType.COOK, JobType.MERCHANT);
     private static final List<JobType> VILLAGE = List.of(JobType.MERCHANT, JobType.COOK, JobType.SMITH);
 
+    /** Le marché de la ville du pape, dans l'ordre de {@link #SLOTS} : un rang de quatre échoppes de chaque côté de la fontaine. */
+    private static final List<JobType> MARKET = List.of(JobType.MERCHANT, JobType.COOK, JobType.SMITH, JobType.MERCHANT,
+            JobType.COOK, JobType.MERCHANT, JobType.MERCHANT, JobType.ARTISAN);
     /**
-     * Emplacements dans la cathédrale, comptés depuis le coin de ses murs ({@code centrePiece}) : colonne du fond de l'échoppe et milieu, façade vers la nef.
-     * Entre deux piliers, contre le mur extérieur : la nef et le passage des bas-côtés restent libres.
+     * Milieu de chaque façade, compté depuis la fontaine : deux rangs face à face, l'allée centrale (de la porte du nord
+     * à la cathédrale) reste libre. Mêmes places que STALL_X et STALL_Z dans tools/expand_ring_city.py.
      */
-    private static final int[][] CATHEDRAL = {{16, 25, 1}, {50, 25, -1}, {16, 35, 1}, {50, 35, -1}, {16, 80, 1}, {50, 80, -1}};
+    private static final int[][] SLOTS = {{-14, -16}, {14, -16}, {-14, -5}, {14, -5}, {-14, 6}, {14, 6}, {-14, 17}, {14, 17}};
     /** Écart minimal entre deux échoppes de plein air. */
     private static final int GAP = 14;
 
     /** Pose les échoppes de cette ville ; chacune est signalée à {@code placed} (le peuplement y fait naître le vendeur). */
-    static void build(ServerLevel level, SchematicPlacer pl, BlockPos hall, int ground, Palette palette, SiteKind kind, Consumer<Placer.Placed> placed) {
-        List<JobType> jobs = new ArrayList<>(kind == SiteKind.VILLE ? CITY : kind == SiteKind.VILLAGE ? VILLAGE : List.of());
+    static void build(ServerLevel level, SchematicPlacer pl, BlockPos hall, @Nullable BlockPos market, Palette palette, SiteKind kind,
+                      List<BoundingBox> reserved, Consumer<Placer.Placed> placed) {
         List<BlockPos> taken = new ArrayList<>();
-        int[] cp = pl.schematic().centrePiece;
-        if (cp != null) {
-            for (int[] slot : CATHEDRAL) {
-                if (jobs.isEmpty()) break;
-                Direction front = slot[2] > 0 ? Direction.EAST : Direction.WEST;
-                BlockPos floor = floor(level, pl.world(cp[0] + slot[0], 0, cp[1] + slot[1]), ground);
-                if (floor == null) continue;
-                // le fond du plan (z = 3) contre le mur, son milieu (x = 2) au milieu de la travée
-                Rotation rot = Blueprint.rotationFor(front);
-                BlockPos origin = floor.subtract(Blueprint.rotate(new BlockPos(2, 0, 3), rot));
+        if (market != null) {
+            for (int i = 0; i < SLOTS.length; i++) {
+                Rotation rot = Blueprint.rotationFor(SLOTS[i][0] < 0 ? Direction.EAST : Direction.WEST);
+                BlockPos origin = market.offset(SLOTS[i][0], 0, SLOTS[i][1]).subtract(Blueprint.rotate(new BlockPos(2, 0, 0), rot));
                 if (!free(level, origin, rot, 0)) continue;
-                put(level, Buildings.marketStall(palette, jobs.remove(0), false), origin, rot, placed);
+                put(level, Buildings.marketStall(palette, MARKET.get(i), false), origin, rot, placed);
                 taken.add(origin);
             }
+            ColonieMod.LOGGER.info("Place du marché : {} échoppes sur {}", taken.size(), SLOTS.length);
+            return;
         }
-        int inside = taken.size();
+        List<JobType> jobs = new ArrayList<>(kind == SiteKind.VILLE ? CITY : kind == SiteKind.VILLAGE ? VILLAGE : List.of());
         for (int r = 4; r < 70 && !jobs.isEmpty(); r += 2) {
             for (int dx = -r; dx <= r && !jobs.isEmpty(); dx += 2) {
                 for (int dz = -r; dz <= r && !jobs.isEmpty(); dz += 2) {
@@ -69,6 +69,7 @@ final class TownStalls {
                     BlockPos origin = new BlockPos(x, y, z);
                     boolean near = false;
                     for (BlockPos t : taken) near |= Math.hypot(t.getX() - x, t.getZ() - z) < GAP;
+                    for (BoundingBox b : reserved) near |= b.inflatedBy(4).isInside(x, b.minY(), z);
                     if (near) continue;
                     for (Direction front : Direction.Plane.HORIZONTAL) {
                         Rotation rot = Blueprint.rotationFor(front);
@@ -80,24 +81,12 @@ final class TownStalls {
                 }
             }
         }
-        ColonieMod.LOGGER.info("Échoppes posées : {} (dont {} dans la cathédrale), {} sans place", taken.size(), inside, jobs.size());
+        ColonieMod.LOGGER.info("Échoppes posées : {}, {} sans place", taken.size(), jobs.size());
     }
 
     private static void put(ServerLevel level, Blueprint bp, BlockPos origin, Rotation rot, Consumer<Placer.Placed> placed) {
         Placer p = new Placer(bp, origin, rot, placed);
         for (int i = 0; i < 50 && !p.step(level); i++) ; // une vingtaine de blocs : posée d'un coup
-    }
-
-    /** Le sol (bloc plein sous de l'air) de cette colonne, près de la hauteur du sol de la ville. */
-    @Nullable
-    private static BlockPos floor(ServerLevel level, BlockPos col, int around) {
-        for (int d = 0; d <= 8; d++) {
-            for (int s = -1; s <= 1; s += 2) {
-                BlockPos p = new BlockPos(col.getX(), around + d * s, col.getZ());
-                if (solid(level, p) && level.getBlockState(p.above()).isAir() && level.getBlockState(p.above(2)).isAir()) return p;
-            }
-        }
-        return null;
     }
 
     private static boolean solid(ServerLevel level, BlockPos p) {

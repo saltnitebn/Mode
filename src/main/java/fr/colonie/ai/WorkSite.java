@@ -8,6 +8,7 @@ import fr.colonie.colony.block.WorkTableBlockEntity;
 import fr.colonie.npc.ColonistEntity;
 import fr.colonie.npc.NpcRecord;
 import fr.colonie.npc.NpcRegistry;
+import fr.colonie.npc.NpcRole;
 import fr.colonie.social.Trades;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -78,16 +79,33 @@ public final class WorkSite {
     /** Un coin de travail près de l'hôtel de ville (sans atelier). */
     public static BlockPos pickWorkplace(ColonistEntity npc, ServerLevel level) {
         BlockPos hall = npc.getTownHall() != null ? npc.getTownHall() : npc.blockPosition();
-        for (int i = 0; i < 20; i++) {
+        Predicate<BlockPos> allowed = openGround(npc);
+        // mairie sur la place du marché : on se répartit tout autour, dans les rues, au lieu de s'entasser au bord le plus proche
+        ColonyData.Colony c = npc.colony();
+        boolean square = c != null && c.onMarket(hall);
+        BlockPos mid = square ? c.market.getCenter() : hall;
+        for (int i = 0; i < 80; i++) {
             double a = npc.getRandom().nextDouble() * Math.PI * 2;
-            int r = 7 + npc.getRandom().nextInt(8);
-            int x = hall.getX() + (int) Math.round(Math.cos(a) * r);
-            int z = hall.getZ() + (int) Math.round(Math.sin(a) * r);
+            int r = square ? 28 + npc.getRandom().nextInt(35) : 7 + npc.getRandom().nextInt(8 + i / 2);
+            int x = mid.getX() + (int) Math.round(Math.cos(a) * r);
+            int z = mid.getZ() + (int) Math.round(Math.sin(a) * r);
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos p = new BlockPos(x, y, z);
-            if (standable(level, p) && Math.abs(y - hall.getY()) <= 6) return p;
+            if (standable(level, p) && Math.abs(y - hall.getY()) <= 6 && allowed.test(p)) return p;
         }
         return hall;
+    }
+
+    /**
+     * La place du marché n'est ni un débarras ni une carrière, et la cathédrale est au clergé. Seul celui dont l'atelier
+     * ou l'échoppe s'y trouve peut s'y installer.
+     */
+    public static Predicate<BlockPos> openGround(ColonistEntity npc) {
+        ColonyData.Colony c = npc.colony();
+        BlockPos hut = npc.record().hut();
+        if (c == null || c.market == null && c.cathedral == null || hut != null && c.onMarket(hut)) return p -> true;
+        boolean clergy = npc.record().role() == NpcRole.PRIEST || npc.record().role() == NpcRole.POPE;
+        return p -> !c.onMarket(p) && (clergy || !c.inCathedral(p));
     }
 
     public static boolean standable(Level level, BlockPos p) {
@@ -157,6 +175,17 @@ public final class WorkSite {
         boolean left = p != null && level.getBlockState(p).getBlock() instanceof HutBlock && !p.equals(r.hut());
         if (p != null && !left && u.fits(level, p)) return p;
         u.set(r, null);
+        // en ville, un seul coffre de travail par foyer : on range avec son conjoint, son parent...
+        if (u == Utility.CHEST && storesAtHome(npc) && level instanceof ServerLevel sl) {
+            for (NpcRecord o : members(sl, r.hall())) {
+                if (o == r || !r.house().equals(o.house()) || o.hut() != null || o.job() == JobType.MERCHANT || o.chest() == null
+                        || o.chest().distSqr(r.house()) > 200 || container(level, o.chest()) == null) continue;
+                var at = fr.colonie.population.Households.houseAt(sl, o.chest());
+                if (at == null || !at.chest().equals(r.house())) continue;
+                r.setChest(o.chest());
+                return r.chest();
+            }
+        }
         // les établis peuvent être partagés : on réutilise celui qu'on trouve à côté
         if (u == Utility.TABLE && r.workplace() != null) {
             for (BlockPos q : BlockPos.betweenClosed(r.workplace().offset(-4, -2, -4), r.workplace().offset(4, 2, 4))) {
@@ -175,8 +204,24 @@ public final class WorkSite {
         NpcRecord r = npc.record();
         BlockPos base = around != null ? around : r.workplace() != null ? r.workplace() : npc.blockPosition();
         Level level = npc.level();
-        BlockPos spot = findSpot(level, base, q -> true);
-        if (spot == null && around == null) spot = findSpot(level, npc.blockPosition(), q -> true); // ex. lieu de travail au bord de l'eau
+        // un coffre n'a rien à faire dans la rue : en ville, celui qui n'a pas d'atelier range chez lui ; s'il n'y a plus de
+        // place, il se sert du garde-manger (où il laisse le coffre qu'il avait en main)
+        BlockPos spot = null;
+        if (u == Utility.CHEST && storesAtHome(npc)) {
+            spot = homeSpot(npc);
+            if (spot == null) {
+                Container pantry = container(level, r.house());
+                if (pantry == null) return null;
+                if (npc.remove(s -> s.is(u.item()), 1) > 0) {
+                    ItemStack rest = Economy.insert(pantry, new ItemStack(u.item()));
+                    if (!rest.isEmpty()) npc.storeItem(rest);
+                }
+                u.set(r, r.house());
+                return r.house();
+            }
+        }
+        if (spot == null) spot = findSpot(level, base, openGround(npc));
+        if (spot == null && around == null) spot = findSpot(level, npc.blockPosition(), openGround(npc)); // ex. lieu de travail au bord de l'eau
         if (spot == null) return null;
         if (npc.remove(s -> s.is(u.item()), 1) < 1) return null;
         level.setBlockAndUpdate(spot, u.block.defaultBlockState());
@@ -184,6 +229,36 @@ public final class WorkSite {
         if (u == Utility.TABLE) WorkTable.rememberSpareTable(npc, spot);
         npc.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         return spot;
+    }
+
+    /** Ville de PNJ, un foyer, et ni atelier ni échoppe : sa production se range à la maison. */
+    private static boolean storesAtHome(ColonistEntity npc) {
+        NpcRecord r = npc.record();
+        ColonyData.Colony c = npc.colony();
+        return c != null && c.npcOwned && r.hall() != null && r.house() != null && r.hut() == null && r.job() != JobType.MERCHANT;
+    }
+
+    /**
+     * Ville de PNJ : une place pour son coffre à l'intérieur de sa maison, ou null (plus de place). Le
+     * garde-manger est le coffre de plus petite position (voir {@link fr.colonie.population.Households}) : on ne pose
+     * jamais avant lui, la maison changerait d'identité.
+     */
+    @Nullable
+    private static BlockPos homeSpot(ColonistEntity npc) {
+        NpcRecord r = npc.record();
+        if (!(npc.level() instanceof ServerLevel level)) return null;
+        var house = fr.colonie.population.Households.houseOf(level, r);
+        if (house == null) return null;
+        return findSpot(level, house.chest(), q -> {
+            if (q.compareTo(house.chest()) <= 0) return false;
+            // ni devant la porte, ni au pied d'un lit
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                BlockState s = level.getBlockState(q.relative(d));
+                if (s.is(net.minecraft.tags.BlockTags.DOORS) || s.is(net.minecraft.tags.BlockTags.BEDS)) return false;
+            }
+            var at = fr.colonie.population.Households.houseAt(level, q);
+            return at != null && at.chest().equals(house.chest());
+        });
     }
 
     /** Une case libre, au sol ferme, au sec, dans un rayon de 6 blocs. */

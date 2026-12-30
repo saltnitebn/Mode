@@ -527,7 +527,7 @@ Essai : six jours sans joueur (1 affamé sur 34, contre 33 sur 34 avant), puis t
 | Pas d'échoppe sans le modèle de la photo | Fait, testé en jeu : coffre simple entre deux tonneaux, balance sur l'un d'eux, auvent rouge-blanc-rouge-blanc-rouge devant et trois blocs plus haut, places libres devant et derrière. S'il manque quelque chose, l'échoppe ferme (plus de panneau, plus de vente) et la hutte ou la balance dit quoi | `social/Shops.check`, `build/Buildings.counter` et `awning` (les deux vont ensemble) |
 | Pas trois échoppes en trois centimètres | Fait : 7 blocs au moins entre deux comptoirs ouverts, 11 entre deux boutiques bâties ; les 4 étals décoratifs des places sont supprimés ; un marchand ne pose plus de coffre n'importe où ; pas plus de marchands que d'échoppes | `Shops.crowded`, `SettlementJob.tryPlace`, `TownLife.want` |
 | Tout le monde peut avoir une échoppe | Forgeron, cuisinier et artisan ont le même comptoir en façade de leur atelier : leur table de métier y tient lieu de coffre | `Buildings.workshop` |
-| De vraies échoppes dans la cathédrale | Fait, vu en jeu : six échoppes adossées aux murs des bas-côtés, la septième dehors ; trois dans le village fait à la main | `world/TownStalls` |
+| De vraies échoppes dans la cathédrale | **Retirées à la demande de Nathan** : voir « la place du marché » plus bas ; trois dans le village fait à la main | `world/TownStalls` |
 | Habitants entassés dans la cathédrale (vu en essai) | L'hôtel de ville était posé sur le toit de la cathédrale, ses habitants vivaient autour : il est maintenant à hauteur de rue | `SettlementJob.findHallSpot` |
 
 Recette de la balance : bâton, lingot de fer, bâton, sur trois planches. Les villes déjà bâties des anciens mondes gardent
@@ -544,9 +544,57 @@ le marchand, le reste au grenier.
 
 | Fonction | État |
 |---|---|
-| Terrain propre : rien ne tombe par terre pendant un chantier du monde (`LandCare.quietly`), les bassins entaillés sont refermés, les morceaux d'arbres qui flottent sont enlevés ; le bassin coupé net d'une maison sombre n'inonde plus le bourg | fait, testé sur serveur |
+| Terrain propre : rien ne tombe par terre pendant un chantier du monde (`LandCare.quietly`), les bassins entaillés sont refermés, les morceaux d'arbres qui flottent sont enlevés | fait, testé sur serveur |
 | Rues de village en pente douce (trous comblés), arrêtées au pied d'une falaise ; échelles des portes du bourg contre les tours et non dans le vide | fait, testé sur serveur |
 | Réseau complet (`RoadNetwork`) : bourg, villes, villages, ports, mines, châteaux, abbayes ; les nouvelles routes suivent les anciennes quand elles peuvent | fait, testé sur serveur |
 | Chaussée sans marche brutale (`RoadProfile`) : déblais, remblais, ponts sur l'eau et les ravins ; le bout de route recouvert par un lieu bâti ensuite est refait (`roadRepairs`) | fait, testé sur serveur |
 | Pancartes (`SignPosts`, plan `tools/plans/pancarte.yaml`) : place de chaque lieu, sorties, embranchements, tous les 250 blocs ; flèche, nom, distance, capitale | fait, testé sur serveur |
 | Anciens mondes : routes refaites sur leur tracé, embranchements et pancartes ajoutés au premier démarrage (`WorldPlan.ROADS_VERSION`) | fait, testé sur serveur |
+
+## Une maison pour chacun (30/12/2026)
+
+| Demande | État | Où |
+|---|---|---|
+| Pas plus d'habitants que de maisons | Fait, testé sur serveur : un foyer par maison, un lit par personne ; naissances, voyageurs et recrues seulement si un logement est libre | `Households.roomForChild`, `Households.vacancy`, `PopulationService` |
+| Plus d'énormes maisons vides | Fait : les trois maisons géantes du bourg sont supprimées ; dans les villes faites à la main, on repère les maisons et on meuble des pièces s'il en manque | `SettlementJob`, `world/Lodgings` |
+| Des coffres de partout | Fait : 13 coffres dans le bourg au lieu de 90 environ, un garde-manger par maison | `Buildings`, `world/Lodgings`, `WorkSite.homeSpot` |
+| Les SDF dans les coins des murs et des murailles | Fait, testé avec 21 sans-abri forcés : tous au pied des remparts ou dans un angle, chacun sa place | `population/Corners` |
+
+Il faut un nouveau monde. Les grandes villes gardent des maisons libres pour pouvoir grandir.
+
+# Suivi : deux vraies guildes (30 décembre 2026)
+
+| Demande de Nathan | État | Où |
+| --- | --- | --- |
+| Refaire la guilde des aventuriers, façon anime | Fait, vu en jeu : grande salle ouverte jusqu'au toit, comptoir d'accueil, mur des contrats, cheminée et trophées, tables et chopes, coin des armes, galerie et dortoir à l'étage ; le maître et quatre aventuriers (épéiste, archer, mage, prêtre) y vivent | `build/GuildHalls.adventurers`, `NpcRole.ADVENTURER` |
+| Refaire la guilde des marchands | Fait, vu en jeu : haute salle, rayonnages de marchandises, tables de négociation, bureau de change, logement du maître à l'étage. Aucune échoppe dedans (elles vont au marché) | `build/GuildHalls.merchants` |
+| De nouveaux blocs 3D | Fait : tableau des contrats, sonnette, râtelier d'armes, chopes, lustre, piles de pièces, deux enseignes, trophée, caisse de marchandises (avec recettes) | `core/Reg`, `tools/gen_block_models.py` |
+| Prendre un contrat au tableau | Fait, testé en jeu : clic droit sur le tableau ou la sonnette, la fiche du maître s'ouvre (adhérer, contrats, examen de rang), même s'il est à l'autre bout de la salle | `colony/block/GuildDecorBlock` |
+
+Les deux guildes ont leur terrain réservé dans la ville ronde (avenue de l'ouest) et dans le bourg : `world/Templates.guildPlots`.
+Il faut un nouveau monde pour les voir.
+
+# Suivi : la place du marché, la cathédrale aux prêtres (30 décembre 2026)
+
+| Demande de Nathan | État | Où |
+| --- | --- | --- |
+| Pas d'échoppes dans la cathédrale : « Cathédrale égale prêtre » | Fait, vu en jeu : plus une échoppe dedans, et l'hôtel de ville ne s'installe plus dans ses chapelles ; après deux jours, seuls le pape et trois prêtres s'y trouvent | `TownStalls`, `TownLayout`, `Colony.cathedral` |
+| Une place centrale avec un marché | Fait, vu en jeu : place dallée devant la façade (fontaine, bancs, arbres, lampadaires), huit échoppes en deux rangs face à face, allée libre de la porte du nord à la cathédrale, reculée de 25 blocs au sud | `tools/expand_ring_city.py` (`market_square`), `Templates.RING_CITY_MARKET` |
+
+Personne d'autre que les vendeurs n'y pose de coffre ni n'y travaille, et les mineurs n'y creusent pas (`WorkSite.openGround`,
+`Colony.market`). Plantage corrigé : un lit de PNJ cassé arrêtait le serveur (« POI never registered », `PopulationService.freeBed`).
+Il faut un nouveau monde pour voir la place.
+
+# Suivi : les prêts et la banque (30 décembre 2026)
+
+| Demande de Nathan | État | Où |
+| --- | --- | --- |
+| Le maire prête à l'agriculteur qui n'a pas assez d'argent | Fait : un fermier sous 12 pièces emprunte 30 pièces au trésor (5 % d'intérêts, 20 jours). Dans la colonie du joueur, la demande s'affiche au menu de l'hôtel de ville : prêter ou refuser | `social/Bank.apply`, `Bank.asks` |
+| Une banque | Fait : villes et bourgs, ouverte avec un tiers du trésor. Les habitants prudents ou très riches y déposent, les intérêts sont partagés chaque semaine. Le joueur dépose, retire, emprunte (selon sa réputation) et rembourse auprès du maître marchand, ou du maire là où il n'y en a pas | `social/Bank`, écran `client/HallScreen` |
+| Les marchands très riches empruntent | Fait : à partir de 160 pièces, pour fonder une compagnie de transport et acheter son carrosse (s'il y a un artisan pour le faire) ; un marchand ruiné emprunte pour regarnir son échoppe | `Bank.apply`, `transport/Coaches.need` |
+| Les marchands riches prêtent | Fait : quand ni le maire ni la banque ne le peuvent | `Bank.borrow` |
+| Acheter un terrain au maire | Seul le prêt est prêt : `Bank.finance(…, Purpose.LAND, prix)`. L'achat viendra avec les champs hors de la ville | `Bank.finance` |
+
+Rien ne se crée : coffre + prêts en cours = part de la ville + comptes + intérêts à partager. Un mort rend d'abord ses
+prêts ; un prêt jamais rendu est une perte pour le prêteur. Un joueur en retard perd 2 de réputation par jour.
+Commandes de test (op) : `/colonie banque` et `/colonie banque terrain <prix>`. La banque n'a pas encore de bâtiment à elle.

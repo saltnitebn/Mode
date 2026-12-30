@@ -37,7 +37,7 @@ public final class WorkerSheet {
     @Nullable
     static Component whereabouts(ServerPlayer p, ColonistEntity npc) {
         double d = Math.sqrt(p.distanceToSqr(npc));
-        if (d < 10) return null;
+        if (d < fr.colonie.colony.block.GuildDecorBlock.talkRange(npc)) return null;
         return Component.translatable("npc.colonie.whereabouts", Math.round(d),
                 QuestService.direction(p.blockPosition(), npc.blockPosition()));
     }

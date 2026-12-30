@@ -28,6 +28,11 @@ WALL_IN, WALL_OUT = 59.5, 62.6   # le mur d'enceinte (rayon)
 # la cathédrale (largeur x, longueur z), centrée ; parvis tout autour
 CATH_W, CATH_L = 69, 110
 PLAZA = 5
+# la cathédrale est reculée vers le sud (même décalage que « @0,25 » dans Templates.CITIES) : devant sa façade (au nord),
+# la place du marché, sur l'axe de la porte du nord. Ses échoppes sont posées par le mod (TownStalls)
+CATH_DZ = 25
+MARKET_HW, MARKET_L = 26, 47    # demi-largeur (x) et longueur (z) de la place
+STALL_X, STALL_Z = 14, (-16, -5, 6, 17)  # façades des échoppes, comptées du milieu de la place (voir TownStalls.MARKET)
 AVENUE = 2      # demi-largeur des avenues (5 blocs)
 GAP = 3         # rue minimale entre deux pâtés
 
@@ -92,10 +97,16 @@ def main():
     S = 220  # demi-taille de la grille de travail
     occ = np.zeros((2 * S + 1, 2 * S + 1), bool)
     hx, hz = CATH_W // 2 + PLAZA, CATH_L // 2 + PLAZA
-    occ[S - hz:S + hz + 1, S - hx:S + hx + 1] = True
+    occ[S + CATH_DZ - hz:S + CATH_DZ + hz + 1, S - hx:S + hx + 1] = True
+    mz1 = CATH_DZ - hz - 1             # la place du marché : de mz0 à mz1, comptés du centre de la ville
+    mz0 = mz1 - MARKET_L + 1
+    occ[S + mz0:S + mz1 + 1, S - MARKET_HW:S + MARKET_HW + 1] = True
     # avenues des portes jusqu'au parvis
     occ[:, S - AVENUE:S + AVENUE + 1] = True
     occ[S - AVENUE:S + AVENUE + 1, :] = True
+    # terrains gardés libres de maisons : la caserne (est), les deux guildes (ouest), avec une ruelle autour
+    for x0, z0, w, l in ((87, 5, 19, 20), (-107, -25, 20, 22), (-107, 4, 20, 22)):
+        occ[S + z0 - 3:S + z0 + l + 3, S + x0 - 3:S + x0 + w + 3] = True
     base_occ = occ.copy()
     taken = np.zeros_like(occ)
     from scipy.signal import fftconvolve
@@ -164,7 +175,8 @@ def main():
     reach = max(math.hypot(x + u['dx'], z + u['dz']) for u in units for x, z in zip(u['xs'], u['zs']))
 
     # ---- nouvelle enceinte : les portes débordent de 2,5 blocs vers l'intérieur ; rue de ronde de 4 blocs
-    delta = math.ceil(reach + 5 - 57)
+    # (jamais moins de 56 : les potagers, la caserne et les guildes ont besoin de place ; les gardes comptent sur ce rayon)
+    delta = max(56, math.ceil(reach + 5 - 57))
     R = math.ceil(65 + delta + 3)       # demi-taille de la nouvelle ville
     NW = 2 * R + 1
     NC = R
@@ -234,7 +246,9 @@ def main():
     near = ndimage.binary_dilation(owner > 0, iterations=2)
     avenue = (np.abs(xx2 - NC) <= AVENUE) | (np.abs(zz2 - NC) <= AVENUE)
     ronde = rho >= WALL_IN + delta - 5
-    plaza = (np.abs(xx2 - NC) <= hx) & (np.abs(zz2 - NC) <= hz)
+    plaza = (np.abs(xx2 - NC) <= hx) & (np.abs(zz2 - NC - CATH_DZ) <= hz)
+    market = (np.abs(xx2 - NC) <= MARKET_HW) & (zz2 >= NC + mz0) & (zz2 <= NC + mz1)
+    plaza |= market
     rng = np.random.default_rng(7)
     street = free & (near | avenue | ronde) & ~plaza
     nb[G][street] = GRAVEL
@@ -248,6 +262,9 @@ def main():
     under = free
     nb[:G][:, under] = DIRT
     nd[:G][:, under] = 0
+
+    market_square(nb, nd, NC, NC + mz0 + MARKET_L // 2)
+    print(f'place du marché : milieu {NC}, {NC + mz0 + MARKET_L // 2}')
 
     # ---- les morceaux de maisons au-dessus des rues (avancées de toit, étages en encorbellement, murs bâtis sur le
     # gravier) : le découpage en pâtés s'arrête au bord des rues et les laissait derrière, d'où des maisons coupées.
@@ -339,6 +356,31 @@ def main():
                 used[z, x] = True
     print(f'caserne : coin {bx}, {bz} (par rapport au centre {bx - NC}, {bz - NC}), {BW}×{BL}')
 
+    # terrains des deux guildes (posées par le mod, GuildHalls) : face à face de part et d'autre de l'avenue de
+    # l'ouest, juste après la porte
+    GW, GL = 20, 22
+    # la ruelle qui longe les maisons voisines peut être rétrécie d'un bloc, pas plus
+    clear = free & ~avenue & ~ronde & ~plaza & ~ndimage.binary_dilation(owner != 0, iterations=1)
+    for name, z_near, side in (('aventuriers', NC - AVENUE - 2, -1), ('marchands', NC + AVENUE + 2, 1)):
+        best = None
+        for off in range(0, 12):
+            z0 = z_near + off * side - (GL - 1 if side < 0 else 0)
+            for x0 in range(5, NC - hx - GW):
+                if clear[z0:z0 + GL, x0:x0 + GW].all() and (best is None or (off, x0) < best):
+                    best = (off, x0, z0)
+        if best is None:
+            raise SystemExit(f'pas de place pour la guilde des {name}')
+        off, gx0, gz0 = best
+        used[gz0 - 2:gz0 + GL + 2, gx0 - 2:gx0 + GW + 2] = True
+        # parvis de gravier entre la façade et l'avenue
+        for k in range(0, off + 2):
+            z = z_near + (k - 2 + 1) * side
+            for x in range(gx0 + 4, gx0 + GW - 4):
+                if owner[z, x] == 0:
+                    nb[G, z, x], nd[G, z, x] = GRAVEL, 0
+                    nb[G + 1:G + 6, z, x] = 0
+        print(f'guilde des {name} : coin {gx0}, {gz0}, {GW}×{GL}')
+
     def room(x0, z0, w, l, margin=1):
         if x0 - margin < 0 or z0 - margin < 0 or x0 + w + margin > NW or z0 + l + margin > NW:
             return False
@@ -396,10 +438,10 @@ def main():
         for y in range(G + 1, G + hgt + 1):
             nb[y, z0, x0], nd[y, z0, x0] = log
     lamps = 0
-    for k in range(hz + 4, int(WALL_IN + delta) - 8, 9):
+    for k in range(8, int(WALL_IN + delta) - 8, 9):
         for sgn in (-1, 1):
             for side in (-1, 1):
-                for x, z in ((NC + side * (AVENUE + 1), NC + sgn * k), (NC + sgn * (k - hz + hx), NC + side * (AVENUE + 1))):
+                for x, z in ((NC + side * (AVENUE + 1), NC + sgn * k), (NC + sgn * k, NC + side * (AVENUE + 1))):
                     if 0 <= x < NW and 0 <= z < NW and street[z, x] and owner[z, x] == 0:
                         nb[G + 1:G + 4, z, x] = 85
                         nb[G + 4, z, x], nd[G + 4, z, x] = 50, 5  # torche sur le poteau
@@ -443,6 +485,67 @@ def main():
 
     if len(sys.argv) > 1:
         preview(nb, sys.argv[1])
+
+
+def market_square(nb, nd, cx, cz):
+    """La place du marché : dallage, fontaine au milieu, arbres, bancs et lanternes ; la place des échoppes reste vide."""
+    def put(x, y, z, block, data=0):
+        nb[G + y, cz + z, cx + x], nd[G + y, cz + z, cx + x] = block, data
+
+    hw, hl = MARKET_HW, MARKET_L // 2
+    andesite, bricks = (1, 6), (98, 0)
+    for z in range(-hl, hl + 1):
+        for x in range(-hw, hw + 1):
+            border = abs(x) == hw or abs(z) == hl
+            # l'allée centrale, l'allée des clients devant chaque rang d'échoppes, et un anneau autour de la fontaine
+            lane = abs(x) == AVENUE + 1 or abs(x) == STALL_X - 4
+            ring = 6.5 <= math.hypot(x, z) < 7.5
+            inner = math.hypot(x, z) < 6.5
+            if border or ring or (lane and not inner):
+                put(x, 0, z, *andesite)
+    # la fontaine : bassin rond, colonne au milieu
+    for z in range(-4, 5):
+        for x in range(-4, 5):
+            q = math.hypot(x, z)
+            if q < 3.4:
+                put(x, 0, z, *bricks)
+                put(x, 1, z, 9)
+            elif q < 4.5:
+                put(x, 1, z, *bricks)
+    put(0, 1, 0, *bricks)
+    put(0, 2, 0, *bricks)
+    put(0, 3, 0, 98, 3)
+    for x, z in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        put(x, 1, z, *bricks)
+        put(x, 2, z, 44, 5)
+    put(0, 4, 0, 139)
+    put(0, 5, 0, 169)
+    # bancs autour de la fontaine (escaliers : le dossier à l'opposé de l'eau)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            for k in (5, 6, 7):
+                put(sx * k, 1, sz * 9, 53, 2 if sz > 0 else 3)
+    # des arbres en bac derrière les échoppes, et des lanternes entre elles
+    for sx in (-1, 1):
+        for tz in (-17, 0, 17):
+            x0 = sx * 22
+            for z in range(-1, 2):
+                for x in range(-1, 2):
+                    put(x0 + x, 1, tz + z, *(GRASS, 0) if x == z == 0 else bricks)
+            for y in range(5, 9):
+                rad = 2 if y < 7 else 1
+                for z in range(-rad, rad + 1):
+                    for x in range(-rad, rad + 1):
+                        if abs(x) == rad and abs(z) == rad:
+                            continue
+                        put(x0 + x, y, tz + z, 18, 4)
+            for y in range(2, 8):
+                put(x0, y, tz, 17)
+        for a, b in zip(STALL_Z, STALL_Z[1:]):
+            x, z = sx * (STALL_X + 1), (a + b) // 2
+            for y in (1, 2, 3):
+                put(x, y, z, 85)
+            put(x, 4, z, 50, 5)
 
 
 def preview(nb, path):

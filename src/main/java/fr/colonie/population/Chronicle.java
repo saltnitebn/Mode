@@ -144,7 +144,10 @@ public final class Chronicle {
             int since = Math.max(1, younger - (ADULT + random.nextInt(11)));
             int oldest = 0;
             int max = Math.min(mother.role() == NpcRole.NONE ? 3 : 2, (since + 2) / 3);
-            int n = max <= 0 ? 0 : random.nextInt(max + 1);
+            // pas plus d'enfants que de lits pour eux dans la maison des parents (ils y sont nés, devant leur lit)
+            Households.House house = Households.houseAt(level, me.blockPosition());
+            max = Math.min(max, house == null || house.refuge() ? 0 : house.beds().size() - 2);
+            int n = max <= 0 ? 0 : 1 + random.nextInt(max);
             for (int k = 0; k < n && kids < cap; k++) {
                 int age = 1 + random.nextInt(Math.min(ADULT - 1, since));
                 int motherThen = my - age;

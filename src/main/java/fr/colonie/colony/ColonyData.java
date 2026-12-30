@@ -56,6 +56,8 @@ public class ColonyData extends SavedData {
         public double taxRate = 0.10;
         /** Pièces de la colonie (achats faits à l'hôtel de ville). */
         public long treasury;
+        /** Les prêts en cours et, dans les villes et les bourgs, la banque. */
+        public fr.colonie.social.Bank.Book bank = new fr.colonie.social.Bank.Book();
         public final List<Request> requests = new ArrayList<>();
         /** Bloc du cimetière, ou null. */
         @Nullable
@@ -109,6 +111,9 @@ public class ColonyData extends SavedData {
         public long lastSupplyDay = -1, lastOrderDay = -1;
         /** Ville de PNJ : hôtel de ville, église et guildes déjà repérés et signalés. */
         public boolean laidOut;
+        /** Place du maître dans la maison de chaque guilde bâtie par le mod (marchands, aventuriers), ou null. */
+        @Nullable
+        public BlockPos merchantGuild, adventurerGuild;
         /** Ordres donnés au bâtisseur, dans l'ordre. */
         public final List<fr.colonie.construction.BuildOrder> orders = new ArrayList<>();
         /** Chantier en cours, ou null. */
@@ -116,6 +121,21 @@ public class ColonyData extends SavedData {
         public fr.colonie.construction.Project project;
         /** Emprise des maisons du seigneur (leurs lits ne sont pas pris par les colons). */
         public final List<net.minecraft.world.level.levelgen.structure.BoundingBox> manors = new ArrayList<>();
+        /** La place du marché, ou null : personne n'y pose son coffre, n'y ouvre une mine ni n'y prend son coin de travail. */
+        @Nullable
+        public net.minecraft.world.level.levelgen.structure.BoundingBox market;
+        /** La cathédrale, ou null : réservée au clergé (ni hôtel de ville, ni coffres, ni ateliers des autres). */
+        @Nullable
+        public net.minecraft.world.level.levelgen.structure.BoundingBox cathedral;
+
+        public boolean onMarket(BlockPos p) {
+            return market != null && market.isInside(p);
+        }
+
+        public boolean inCathedral(BlockPos p) {
+            return cathedral != null && cathedral.isInside(p);
+        }
+
         /** La garde de la ville (portes, rondes, caserne), ou null. */
         @Nullable
         public Garrison garrison;
@@ -152,6 +172,7 @@ public class ColonyData extends SavedData {
             if (owner != null) t.putUUID("owner", owner);
             t.putDouble("tax", taxRate);
             t.putLong("treasury", treasury);
+            if (!bank.isEmpty()) t.put("bank", bank.save());
             ListTag reqs = new ListTag();
             for (Request r : requests) {
                 CompoundTag rt = new CompoundTag();
@@ -194,6 +215,8 @@ public class ColonyData extends SavedData {
             t.putLong("supplyDay", lastSupplyDay);
             t.putLong("orderDay", lastOrderDay);
             t.putBoolean("laidOut", laidOut);
+            if (merchantGuild != null) t.putLong("merchantGuild", merchantGuild.asLong());
+            if (adventurerGuild != null) t.putLong("adventurerGuild", adventurerGuild.asLong());
             ListTag ord = new ListTag();
             for (fr.colonie.construction.BuildOrder o : orders) ord.add(o.save());
             t.put("orders", ord);
@@ -203,6 +226,8 @@ public class ColonyData extends SavedData {
                 man.add(new net.minecraft.nbt.IntArrayTag(new int[]{b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()}));
             }
             t.put("manors", man);
+            if (market != null) t.putIntArray("market", new int[]{market.minX(), market.minY(), market.minZ(), market.maxX(), market.maxY(), market.maxZ()});
+            if (cathedral != null) t.putIntArray("cathedral", new int[]{cathedral.minX(), cathedral.minY(), cathedral.minZ(), cathedral.maxX(), cathedral.maxY(), cathedral.maxZ()});
             if (garrison != null) t.put("garrison", garrison.save());
             ListTag gl = new ListTag();
             for (fr.colonie.construction.ProjectOrder o : guild) gl.add(o.save());
@@ -224,6 +249,7 @@ public class ColonyData extends SavedData {
             if (t.hasUUID("owner")) c.owner = t.getUUID("owner");
             if (t.contains("tax")) c.taxRate = t.getDouble("tax");
             c.treasury = t.getLong("treasury");
+            if (t.contains("bank")) c.bank = fr.colonie.social.Bank.Book.load(t.getCompound("bank"));
             for (Tag raw : t.getList("requests", Tag.TAG_COMPOUND)) {
                 CompoundTag rt = (CompoundTag) raw;
                 Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(rt.getString("item")));
@@ -255,6 +281,8 @@ public class ColonyData extends SavedData {
             c.lastSupplyDay = t.contains("supplyDay") ? t.getLong("supplyDay") : -1;
             c.lastOrderDay = t.contains("orderDay") ? t.getLong("orderDay") : -1;
             c.laidOut = t.getBoolean("laidOut");
+            if (t.contains("merchantGuild")) c.merchantGuild = BlockPos.of(t.getLong("merchantGuild"));
+            if (t.contains("adventurerGuild")) c.adventurerGuild = BlockPos.of(t.getLong("adventurerGuild"));
             for (Tag raw : t.getList("orders", Tag.TAG_COMPOUND)) {
                 var o = fr.colonie.construction.BuildOrder.load((CompoundTag) raw);
                 if (o != null) c.orders.add(o);
@@ -264,6 +292,10 @@ public class ColonyData extends SavedData {
                 int[] a = ((net.minecraft.nbt.IntArrayTag) raw).getAsIntArray();
                 if (a.length == 6) c.manors.add(new net.minecraft.world.level.levelgen.structure.BoundingBox(a[0], a[1], a[2], a[3], a[4], a[5]));
             }
+            int[] mk = t.getIntArray("market");
+            if (mk.length == 6) c.market = new net.minecraft.world.level.levelgen.structure.BoundingBox(mk[0], mk[1], mk[2], mk[3], mk[4], mk[5]);
+            int[] ca = t.getIntArray("cathedral");
+            if (ca.length == 6) c.cathedral = new net.minecraft.world.level.levelgen.structure.BoundingBox(ca[0], ca[1], ca[2], ca[3], ca[4], ca[5]);
             if (t.contains("garrison")) c.garrison = Garrison.load(t.getCompound("garrison"));
             for (Tag raw : t.getList("guild", Tag.TAG_COMPOUND)) {
                 var o = fr.colonie.construction.ProjectOrder.load((CompoundTag) raw);

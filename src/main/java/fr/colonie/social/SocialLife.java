@@ -283,6 +283,7 @@ public class SocialLife extends SavedData {
         Religion.daily(level, day); // l'aumône, les jours saints et les pèlerinages
         Marriages.daily(level, day);
         Ambitions.daily(level, day);
+        Bank.daily(level, day); // les échéances des prêts, les dépôts et les nouvelles demandes
         fr.colonie.population.Apprenticeship.daily(level, day); // les apprentis et la transmission des ateliers
         s.setDirty();
     }

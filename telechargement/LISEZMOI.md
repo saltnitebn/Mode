@@ -36,7 +36,14 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 ## Nouveautés de cette version
 
-### Tout se fait depuis la table de métier (dernière mise à jour)
+### Une maison pour chacun (dernière mise à jour, créer un nouveau monde)
+
+- **Une maison par famille, un lit par personne** : une ville n'a jamais plus d'habitants que de lits. Un enfant ne naît
+  que s'il a un lit ; une fois grand, il prend la première maison vide. S'il n'y a plus de place, la guilde en construit.
+- **Plus de maisons géantes vides** dans le bourg de départ, et beaucoup moins de coffres : un garde-manger par maison.
+- **Les sans-abri** s'installent au pied des remparts et dans les coins des murs, plus au milieu des rues.
+
+### Tout se fait depuis la table de métier
 
 - **Plus de coffre ni d'établi à côté** : la hutte d'un ouvrier est sa table de métier. Clic droit dessus : son stock
   (54 cases), ce qu'il fait, son outil, et ses consignes. Mettez-y directement une pioche ou une hache, il la prendra.

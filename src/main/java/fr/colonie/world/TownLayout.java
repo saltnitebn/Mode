@@ -79,6 +79,9 @@ public final class TownLayout {
         }
         long t0 = System.currentTimeMillis();
         List<Room> rooms = rooms(level, new BlockPos(centre.getX(), c.hall.getY(), centre.getZ()), half);
+        // les maisons des guildes ne servent ni d'hôtel de ville ni d'église
+        BlockPos[] guilds = {c.merchantGuild, c.adventurerGuild};
+        for (BlockPos g : guilds) if (g != null) rooms.removeIf(r -> r.contains(g));
         c.laidOut = true;
         ColonyData data = ColonyData.get(level);
         data.markDirty();
@@ -86,7 +89,10 @@ public final class TownLayout {
         // l'église : la plus haute et la plus grande des nefs (une seule par ville)
         Room nave = church(rooms);
         List<Room> halls = new ArrayList<>(), churches = new ArrayList<>();
-        for (Room r : rooms) (r == nave ? churches : halls).add(r);
+        for (Room r : rooms) {
+            if (r == nave) churches.add(r);
+            else if (!c.inCathedral(r.spot)) halls.add(r); // ses chapelles restent aux prêtres
+        }
         // le plus grand bâtiment, de préférence vers le centre
         halls.sort(Comparator.comparingDouble((Room r) -> -r.cells.size() * (1 - Math.min(0.5, Math.sqrt(r.centre.distSqr(centre)) / (2.0 * half)))));
         if (halls.isEmpty()) return;
@@ -105,6 +111,11 @@ public final class TownLayout {
         for (NpcRole role : new NpcRole[]{NpcRole.MERCHANT_MASTER, NpcRole.ADVENTURER_MASTER}) {
             List<NpcRecord> masters = people(level, hall, role);
             if (masters.isEmpty()) continue;
+            BlockPos own = guilds[role == NpcRole.MERCHANT_MASTER ? 0 : 1];
+            if (own != null) {
+                for (NpcRecord m : masters) send(level, m, own);
+                continue;
+            }
             if (next >= halls.size()) break;
             Room guild = halls.get(next++);
             for (NpcRecord m : masters) send(level, m, guild.spot);

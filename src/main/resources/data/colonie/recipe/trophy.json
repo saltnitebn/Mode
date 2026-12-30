@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "BLB",
+  " S "
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:bone"
+  },
+  "L": {
+   "item": "minecraft:leather"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "id": "colonie:trophy",
+  "count": 1
+ }
+}

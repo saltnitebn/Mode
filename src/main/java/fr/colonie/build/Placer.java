@@ -1,6 +1,7 @@
 package fr.colonie.build;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
@@ -10,6 +11,8 @@ import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
@@ -108,6 +111,7 @@ public final class Placer implements BuildTask {
                 }
                 if (shapeIdx >= shapes.size()) {
                     phase = 3;
+                    decorate(level);
                     onDone.accept(new Placed(bp, origin, rot));
                     return true;
                 }
@@ -115,6 +119,19 @@ public final class Placer implements BuildTask {
             }
             default -> {
                 return true;
+            }
+        }
+    }
+
+    /** Les textes des panneaux (repères SIGN du plan). */
+    private void decorate(ServerLevel level) {
+        for (Blueprint.Marker m : bp.markers) {
+            BlockPos at = origin.offset(Blueprint.rotate(m.pos(), rot));
+            if (m.kind() == Blueprint.MarkerKind.SIGN && level.getBlockEntity(at) instanceof SignBlockEntity be) {
+                be.setText(new SignText().setMessage(1, Component.translatable(m.data() + ".1"))
+                        .setMessage(2, Component.translatable(m.data() + ".2")).setHasGlowingText(true), true);
+                be.setWaxed(true);
+                be.setChanged();
             }
         }
     }

@@ -29,12 +29,31 @@ public final class Templates {
             // quartier alsacien à colombages, avec son couvent et son cloître : la grande ville, loin du départ
             new Piece("unterlinden", "unterlinden.schem", 0, 0, 236, 154, 120, 650),
             // ville ronde fortifiée à quatre portes, agrandie autour de sa cathédrale (tools/expand_ring_city.py) :
-            // la ville du pape
-            new Piece("ring_city", "ring_city_grande.schematic+cathedrale.schem@0,0", 0, 0, 249, 249, 128, 300));
+            // la ville du pape, avec sa place du marché devant la façade de la cathédrale
+            new Piece("ring_city", "ring_city_grande.schematic+cathedrale.schem@0,25", 0, 0, 249, 249, 128, 300));
 
     /** La ville du pape, et le coin de sa caserne dans la schématique (réservé par tools/expand_ring_city.py). */
     public static final String RING_CITY = "ring_city";
-    public static final int[] RING_CITY_BARRACKS = {211, 129};
+    public static final int[] RING_CITY_BARRACKS = {208, 129};
+    /** Le milieu de la place du marché (la fontaine), devant la façade de la cathédrale, dans la même schématique. */
+    public static final int[] RING_CITY_MARKET = {124, 65};
+    /** Sa demi-largeur (x) et sa demi-longueur (z). */
+    public static final int[] RING_CITY_MARKET_HALF = {26, 23};
+
+    /** Le terrain d'une guilde ({@code GuildHalls}) dans une ville : son coin (le plus petit x et z), et où regarde sa façade. */
+    public record Plot(int x, int z, net.minecraft.core.Direction front, boolean merchants) {}
+
+    /** Les deux guildes de chaque ville, face à face. Ceux de la ville ronde sont réservés par tools/expand_ring_city.py. */
+    public static List<Plot> guildPlots(String id) {
+        return switch (id) {
+            case RING_CITY -> List.of(new Plot(17, 99, net.minecraft.core.Direction.SOUTH, false),
+                    new Plot(17, 128, net.minecraft.core.Direction.NORTH, true));
+            // la grande esplanade du nord
+            case "unterlinden" -> List.of(new Plot(70, 12, net.minecraft.core.Direction.EAST, false),
+                    new Plot(102, 12, net.minecraft.core.Direction.WEST, true));
+            default -> List.of();
+        };
+    }
 
     /** Les églises, à la place des abbayes : des prêtres y vivent. */
     public static final List<Piece> CHURCHES = List.of(
@@ -47,12 +66,6 @@ public final class Templates {
     public static final List<Piece> VILLAGES = List.of(
             // Dolinni : village rond derrière une palissade, rues pavées, échoppes et champs
             new Piece("dolinni", "dolinni.schem", 0, 0, 189, 180, 96, 400));
-
-    /** Les trois maisons sombres du bourg de départ (une même schématique, découpée). */
-    public static final List<Piece> START_HOUSES = List.of(
-            new Piece("maison_sombre_1", "maisons_sombres.schem", 0, 0, 39, 50, 25, 0),
-            new Piece("maison_sombre_2", "maisons_sombres.schem", 0, 50, 39, 99, 25, 0),
-            new Piece("maison_sombre_3", "maisons_sombres.schem", 0, 99, 39, 150, 25, 0));
 
     /** Une construction, quelle que soit sa liste. */
     @Nullable

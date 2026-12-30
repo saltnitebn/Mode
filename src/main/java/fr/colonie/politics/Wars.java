@@ -398,7 +398,7 @@ public final class Wars {
         Map<BlockPos, Boolean> guild = new java.util.HashMap<>();
         List<NpcRecord> pool = new ArrayList<>();
         for (NpcRecord r : NpcRegistry.get(level.getServer()).all()) {
-            if (r.status() != NpcRecord.Status.VIVANT || r.hall() == null || r.role() != NpcRole.NONE) continue;
+            if (r.status() != NpcRecord.Status.VIVANT || r.hall() == null || (r.role() != NpcRole.NONE && r.role() != NpcRole.ADVENTURER)) continue;
             if (r.caravan() != 0 || r.clan() != 0 || r.companion() != null || r.hunting() != null) continue;
             if (r.stage(now) != NpcRecord.LifeStage.ADULTE || r.hut() != null || d.mercenary(r.id())) continue;
             if (r.job() == fr.colonie.colony.JobType.GUARD) continue; // les gardes servent leur ville

@@ -4,6 +4,7 @@ import fr.colonie.ColonieMod;
 import fr.colonie.build.Blueprint;
 import fr.colonie.build.BuildTask;
 import fr.colonie.build.Buildings;
+import fr.colonie.build.GuildHalls;
 import fr.colonie.build.Palette;
 import fr.colonie.build.Placer;
 import fr.colonie.build.SchematicPlacer;
@@ -235,8 +236,6 @@ public final class SettlementJob {
 
     /** Une colonne bâtie (maison, puits, champ irrigué, ville faite à la main) : son eau est voulue. */
     private boolean builtOn(int x, int z) {
-        // les maisons sombres sont découpées dans une plus grande construction : leur bassin, coupé net, inondait le bourg
-        for (int[] a : cutHouses) if (x >= a[0] && z >= a[1] && x <= a[2] && z <= a[3]) return false;
         if (occupied.contains(key(x, z))) return true;
         for (Placer.Placed p : placed) {
             BlockPos a = p.world(BlockPos.ZERO), b = p.world(new BlockPos(p.blueprint().w - 1, 0, p.blueprint().d - 1));
@@ -244,9 +243,6 @@ public final class SettlementJob {
         }
         return templateArea != null && x >= templateArea[0] && z >= templateArea[1] && x <= templateArea[2] && z <= templateArea[3];
     }
-
-    /** Emprise des maisons découpées du bourg. */
-    private final List<int[]> cutHouses = new ArrayList<>();
 
     /** Emprise de la construction faite à la main, ou null. */
     private int[] templateArea;
@@ -331,25 +327,6 @@ public final class SettlementJob {
             }
         }
         tasks.add(clearInside(S - 2));
-        // les trois maisons sombres (schématique), dans trois quartiers de l'enceinte
-        Schematic houses = Schematic.get(Templates.START_HOUSES.get(0).file(), level.holderLookup(net.minecraft.core.registries.Registries.BLOCK));
-        if (houses != null) {
-            int[][] quarters = {{-1, -1}, {1, -1}, {-1, 1}};
-            for (int k = 0; k < Templates.START_HOUSES.size(); k++) {
-                Templates.Piece piece = Templates.START_HOUSES.get(k);
-                int sx = quarters[k][0], sz = quarters[k][1];
-                // le coin de la maison le plus proche de la place est à 6 blocs des axes
-                int cx = sx > 0 ? 6 : -6 - piece.width();
-                int cz = sz > 0 ? 6 : -6 - piece.length();
-                int wx = center.getX() + cx, wz = center.getZ() + cz;
-                for (int x = -1; x <= piece.width(); x++) for (int z = -1; z <= piece.length(); z++) occupied.add(key(wx + x, wz + z));
-                cutHouses.add(new int[]{wx, wz, wx + piece.width() - 1, wz + piece.length() - 1});
-                int gy = houses.groundLevel(piece.x0(), piece.z0(), piece.x1(), piece.z1());
-                BlockPos origin = new BlockPos(wx, center.getY() - gy, wz);
-                tasks.add(new SchematicPlacer(houses, origin, Rotation.NONE, piece.x0(), piece.z0(), piece.x1(), piece.z1(),
-                        pl -> schematicHomes.add(pl)));
-            }
-        }
         town(level, 4, 1, 4, true, startQueue());
         cemeteryOutside(level, S);
         tasks.add(wallTask());
@@ -429,7 +406,7 @@ public final class SettlementJob {
         // le cimetière près de l'église, avant les maisons : posé en dernier, il ne trouvait souvent plus de place
         // dans l'enceinte, et les morts d'avant le jour 1 n'avaient pas de tombes
         q.add(Buildings.cemetery(p, random));
-        for (int i = 0; i < 9 + random.nextInt(4); i++) q.add(Buildings.house(p, random));
+        for (int i = 0; i < 11 + random.nextInt(3); i++) q.add(Buildings.house(p, random));
         q.add(Buildings.workshop(p, random, JobType.COOK));
         q.add(Buildings.farm(p, random));
         return q;
@@ -608,12 +585,31 @@ public final class SettlementJob {
         BlockPos origin = new BlockPos(center.getX() - piece.width() / 2, g - gy, center.getZ() - piece.length() / 2);
         int rx0 = origin.getX(), rz0 = origin.getZ(), rx1 = origin.getX() + piece.width() - 1, rz1 = origin.getZ() + piece.length() - 1;
         templateArea = new int[]{rx0, rz0, rx1, rz1};
+        // les deux guildes, chacune sur son terrain
+        List<net.minecraft.world.level.levelgen.structure.BoundingBox> plots = new ArrayList<>();
+        List<BuildTask> guilds = new ArrayList<>();
+        for (Templates.Plot plot : Templates.guildPlots(piece.id())) {
+            Blueprint bp = plot.merchants() ? GuildHalls.merchants() : GuildHalls.adventurers();
+            Rotation rot = Blueprint.rotationFor(plot.front());
+            BlockPos far = Blueprint.rotate(new BlockPos(bp.w - 1, 0, bp.d - 1), rot);
+            BlockPos corner = new BlockPos(origin.getX() + plot.x(), g, origin.getZ() + plot.z());
+            BlockPos o = corner.offset(-Math.min(0, far.getX()), 0, -Math.min(0, far.getZ()));
+            plots.add(new net.minecraft.world.level.levelgen.structure.BoundingBox(corner.getX() - 2, g - 1, corner.getZ() - 2,
+                    corner.getX() + Math.abs(far.getX()) + 2, g + 30, corner.getZ() + Math.abs(far.getZ()) + 2));
+            guilds.add(new Placer(bp, o, rot, p -> {
+                placed.add(p);
+                onPlaced(level, p);
+            }));
+        }
         tasks.add(new SchematicPlacer(s, origin, Rotation.NONE, piece.x0(), piece.z0(), piece.x1(), piece.z1(), pl -> {
             long t0 = System.currentTimeMillis();
             blendAround(level, rx0, rz0, rx1, rz1, g, 18);
             ColonieMod.LOGGER.debug("Raccord du terrain de {} : {} ms", site.name, System.currentTimeMillis() - t0);
             schematicHomes.add(pl);
-            hall = findHallSpot(level, g);
+            BlockPos market = Templates.RING_CITY.equals(piece.id())
+                    ? new BlockPos(origin.getX() + Templates.RING_CITY_MARKET[0], g, origin.getZ() + Templates.RING_CITY_MARKET[1]) : null;
+            // l'hôtel de ville donne sur la place du marché, entre la porte du nord et la fontaine
+            hall = market != null && level.getBlockState(market.offset(0, 1, -9)).isAir() ? market.offset(0, 1, -9) : findHallSpot(level, g);
             if (hall != null) {
                 level.setBlock(hall, Reg.TOWN_HALL.get().defaultBlockState(), 3);
                 ColonyData data = ColonyData.get(level);
@@ -623,9 +619,19 @@ public final class SettlementJob {
                 c.name = site.name;
                 c.siteId = site.id;
                 data.setRadius(c, site.radius() + 8);
-                TownStalls.build(level, pl, hall, g, palette, site.kind, p -> placed.add(p));
+                if (market != null) {
+                    int w = Templates.RING_CITY_MARKET_HALF[0], l = Templates.RING_CITY_MARKET_HALF[1];
+                    c.market = new net.minecraft.world.level.levelgen.structure.BoundingBox(market.getX() - w, g - 4, market.getZ() - l, market.getX() + w, g + 12, market.getZ() + l);
+                }
+                int[] cp = s.centrePiece;
+                if (cp != null) {
+                    c.cathedral = new net.minecraft.world.level.levelgen.structure.BoundingBox(origin.getX() + cp[0], g - 4, origin.getZ() + cp[1],
+                            origin.getX() + cp[2] - 1, g + s.h, origin.getZ() + cp[3] - 1);
+                }
+                TownStalls.build(level, pl, hall, market, palette, site.kind, plots, p -> placed.add(p));
             }
         }));
+        tasks.addAll(guilds);
         if (Templates.RING_CITY.equals(piece.id())) {
             // ville du pape : la caserne (cour sur l'avenue de l'est), puis la garde (portes, rondes, recrues)
             BlockPos bo = new BlockPos(origin.getX() + Templates.RING_CITY_BARRACKS[0], g, origin.getZ() + Templates.RING_CITY_BARRACKS[1]);
@@ -813,8 +819,8 @@ public final class SettlementJob {
         Palette p = palette;
         List<Blueprint> q = new ArrayList<>();
         q.add(Buildings.townHall(p, random, true));
-        q.add(Buildings.guild(p, random, true));
-        q.add(Buildings.guild(p, random, false));
+        q.add(GuildHalls.merchants());
+        q.add(GuildHalls.adventurers());
         q.add(Buildings.church(p, random, false));
         q.add(Buildings.tavern(p, random));
         for (int i = 0; i < 3; i++) q.add(Buildings.shop(p, random)); // la rue des marchands, autour de la place
@@ -1077,6 +1083,17 @@ public final class SettlementJob {
 
     /** Juste après la pose : l'hôtel de ville reçoit son rayon pour que les ateliers et le cimetière s'y rattachent. */
     private void onPlaced(ServerLevel level, Placer.Placed p) {
+        boolean merchants = p.blueprint().use == Blueprint.Use.GUILD_MERCHANT;
+        if (merchants || p.blueprint().use == Blueprint.Use.GUILD_ADVENTURER) {
+            // la ville retient où se tient le maître : son successeur y travaillera aussi
+            ColonyData.Colony c = hall == null ? null : ColonyData.get(level).colony(hall);
+            for (Blueprint.Marker m : p.blueprint().markers) {
+                if (c == null || !m.data().endsWith("_master")) continue;
+                if (merchants) c.merchantGuild = p.world(m.pos());
+                else c.adventurerGuild = p.world(m.pos());
+                ColonyData.get(level).markDirty();
+            }
+        }
         for (var e : p.blueprint().blocks().entrySet()) {
             if (e.getValue().is(Reg.TOWN_HALL.get())) {
                 hall = p.world(e.getKey());

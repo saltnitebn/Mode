@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "CCS",
+  " R "
+ ],
+ "key": {
+  "C": {
+   "item": "minecraft:chain"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "R": {
+   "item": "minecraft:shield"
+  }
+ },
+ "result": {
+  "id": "colonie:guild_sign_adventurers",
+  "count": 1
+ }
+}

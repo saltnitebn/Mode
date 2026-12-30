@@ -61,7 +61,12 @@ public final class Commerce {
 
     /** Le joueur paie : on prend ses pièces (petites d'abord) et on lui rend la monnaie en pépites. Rien en créatif. */
     public static boolean pay(ServerPlayer p, long coins) {
-        if (coins <= 0 || p.isCreative()) return true;
+        return p.isCreative() || take(p, coins);
+    }
+
+    /** Prend vraiment les pièces, même en créatif (la banque : un dépôt gratuit ferait naître de l'argent). */
+    static boolean take(ServerPlayer p, long coins) {
+        if (coins <= 0) return true;
         if (wallet(p) < coins) return false;
         long paid = 0;
         for (Item kind : new Item[]{Items.GOLD_NUGGET, Items.GOLD_INGOT, Items.EMERALD, Items.GOLD_BLOCK}) {

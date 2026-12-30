@@ -80,7 +80,7 @@ public final class Party {
     public static boolean canInvite(ServerPlayer p, ColonistEntity npc) {
         NpcRecord r = npc.record();
         long now = ColonieCalendar.get(p.getServer()).totalTicks();
-        return r.status() == NpcRecord.Status.VIVANT && r.role() == NpcRole.NONE && r.companion() == null
+        return r.status() == NpcRecord.Status.VIVANT && (r.role() == NpcRole.NONE || r.role() == NpcRole.ADVENTURER) && r.companion() == null
                 && r.caravan() == 0 && r.clan() == 0 && r.hunting() == null && !r.fence() && !npc.isDowned()
                 && r.stage(now) == NpcRecord.LifeStage.ADULTE;
     }
