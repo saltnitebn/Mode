@@ -88,9 +88,7 @@ public final class ColonieWorld {
         ServerLevel level = event.getServer().overworld();
         if (job != null && job.started()) {
             job.run(level, Long.MAX_VALUE);
-            job.release(level);
-            job.site().built = true;
-            WorldPlan.get(level).markDirty();
+            siteBuilt(level, job, false); // les bouts de route seront refaits au prochain démarrage
         }
         JOBS.clear();
         ROADS.clear();
@@ -136,21 +134,83 @@ public final class ColonieWorld {
 
     private static void queueRoads(ServerLevel level) {
         ROADS.clear();
+        RoadJob.forgetTerrain();
         WorldPlan plan = WorldPlan.get(level);
-        WorldBorder wb = level.getWorldBorder();
-        List<int[]> towns = new java.util.ArrayList<>();
-        for (Site s : plan.sites()) {
-            if (s.kind != SiteKind.BOURG && s.kind != SiteKind.VILLE) continue;
-            Templates.Piece piece = Templates.piece(s.template);
-            int hx = piece == null ? s.radius() + 6 : piece.width() / 2 + 4, hz = piece == null ? s.radius() + 6 : piece.length() / 2 + 4;
-            towns.add(new int[]{s.center.getX() - hx, s.center.getZ() - hz, s.center.getX() + hx, s.center.getZ() + hz});
+        plan.upgradeRoads();
+        for (String r : List.copyOf(plan.roadRepairs())) {
+            RoadJob job = repair(level, plan, r);
+            if (job != null) ROADS.add(job);
+            else plan.roadRepairs().remove(r);
         }
-        for (Site[] link : roadLinks(plan)) {
-            Site from = link[0], to = link[1];
-            String id = from.id + "-" + to.id;
-            if (plan.roadBuilt(id)) continue;
-            ROADS.add(new RoadJob(id, level, roadEnd(plan, from, to), roadEnd(plan, to, from), from.seed ^ to.seed,
-                    (int) wb.getMinX() + 16, (int) wb.getMinZ() + 16, (int) wb.getMaxX() - 16, (int) wb.getMaxZ() - 16, towns));
+        // les grandes routes d'abord, puis les embranchements (qui les suivent quand ils peuvent)
+        for (Site[] link : RoadNetwork.links(plan)) {
+            if (!plan.roadBuilt(RoadNetwork.id(link))) ROADS.add(roadJob(level, plan, link, null));
+        }
+    }
+
+    private static RoadJob roadJob(ServerLevel level, WorldPlan plan, Site[] link, @Nullable RoadJob.Around around) {
+        WorldBorder wb = level.getWorldBorder();
+        int[] bounds = {(int) wb.getMinX() + 16, (int) wb.getMinZ() + 16, (int) wb.getMaxX() - 16, (int) wb.getMaxZ() - 16};
+        List<int[]> towns = new java.util.ArrayList<>();
+        for (Site s : plan.sites()) towns.add(RoadNetwork.footprint(s));
+        Site a = link[0], b = link[1];
+        return new RoadJob(link, new RoadJob.Ends(RoadNetwork.inner(plan, a, b), RoadNetwork.end(plan, a, b), RoadNetwork.end(plan, b, a),
+                RoadNetwork.inner(plan, b, a)), bounds, towns, around);
+    }
+
+    /** Le travail d'une réfection « route@lieu », ou null si l'un des deux n'existe plus. */
+    @Nullable
+    private static RoadJob repair(ServerLevel level, WorldPlan plan, String key) {
+        int at = key.indexOf('@');
+        Site site = plan.byId(Integer.parseInt(key.substring(at + 1)));
+        if (site == null) return null;
+        int[] f = RoadNetwork.footprint(site);
+        // tout ce que le terrassement du lieu a pu recouvrir (la pente de raccord fait 36 blocs)
+        int reach = Math.max(f[2] - f[0], f[3] - f[1]) / 2 + 48;
+        for (Site[] link : RoadNetwork.links(plan)) {
+            if (RoadNetwork.id(link).equals(key.substring(0, at))) return roadJob(level, plan, link, new RoadJob.Around(site.id, site.center.getX(), site.center.getZ(), reach));
+        }
+        return null;
+    }
+
+    /** Un lieu vient d'être bâti : son terrassement a coupé les routes qui y mènent, on en refait les bouts. */
+    private static void siteBuilt(ServerLevel level, SettlementJob job, boolean now) {
+        WorldPlan plan = WorldPlan.get(level);
+        Site site = job.site();
+        job.release(level);
+        site.built = true;
+        plan.markDirty();
+        int[] f = RoadNetwork.footprint(site);
+        int reach = Math.max(f[2] - f[0], f[3] - f[1]) / 2 + 48;
+        for (String id : plan.roadPathIds()) {
+            boolean near = false;
+            for (BlockPos p : plan.roadPath(id)) near |= Math.hypot(p.getX() - site.center.getX(), p.getZ() - site.center.getZ()) < reach;
+            String key = id + "@" + site.id;
+            if (!near || !plan.roadRepairs().add(key) || !now) continue;
+            RoadJob redo = repair(level, plan, key);
+            if (redo == null) {
+                plan.roadRepairs().remove(key);
+                continue;
+            }
+            // tout de suite après la route en cours
+            RoadJob current = ROADS.peekFirst() != null && ROADS.peekFirst().started() ? ROADS.pollFirst() : null;
+            ROADS.addFirst(redo);
+            if (current != null) ROADS.addFirst(current);
+        }
+    }
+
+    /** Le poteau indicateur de la place des lieux bâtis, une fois les grandes routes tracées. */
+    private static void plazaPosts(ServerLevel level, WorldPlan plan) {
+        for (Site[] l : roadLinks(plan)) if (plan.roadPath(RoadNetwork.id(l)) == null && !plan.roadBuilt(RoadNetwork.id(l))) return;
+        for (Site s : plan.sites()) {
+            if (!s.built || !s.kind.populated || s.hall == null || plan.plazaPosts().contains(s.id)) continue;
+            // au bourg, à côté du point d'apparition ; ailleurs, près de l'hôtel de ville
+            BlockPos near = s.kind == SiteKind.BOURG ? level.getSharedSpawnPos().below() : s.hall;
+            if (!level.hasChunksAt(near.offset(-28, 0, -28), near.offset(28, 0, 28))) continue;
+            SignPosts.onPlaza(level, plan, s, near);
+            plan.plazaPosts().add(s.id);
+            plan.markDirty();
+            return;
         }
     }
 
@@ -169,17 +229,6 @@ public final class ColonieWorld {
         }
         if (gates.isEmpty()) gates.add(Direction.SOUTH);
         return gates;
-    }
-
-    /** Où la route touche un lieu : la porte du bourg, le bord (ou la porte) d'une ville. */
-    private static BlockPos roadEnd(WorldPlan plan, Site site, Site other) {
-        if (site.kind == SiteKind.BOURG) {
-            return site.center.relative(axisToward(site.center, other.center), site.radius() + 4 + 14);
-        }
-        Direction d = axisToward(site.center, other.center);
-        Templates.Piece piece = Templates.piece(site.template);
-        int half = piece == null ? site.radius() : (d.getAxis() == Direction.Axis.X ? piece.width() : piece.length()) / 2;
-        return site.center.relative(d, half + 2);
     }
 
     /**
@@ -252,21 +301,26 @@ public final class ColonieWorld {
             RoadJob road = ROADS.peekFirst();
             if (road.run(level, System.nanoTime() + ColonieConfig.BUILD_BUDGET_MS.get() * 1_000_000L)) {
                 ROADS.pollFirst();
-                plan.markRoadBuilt(road.id);
-                ColonieMod.LOGGER.info("Route tracée : {}", road.id);
+                if (road.partial()) {
+                    plan.roadRepairs().remove(road.key());
+                    plan.markDirty();
+                    ColonieMod.LOGGER.info("Bout de route refait : {}", road.key());
+                } else {
+                    plan.markRoadBuilt(road.id);
+                    ColonieMod.LOGGER.info("Route tracée : {}", road.id);
+                }
             }
         }
         if (job != null) {
             long deadline = System.nanoTime() + ColonieConfig.BUILD_BUDGET_MS.get() * 1_000_000L;
             if (job.run(level, deadline)) {
                 JOBS.pollFirst();
-                job.release(level);
-                job.site().built = true;
-                plan.markDirty();
+                siteBuilt(level, job, true);
                 ColonieMod.LOGGER.info("Lieu construit : {} ({})", job.site().name, job.site().kind.id);
             }
         }
         if (time % 20 != 0) return;
+        plazaPosts(level, plan);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (p.level() != level) continue;
             BlockPos pos = p.blockPosition();

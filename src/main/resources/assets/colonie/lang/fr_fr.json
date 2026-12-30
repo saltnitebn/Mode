@@ -1671,5 +1671,7 @@
   "screen.colonie.table.clear.tip": "Il coupe les arbres sans replanter, puis arrache les pousses et les herbes autour de sa hutte.",
   "action.colonie.build": "construit",
   "action.colonie.breed": "s'occupe des bêtes",
-  "action.colonie.clear_land": "désherbe le terrain"
+  "action.colonie.clear_land": "désherbe le terrain",
+  "sign.colonie.capital": "capitale, %s m",
+  "sign.colonie.distance": "%s m"
 }
