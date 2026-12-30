@@ -15,7 +15,7 @@ public final class SkinPainter {
             JOB_COOK = 4, JOB_GUARD = 5, JOB_BUILDER = 6;
     public static final int ROLE_NONE = 0, ROLE_CHEF = 1, ROLE_LORD = 2, ROLE_ABBOT = 3, ROLE_MERCHANT = 4, ROLE_ADVENTURER = 5,
             ROLE_KING = 6, ROLE_POPE = 7, ROLE_PRIEST = 8, ROLE_BARON = 9, ROLE_KNIGHT = 10,
-            ROLE_BANDIT = 11, ROLE_BANDIT_CHIEF = 12, ROLE_TRADER = 13;
+            ROLE_BANDIT = 11, ROLE_BANDIT_CHIEF = 12, ROLE_TRADER = 13, ROLE_GUILD_ADVENTURER = 15;
     public static final int ATTIRE_MONK = 1, ATTIRE_NOBLE = 2;
     /** Tenues des classes de joueur (écran de choix de classe) : {@code CLASS_BASE + PlayerClass.ordinal()}. */
     public static final int CLASS_BASE = 100;
@@ -86,7 +86,7 @@ public final class SkinPainter {
         else if (role == ROLE_CHEF) k = Kind.CHEF;
         else if (role == ROLE_MERCHANT || role == ROLE_TRADER) k = Kind.MERCHANT;
         else if (role == ROLE_BANDIT || role == ROLE_BANDIT_CHIEF) k = Kind.THIEF;
-        else if (role == ROLE_ADVENTURER) k = Kind.ADVENTURER;
+        else if (role == ROLE_ADVENTURER || role == ROLE_GUILD_ADVENTURER) k = Kind.ADVENTURER;
         else if (attire == ATTIRE_MONK && job != JOB_GUARD) k = Kind.MONK;
         else if (attire == ATTIRE_NOBLE) k = Kind.LORD;
         else k = switch (job) {

@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "CCS",
+  " G "
+ ],
+ "key": {
+  "C": {
+   "item": "minecraft:chain"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "G": {
+   "item": "minecraft:gold_ingot"
+  }
+ },
+ "result": {
+  "id": "colonie:guild_sign_merchants",
+  "count": 1
+ }
+}

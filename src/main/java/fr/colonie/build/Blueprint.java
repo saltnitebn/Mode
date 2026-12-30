@@ -30,7 +30,9 @@ public final class Blueprint {
         CEMETERY, DOCK, MINE, RUIN, BARRACKS, DORMITORY, DECOR }
 
     /** Repères pour le peuplement : où placer qui. */
-    public enum MarkerKind { RESIDENT, WORKER, ROLE }
+    public enum MarkerKind { RESIDENT, WORKER, ROLE,
+        /** Le texte d'un panneau du bâtiment (clé de traduction). */
+        SIGN }
 
     public record Marker(MarkerKind kind, BlockPos pos, String data) {}
 

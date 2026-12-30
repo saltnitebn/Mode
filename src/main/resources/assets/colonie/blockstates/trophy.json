@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "colonie:block/trophy"
+  },
+  "facing=east": {
+   "model": "colonie:block/trophy",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "colonie:block/trophy",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "colonie:block/trophy",
+   "y": 270
+  }
+ }
+}

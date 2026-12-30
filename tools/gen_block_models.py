@@ -613,6 +613,274 @@ def grave():
     return model(t, e)
 
 
+# ---------------------------------------------------------------- les guildes
+
+OAK, DARK, IRON, GOLD = "block/spruce_planks", "block/dark_oak_planks", "block/iron_block", "block/gold_block"
+
+
+def contract_board(seed):
+    """Un pan du tableau des contrats, contre le mur : liège, avis de toutes tailles, punaises et sceaux de cire."""
+    t = {"particle": OAK, "cork": "block/stripped_spruce_log", "paper": "block/smooth_quartz", "old": "block/birch_planks",
+         "ink": "block/gray_concrete", "pin": "block/red_concrete", "gold": GOLD}
+    e = [box([0, 0, 14], [16, 16, 16], "#cork")]
+    layouts = [
+        [(1, 8, 6, 7, "#paper"), (8.5, 9, 6, 6, "#old"), (2, 1, 5, 6, "#old"), (8.5, 1, 6.5, 7, "#paper")],
+        [(1, 1, 7, 9, "#paper"), (9, 7.5, 6, 8, "#paper"), (2, 11, 5, 4, "#old"), (9.5, 1, 5, 5.5, "#old")],
+        [(1.5, 6, 6, 9, "#old"), (9, 10, 6, 5, "#paper"), (8.5, 1, 6, 8, "#paper"), (2, 1, 5, 4, "#paper")],
+    ]
+    for i, (x, y, w, h, tex) in enumerate(layouts[seed]):
+        z = 13.75 - (i % 2) * 0.15
+        e.append(box([x, y, z], [x + w, y + h, z + 0.2], tex))
+        for k in range(int((h - 2.5) / 1.25)):  # les lignes d'écriture, la première plus courte et plus grasse
+            yy = y + h - 2 - k * 1.25
+            e.append(box([x + 0.8 + (1 if k == 0 else 0), yy - (0.25 if k == 0 else 0), z - 0.05],
+                         [x + w - 0.8 - (1 if k == 0 else (k * 0.7) % 1.8), yy + 0.35, z], "#ink", skip=("south",)))
+        e.append(box([x + w / 2 - 0.4, y + h - 0.9, z - 0.6], [x + w / 2 + 0.4, y + h - 0.1, z], "#pin"))
+        if i % 2 == seed % 2:  # sceau : contrat important
+            e.append(box([x + w - 1.8, y + 0.4, z - 0.3], [x + w - 0.5, y + 1.7, z], "#gold" if i == 0 else "#pin"))
+    return model(t, e)
+
+
+def weapon_rack():
+    """Râtelier mural : deux épées croisées sous un bouclier rond, une hache et une lance de chaque côté."""
+    t = {"particle": DARK, "wood": DARK, "iron": IRON, "gold": GOLD, "red": "block/red_concrete", "haft": OAK,
+         "sword": "item/iron_sword", "axe": "item/iron_axe"}
+    e = [
+        box([0, 2, 15], [16, 4, 16], "#wood"), box([0, 12, 15], [16, 14, 16], "#wood"),
+        sprite([1, 1, 14.4], [15, 15, 14.4], "#sword"),
+        {"from": [1, 1, 14.1], "to": [15, 15, 14.1], "faces": {
+            "north": {"texture": "#sword", "uv": [0, 0, 16, 16]}, "south": {"texture": "#sword", "uv": [16, 0, 0, 16]}}},
+        # le bouclier
+        box([5, 4, 13], [11, 12, 14], "#iron"), box([4, 5, 13], [12, 11, 14], "#iron"),
+        box([5.5, 5, 12.75], [10.5, 11, 13], "#red"),
+        box([7.5, 4.5, 12.5], [8.5, 11.5, 12.75], "#gold"), box([5, 7.5, 12.5], [11, 8.5, 12.75], "#gold"),
+        box([7, 7, 12], [9, 9, 12.5], "#iron"),
+    ]
+    for x in (0.5, 14.5):
+        e += [box([x, 0, 14], [x + 1, 14, 15], "#haft"), box([x - 0.5, 13, 13.9], [x + 1.5, 15, 15.1], "#iron"),
+              box([x, 15, 14.1], [x + 1, 16, 14.9], "#iron")]
+    return model(t, e)
+
+
+def mug(x, z, side=1):
+    """Une chope cerclée, pleine, sa mousse qui déborde."""
+    return [
+        box([x - 1.5, 0, z - 1.5], [x + 1.5, 4, z + 1.5], "#wood"),
+        box([x - 1.7, 0.6, z - 1.7], [x + 1.7, 1.1, z + 1.7], "#iron"),
+        box([x - 1.7, 2.8, z - 1.7], [x + 1.7, 3.3, z + 1.7], "#iron"),
+        box([x - 1.6, 3.9, z - 1.6], [x + 1.2, 4.7, z + 1.3], "#foam"),
+        box([x + side * 1.5 - (0 if side > 0 else 1.4), 1, z - 0.4], [x + side * 1.5 + (1.4 if side > 0 else 0), 1.6, z + 0.4], "#wood"),
+        box([x + side * 1.5 - (0 if side > 0 else 1.4), 2.8, z - 0.4], [x + side * 1.5 + (1.4 if side > 0 else 0), 3.4, z + 0.4], "#wood"),
+        box([x + side * 2.4 - (0 if side > 0 else 0.5), 1.6, z - 0.4], [x + side * 2.4 + (0.5 if side > 0 else 0), 2.8, z + 0.4], "#wood"),
+    ]
+
+
+def tankards(n):
+    """Ce qui traîne sur une table d'auberge : chopes, assiette et pain, ou carte et dés."""
+    t = {"particle": OAK, "wood": "block/stripped_spruce_log", "iron": IRON, "foam": "block/white_wool", "plate": "block/smooth_stone",
+         "bread": "block/hay_block_side", "meat": "block/brown_terracotta", "paper": "block/birch_planks",
+         "ink": "block/red_concrete", "dice": "block/quartz_block_side"}
+    if n == 0:
+        e = mug(4, 4) + mug(12, 11, -1) + [
+            box([8.5, 0, 2], [14.5, 0.5, 7], "#plate"), box([9.5, 0.5, 3], [13.5, 2.3, 5.8], "#bread"),
+            box([10.2, 2.3, 3.4], [12.8, 2.8, 5.4], "#bread")]
+    elif n == 1:
+        e = mug(12, 4) + [
+            box([1, 0, 6], [10, 0.15, 14], "#paper"), box([2, 0.15, 8], [6, 0.25, 8.4], "#ink"),
+            box([5.6, 0.15, 8.4], [6, 0.25, 11], "#ink"), box([6, 0.15, 10.6], [8.4, 0.25, 11], "#ink"),
+            box([12, 0, 10], [13, 1, 11], "#dice"), box([13.4, 0, 12], [14.4, 1, 13], "#dice")]
+    else:
+        e = mug(4, 11) + mug(8, 13, -1) + mug(12.5, 9) + [
+            box([3, 0, 2], [10, 0.5, 7], "#plate"), box([4.5, 0.5, 3], [8.5, 2.6, 6], "#meat"), box([8.5, 1.2, 4.1], [11, 1.9, 4.8], "#dice")]
+    return model(t, e)
+
+
+def guild_chandelier():
+    """Le grand lustre : une roue de chariot de trois blocs, pendue par ses chaînes, douze bougies dessus."""
+    t = {"particle": DARK, "wood": DARK, "iron": IRON, "candle": "block/candle_lit"}
+    e = [box([-14, 4, 7], [30, 6, 9], "#wood"), box([7, 4, -14], [9, 6, 30], "#wood"),
+         box([5, 3, 5], [11, 7, 11], "#wood"), box([6, 7, 6], [10, 8, 10], "#iron"), box([7.25, 8, 7.25], [8.75, 16, 8.75], "#iron"),
+         box([6.5, 1.5, 6.5], [9.5, 3, 9.5], "#iron")]
+    # la jante, à huit pans
+    e += [box([0, 3.5, -15], [16, 6.5, -12.5], "#wood"), box([0, 3.5, 28.5], [16, 6.5, 31], "#wood"),
+          box([-15, 3.5, 0], [-12.5, 6.5, 16], "#wood"), box([28.5, 3.5, 0], [31, 6.5, 16], "#wood")]
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            cx, cz = 8 + sx * 14.75, 8 + sz * 14.75
+            e.append(box([cx - 9.6, 3.5, cz - 1.25], [cx + 9.6, 6.5, cz + 1.25], "#wood",
+                         rot=r([cx, 5, cz], "y", 45 if sx * sz > 0 else -45)))
+    for x, z in ((-13.75, 2), (-13.75, 14), (29.75, 2), (29.75, 14), (2, -13.75), (14, -13.75), (2, 29.75), (14, 29.75),
+                 (-7, -7), (23, -7), (-7, 23), (23, 23)):
+        e += [box([x - 1.5, 6.5, z - 1.5], [x + 1.5, 7, z + 1.5], "#iron")] + candle(x, 7, z)
+    # les rotations ne doivent pas sortir le bloc de ses bornes (-16..32)
+    for el in e:
+        for k in ("from", "to"):
+            el[k] = [max(-16, min(32, v)) for v in el[k]]
+    return model(t, e)
+
+
+def coins(x, z, n, tex="#gold"):
+    """Une pile de pièces, un peu de travers."""
+    return [box([x - 1.2 + (i * 7 % 3) * 0.15, i * 0.5, z - 1.2 + (i * 5 % 3) * 0.15],
+                [x + 1.2 + (i * 7 % 3) * 0.15, i * 0.5 + 0.42, z + 1.2 + (i * 5 % 3) * 0.15], tex) for i in range(n)]
+
+
+def coin_piles():
+    """La caisse du changeur : piles de pièces d'or et de cuivre, une bourse ouverte, un boulier."""
+    t = {"particle": GOLD, "gold": GOLD, "copper": "block/copper_block", "silver": IRON, "bag": "block/brown_wool",
+         "cord": "block/red_wool", "wood": DARK}
+    e = []
+    for x, z, n, tex in ((2.5, 3, 8, "#gold"), (5.4, 3, 5, "#gold"), (2.5, 6, 4, "#copper"), (5.4, 6, 9, "#silver"), (8.4, 3.2, 3, "#copper")):
+        e += coins(x, z, n, tex)
+    e += [box([9.5, 0, 7], [14.5, 3.5, 12], "#bag"), box([10.2, 3.5, 7.7], [13.8, 4.5, 11.3], "#bag"),
+          box([10, 3.3, 7.5], [14, 3.7, 11.5], "#cord"), box([10.8, 4.4, 8.3], [13.2, 4.9, 10.7], "#gold"),
+          box([12, 0, 4.4], [14, 0.4, 6.4], "#gold")]
+    e += [box([1, 0, 10], [8, 0.8, 10.8], "#wood"), box([1, 4.6, 10], [8, 5.4, 10.8], "#wood"),
+          box([1, 0.8, 10], [1.8, 4.6, 10.8], "#wood"), box([7.2, 0.8, 10], [8, 4.6, 10.8], "#wood")]
+    for i, y in enumerate((1.4, 2.6, 3.8)):
+        e.append(box([1.8, y, 10.3], [7.2, y + 0.2, 10.5], "#silver"))
+        for k in range(3):
+            x = 2 + k * 1.1 + (i + k) % 2 * 1.6
+            e.append(box([x, y - 0.35, 9.95], [x + 0.8, y + 0.55, 10.85], "#cord" if i % 2 else "#gold"))
+    return model(t, e)
+
+
+def reception_bell():
+    """L'accueil : la sonnette de laiton, le registre ouvert, l'encrier et sa plume. On y appelle le maître."""
+    t = {"particle": GOLD, "gold": GOLD, "wood": DARK, "cover": "block/red_wool", "page": "block/smooth_quartz",
+         "ink": "block/gray_concrete", "glass": "block/black_concrete", "feather": "item/feather"}
+    e = [box([1, 0, 2.5], [6.5, 1, 8], "#wood"), box([1.75, 1, 3.25], [5.75, 2.5, 7.25], "#gold"),
+         box([2.25, 2.5, 3.75], [5.25, 3.5, 6.75], "#gold"), box([3.4, 3.5, 4.9], [4.1, 4.4, 5.6], "#wood"),
+         box([7.5, 0, 5], [15.5, 0.4, 14], "#cover"), box([7.9, 0.4, 5.4], [11.4, 1, 13.6], "#page"),
+         box([11.6, 0.4, 5.4], [15.1, 1, 13.6], "#page")]
+    for k in range(5):
+        for x in (8.4, 12.1):
+            e.append(box([x, 1, 6.4 + k * 1.4], [x + 2.6 - (k % 2) * 0.7, 1.05, 6.8 + k * 1.4], "#ink", faces=("up",)))
+    e += [box([2.5, 0, 10.5], [5, 2.2, 13], "#glass"), sprite([2, 2, 11.75], [7, 8, 11.75], "#feather")]
+    return model(t, e)
+
+
+def hanging_sign(kind):
+    """L'enseigne en potence : bras de fer forgé, deux chaînettes, écu de bois peint (épées croisées ou bourse d'or)."""
+    red = kind == "adventurers"
+    t = {"particle": DARK, "iron": "block/anvil", "wood": DARK, "field": "block/red_concrete" if red else "block/blue_concrete",
+         "gold": GOLD, "steel": IRON}
+    e = [box([7, 12, 0], [9, 13.5, 16], "#iron"), box([7, 5, 15], [9, 15, 16], "#iron"), box([7.5, 13.5, 0], [8.5, 15, 1.5], "#gold"),
+         box([7.25, 6, 12.8], [8.75, 12, 14.2], "#iron", rot=r([8, 9, 13.5], "x", -45))]
+    for z in (2, 9.6):
+        e.append(box([7.75, 10, z], [8.25, 12, z + 0.5], "#steel"))
+    # l'écu, visible des deux côtés de la rue
+    for y0, y1, z0, z1 in ((3, 10, 0.5, 11.5), (0, 3, 1.5, 10.5), (-2, 0, 3, 9), (-3.5, -2, 4.75, 7.25)):
+        e.append(box([7.25, y0, z0], [8.75, y1, z1], "#wood"))
+        e.append(box([7, max(y0, -2.7) + (0 if y0 > -3 else 0), z0 + 0.8], [9, y1 - (0.8 if y1 == 10 else 0), z1 - 0.8], "#field"))
+    if red:
+        for a in (45, -45):
+            rot = r([8, 4, 6], "x", a)
+            e += [box([6.7, 0.5, 5.5], [9.3, 9, 6.5], "#steel", rot=rot), box([6.6, 0, 4.2], [9.4, 0.9, 7.8], "#gold", rot=rot),
+                  box([6.65, -1.8, 5.6], [9.35, 0, 6.4], "#wood", rot=rot)]
+    else:
+        e += [box([6.6, 1, 3], [9.4, 5.5, 9], "#gold"), box([6.7, 0.2, 3.8], [9.3, 1, 8.2], "#gold"), box([6.7, 5.5, 4], [9.3, 6.4, 8], "#gold"),
+              box([6.5, 6.4, 4.6], [9.5, 7.1, 7.4], "#wood"), box([6.7, 7.1, 4], [9.3, 8.4, 8], "#gold")]
+    return model(t, e)
+
+
+def trophy():
+    """Trophée de chasse : la tête d'une bête cornue des donjons, sur son écusson."""
+    t = {"particle": DARK, "wood": DARK, "fur": "block/brown_wool", "dark": "block/black_wool", "horn": "block/bone_block_side",
+         "eye": "block/red_concrete", "gold": GOLD}
+    e = [box([3, 2, 15], [13, 14, 16], "#wood"), box([4.5, 0.5, 15], [11.5, 2, 16], "#wood"), box([5.5, 1, 14.8], [10.5, 2, 15], "#gold"),
+         box([5, 4, 10], [11, 11, 15], "#fur"), box([4.5, 5.5, 6], [11.5, 11.5, 11], "#fur"), box([5.5, 5, 2.5], [10.5, 8.5, 6], "#fur"),
+         box([5.8, 6.8, 2.2], [10.2, 8.6, 3.2], "#dark"), box([5.8, 4.2, 3], [10.2, 5, 7], "#dark"),
+         box([4.4, 8.8, 5.8], [6.2, 9.8, 7], "#eye"), box([9.8, 8.8, 5.8], [11.6, 9.8, 7], "#eye"),
+         box([6, 3.9, 2.6], [6.7, 5.6, 3.2], "#horn"), box([9.3, 3.9, 2.6], [10, 5.6, 3.2], "#horn")]
+    for s in (-1, 1):
+        m = lambda a, b: (8 + s * a, 8 + s * b) if s > 0 else (8 + s * b, 8 + s * a)
+        for (a, b), y0, y1, z0, z1 in (((3, 6), 10, 12, 7.5, 9.5), ((5, 7), 11, 14.5, 7.2, 9), ((6, 7.6), 14, 17, 5.8, 7.6), ((6.2, 7.2), 16, 18, 4, 6)):
+            x0, x1 = m(a, b)
+            e.append(box([x0, y0, z0], [x1, y1, z1], "#horn"))
+        x0, x1 = m(3.5, 5.5)
+        e.append(box([x0, 8.5, 9], [x1, 10, 11], "#dark"))
+    return model(t, e)
+
+
+def goods_crate(n):
+    """Une caisse ouverte de marchandises : pommes, étoffes roulées ou fioles."""
+    t = {"particle": OAK, "wood": OAK, "edge": DARK, "straw": "block/hay_block_top", "a": ("block/red_concrete", "block/blue_wool", "block/lime_stained_glass")[n],
+         "b": ("block/lime_concrete", "block/yellow_wool", "block/purple_concrete")[n], "c": ("block/orange_concrete", "block/red_wool", "block/light_blue_concrete")[n],
+         "cork": DARK}
+    e = [box([1, 0, 1], [15, 1, 15], "#wood"), box([1, 1, 1], [15, 9, 2], "#wood"), box([1, 1, 14], [15, 9, 15], "#wood"),
+         box([1, 1, 2], [2, 9, 14], "#wood"), box([14, 1, 2], [15, 9, 14], "#wood"), box([2, 1, 2], [14, 7, 14], "#straw")]
+    for x in (0.5, 14):
+        for z in (0.5, 14):
+            e.append(box([x, 0, z], [x + 1.5, 10, z + 1.5], "#edge"))
+    e += [box([2, 3.5, 0.6], [14, 5, 1], "#edge"), box([2, 3.5, 15], [14, 5, 15.4], "#edge")]
+    tex = ("#a", "#b", "#c")
+    if n == 0:
+        for i in range(12):
+            x, z = 2.6 + (i % 4) * 2.9, 2.8 + (i // 4) * 3.8
+            y = 6.5 + (i * 5 % 3) * 0.6
+            e += [box([x, y, z], [x + 2.5, y + 2.5, z + 2.5], tex[(i * 7) % 3]), box([x + 1.1, y + 2.5, z + 1.1], [x + 1.4, y + 3.1, z + 1.4], "#edge")]
+    elif n == 1:
+        for i in range(4):
+            x = 2.3 + i * 2.95
+            e += [box([x, 7, 0], [x + 2.6, 9.6, 16], tex[i % 3]), box([x + 0.9, 7.9, -0.3], [x + 1.7, 8.7, 16.3], "#cork")]
+        for i in range(3):
+            e.append(box([3.7 + i * 2.95, 9.6, 1], [6.3 + i * 2.95, 12.2, 15], tex[(i + 1) % 3]))
+    else:
+        for i in range(9):
+            x, z = 3 + (i % 3) * 3.7, 3 + (i // 3) * 3.7
+            e += [box([x, 7, z], [x + 2.6, 9.8, z + 2.6], tex[(i * 2 + i // 3) % 3]), box([x + 0.8, 9.8, z + 0.8], [x + 1.8, 11.4, z + 1.8], tex[(i * 2 + i // 3) % 3]),
+                  box([x + 0.7, 11.4, z + 0.7], [x + 1.9, 12, z + 1.9], "#cork")]
+    return model(t, e)
+
+
+GUILD_BLOCKS = {  # bloc -> ses variantes (tirées au hasard d'après la position), recette (motif, clés)
+    "contract_board": ([lambda i=i: contract_board(i) for i in range(3)], ["SPS", "PPP"], {"S": "stick", "P": "paper"}),
+    "weapon_rack": ([weapon_rack], ["SIS", " S "], {"S": "stick", "I": "iron_sword"}),
+    "tankards": ([lambda i=i: tankards(i) for i in range(3)], ["S S", "SSS"], {"S": "stick"}),
+    "guild_chandelier": ([guild_chandelier], [" C ", "BSB", "SBS"], {"C": "chain", "B": "candle", "S": "stick"}),
+    "coin_piles": ([coin_piles], ["GGG", " L "], {"G": "gold_nugget", "L": "leather"}),
+    "reception_bell": ([reception_bell], [" G ", "BSF"], {"G": "gold_ingot", "B": "book", "S": "stick", "F": "feather"}),
+    "guild_sign_adventurers": ([lambda: hanging_sign("adventurers")], ["CCS", " R "], {"C": "chain", "S": "stick", "R": "shield"}),
+    "guild_sign_merchants": ([lambda: hanging_sign("merchants")], ["CCS", " G "], {"C": "chain", "S": "stick", "G": "gold_ingot"}),
+    "trophy": ([trophy], ["BLB", " S "], {"B": "bone", "L": "leather", "S": "stick"}),
+    "goods_crate": ([lambda i=i: goods_crate(i) for i in range(3)], ["S S", "SWS"], {"S": "stick", "W": "wheat"}),
+}
+
+
+def guild_files():
+    """États, objets, butin (le bloc lui-même) et recettes des meubles des guildes."""
+    res = os.path.join(ROOT, "..", "..")
+    data = os.path.join(res, "..", "..", "data", "colonie")
+
+    def dump(path, obj):
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(obj, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+
+    for name, (variants, pattern, key) in GUILD_BLOCKS.items():
+        ids = [name if i == 0 else f"{name}_{i}" for i in range(len(variants))]
+        for mid, fn in zip(ids, variants):
+            dump(os.path.join(ROOT, mid + ".json"), fn())
+        states = {}
+        for i, d in enumerate(("north", "east", "south", "west")):
+            v = [{"model": f"colonie:block/{m}", **({"y": i * 90} if i else {})} for m in ids]
+            states[f"facing={d}"] = v if len(v) > 1 else v[0]
+        dump(os.path.join(res, "blockstates", name + ".json"), {"variants": states})
+        item = {"parent": f"colonie:block/{name}"}
+        if name == "guild_chandelier":  # trois blocs de large : réduit dans l'inventaire
+            item["display"] = {"gui": {"rotation": [30, 225, 0], "scale": [0.22, 0.22, 0.22]},
+                               "firstperson_righthand": {"scale": [0.15, 0.15, 0.15]}, "thirdperson_righthand": {"scale": [0.15, 0.15, 0.15]},
+                               "ground": {"scale": [0.12, 0.12, 0.12]}, "fixed": {"scale": [0.3, 0.3, 0.3]}}
+        dump(os.path.join(res, "models", "item", name + ".json"), item)
+        dump(os.path.join(data, "loot_table", "blocks", name + ".json"), {"type": "minecraft:block", "pools": [{
+            "rolls": 1.0, "bonus_rolls": 0.0, "entries": [{"type": "minecraft:item", "name": f"colonie:{name}"}],
+            "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+        dump(os.path.join(data, "recipe", name + ".json"), {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": pattern,
+             "key": {k: {"item": f"minecraft:{v}"} for k, v in key.items()}, "result": {"id": f"colonie:{name}", "count": 1}})
+        print("écrit", name)
+
+
 MODELS = {
     "town_hall": town_hall, "hut_smith": hut_smith, "hut_lumberjack": hut_lumberjack, "hut_miner": hut_miner,
     "hut_farmer": hut_farmer, "hut_cook": hut_cook, "hut_guard": hut_guard, "hut_builder": hut_builder,
@@ -627,3 +895,4 @@ if __name__ == "__main__":
             json.dump(fn(), f, ensure_ascii=False, indent=1)
             f.write("\n")
         print("écrit", os.path.relpath(path))
+    guild_files()

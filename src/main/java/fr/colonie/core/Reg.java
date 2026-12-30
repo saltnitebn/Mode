@@ -85,7 +85,42 @@ public final class Reg {
     public static final RegistryObject<GraveBlock> GRAVE = block("grave", GraveBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.0f).sound(SoundType.STONE).noOcclusion());
 
+    // ---- les meubles des guildes ----
+    private static RegistryObject<fr.colonie.colony.block.GuildDecorBlock> decor(String name, fr.colonie.colony.block.GuildDecorBlock.Use use,
+                                                                                 int light, double... box) {
+        return block(name, p -> new fr.colonie.colony.block.GuildDecorBlock(p, use, box),
+                BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> light));
+    }
+
+    /** Le tableau des contrats (clic : ceux de la guilde). */
+    public static final RegistryObject<fr.colonie.colony.block.GuildDecorBlock> CONTRACT_BOARD = decor("contract_board",
+            fr.colonie.colony.block.GuildDecorBlock.Use.CONTRACTS, 0, 0, 0, 13, 16, 16, 16);
+    public static final RegistryObject<fr.colonie.colony.block.GuildDecorBlock> WEAPON_RACK = decor("weapon_rack",
+            fr.colonie.colony.block.GuildDecorBlock.Use.NONE, 0, 0, 0, 12, 16, 16, 16);
+    public static final RegistryObject<fr.colonie.colony.block.GuildDecorBlock> TANKARDS = decor("tankards",
+            fr.colonie.colony.block.GuildDecorBlock.Use.NONE, 0, 1, 0, 1, 15, 5, 15);
+    /** Le lustre, trois blocs de large. */
+    public static final RegistryObject<fr.colonie.colony.block.GuildDecorBlock> GUILD_CHANDELIER = decor("guild_chandelier",
+            fr.colonie.colony.block.GuildDecorBlock.Use.NONE, 15, 4, 2, 4, 12, 16, 12);
+    public static final RegistryObject<fr.colonie.colony.block.GuildDecorBlock> COIN_PILES = decor("coin_piles",
+            fr.colonie.colony.block.GuildDecorBlock.Use.NONE, 0, 1, 0, 1, 15, 5, 13);
+    /** La sonnette de l'accueil (clic : appelle le maître). */
+    public static final RegistryObject<fr.colonie.colony.block.GuildDecorBlock> RECEPTION_BELL = decor("reception_bell",
+            fr.colonie.colony.block.GuildDecorBlock.Use.BELL, 0, 1, 0, 2, 16, 5, 14);
+    public static final RegistryObject<fr.colonie.colony.block.GuildDecorBlock> GUILD_SIGN_ADVENTURERS = decor("guild_sign_adventurers",
+            fr.colonie.colony.block.GuildDecorBlock.Use.NONE, 0, 6, 0, 0, 10, 15, 16);
+    public static final RegistryObject<fr.colonie.colony.block.GuildDecorBlock> GUILD_SIGN_MERCHANTS = decor("guild_sign_merchants",
+            fr.colonie.colony.block.GuildDecorBlock.Use.NONE, 0, 6, 0, 0, 10, 15, 16);
+    public static final RegistryObject<fr.colonie.colony.block.GuildDecorBlock> TROPHY = decor("trophy",
+            fr.colonie.colony.block.GuildDecorBlock.Use.NONE, 0, 3, 1, 2, 13, 15, 16);
+    public static final RegistryObject<fr.colonie.colony.block.GuildDecorBlock> GOODS_CRATE = decor("goods_crate",
+            fr.colonie.colony.block.GuildDecorBlock.Use.NONE, 0, 1, 0, 1, 15, 10, 15);
+
     // ---- objets ----
+    private static final java.util.List<RegistryObject<BlockItem>> GUILD_ITEMS = java.util.stream.Stream.of(
+            CONTRACT_BOARD, WEAPON_RACK, TANKARDS, GUILD_CHANDELIER, COIN_PILES, RECEPTION_BELL, GUILD_SIGN_ADVENTURERS, GUILD_SIGN_MERCHANTS, TROPHY, GOODS_CRATE)
+            .map(b -> blockItem(b.getId().getPath(), b)).toList();
+
     public static final RegistryObject<BlockItem> TOWN_HALL_ITEM = blockItem("town_hall", TOWN_HALL);
     public static final RegistryObject<BlockItem> HUT_LUMBERJACK_ITEM = blockItem("hut_lumberjack", HUT_LUMBERJACK);
     public static final RegistryObject<BlockItem> HUT_MINER_ITEM = blockItem("hut_miner", HUT_MINER);
@@ -184,6 +219,7 @@ public final class Reg {
                         output.accept(FOURGON.get());
                         output.accept(COACH.get());
                         output.accept(CEMETERY_ITEM.get());
+                        GUILD_ITEMS.forEach(i -> output.accept(i.get()));
                         output.accept(COLONIST_SPAWN_EGG.get());
                     })
                     .build());

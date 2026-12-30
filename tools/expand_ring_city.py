@@ -339,6 +339,31 @@ def main():
                 used[z, x] = True
     print(f'caserne : coin {bx}, {bz} (par rapport au centre {bx - NC}, {bz - NC}), {BW}×{BL}')
 
+    # terrains des deux guildes (posées par le mod, GuildHalls) : face à face de part et d'autre de l'avenue de
+    # l'ouest, juste après la porte
+    GW, GL = 20, 22
+    # la ruelle qui longe les maisons voisines peut être rétrécie d'un bloc, pas plus
+    clear = free & ~avenue & ~ronde & ~plaza & ~ndimage.binary_dilation(owner != 0, iterations=1)
+    for name, z_near, side in (('aventuriers', NC - AVENUE - 2, -1), ('marchands', NC + AVENUE + 2, 1)):
+        best = None
+        for off in range(0, 12):
+            z0 = z_near + off * side - (GL - 1 if side < 0 else 0)
+            for x0 in range(5, NC - hx - GW):
+                if clear[z0:z0 + GL, x0:x0 + GW].all() and (best is None or (off, x0) < best):
+                    best = (off, x0, z0)
+        if best is None:
+            raise SystemExit(f'pas de place pour la guilde des {name}')
+        off, gx0, gz0 = best
+        used[gz0 - 2:gz0 + GL + 2, gx0 - 2:gx0 + GW + 2] = True
+        # parvis de gravier entre la façade et l'avenue
+        for k in range(0, off + 2):
+            z = z_near + (k - 2 + 1) * side
+            for x in range(gx0 + 4, gx0 + GW - 4):
+                if owner[z, x] == 0:
+                    nb[G, z, x], nd[G, z, x] = GRAVEL, 0
+                    nb[G + 1:G + 6, z, x] = 0
+        print(f'guilde des {name} : coin {gx0}, {gz0}, {GW}×{GL}')
+
     def room(x0, z0, w, l, margin=1):
         if x0 - margin < 0 or z0 - margin < 0 or x0 + w + margin > NW or z0 + l + margin > NW:
             return False

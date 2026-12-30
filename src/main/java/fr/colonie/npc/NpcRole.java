@@ -29,7 +29,9 @@ public enum NpcRole {
     /** Marchand ambulant d'une caravane. */
     TRADER("trader"),
     /** Cocher : conduit le carrosse d'un joueur ou d'une compagnie de transport. */
-    COACHMAN("coachman");
+    COACHMAN("coachman"),
+    /** Aventurier : vit à la guilde des aventuriers, se loue comme compagnon ou mercenaire. */
+    ADVENTURER("adventurer");
 
     public final String id;
 
@@ -43,7 +45,7 @@ public enum NpcRole {
 
     /** Au féminin quand il existe (reine, baronne, chevalière). */
     public Component displayName(boolean female) {
-        if (female && (this == KING || this == BARON || this == KNIGHT || this == LORD)) {
+        if (female && (this == KING || this == BARON || this == KNIGHT || this == LORD || this == ADVENTURER)) {
             return Component.translatable("role.colonie." + id + ".female");
         }
         return displayName();
