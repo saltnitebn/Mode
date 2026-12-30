@@ -21,7 +21,7 @@ import net.minecraftforge.network.PacketDistributor;
 public final class ColonieNetwork {
     private ColonieNetwork() {}
 
-    public static final int VERSION = 10;
+    public static final int VERSION = 11;
 
     /** {@link QuestActionPayload#entityId()} spécial : abandonner la quête depuis le journal. */
     public static final int ABANDON = -1;
@@ -49,6 +49,7 @@ public final class ColonieNetwork {
                 .addMain(GuildScreenPayload.TYPE, play(GuildScreenPayload.STREAM_CODEC), (payload, ctx) -> ClientHooks.openGuild(payload.tag()))
                 .addMain(GuildHologramPayload.TYPE, play(GuildHologramPayload.STREAM_CODEC), (payload, ctx) -> ClientHooks.hologram(payload.tag()))
                 .addMain(HallScreenPayload.TYPE, HallScreenPayload.STREAM_CODEC, (payload, ctx) -> ClientHooks.openHall(payload))
+                .addMain(TradeScreenPayload.TYPE, TradeScreenPayload.STREAM_CODEC, (payload, ctx) -> ClientHooks.openTrade(payload))
                 .serverbound()
                 .addMain(ChooseClassPayload.TYPE, play(ChooseClassPayload.STREAM_CODEC), (payload, ctx) -> {
                     PlayerClass c = PlayerClass.byId(payload.classId());
@@ -74,6 +75,10 @@ public final class ColonieNetwork {
                 .addMain(HallActionPayload.TYPE, play(HallActionPayload.STREAM_CODEC), (payload, ctx) -> {
                     ServerPlayer sp = ctx.getSender();
                     if (sp != null) fr.colonie.colony.HallMenu.handle(sp, payload);
+                })
+                .addMain(TradeActionPayload.TYPE, play(TradeActionPayload.STREAM_CODEC), (payload, ctx) -> {
+                    ServerPlayer sp = ctx.getSender();
+                    if (sp != null) fr.colonie.social.TradeMenu.handle(sp, payload);
                 })
                 .addMain(RequestJournalPayload.TYPE, play(RequestJournalPayload.STREAM_CODEC), (payload, ctx) -> {
                     ServerPlayer sp = ctx.getSender();

@@ -518,3 +518,17 @@ Chaque habitant mangeait l'équivalent de quatre pains par jour, soit environ 38
 n'a qu'une centaine de cultures : les réserves de départ duraient trois jours, puis plus rien. La faim avance maintenant
 quatre fois moins vite, un pain par personne et par jour (`npc/ColonistEntity.FOOD_PER_MINUTE`).
 Essai : six jours sans joueur (1 affamé sur 34, contre 33 sur 34 avant), puis trois jours avec un joueur connecté (0 à 2 affamés).
+
+# Suivi : de vraies échoppes d'échange (30 décembre 2026)
+
+| Demande de Nathan | État | Où |
+| --- | --- | --- |
+| Un bloc d'échange en 3D : on clique dessus au lieu de cliquer sur le marchand ou d'ouvrir son coffre | Fait, testé en jeu : la **balance de marchand**, posée sur un tonneau du comptoir, ouvre un écran « À vendre à l'échoppe » / « Ce que vous pouvez vendre ». Le panneau (et, dans les villes, le coffre) ouvre le même écran ; accroupi, le coffre s'ouvre et se servir reste un vol. Le marchand peut être absent. La fiche du marchand mène à son comptoir | `colony/block/TradeCounterBlock`, `social/TradeMenu`, `social/Commerce`, `client/TradeScreen` |
+| Pas d'échoppe sans le modèle de la photo | Fait, testé en jeu : coffre simple entre deux tonneaux, balance sur l'un d'eux, auvent rouge-blanc-rouge-blanc-rouge devant et trois blocs plus haut, places libres devant et derrière. S'il manque quelque chose, l'échoppe ferme (plus de panneau, plus de vente) et la hutte ou la balance dit quoi | `social/Shops.check`, `build/Buildings.counter` et `awning` (les deux vont ensemble) |
+| Pas trois échoppes en trois centimètres | Fait : 7 blocs au moins entre deux comptoirs ouverts, 11 entre deux boutiques bâties ; les 4 étals décoratifs des places sont supprimés ; un marchand ne pose plus de coffre n'importe où ; pas plus de marchands que d'échoppes | `Shops.crowded`, `SettlementJob.tryPlace`, `TownLife.want` |
+| Tout le monde peut avoir une échoppe | Forgeron, cuisinier et artisan ont le même comptoir en façade de leur atelier : leur table de métier y tient lieu de coffre | `Buildings.workshop` |
+| De vraies échoppes dans la cathédrale | Fait, vu en jeu : six échoppes adossées aux murs des bas-côtés, la septième dehors ; trois dans le village fait à la main | `world/TownStalls` |
+| Habitants entassés dans la cathédrale (vu en essai) | L'hôtel de ville était posé sur le toit de la cathédrale, ses habitants vivaient autour : il est maintenant à hauteur de rue | `SettlementJob.findHallSpot` |
+
+Recette de la balance : bâton, lingot de fer, bâton, sur trois planches. Les villes déjà bâties des anciens mondes gardent
+leurs boutiques (remises au modèle si le comptoir est là) ; la cathédrale demande un nouveau monde.

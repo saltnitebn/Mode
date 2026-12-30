@@ -26,8 +26,6 @@ public final class Buildings {
 
     private static final Block[] BEDS = {Blocks.RED_BED, Blocks.BLUE_BED, Blocks.WHITE_BED, Blocks.YELLOW_BED,
             Blocks.GREEN_BED, Blocks.BROWN_BED, Blocks.LIGHT_GRAY_BED, Blocks.ORANGE_BED};
-    private static final Block[] WOOLS = {Blocks.RED_WOOL, Blocks.BLUE_WOOL, Blocks.WHITE_WOOL, Blocks.YELLOW_WOOL,
-            Blocks.GREEN_WOOL, Blocks.ORANGE_WOOL, Blocks.PURPLE_WOOL, Blocks.CYAN_WOOL};
 
     private static Block bed(RandomSource r) {
         return BEDS[r.nextInt(BEDS.length)];
@@ -207,10 +205,20 @@ public final class Buildings {
         int w = 7 + r.nextInt(2), d = 7;
         Blueprint b = new Blueprint("atelier_" + job.id(), Blueprint.Use.WORKSHOP, w, 11, d);
         b.job = job;
+        boolean shop = fr.colonie.social.Trades.shopkeeper(job); // il vend ce qu'il fait : façade d'échoppe
+        if (shop) b.doorX = 1;
         shell(b, p, r, false, job == JobType.SMITH || job == JobType.GUARD);
-        int hx = w / 2, hz = d - 2;
-        b.set(hx, 1, hz, hut(job).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
-        b.marker(Blueprint.MarkerKind.WORKER, hx, 1, hz - 1, job.id());
+        BlockState hut = hut(job).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        if (shop) {
+            // sa table de métier tient lieu de coffre au comptoir : c'est là qu'est rangé ce qu'il vend
+            counter(b, SHOP_X, 0, hut);
+            shopFront(b, p);
+            b.marker(Blueprint.MarkerKind.WORKER, SHOP_X, 1, 1, job.id());
+        } else {
+            int hx = w / 2, hz = d - 2;
+            b.set(hx, 1, hz, hut);
+            b.marker(Blueprint.MarkerKind.WORKER, hx, 1, hz - 1, job.id());
+        }
         b.bed(1, 1, d - 2, Direction.NORTH, bed(r));
         b.set(w - 2, 1, 1, lantern());
         switch (job) {
@@ -275,12 +283,52 @@ public final class Buildings {
         return b;
     }
 
+    // ================= échoppes =================
+
+    /** Milieu du comptoir dans la façade d'une boutique (la porte est en x = 1). */
+    private static final int SHOP_X = 4;
+
+    /**
+     * Le comptoir, le même pour toutes les échoppes, tourné vers le nord : {@code container} (le coffre du marchand ou la
+     * table de métier de l'artisan) entre deux tonneaux, la balance sur l'un d'eux, une baie ouverte au-dessus.
+     * {@code Shops.check} vérifie ce modèle : les deux vont ensemble.
+     */
+    private static void counter(Blueprint b, int cx, int z, BlockState container) {
+        BlockState barrel = Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP);
+        b.set(cx - 1, 1, z, barrel);
+        b.set(cx, 1, z, container);
+        b.set(cx + 1, 1, z, barrel);
+        b.air(cx - 1, 2, z, cx + 1, 3, z);
+        b.set(cx + 1, 2, z, Reg.TRADE_COUNTER.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+    }
+
+    /** L'auvent de toile rouge et blanche, cinq blocs de large, trois au-dessus du comptoir, sur deux poteaux. */
+    private static void awning(Blueprint b, Palette p, int cx, int z) {
+        for (int i = -2; i <= 2; i++) b.set(cx + i, 4, z, (i & 1) == 0 ? Blocks.RED_WOOL : Blocks.WHITE_WOOL);
+        b.fill(cx - 2, 1, z, cx - 2, 3, z, p.fence());
+        b.fill(cx + 2, 1, z, cx + 2, 3, z, p.fence());
+    }
+
+    /** L'auvent d'une boutique : devant la façade (la porte reste dégagée). */
+    private static void shopFront(Blueprint b, Palette p) {
+        awning(b, p, SHOP_X, -1);
+    }
+
+    private static BlockState counterChest() {
+        return Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+    }
+
+    /** Ce plan a-t-il un comptoir d'échoppe ? (deux échoppes ne se bâtissent pas côte à côte) */
+    public static boolean isShop(Blueprint b) {
+        return b.job != null && fr.colonie.social.Trades.shopkeeper(b.job);
+    }
+
     /**
      * L'échoppe du marchand : une boutique sur rue. La façade est percée d'un comptoir ouvert sous un auvent de toile ;
-     * sur le comptoir, le seul coffre de la boutique, celui de la marchandise (le panneau « Échoppe de … » se pose
-     * dessus, et les quatre plus belles pièces du stock s'y voient). Le marchand se tient derrière, son bloc de métier
-     * à portée de main, et dort au fond de la boutique. Tonneaux et caisses ne sont que du décor : tout ce qui se vend
-     * est dans le coffre du comptoir, et rien d'autre.
+     * sur le comptoir, le seul coffre de la boutique, celui de la marchandise (le panneau du métier se pose
+     * dessus, et les quatre plus belles pièces du stock s'y voient), et la balance où l'on vient échanger. Le marchand
+     * se tient derrière, son bloc de métier à portée de main, et dort au fond de la boutique. Tonneaux et caisses ne
+     * sont que du décor : tout ce qui se vend est dans le coffre du comptoir, et rien d'autre.
      */
     public static Blueprint shop(Palette p, RandomSource r) {
         int w = 7, d = 7;
@@ -288,27 +336,50 @@ public final class Buildings {
         b.job = JobType.MERCHANT;
         b.doorX = 1;
         shell(b, p, r, false, false);
-        // le comptoir : coffre au milieu (ouvert sur la rue), tonneaux de part et d'autre, une baie au-dessus
-        int cx = 4;
-        b.set(cx - 1, 1, 0, Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
-        b.set(cx, 1, 0, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
-        b.set(cx + 1, 1, 0, Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
-        b.air(cx - 1, 2, 0, cx + 1, 3, 0);
-        // auvent rayé sur deux poteaux, devant la baie (la porte reste dégagée)
-        Block wool = WOOLS[r.nextInt(WOOLS.length)];
-        for (int x = cx - 2; x <= cx + 2; x++) b.set(x, 4, -1, (x & 1) == 0 ? wool : Blocks.WHITE_WOOL);
-        b.fill(cx - 2, 1, -1, cx - 2, 3, -1, p.fence());
-        b.fill(cx + 2, 1, -1, cx + 2, 3, -1, p.fence());
+        counter(b, SHOP_X, 0, counterChest());
+        shopFront(b, p);
         // le marchand derrière son comptoir, son bloc de métier à côté
-        b.set(cx + 1, 1, 1, hut(JobType.MERCHANT).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
-        b.marker(Blueprint.MarkerKind.WORKER, cx, 1, 1, JobType.MERCHANT.id());
-        // l'arrière-boutique : son lit, sa balance (lutrin = livre de comptes), des tonneaux de réserve
+        b.set(SHOP_X + 1, 1, 1, hut(JobType.MERCHANT).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        b.marker(Blueprint.MarkerKind.WORKER, SHOP_X, 1, 1, JobType.MERCHANT.id());
+        // l'arrière-boutique : son lit, son livre de comptes (lutrin), des tonneaux de réserve
         b.bed(1, 1, d - 2, Direction.NORTH, bed(r));
         b.set(w - 2, 1, d - 2, Blocks.BARREL);
         b.set(w - 2, 2, d - 2, Blocks.BARREL);
         b.set(w - 2, 1, d - 3, Blocks.LECTERN.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
         b.set(w - 2, 3, d - 2, lantern());
         b.set(2, 1, d - 2, lantern());
+        return b;
+    }
+
+    /**
+     * La même échoppe sans la maison : l'auvent sur ses poteaux, le comptoir, le vendeur derrière, un petit toit. Pour
+     * les halles, la nef de la cathédrale, une place. {@code ground} faux : posée telle quelle sur un sol déjà fait.
+     */
+    public static Blueprint marketStall(Palette p, JobType job, boolean ground) {
+        int w = 5, d = 4, cx = 2;
+        Blueprint b = new Blueprint("etal_" + job.id(), Blueprint.Use.MARKET, w, 6, d);
+        b.job = job;
+        b.doorX = cx;
+        b.foundation = ground;
+        b.clearAbove = ground;
+        b.foundationBlock = p.foundation().defaultBlockState();
+        if (ground) b.fill(0, 0, 0, w - 1, 0, d - 1, p.path());
+        BlockState hut = hut(job).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        boolean merchant = job == JobType.MERCHANT;
+        awning(b, p, cx, 0);
+        counter(b, cx, 1, merchant ? counterChest() : hut);
+        // les côtés fermés d'une barrière, le fond garni ; on entre par le côté droit, derrière le comptoir
+        b.set(0, 1, 1, p.fence());
+        b.set(w - 1, 1, 1, p.fence());
+        b.set(0, 1, 2, p.fence());
+        b.fill(0, 1, 3, 0, 4, 3, p.fence());
+        b.fill(w - 1, 1, 3, w - 1, 4, 3, p.fence());
+        b.set(1, 1, 3, Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.NORTH));
+        b.set(3, 1, 3, merchant ? hut : job == JobType.ARTISAN ? Blocks.FLETCHING_TABLE.defaultBlockState()
+                : Blocks.FURNACE.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        b.fill(0, 5, 0, w - 1, 5, d - 1, Blueprint.slab(p.roofSlab(), false));
+        b.set(cx, 4, 2, hanging());
+        b.marker(Blueprint.MarkerKind.WORKER, cx, 1, 2, job.id());
         return b;
     }
 
@@ -382,21 +453,6 @@ public final class Buildings {
         b.set(2, 3, 2, hanging());
         b.doorX = 2;
         b.foundationBlock = stone;
-        return b;
-    }
-
-    public static Blueprint stall(Palette p, RandomSource r) {
-        Blueprint b = new Blueprint("etal", Blueprint.Use.MARKET, 4, 5, 3);
-        b.fill(0, 0, 0, 3, 0, 2, p.path());
-        for (int[] c : new int[][]{{0, 0}, {3, 0}, {0, 2}, {3, 2}}) b.fill(c[0], 1, c[1], c[0], 2, c[1], p.fence());
-        Block wool = WOOLS[r.nextInt(WOOLS.length)];
-        b.fill(0, 3, 0, 3, 3, 2, wool);
-        b.set(1, 1, 1, Blocks.BARREL);
-        b.set(2, 1, 1, r.nextBoolean() ? Blocks.CHEST.defaultBlockState() : Blocks.HAY_BLOCK.defaultBlockState());
-        b.set(1, 1, 0, p.slab());
-        b.set(2, 1, 0, p.slab());
-        b.doorX = 1;
-        b.foundationBlock = p.foundation().defaultBlockState();
         return b;
     }
 

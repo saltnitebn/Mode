@@ -42,6 +42,12 @@ public final class ClientHooks {
         else mc.setScreen(new HallScreen(payload));
     }
 
+    public static void openTrade(fr.colonie.core.network.TradeScreenPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof TradeScreen ts && ts.stall().equals(payload.stall())) ts.update(payload);
+        else mc.setScreen(new TradeScreen(payload));
+    }
+
     /** Guilde des bâtisseurs : le plan reçu pour l'hologramme du parchemin. */
     public static void hologram(CompoundTag tag) {
         Hologram.receive(tag);
