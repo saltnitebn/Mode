@@ -134,14 +134,20 @@ public final class Farmsteads implements BuildTask {
         }
         double climb = Math.abs(sum / 9.0 - job.hall.getY());
         if (climb > (wide ? 60 : 26)) return;
-        // le chemin de la ville : un ruisseau passe encore, pas un bras de mer (il n'y a pas de pont)
-        double dx = site.center.getX() - s.x, dz = site.center.getZ() - s.z, l = Math.max(1, Math.hypot(dx, dz));
-        int wet = 0;
-        for (int d = 14; d <= (wide ? GAP + 104 : GAP + 50) && d < l; d += 6) {
-            int x = s.x + (int) (dx / l * d), z = s.z + (int) (dz / l * d);
-            if (terrain.water(x, z, terrain.surface(x, z)) && ++wet > 2) return;
-        }
+        int wet = wetWay(terrain, site, s.x, s.z, wide ? GAP + 104 : GAP + 50);
+        if (wet > 2) return;
         open.add(new Spot(s.x, s.z, s.front, s.score + (max - min) * 6 + climb * 1.5 + wet * 15));
+    }
+
+    /** L'eau sur le chemin de la ville (un relevé tous les 6 blocs) : un ruisseau passe encore, pas un bras de mer (il n'y a pas de pont). */
+    private static int wetWay(Terrain terrain, Site site, int fx, int fz, int reach) {
+        double dx = site.center.getX() - fx, dz = site.center.getZ() - fz, l = Math.max(1, Math.hypot(dx, dz));
+        int wet = 0;
+        for (int d = 14; d <= reach && d < l && wet <= 2; d += 6) {
+            int x = fx + (int) (dx / l * d), z = fz + (int) (dz / l * d);
+            if (terrain.water(x, z, terrain.surface(x, z))) wet++;
+        }
+        return wet;
     }
 
     /** Terrasse le terrain, pose la ferme, et trace le chemin jusqu'à la ville. */
@@ -304,11 +310,13 @@ public final class Farmsteads implements BuildTask {
         if (site == null) return null;
         List<Spot> spots = ring(level, site, level.random, 0);
         spots.sort(Comparator.comparingDouble(Spot::score));
+        Terrain terrain = new Terrain(level);
         for (Spot s : spots) {
             Rotation rot = Blueprint.rotationFor(s.front);
             BlockPos origin = origin(s, rot);
             Integer y = flat(level, new Farm(origin, rot, new int[4]).footprint(1));
-            if (y != null) return new ConstructionService.Placed(origin.atY(y), rot);
+            // de l'autre côté d'un bras de mer, ni le bâtisseur ni la famille n'arriveraient jamais
+            if (y != null && wetWay(terrain, site, s.x, s.z, GAP + 50) <= 2) return new ConstructionService.Placed(origin.atY(y), rot);
         }
         return null;
     }
