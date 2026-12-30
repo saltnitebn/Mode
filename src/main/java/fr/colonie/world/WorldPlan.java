@@ -35,6 +35,44 @@ public class WorldPlan extends SavedData {
         setDirty();
     }
 
+    java.util.Collection<List<BlockPos>> roadPaths() {
+        return roadPaths.values();
+    }
+
+    java.util.Set<String> roadPathIds() {
+        return roadPaths.keySet();
+    }
+
+    /** Version du réseau : les routes d'un monde plus ancien (qui suivaient les trous) sont refaites sur leur tracé. */
+    static final int ROADS_VERSION = 2;
+    private int roadsVersion = ROADS_VERSION;
+
+    void upgradeRoads() {
+        if (roadsVersion >= ROADS_VERSION) return;
+        roadsVersion = ROADS_VERSION;
+        builtRoads.clear();
+        setDirty();
+    }
+
+    /** Tronçons à refaire (« route@lieu ») : un lieu vient d'être bâti sur le bout de la route. */
+    private final java.util.Set<String> roadRepairs = new java.util.LinkedHashSet<>();
+
+    java.util.Set<String> roadRepairs() {
+        return roadRepairs;
+    }
+
+    /** Pied des poteaux indicateurs, et lieux dont la place a le sien. */
+    private final List<BlockPos> signPosts = new ArrayList<>();
+    private final java.util.Set<Integer> plazaPosts = new java.util.HashSet<>();
+
+    List<BlockPos> signPosts() {
+        return signPosts;
+    }
+
+    java.util.Set<Integer> plazaPosts() {
+        return plazaPosts;
+    }
+
     public boolean roadBuilt(String id) {
         return builtRoads.contains(id);
     }
@@ -109,6 +147,12 @@ public class WorldPlan extends SavedData {
         CompoundTag paths = new CompoundTag();
         roadPaths.forEach((id, pts) -> paths.putLongArray(id, pts.stream().mapToLong(BlockPos::asLong).toArray()));
         tag.put("roadPaths", paths);
+        tag.putInt("roadsVersion", roadsVersion);
+        ListTag repairs = new ListTag();
+        for (String r : roadRepairs) repairs.add(net.minecraft.nbt.StringTag.valueOf(r));
+        tag.put("roadRepairs", repairs);
+        tag.putLongArray("signPosts", signPosts.stream().mapToLong(BlockPos::asLong).toArray());
+        tag.putIntArray("plazaPosts", plazaPosts.stream().mapToInt(Integer::intValue).toArray());
         return tag;
     }
 
@@ -123,6 +167,10 @@ public class WorldPlan extends SavedData {
             for (long v : paths.getLongArray(id)) pts.add(BlockPos.of(v));
             p.roadPaths.put(id, pts);
         }
+        p.roadsVersion = tag.getInt("roadsVersion");
+        for (Tag raw : tag.getList("roadRepairs", Tag.TAG_STRING)) p.roadRepairs.add(raw.getAsString());
+        for (long v : tag.getLongArray("signPosts")) p.signPosts.add(BlockPos.of(v));
+        for (int v : tag.getIntArray("plazaPosts")) p.plazaPosts.add(v);
         return p;
     }
 }

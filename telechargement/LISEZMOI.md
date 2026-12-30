@@ -36,7 +36,16 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 ## Nouveautés de cette version
 
-### Une maison pour chacun (dernière mise à jour, créer un nouveau monde)
+### Des routes partout, des pancartes, un terrain propre (dernière mise à jour)
+
+- **Tous les lieux sont reliés** : villes, villages, ports, mines, châteaux et abbayes. Les routes montent en pente
+  douce, comblent les trous et passent l'eau et les ravins sur des ponts.
+- **Des pancartes** sur la place de chaque lieu, aux sorties, aux croisements et le long des routes : une flèche, le nom
+  du lieu, sa distance, et la direction de la capitale.
+- **Bourg de départ** : plus d'objets par terre, plus d'eau qui coule, plus de chemin qui finit dans un trou.
+- Un monde déjà commencé reçoit aussi les routes et les pancartes. Pour le terrain du bourg, créer un nouveau monde.
+
+### Une maison pour chacun (créer un nouveau monde)
 
 - **Une maison par famille, un lit par personne** : une ville n'a jamais plus d'habitants que de lits. Un enfant ne naît
   que s'il a un lit ; une fois grand, il prend la première maison vide. S'il n'y a plus de place, la guilde en construit.

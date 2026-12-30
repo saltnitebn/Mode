@@ -1724,6 +1724,8 @@
   "action.colonie.build": "construit",
   "action.colonie.breed": "s'occupe des bêtes",
   "action.colonie.clear_land": "désherbe le terrain",
+  "sign.colonie.capital": "capitale, %s m",
+  "sign.colonie.distance": "%s m",
   "role.colonie.adventurer": "Aventurier",
   "role.colonie.adventurer.female": "Aventurière",
   "sign.colonie.contract_board.1": "Contrats",

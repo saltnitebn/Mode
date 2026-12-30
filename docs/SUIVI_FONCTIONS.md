@@ -540,6 +540,17 @@ tournées de l'âne comprises). Le refusé va au grenier, payé par le trésor, 
 Essai : trois journées, marchands à 100 et 148 pièces, aucun affamé ; 128 blocs de terre donnés au forgeron, 16 achetés par
 le marchand, le reste au grenier.
 
+# Suivi : terrain de départ, routes et pancartes (30/12/2026)
+
+| Fonction | État |
+|---|---|
+| Terrain propre : rien ne tombe par terre pendant un chantier du monde (`LandCare.quietly`), les bassins entaillés sont refermés, les morceaux d'arbres qui flottent sont enlevés | fait, testé sur serveur |
+| Rues de village en pente douce (trous comblés), arrêtées au pied d'une falaise ; échelles des portes du bourg contre les tours et non dans le vide | fait, testé sur serveur |
+| Réseau complet (`RoadNetwork`) : bourg, villes, villages, ports, mines, châteaux, abbayes ; les nouvelles routes suivent les anciennes quand elles peuvent | fait, testé sur serveur |
+| Chaussée sans marche brutale (`RoadProfile`) : déblais, remblais, ponts sur l'eau et les ravins ; le bout de route recouvert par un lieu bâti ensuite est refait (`roadRepairs`) | fait, testé sur serveur |
+| Pancartes (`SignPosts`, plan `tools/plans/pancarte.yaml`) : place de chaque lieu, sorties, embranchements, tous les 250 blocs ; flèche, nom, distance, capitale | fait, testé sur serveur |
+| Anciens mondes : routes refaites sur leur tracé, embranchements et pancartes ajoutés au premier démarrage (`WorldPlan.ROADS_VERSION`) | fait, testé sur serveur |
+
 ## Une maison pour chacun (30/12/2026)
 
 | Demande | État | Où |
