@@ -69,34 +69,32 @@ final class EarthPlanner {
         boolean area = piece != null || kind == SiteKind.BOURG;
         SitePlanner.Candidate best = null;
         double bestScore = 1e9;
-        // le sondage du relief est long : par paquets, sur tous les processeurs (le générateur du jeu le permet)
-        int batch = 12, tries = area ? 48 : 120;
+        // beaucoup d'emplacements jugés sur une estimation du relief (rapide), puis les meilleurs sondés pour de bon
         for (int pass = 0; pass < 3 && best == null; pass++) {
-            for (int k = 0; k < tries && bestScore > (area ? 14 : 9); k += batch) {
-                List<int[]> spots = new ArrayList<>();
-                for (int n = k; n < k + batch; n++) {
-                    // les emplacements refusés par la carte ne coûtent rien : on en retire un autre
-                    for (int again = 0; again < 12; again++) {
-                        double r = far * (1 + 0.7 * pass) * (n + random.nextDouble()) / tries, a = random.nextDouble() * Math.PI * 2;
-                        int x = cx + (int) (Math.cos(a) * r), z = cz + (int) (Math.sin(a) * r);
-                        if (map.at(x, z) != c) continue;
-                        double shore = map.shore(x, z);
-                        if (kind == SiteKind.PORT ? shore < 20 || shore > 130 : shore < radius * (pass == 0 ? 0.8 : 0.5)) continue;
-                        if (!SitePlanner.farEnough(sites, radius, kind.populated, x, z)) continue;
-                        spots.add(new int[]{x, z, (int) r});
-                        break;
-                    }
-                }
-                double relax = pass == 0 ? 1 : 1.8, bound = bestScore;
-                List<SitePlanner.Candidate> found = spots.parallelStream().map(p -> area ? SitePlanner.probeArea(t, p[0], p[1], hx, hz, 20, bound, false, false)
-                        : SitePlanner.probe(t, kind, radius, p[0], p[1], relax, false)).toList();
+            record Spot(int x, int z, double guess, double off) {}
+            List<Spot> spots = new ArrayList<>();
+            int tries = area ? 220 : 160;
+            for (int n = 0; n < tries; n++) {
+                double r = far * (1 + 0.7 * pass) * (n + random.nextDouble()) / tries, a = random.nextDouble() * Math.PI * 2;
+                int x = cx + (int) (Math.cos(a) * r), z = cz + (int) (Math.sin(a) * r);
+                if (map.at(x, z) != c) continue;
+                double shore = map.shore(x, z);
+                if (kind == SiteKind.PORT ? shore < 20 || shore > 130 : shore < radius * (pass == 0 ? 0.8 : 0.5)) continue;
+                if (!SitePlanner.farEnough(sites, radius, kind.populated, x, z)) continue;
+                spots.add(new Spot(x, z, guess(t, x, z, hx, hz) + r / 20, r / 20));
+            }
+            spots.sort(java.util.Comparator.comparingDouble(Spot::guess));
+            double relax = pass == 0 ? 1 : 1.8;
+            int batch = area ? 8 : 16;
+            for (int k = 0; k < Math.min(spots.size(), 4 * batch) && best == null; k += batch) {
+                List<Spot> some = spots.subList(k, Math.min(spots.size(), k + batch));
+                List<SitePlanner.Candidate> found = some.parallelStream().map(p -> area ? SitePlanner.probeArea(t, p.x, p.z, hx, hz, 20, 1e9, false, false)
+                        : SitePlanner.probe(t, kind, radius, p.x, p.z, relax, false)).toList();
                 for (int n = 0; n < found.size(); n++) {
                     SitePlanner.Candidate s = found.get(n);
-                    if (s == null) continue;
-                    double score = s.score() + spots.get(n)[2] / 20.0; // le plus près possible de sa vraie place
-                    if (score >= bestScore) continue;
+                    if (s == null || s.score() + some.get(n).off >= bestScore) continue; // le plus près possible de sa vraie place
                     best = s;
-                    bestScore = score;
+                    bestScore = s.score() + some.get(n).off;
                 }
             }
         }
@@ -109,5 +107,23 @@ final class EarthPlanner {
         site.country = c.id();
         sites.add(site);
         ColonieMod.LOGGER.info("{} : {} en {} (écart {})", c.name(), name, site.center.toShortString(), (int) bestScore);
+    }
+
+    /** Dénivelé et eau d'une emprise, d'après l'estimation du relief (mêmes poids que SitePlanner). */
+    private static double guess(Terrain t, int x, int z, int hx, int hz) {
+        double min = 1e9, max = -1e9;
+        int wet = 0, n = 0;
+        for (int i = -3; i <= 3; i++) {
+            for (int j = -3; j <= 3; j++) {
+                double h = t.estimate(x + i * (hx + 20) / 3, z + j * (hz + 20) / 3);
+                n++;
+                if (h < t.seaLevel()) wet++;
+                else {
+                    min = Math.min(min, h);
+                    max = Math.max(max, h);
+                }
+            }
+        }
+        return (max < 0 ? 200 : max - min) + 60.0 * wet / n;
     }
 }
