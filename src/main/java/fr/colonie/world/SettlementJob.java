@@ -87,6 +87,7 @@ public final class SettlementJob {
         while (!tasks.isEmpty() && System.nanoTime() < deadline) {
             BuildTask t = tasks.peekFirst();
             boolean done;
+            long t0 = System.nanoTime();
             try {
                 done = t.step(level);
             } catch (Exception e) {
@@ -94,6 +95,8 @@ public final class SettlementJob {
                 done = true;
             }
             if (done) tasks.pollFirst();
+            long took = System.nanoTime() - t0;
+            if (took > 20_000_000L) fr.colonie.core.Perf.add("étape " + t.getClass().getSimpleName().replaceAll("/.*", ""), took);
             if (waiting) {
                 waiting = false;
                 break;
@@ -632,11 +635,11 @@ public final class SettlementJob {
                 onPlaced(level, p);
             }));
         }
-        tasks.add(new SchematicPlacer(s, origin, Rotation.NONE, piece.x0(), piece.z0(), piece.x1(), piece.z1(), pl -> {
-            long t0 = System.currentTimeMillis();
-            blendAround(level, rx0, rz0, rx1, rz1, g, 18);
-            ColonieMod.LOGGER.debug("Raccord du terrain de {} : {} ms", site.name, System.currentTimeMillis() - t0);
-            schematicHomes.add(pl);
+        tasks.add(new SchematicPlacer(s, origin, Rotation.NONE, piece.x0(), piece.z0(), piece.x1(), piece.z1(), schematicHomes::add)
+                .flowerBeds(site.kind != SiteKind.ABBAYE && site.kind != SiteKind.CHATEAU));
+        tasks.add(blending(rx0, rz0, rx1, rz1, g, 18));
+        tasks.add(l0 -> {
+            SchematicPlacer pl = schematicHomes.get(schematicHomes.size() - 1);
             BlockPos market = Templates.RING_CITY.equals(piece.id())
                     ? new BlockPos(origin.getX() + Templates.RING_CITY_MARKET[0], g, origin.getZ() + Templates.RING_CITY_MARKET[1]) : null;
             // l'hôtel de ville donne sur la place du marché, entre la porte du nord et la fontaine
@@ -663,13 +666,21 @@ public final class SettlementJob {
                 }
                 TownStalls.build(level, pl, hall, market, palette, site.kind, plots, p -> placed.add(p));
             }
-        }).flowerBeds(site.kind != SiteKind.ABBAYE && site.kind != SiteKind.CHATEAU));
+            return true;
+        });
         tasks.addAll(guilds);
         if (site.country != null) tasks.add(l -> {
             quay(l, rx0 - 5, rz0 - 5, rx1 + 5, rz1 + 5);
-            snow(l, rx0 - 40, rz0 - 40, rx1 + 40, rz1 + 40); // les pentes de raccord aussi
             return true;
         });
+        if (site.country != null) {
+            int[] row = {rx0 - 40}; // les pentes de raccord aussi
+            tasks.add(l -> {
+                snow(l, rx0 - 40, rz0 - 40, rx1 + 40, rz1 + 40, row[0], row[0] + 7);
+                row[0] += 8;
+                return row[0] > rx1 + 40;
+            });
+        }
         if (Templates.RING_CITY.equals(piece.id())) {
             // ville du pape : la caserne (cour sur l'avenue de l'est), puis la garde (portes, rondes, recrues)
             BlockPos bo = new BlockPos(origin.getX() + Templates.RING_CITY_BARRACKS[0], g, origin.getZ() + Templates.RING_CITY_BARRACKS[1]);
@@ -702,9 +713,30 @@ public final class SettlementJob {
      * hauteur passe doucement de {@code y} à celle du terrain (plus de falaises ni de socles qui flottent).
      */
     void blendAround(ServerLevel level, int x0, int z0, int x1, int z1, int y, int margin) {
+        BuildTask t = blending(x0, z0, x1, z1, y, margin);
+        while (!t.step(level)) { }
+    }
+
+    /** Le même raccord, par petites étapes (deux rangées à la fois) : fait d'un coup, il gelait la partie autour d'une ville. */
+    private BuildTask blending(int x0, int z0, int x1, int z1, int y, int margin) {
         int reach = margin * 2;
-        worked(x0 - reach, z0 - reach, x1 + reach, z1 + reach);
-        for (int x = x0 - reach; x <= x1 + reach; x++) {
+        int[] at = {x0 - reach, x0 - reach - 6};
+        return level -> {
+            if (at[0] == x0 - reach) worked(x0 - reach, z0 - reach, x1 + reach, z1 + reach);
+            if (at[0] <= x1 + reach) {
+                blendRows(level, at[0], Math.min(x1 + reach, at[0] + 1), x0, z0, x1, z1, y, margin);
+                at[0] += 2;
+                return false;
+            }
+            clearMushrooms(level, at[1], z0 - reach - 6, Math.min(x1 + reach + 6, at[1] + 3), z1 + reach + 6);
+            at[1] += 4;
+            return at[1] > x1 + reach + 6;
+        };
+    }
+
+    private void blendRows(ServerLevel level, int from, int to, int x0, int z0, int x1, int z1, int y, int margin) {
+        int reach = margin * 2;
+        for (int x = from; x <= to; x++) {
             for (int z = z0 - reach; z <= z1 + reach; z++) {
                 int dx = x < x0 ? x0 - x : x > x1 ? x - x1 : 0;
                 int dz = z < z0 ? z0 - z : z > z1 ? z - z1 : 0;
@@ -725,7 +757,6 @@ public final class SettlementJob {
                 if (target != natural) setColumn(level, x, z, target);
             }
         }
-        clearMushrooms(level, x0 - reach - 6, z0 - reach - 6, x1 + reach + 6, z1 + reach + 6);
     }
 
     /** Champignons géants dont le pied a été coupé par le terrassement : on les enlève (sinon ils flottent). */
@@ -807,8 +838,8 @@ public final class SettlementJob {
     }
 
     /** Dans un pays enneigé, la neige couvre aussi la ville qu'on vient de bâtir (toits, prés et arbres ; pas les rues). */
-    private static void snow(ServerLevel level, int x0, int z0, int x1, int z1) {
-        for (int x = x0; x <= x1; x++) {
+    private static void snow(ServerLevel level, int x0, int z0, int x1, int z1, int from, int to) {
+        for (int x = from; x <= Math.min(x1, to); x++) {
             for (int z = z0; z <= z1; z++) {
                 BlockPos p = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
                 if (!level.getBiome(p).value().coldEnoughToSnow(p)) continue;

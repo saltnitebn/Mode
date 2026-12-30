@@ -95,11 +95,57 @@ public final class ColonieWorld {
         }
         JOBS.clear();
         ROADS.clear();
+        laying = null;
     }
 
     // ================= routes =================
 
     private static final Deque<RoadJob> ROADS = new ArrayDeque<>();
+    /** La route en train d'être posée, ou null. */
+    @Nullable
+    private static RoadJob laying;
+    /** Une route est posée quand un joueur passe à moins de cette distance (au-delà de ce qu'il voit). */
+    private static final double ROAD_DISTANCE = 320;
+
+    /**
+     * Les routes, quand aucun lieu n'est en chantier. Tous les tracés sont calculés d'abord, en arrière-plan ; la pose,
+     * elle, attend qu'un joueur approche : poser d'un coup celles du monde entier faisait générer des milliers de chunks
+     * au loin, et ramer tout le début de partie.
+     */
+    private static void roads(ServerLevel level, WorldPlan plan, long time) {
+        for (RoadJob r : ROADS) {
+            if (r.partial() || r.traced()) continue;
+            if (!r.trace(level)) break; // un tracé à la fois : il suit volontiers les précédents
+            if (r.impossible()) {
+                ColonieMod.LOGGER.info("Route {} : pas de chemin par la terre, pas de route", r.id);
+                ROADS.remove(r);
+                plan.markRoadBuilt(r.id);
+            }
+            break;
+        }
+        if (laying == null && time % 20 == 0) laying = nextRoad(level);
+        if (laying == null || !laying.run(level, System.nanoTime() + ColonieConfig.BUILD_BUDGET_MS.get() * 1_000_000L)) return;
+        ROADS.remove(laying);
+        if (laying.partial()) {
+            plan.roadRepairs().remove(laying.key());
+            plan.markDirty();
+            ColonieMod.LOGGER.info("Bout de route refait : {}", laying.key());
+        } else {
+            plan.markRoadBuilt(laying.id);
+            ColonieMod.LOGGER.info("Route tracée : {}", laying.id);
+        }
+        laying = null;
+    }
+
+    /** La prochaine route à poser : la première qui passe près d'un joueur (elle se raccorde à celles déjà posées). */
+    @Nullable
+    private static RoadJob nextRoad(ServerLevel level) {
+        for (RoadJob r : ROADS) {
+            if (!r.partial() && !r.traced()) continue;
+            for (ServerPlayer p : level.players()) if (r.near(p.getX(), p.getZ(), ROAD_DISTANCE)) return r;
+        }
+        return null;
+    }
 
     /**
      * Les routes à tracer : chaque ville est reliée au lieu déjà relié le plus proche (le bourg de départ au
@@ -149,6 +195,7 @@ public final class ColonieWorld {
 
     private static void queueRoads(ServerLevel level) {
         ROADS.clear();
+        laying = null;
         RoadJob.forgetTerrain();
         WorldPlan plan = WorldPlan.get(level);
         plan.upgradeRoads();
@@ -204,16 +251,15 @@ public final class ColonieWorld {
             boolean near = false;
             for (BlockPos p : plan.roadPath(id)) near |= Math.hypot(p.getX() - site.center.getX(), p.getZ() - site.center.getZ()) < reach;
             String key = id + "@" + site.id;
+            // pas encore posée : elle le sera d'un coup, sur le terrain du lieu
+            if (!plan.roadBuilt(id) && (laying == null || !laying.id.equals(id))) continue;
             if (!near || !plan.roadRepairs().add(key) || !now) continue;
             RoadJob redo = repair(level, plan, key);
             if (redo == null) {
                 plan.roadRepairs().remove(key);
                 continue;
             }
-            // tout de suite après la route en cours
-            RoadJob current = ROADS.peekFirst() != null && ROADS.peekFirst().started() ? ROADS.pollFirst() : null;
-            ROADS.addFirst(redo);
-            if (current != null) ROADS.addFirst(current);
+            ROADS.addFirst(redo); // avant les autres, après la route en cours
         }
     }
 
@@ -298,7 +344,7 @@ public final class ColonieWorld {
     /** Construit un lieu tout de suite (commande, tests). */
     public static void buildNow(Site site) {
         if (site.built || JOBS.stream().anyMatch(j -> j.site() == site)) return;
-        JOBS.addFirst(new SettlementJob(site));
+        JOBS.addLast(new SettlementJob(site));
     }
 
     public static int pendingJobs() {
@@ -314,24 +360,22 @@ public final class ColonieWorld {
         long time = level.getGameTime();
         // chantier en cours : quelques millisecondes par tick
         SettlementJob job = JOBS.peekFirst();
+        if (job != null && !job.started() && JOBS.size() > 1) { // le plus proche d'un joueur d'abord ; un chantier commencé se termine
+            job = JOBS.stream().min(java.util.Comparator.comparingDouble(j -> level.players().stream()
+                    .mapToDouble(p -> p.blockPosition().distSqr(j.site().center)).min().orElse(0))).get();
+            JOBS.remove(job);
+            JOBS.addFirst(job);
+        }
         if (job == null && !ROADS.isEmpty()) {
-            // routes : seulement quand aucun lieu n'est en chantier
-            RoadJob road = ROADS.peekFirst();
-            if (road.run(level, System.nanoTime() + ColonieConfig.BUILD_BUDGET_MS.get() * 1_000_000L)) {
-                ROADS.pollFirst();
-                if (road.partial()) {
-                    plan.roadRepairs().remove(road.key());
-                    plan.markDirty();
-                    ColonieMod.LOGGER.info("Bout de route refait : {}", road.key());
-                } else {
-                    plan.markRoadBuilt(road.id);
-                    ColonieMod.LOGGER.info("Route tracée : {}", road.id);
-                }
-            }
+            long t0 = System.nanoTime();
+            roads(level, plan, time);
+            fr.colonie.core.Perf.add("routes", System.nanoTime() - t0);
         }
         if (job != null) {
-            long deadline = System.nanoTime() + ColonieConfig.BUILD_BUDGET_MS.get() * 1_000_000L;
-            if (job.run(level, deadline)) {
+            long t0 = System.nanoTime();
+            boolean done = job.run(level, t0 + ColonieConfig.BUILD_BUDGET_MS.get() * 1_000_000L);
+            fr.colonie.core.Perf.add("chantier", System.nanoTime() - t0);
+            if (done) {
                 JOBS.pollFirst();
                 siteBuilt(level, job, true);
                 ColonieMod.LOGGER.info("Lieu construit : {} ({})", job.site().name, job.site().kind.id);

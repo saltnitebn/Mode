@@ -22,7 +22,7 @@ import java.util.function.Consumer;
  * pierre en dessous).
  */
 public final class SchematicPlacer implements BuildTask {
-    private static final int PER_STEP = 4_000;
+    private static final int PER_STEP = 800;
 
     private final Schematic s;
     private final BlockPos origin;
@@ -31,6 +31,7 @@ public final class SchematicPlacer implements BuildTask {
     private final Consumer<SchematicPlacer> onDone;
     private int cursor;
     private boolean skirtDone;
+    private int skirted;
     private int placed;
 
     public SchematicPlacer(Schematic s, BlockPos origin, Rotation rot, int x0, int z0, int x1, int z1, Consumer<SchematicPlacer> onDone) {
@@ -132,7 +133,10 @@ public final class SchematicPlacer implements BuildTask {
         }
         if (cursor < total) return false;
         if (!skirtDone) {
-            skirt(level);
+            // quelques rangées par étape
+            skirt(level, z0 + skirted, Math.min(z1, z0 + skirted + 8));
+            skirted += 8;
+            if (z0 + skirted < z1) return false;
             skirtDone = true;
             ColonieMod.LOGGER.debug("Schématique {} posée : {} blocs", s.name, placed);
             if (onDone != null) onDone.accept(this);
@@ -141,8 +145,8 @@ public final class SchematicPlacer implements BuildTask {
     }
 
     /** Sous les colonnes posées sur le vide (pente, ravin), on remblaie jusqu'au terrain. */
-    private void skirt(ServerLevel level) {
-        for (int z = z0; z < z1; z++) {
+    private void skirt(ServerLevel level, int from, int to) {
+        for (int z = from; z < to; z++) {
             for (int x = x0; x < x1; x++) {
                 if (s.get(x, 0, z).isAir()) continue;
                 BlockPos.MutableBlockPos p = world(x, -1, z).mutable();

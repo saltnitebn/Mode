@@ -60,9 +60,11 @@ public class NpcRegistry extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        long t0 = System.nanoTime();
         ListTag list = new ListTag();
         for (NpcRecord r : records.values()) list.add(r.save(registries));
         tag.put("npcs", list);
+        fr.colonie.core.Perf.add("sauvegarde des fiches", System.nanoTime() - t0);
         return tag;
     }
 

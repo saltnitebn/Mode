@@ -16,7 +16,11 @@ public abstract class Action {
     protected int ticks;
     private BlockPos moveTarget;
     private int moveTicks;
+    /** Ticks avant de rechercher un chemin, recherches de suite qui n'ont mené nulle part, et d'où est partie la dernière. */
     private int repathIn;
+    private int deadEnds;
+    private boolean closer;
+    private Vec3 pathFrom = Vec3.ZERO;
     /** Où il était il y a une seconde, et depuis combien de ticks il piétine au même endroit. */
     private Vec3 lastSpot = Vec3.ZERO;
     private int still;
@@ -67,7 +71,7 @@ public abstract class Action {
 
     /**
      * S'approche de {@code target} : retourne true une fois à moins de {@code dist} blocs.
-     * Les chemins sont recalculés de temps en temps (budget limité). Coincé, il se hisse par-dessus l'obstacle ;
+     * Le chemin n'est cherché que s'il n'en a plus (budget limité). Coincé, il se hisse par-dessus l'obstacle ;
      * si cela dure et que personne ne le voit, il est replacé à côté de sa destination (la colonie ne doit pas se
      * bloquer). Jamais sous les yeux d'un joueur : on le verrait disparaître.
      */
@@ -83,19 +87,32 @@ public abstract class Action {
             moveTarget = target;
             moveTicks = 0;
             repathIn = 0;
+            deadEnds = 0;
+            closer = false;
             still = 0;
             lastSpot = npc.position();
+            npc.getNavigation().stop(); // il change de but : l'ancien chemin ne compte plus
         }
         moveTicks++;
         if (moveTicks % 20 == 0) {
             still = npc.position().distanceToSqr(lastSpot) < 0.5 * 0.5 ? still + 20 : 0;
             lastSpot = npc.position();
         }
-        if (--repathIn <= 0 || npc.getNavigation().isDone()) {
-            if (PathBudget.take(npc.level())) {
-                npc.getNavigation().moveTo(c.x, c.y, c.z, pace());
-                repathIn = 40;
-            }
+        repathIn--;
+        // son chemin est fini (ou il n'en a pas) : le suivant tout de suite s'il a avancé, sinon après une pause de plus en plus
+        // longue. Un endroit inaccessible coûte la recherche la plus chère : la refaire à chaque tick faisait ramer le jeu.
+        if (npc.getNavigation().isDone() && (repathIn <= 0 || npc.position().distanceToSqr(pathFrom) > 3 * 3)
+                && PathBudget.take(npc.level())) {
+            boolean advanced = npc.position().distanceToSqr(pathFrom) > 3 * 3;
+            pathFrom = npc.position();
+            // il s'arrête dès qu'il est à portée ; si ce n'était pas assez près, la fois suivante il va jusqu'au bout
+            boolean going = npc.getNavigation().moveTo(c.x, c.y, c.z, closer ? 1 : Math.max(1, (int) dist - 1), pace());
+            var path = npc.getNavigation().getPath();
+            boolean reaches = path != null && path.canReach();
+            if (reaches) closer = true;
+            if (reaches || going && advanced) deadEnds = 0;
+            else if (npc.onGround()) deadEnds = Math.min(deadEnds + 1, 3); // en l'air, on ne cherche pas : ce n'est pas un échec
+            repathIn = 10 << deadEnds;
         }
         if (still >= STUCK && moveTicks % 40 == 0 && climbs()) climb(target);
         if (moveTicks > 500 && moveTicks % 20 == 0 && npc.position().distanceToSqr(c) < 64 * 64 && !watched()) {

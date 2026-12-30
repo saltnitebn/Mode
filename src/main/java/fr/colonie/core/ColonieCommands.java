@@ -49,6 +49,7 @@ public final class ColonieCommands {
         d.register(fr.colonie.world.WorldCommands.extend(ColonyCommands.extend(Commands.literal("colonie")))
                 .then(Commands.literal("date").executes(ctx -> showDate(ctx.getSource())))
                 // test : la ville la plus proche tombe malade (/colonie epidemie fever|flux|plague)
+                .then(Commands.literal("fluidite").requires(s -> s.hasPermission(2)).executes(ctx -> Perf.report(ctx.getSource())))
                 .then(Commands.literal("epidemie").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("maladie", StringArgumentType.word()).executes(ctx -> {
                             var src = ctx.getSource();

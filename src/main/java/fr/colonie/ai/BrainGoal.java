@@ -35,7 +35,9 @@ public class BrainGoal extends Goal {
             npc.attention().listen();
             return;
         }
+        long t0 = System.nanoTime();
         npc.brain().tick();
+        fr.colonie.core.Perf.add("habitants (décisions, chemins)", System.nanoTime() - t0);
     }
 
     @Override

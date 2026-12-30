@@ -36,7 +36,9 @@ public class NpcBrain {
     public void tick() {
         age++;
         if (current != null) {
+            long t0 = System.nanoTime();
             Action.Status s = current.update();
+            slow("action ", current, t0);
             if (s != Action.Status.RUNNING) {
                 current.stop();
                 if (s == Action.Status.FAILURE) {
@@ -53,6 +55,12 @@ public class NpcBrain {
         if ((age + npc.getId()) % THINK_INTERVAL == 0) think();
     }
 
+    /** Une action qui prend plus de 5 ms d'un coup : à montrer dans /colonie fluidite. */
+    private static void slow(String what, Action a, long since) {
+        long took = System.nanoTime() - since;
+        if (took > 5_000_000L) fr.colonie.core.Perf.add(what + a.key(), took);
+    }
+
     private void think() {
         if (current != null && !current.interruptible()) return;
         long now = npc.level().getGameTime();
@@ -62,7 +70,9 @@ public class NpcBrain {
         for (Action a : candidates) {
             Long until = failedUntil.get(a.key());
             if (until != null && until > now) continue;
+            long t0 = System.nanoTime();
             double s = a.score();
+            slow("choix ", a, t0);
             if (s > bestScore) {
                 bestScore = s;
                 best = a;

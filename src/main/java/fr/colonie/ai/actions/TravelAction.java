@@ -99,13 +99,13 @@ public class TravelAction extends Action {
             npc.teleportTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
         } else if (d > 20 * 20) {
             // trop loin pour un seul trajet : par étapes de quatorze pas vers lui
-            if (ticks % 20 == 0 || npc.getNavigation().isDone()) {
+            if (ticks % 20 == 0 || ticks % 5 == 0 && npc.getNavigation().isDone()) {
                 net.minecraft.world.phys.Vec3 dir = m.position().subtract(npc.position()).multiply(1, 0, 1).normalize().scale(14);
                 BlockPos p = Wanderers.surface(sl, (int) Math.floor(npc.getX() + dir.x), (int) Math.floor(npc.getZ() + dir.z));
                 npc.getNavigation().moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 1.25);
             }
         } else if (d > 4 * 4) {
-            if (ticks % 10 == 0 || npc.getNavigation().isDone()) npc.getNavigation().moveTo(m, d > 10 * 10 ? 1.25 : 1.05);
+            if (ticks % 10 == 0 || ticks % 5 == 0 && npc.getNavigation().isDone()) npc.getNavigation().moveTo(m, d > 10 * 10 ? 1.25 : 1.05);
         } else {
             npc.getNavigation().stop();
             npc.getLookControl().setLookAt(m, 30f, 30f);
@@ -117,7 +117,7 @@ public class TravelAction extends Action {
     private Status headHome(ServerLevel sl) {
         BlockPos hall = npc.record().hall();
         if (hall == null) return Status.FAILURE;
-        if (ticks % 40 == 1 || npc.getNavigation().isDone()) {
+        if (ticks % 40 == 1 || ticks % 5 == 0 && npc.getNavigation().isDone()) {
             net.minecraft.world.phys.Vec3 dir = net.minecraft.world.phys.Vec3.atBottomCenterOf(hall).subtract(npc.position()).multiply(1, 0, 1);
             if (dir.length() < 6) return Status.SUCCESS;
             dir = dir.normalize().scale(Math.min(14, dir.length()));
