@@ -9,6 +9,7 @@
     }
   ],
   "rewards": {
+    "treasury": 20,
     "renown": 2,
     "trust": 1
   }

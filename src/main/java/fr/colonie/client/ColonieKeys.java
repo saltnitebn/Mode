@@ -37,7 +37,13 @@ public final class ColonieKeys {
         }
         while (CHARACTER.consumeClick()) ClientHooks.openCharacter();
         while (BAG.consumeClick()) fr.colonie.core.network.ColonieNetwork.toServer(new fr.colonie.core.network.PlayerChoicePayload("bag", ""));
-        while (TUTORIAL.consumeClick()) TutorialHud.hidden = !TutorialHud.hidden;
+        while (TUTORIAL.consumeClick()) {
+            if (net.minecraft.client.gui.screens.Screen.hasShiftDown() && !TutorialHud.hidden) {
+                fr.colonie.core.network.ColonieNetwork.toServer(new fr.colonie.core.network.PlayerChoicePayload("tuto_skip", ""));
+            } else {
+                TutorialHud.hidden = !TutorialHud.hidden;
+            }
+        }
         while (JOURNAL.consumeClick()) fr.colonie.core.network.ColonieNetwork.toServer(fr.colonie.core.network.RequestJournalPayload.INSTANCE);
     }
 }

@@ -82,7 +82,9 @@ public final class ColonieNetwork {
                 })
                 .addMain(RequestJournalPayload.TYPE, play(RequestJournalPayload.STREAM_CODEC), (payload, ctx) -> {
                     ServerPlayer sp = ctx.getSender();
-                    if (sp != null) toPlayer(sp, fr.colonie.quest.QuestService.journalPayload(sp));
+                    if (sp == null) return;
+                    fr.colonie.player.Tutorial.journalOpened(sp);
+                    toPlayer(sp, fr.colonie.quest.QuestService.journalPayload(sp));
                 })
                 .addMain(QuestActionPayload.TYPE, play(QuestActionPayload.STREAM_CODEC), (payload, ctx) -> {
                     ServerPlayer sp = ctx.getSender();
