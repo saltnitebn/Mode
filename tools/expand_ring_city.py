@@ -381,6 +381,22 @@ def main():
                     nb[G + 1:G + 6, z, x] = 0
         print(f'guilde des {name} : coin {gx0}, {gz0}, {GW}×{GL}')
 
+    # terrain de la banque (posée par le mod, BankHall) : à l'ouest de l'avenue du nord, façade sur l'avenue, au plus
+    # près de la place du marché ; profondeur le long de x, largeur le long de z
+    KD, KW = 14, 12
+    spots = [(-z0, off) for off in range(0, 6) for z0 in range(12, NC + mz0 - KW - 1)
+             if clear[z0:z0 + KW, NC - AVENUE - 2 - off - KD + 1:NC - AVENUE - 1 - off].all()]
+    if not spots:
+        raise SystemExit('pas de place pour la banque')
+    kz0, off = min(spots)
+    kz0, kx0 = -kz0, NC - AVENUE - 2 - off - KD + 1
+    used[kz0 - 2:kz0 + KW + 2, kx0 - 2:kx0 + KD + 2] = True
+    for z in range(kz0 + 3, kz0 + KW - 3):
+        for x in range(kx0 + KD, NC - AVENUE):
+            nb[G, z, x], nd[G, z, x] = GRAVEL, 0
+            nb[G + 1:G + 6, z, x] = 0
+    print(f'banque : coin {kx0}, {kz0}, {KD}×{KW}')
+
     def room(x0, z0, w, l, margin=1):
         if x0 - margin < 0 or z0 - margin < 0 or x0 + w + margin > NW or z0 + l + margin > NW:
             return False

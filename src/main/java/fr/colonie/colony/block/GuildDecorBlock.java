@@ -89,6 +89,7 @@ public class GuildDecorBlock extends HorizontalDirectionalBlock {
     private void call(ServerPlayer p, BlockPos pos) {
         p.serverLevel().playSound(null, pos, use == Use.BELL ? SoundEvents.NOTE_BLOCK_BELL.value() : SoundEvents.BOOK_PAGE_TURN,
                 SoundSource.BLOCKS, 1f, use == Use.BELL ? 1.6f : 1f);
+        if (use == Use.BELL && fr.colonie.social.Bank.ring(p, pos)) return;
         ColonistEntity master = p.serverLevel().getEntitiesOfClass(ColonistEntity.class, new AABB(pos).inflate(CALL_RANGE - 6, 12, CALL_RANGE - 6),
                         e -> e.isAlive() && (e.record().role() == NpcRole.ADVENTURER_MASTER
                                 || use == Use.BELL && e.record().role() == NpcRole.MERCHANT_MASTER))

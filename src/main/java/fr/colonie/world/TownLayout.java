@@ -79,9 +79,9 @@ public final class TownLayout {
         }
         long t0 = System.currentTimeMillis();
         List<Room> rooms = rooms(level, new BlockPos(centre.getX(), c.hall.getY(), centre.getZ()), half);
-        // les maisons des guildes ne servent ni d'hôtel de ville ni d'église
+        // les maisons des guildes et la banque ne servent ni d'hôtel de ville ni d'église
         BlockPos[] guilds = {c.merchantGuild, c.adventurerGuild};
-        for (BlockPos g : guilds) if (g != null) rooms.removeIf(r -> r.contains(g));
+        for (BlockPos g : new BlockPos[]{c.merchantGuild, c.adventurerGuild, c.bankDesk}) if (g != null) rooms.removeIf(r -> r.contains(g));
         c.laidOut = true;
         ColonyData data = ColonyData.get(level);
         data.markDirty();
@@ -121,6 +121,7 @@ public final class TownLayout {
             for (NpcRecord m : masters) send(level, m, guild.spot);
             sign(level, guild, role == NpcRole.MERCHANT_MASTER ? "sign.colonie.guild_merchants" : "sign.colonie.guild_adventurers");
         }
+        if (c.bankDesk != null) for (NpcRecord b : people(level, hall, NpcRole.BANKER)) send(level, b, c.bankDesk);
         // le maire travaille à l'hôtel de ville
         for (NpcRecord m : people(level, hall, NpcRole.CHEF)) send(level, m, hall);
         // les prêtres (et le pape) à l'église la plus grande
