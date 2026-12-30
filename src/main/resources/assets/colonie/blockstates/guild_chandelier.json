@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "colonie:block/guild_chandelier"
+  },
+  "facing=east": {
+   "model": "colonie:block/guild_chandelier",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "colonie:block/guild_chandelier",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "colonie:block/guild_chandelier",
+   "y": 270
+  }
+ }
+}

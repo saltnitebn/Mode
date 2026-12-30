@@ -664,7 +664,9 @@ public class ColonistEntity extends PathfinderMob {
         if (r.look() < 0) r.setLook(Appearance.random(random, Appearance.climateAt(sl, blockPosition()), r.female()));
         int stageCode = lifeStage == NpcRecord.LifeStage.ENFANT ? Appearance.STAGE_CHILD
                 : lifeStage == NpcRecord.LifeStage.ANCIEN ? Appearance.STAGE_ELDER : Appearance.STAGE_ADULT;
-        int look = Appearance.sync(r.look(), r.female(), stageCode, r.role().ordinal(), r.attire(), Appearance.colonyColors(townHall));
+        // l'équipe de la guilde porte la tenue de sa classe : épéiste, archer, mage ou prêtre
+        int attire = r.role() == NpcRole.ADVENTURER && r.fightClass() != null ? Math.min(r.fightClass().ordinal(), 3) : r.attire();
+        int look = Appearance.sync(r.look(), r.female(), stageCode, r.role().ordinal(), attire, Appearance.colonyColors(townHall));
         if (entityData.get(DATA_LOOK) != look) entityData.set(DATA_LOOK, look);
     }
 
