@@ -620,7 +620,7 @@ OAK, DARK, IRON, GOLD = "block/spruce_planks", "block/dark_oak_planks", "block/i
 
 def contract_board(seed):
     """Un pan du tableau des contrats, contre le mur : liège, avis de toutes tailles, punaises et sceaux de cire."""
-    t = {"particle": OAK, "cork": "block/stripped_spruce_log", "paper": "block/smooth_quartz", "old": "block/birch_planks",
+    t = {"particle": OAK, "cork": "block/stripped_spruce_log", "paper": "block/quartz_block_bottom", "old": "block/birch_planks",
          "ink": "block/gray_concrete", "pin": "block/red_concrete", "gold": GOLD}
     e = [box([0, 0, 14], [16, 16, 16], "#cork")]
     layouts = [
@@ -747,7 +747,7 @@ def coin_piles():
 
 def reception_bell():
     """L'accueil : la sonnette de laiton, le registre ouvert, l'encrier et sa plume. On y appelle le maître."""
-    t = {"particle": GOLD, "gold": GOLD, "wood": DARK, "cover": "block/red_wool", "page": "block/smooth_quartz",
+    t = {"particle": GOLD, "gold": GOLD, "wood": DARK, "cover": "block/red_wool", "page": "block/quartz_block_bottom",
          "ink": "block/gray_concrete", "glass": "block/black_concrete", "feather": "item/feather"}
     e = [box([1, 0, 2.5], [6.5, 1, 8], "#wood"), box([1.75, 1, 3.25], [5.75, 2.5, 7.25], "#gold"),
          box([2.25, 2.5, 3.75], [5.25, 3.5, 6.75], "#gold"), box([3.4, 3.5, 4.9], [4.1, 4.4, 5.6], "#wood"),

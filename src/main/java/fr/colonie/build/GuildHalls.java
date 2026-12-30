@@ -43,7 +43,7 @@ public final class GuildHalls {
                          String[] arms, Map<Character, Block> colors) {}
 
     private static final Style ADVENTURERS = new Style(Blocks.DARK_OAK_LOG.defaultBlockState(), Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(),
-            Blocks.WHITE_TERRACOTTA, Blocks.STONE_BRICKS, Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS,
+            Blocks.CALCITE, Blocks.STONE_BRICKS, Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS,
             Blocks.DARK_OAK_STAIRS, Blocks.DARK_OAK_SLAB, Blocks.DARK_OAK_FENCE, Blocks.DEEPSLATE_TILE_STAIRS, Blocks.DEEPSLATE_TILE_SLAB,
             Blocks.DARK_OAK_DOOR, Blocks.RED_WALL_BANNER,
             new String[]{"KKKKKK", "KRWWRK", "KWWWWK", "KRWWRK", ".KWWK.", "..KK.."},
@@ -147,7 +147,7 @@ public final class GuildHalls {
             both(b, 3, y, FRONT, pane);
         }
         for (int y = 6; y <= 8; y++) {
-            for (int x = 7; x <= 12; x++) b.set(x, y, 0, x == 7 || x == 12 || y != 6 ? pane : s.plaster.defaultBlockState());
+            for (int x = 7; x <= 12; x++) b.set(x, y, 0, pane);
         }
         for (int y : new int[]{7, 8}) {
             for (int x : new int[]{2, 3}) both(b, x, y, 0, pane);
@@ -167,7 +167,6 @@ public final class GuildHalls {
         b.set(9, 3, FRONT, pane);
         b.set(10, 3, FRONT, pane);
         sign(b, 8, 3, 1, Direction.NORTH, merchant ? "sign.colonie.guild_merchants" : "sign.colonie.guild_adventurers");
-        for (int x : new int[]{9, 10}) b.set(x, 0, -1, stair(Blocks.STONE_BRICK_STAIRS, Direction.SOUTH, false));
         both(b, 5, 8, -1, facing(s.banner, Direction.NORTH));
         both(b, 6, 3, 1, facing(s.banner, Direction.NORTH));
         // les enseignes en potence, sur les poteaux du porche
