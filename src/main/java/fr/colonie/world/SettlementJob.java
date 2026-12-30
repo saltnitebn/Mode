@@ -138,9 +138,9 @@ public final class SettlementJob {
                 }
             }
             int missing = 0;
-            for (var cp : chunks) if (!source.hasChunk(cp.x, cp.z)) missing++;
+            for (var cp : chunks) if (source.getChunkNow(cp.x, cp.z) == null) missing++; // hasChunk répond oui dès que le ticket est posé
             if (missing == 0) return true;
-            if (sync || ++ticks[0] > 1200) {
+            if (sync || ++ticks[0] > 2400) {
                 for (var cp : chunks) level.getChunk(cp.x, cp.z); // pas le temps d'attendre : on force
                 return true;
             }
