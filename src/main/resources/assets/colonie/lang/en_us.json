@@ -477,6 +477,7 @@
   "key.colonie.journal": "Quest journal",
   "npc.colonie.colony_line": "Colony: %s",
   "npc.colonie.reputation_line": "Your reputation here: %s",
+  "generator.colonie.terre": "Earth (Colonie)",
   "generator.colonie.colonie": "Colonie",
   "site.colonie.city": "City",
   "site.colonie.castle": "Castle",

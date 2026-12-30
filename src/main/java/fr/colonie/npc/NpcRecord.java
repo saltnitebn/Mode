@@ -312,8 +312,8 @@ public class NpcRecord {
     public static NpcRecord child(UUID id, RandomSource random, long now, NpcRecord mother, @Nullable NpcRecord father) {
         NpcRecord r = new NpcRecord(id);
         r.female = random.nextBoolean();
-        r.firstName = NpcNames.firstName(random, r.female);
         r.familyName = father != null ? father.familyName : mother.familyName;
+        r.firstName = NpcNames.childName(random, r.female, r.familyName);
         r.lifespanTicks = randomLifespan(random);
         r.birthTick = now;
         r.personality = Personality.inherit(random, mother.personality, father != null ? father.personality : mother.personality);
@@ -334,7 +334,7 @@ public class NpcRecord {
     public static NpcRecord ancestor(UUID id, RandomSource random, boolean female, String familyName) {
         NpcRecord r = new NpcRecord(id);
         r.female = female;
-        r.firstName = NpcNames.firstName(random, female);
+        r.firstName = NpcNames.childName(random, female, familyName);
         r.familyName = familyName;
         r.lifespanTicks = randomLifespan(random);
         r.personality = Personality.random(random);

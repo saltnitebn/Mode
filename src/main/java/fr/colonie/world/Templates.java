@@ -72,7 +72,7 @@ public final class Templates {
     public static Piece piece(@Nullable String id) {
         if (id == null) return null;
         for (List<Piece> l : List.of(CITIES, CHURCHES, VILLAGES)) for (Piece p : l) if (p.id().equals(id)) return p;
-        return null;
+        return Countries.PIECES.get(id);
     }
 
     /** Toutes les constructions placées sur la carte (pour les lire d'avance). */
@@ -95,6 +95,50 @@ public final class Templates {
             case VILLAGE -> n >= 1 && n - 1 < VILLAGES.size() ? VILLAGES.get(n - 1) : null;
             default -> null;
         };
+    }
+
+    /** Les villes et villages des pays de « La Terre », bâtis avec l'outil de Nathan (tools/terre.py, terre/modeles.json). */
+    private static final class Countries {
+        static final java.util.Map<String, Piece> PIECES = new java.util.LinkedHashMap<>();
+        /** Emprise du monument de la capitale (x0, z0, x1, z1 dans la schématique). */
+        static final java.util.Map<String, int[]> MONUMENTS = new java.util.HashMap<>();
+
+        static {
+            for (var e : EarthMap.json("modeles.json").entrySet()) {
+                var o = e.getValue().getAsJsonObject();
+                int[] a = ints(o.getAsJsonArray("zone"));
+                PIECES.put(e.getKey(), new Piece(e.getKey(), o.get("fichier").getAsString(), a[0], a[1], a[2], a[3],
+                        Math.max(a[2] - a[0], a[3] - a[1]) / 2 + 4, 0));
+                if (o.has("monument")) MONUMENTS.put(e.getKey(), ints(o.getAsJsonArray("monument")));
+            }
+        }
+
+        private static int[] ints(com.google.gson.JsonArray a) {
+            int[] out = new int[a.size()];
+            for (int i = 0; i < out.length; i++) out[i] = a.get(i).getAsInt();
+            return out;
+        }
+    }
+
+    /** Les constructions des pays (pour les lire d'avance dans « La Terre »). */
+    public static java.util.Collection<Piece> countries() {
+        return Countries.PIECES.values();
+    }
+
+    /** Le monument d'une capitale réservé au clergé (cathédrale, temple), dans la schématique, ou null. */
+    @Nullable
+    public static int[] sanctuary(String id) {
+        int[] m = Countries.MONUMENTS.get(id);
+        if (m == null) return null;
+        for (EarthMap.Country c : EarthMap.get().countries) if (id.equals(c.capitalPiece())) return c.clergy() ? m : null;
+        return null;
+    }
+
+    /** La ville d'un roi : la plus grande ville du monde Colonie, ou la capitale d'un royaume de « La Terre ». */
+    public static boolean royal(Site site) {
+        if (site.template == null) return false;
+        EarthMap.Country c = site.country == null ? null : EarthMap.byId(site.country);
+        return cityRank(site.template) == 0 || c != null && c.king() && site.kind == SiteKind.VILLE;
     }
 
     /** Rang d'une ville dans {@link #CITIES} (0 = la grande ville du roi ; 1 = la ville du pape). */

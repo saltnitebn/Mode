@@ -39,6 +39,7 @@ final class RoadNetwork {
             double best = Double.MAX_VALUE;
             for (Site r : rest) {
                 for (Site l : linked) {
+                    if (!ColonieWorld.sameLand(r, l)) continue;
                     double d = r.center.distSqr(l.center);
                     if (d < best) {
                         best = d;
@@ -47,6 +48,7 @@ final class RoadNetwork {
                     }
                 }
             }
+            if (to == null) break; // des lieux d'une île sans ville
             rest.remove(to);
             linked.add(to);
             out.add(new Site[]{from, to});

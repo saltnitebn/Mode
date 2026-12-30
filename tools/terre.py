@@ -67,13 +67,22 @@ def carte(monde, jeu):
         x = np.interp(p[0], [a for a, _ in X], [b for _, b in X])
         z = np.interp(-p[1], [-a for a, _ in Z], [b for _, b in Z])
         return (x - x0) / CASE * FIN, (z - z0) / CASE * FIN
+    def tracer(d, anneau, couleur):
+        """Un contour qui passe la ligne de changement de date est déroulé, puis dessiné des deux côtés de la carte."""
+        pts, tour = [], 0
+        for i, (lon, lat) in enumerate(anneau):
+            if i and abs(lon - anneau[i - 1][0]) > 180:
+                tour += 360 if lon < anneau[i - 1][0] else -360
+            pts.append((lon + tour, lat))
+        for t in (-360, 0, 360):
+            q = [proj((a + t, b)) for a, b in pts]
+            if len(q) > 2 and max(a for a, _ in q) > min(a for a, _ in q):
+                d.polygon(q, fill=couleur)
     im = Image.new('I', (W * FIN, H * FIN), 0)
     d = ImageDraw.Draw(im)
     with open(os.path.join(monde, 'countries-50m.json')) as h:
         for iso, rings in polygones(json.load(h)):
-            pts = [proj(p) for p in rings[0]]
-            if len(pts) > 2:
-                d.polygon(pts, fill=iso or 999)
+            tracer(d, rings[0], iso or 999)
             for trou in rings[1:]:
                 pts = [proj(p) for p in trou]
                 if len(pts) > 2:
@@ -82,14 +91,13 @@ def carte(monde, jeu):
         # les enclaves, effacées par les trous de leur voisin, repassent par-dessus
         h.seek(0)
         for iso, rings in polygones(json.load(h)):
-            pts = [proj(p) for p in rings[0]]
-            if len(pts) > 2 and len(rings) == 1:
-                d.polygon(pts, fill=iso or 999)
+            if len(rings) == 1:
+                tracer(d, rings[0], iso or 999)
     a = np.array(im)
     terre = a > 0
     # distance à la côte, en blocs : positive sur terre, négative en mer
     sd = (ndimage.distance_transform_edt(terre) - ndimage.distance_transform_edt(~terre)) * CASE / FIN
-    sd = ndimage.zoom(sd.reshape(H, FIN, W, FIN).mean((1, 3)), 1)
+    sd = sd.reshape(H, FIN, W, FIN).mean((1, 3))
     # racine : précis près de la côte, loin jusqu'à 1 000 blocs
     r = np.clip(128 + np.sign(sd) * np.sqrt(np.abs(sd)) * 4, 0, 255).round().astype(np.uint8)
     # le pays le plus proche (jusqu'au large : une plage n'est pas un no man's land)
@@ -196,8 +204,8 @@ def modeles(ids, apercu):
         if 'demande' in c:
             faire('capitale_' + p['id'], c['demande'], True)
         if 'style' in p['villages']:
-            for i in range(2):
-                faire(f"village_{p['id']}_{i + 1}", f"village {p['villages']['style']} de {13 + 2 * i} maisons graine={11 + i + 10 * P['pays'].index(p)}", False)
+            for i in range(p['villages']['nombre']):
+                faire(f"village_{p['id']}_{i + 1}", f"village {p['villages']['style']} de {13 + i} maisons graine={11 + i + 10 * P['pays'].index(p)}", False)
     with open(f, 'w') as h:
         json.dump(out, h, indent=1)
 

@@ -6,6 +6,7 @@
   },
   "centre": [1210, 1940],
   "taille": 16384,
+  "montagnes": [[9.5, 45.9, 330, -0.45], [0.5, 42.6, 200, -0.3], [86, 30, 900, -0.7], [44, 42.5, 300, -0.45], [-70, -25, 700, -0.5], [-110, 42, 600, -0.4], [7.5, 63.5, 500, -0.35]],
   "pays": [
     {
       "id": "france", "nom": "France", "iso": [250], "terre": "europe",
@@ -22,6 +23,9 @@
       "capitale": {"nom": "Rome", "lon": 12.2, "lat": 42.4, "piece": "ring_city"},
       "villages": {"noms": ["Assise", "Alberobello", "Portofino"], "nombre": 1, "pieces": [""]},
       "abbayes": [{"nom": "Mont-Cassin", "piece": "eglise"}],
+      "noms": {"hommes": ["Lorenzo", "Marco", "Giovanni", "Matteo", "Paolo", "Antonio", "Cesare", "Dante", "Luca", "Pietro"],
+        "femmes": ["Beatrice", "Lucia", "Giulia", "Francesca", "Isabella", "Chiara", "Bianca", "Caterina", "Elena", "Sofia"],
+        "familles": ["Rossi", "Bianchi", "Ricci", "Conti", "Moretti", "Ferrari", "Romano", "Colombo", "Greco", "Marino"]},
       "autres": {"MINE": ["Mine de Carrare"], "RUINE": ["Ruines de Pompéi"], "DONJON": [""]}
     },
     {
@@ -30,6 +34,9 @@
       "capitale": {"nom": "Londres", "lon": -1.2, "lat": 52.2, "roi": true,
         "demande": "ville médiévale de 34 maisons sans remparts avec un palais Westminster"},
       "villages": {"noms": ["Castle Combe", "Bibury", "Rye", "Lavenham"], "nombre": 3, "style": "médiéval"},
+      "noms": {"hommes": ["William", "Henry", "Edward", "Richard", "Arthur", "Oliver", "Thomas", "Geoffrey", "Alfred", "Robert", "Walter", "Harold"],
+        "femmes": ["Alice", "Eleanor", "Margaret", "Elizabeth", "Matilda", "Rowena", "Edith", "Emma", "Winifred", "Agnes", "Beatrix", "Cecily"],
+        "familles": ["Smith", "Baker", "Cooper", "Wright", "Taylor", "Fletcher", "Miller", "Carter", "Ashford", "Hawthorne", "Whitmore", "Blackwood"]},
       "autres": {"CHATEAU": ["Château de Windsor"], "PORT": ["Douvres"], "MINE": ["Mine de Cornouailles"], "RUINE": ["Ruines de Tintern"], "DONJON": [""]}
     },
     {
@@ -38,14 +45,20 @@
       "capitale": {"nom": "Cologne", "lon": 9.2, "lat": 51.2, "roi": true, "culte": true,
         "demande": "ville gothique de 34 maisons avec une cathédrale Cologne et des remparts"},
       "villages": {"noms": ["Rothenburg", "Quedlinbourg", "Cochem", "Bamberg"], "nombre": 3, "style": "gothique"},
+      "noms": {"hommes": ["Heinrich", "Friedrich", "Konrad", "Otto", "Ludwig", "Dietrich", "Wilhelm", "Karl", "Johann", "Ulrich", "Siegfried", "Albrecht"],
+        "femmes": ["Hildegard", "Greta", "Brunhilde", "Adelheid", "Kunigunde", "Elsa", "Gertrud", "Mathilda", "Liesel", "Ingrid", "Frieda", "Klara"],
+        "familles": ["Müller", "Schmidt", "Schneider", "Fischer", "Weber", "Bauer", "Zimmermann", "Krüger", "Vogel", "Wagner", "Hofmann", "Steinbach"]},
       "autres": {"CHATEAU": ["Château d'Eltz"], "PORT": ["Lübeck"], "MINE": ["Mine de Rammelsberg"], "RUINE": ["Ruines de Heidelberg"], "DONJON": [""]}
     },
     {
       "id": "norvege", "nom": "Norvège", "iso": [578], "terre": "scandinavie",
-      "biomes": ["snowy_taiga", "snowy_taiga", "snowy_plains", "snowy_taiga"], "montagne": "grove", "cote": "snowy_beach", "relief": 0.05,
+      "biomes": ["snowy_taiga", "snowy_taiga", "snowy_plains", "snowy_taiga"], "montagne": "grove", "cote": "snowy_beach", "relief": 0.0,
       "capitale": {"nom": "Bergen", "lon": 9.0, "lat": 61.2, "roi": true, "culte": true,
         "demande": "ville nordique de 34 maisons sans remparts avec une cathédrale Borgund"},
       "villages": {"noms": ["Borgund", "Flåm", "Røros", "Undredal"], "nombre": 3, "style": "nordique"},
+      "noms": {"hommes": ["Harald", "Olav", "Erik", "Bjørn", "Sigurd", "Leif", "Magnus", "Håkon", "Ragnar", "Sverre", "Torstein", "Gunnar"],
+        "femmes": ["Astrid", "Ingrid", "Sigrid", "Freya", "Solveig", "Gudrun", "Ragnhild", "Thyra", "Liv", "Helga", "Runa", "Signe"],
+        "familles": ["Haugen", "Dahl", "Berg", "Solberg", "Nygård", "Strand", "Lund", "Hagen", "Fjeld", "Bakken", "Moen", "Vik"]},
       "autres": {"CHATEAU": ["Château d'Akershus"], "PORT": ["Ålesund"], "MINE": ["Mine de Kongsberg"], "RUINE": ["Ruines de Hamar"], "DONJON": [""]}
     },
     {
@@ -54,6 +67,9 @@
       "capitale": {"nom": "Kyoto", "lon": 138.0, "lat": 36.2, "roi": true, "culte": true,
         "demande": "ville japonaise de 34 maisons sans remparts avec une cathédrale Kiyomizu"},
       "villages": {"noms": ["Shirakawa", "Tsumago", "Ine", "Magome"], "nombre": 3, "style": "japonais"},
+      "noms": {"hommes": ["Haruto", "Kenji", "Takeshi", "Hiroshi", "Nobunaga", "Ieyasu", "Musashi", "Akira", "Daichi", "Ryota", "Shinji", "Kaito"],
+        "femmes": ["Sakura", "Yuki", "Hana", "Aiko", "Tomoe", "Michiko", "Emi", "Kaede", "Naomi", "Ayame", "Haruka", "Keiko"],
+        "familles": ["Tanaka", "Sato", "Suzuki", "Takahashi", "Watanabe", "Yamamoto", "Nakamura", "Kobayashi", "Fujiwara", "Minamoto", "Hayashi", "Ishikawa"]},
       "autres": {"CHATEAU": ["Château de Himeji"], "PORT": ["Nagasaki"], "MINE": ["Mine d'Iwami"], "RUINE": ["Ruines d'Azuchi"], "DONJON": [""]}
     }
   ]

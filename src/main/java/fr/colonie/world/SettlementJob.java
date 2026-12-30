@@ -624,6 +624,8 @@ public final class SettlementJob {
                     c.market = new net.minecraft.world.level.levelgen.structure.BoundingBox(market.getX() - w, g - 4, market.getZ() - l, market.getX() + w, g + 12, market.getZ() + l);
                 }
                 int[] cp = s.centrePiece;
+                int[] own = Templates.sanctuary(piece.id());
+                if (own != null) cp = new int[]{own[0] - piece.x0(), own[1] - piece.z0(), own[2] - piece.x0(), own[3] - piece.z0()};
                 if (cp != null) {
                     c.cathedral = new net.minecraft.world.level.levelgen.structure.BoundingBox(origin.getX() + cp[0], g - 4, origin.getZ() + cp[1],
                             origin.getX() + cp[2] - 1, g + s.h, origin.getZ() + cp[3] - 1);
@@ -632,6 +634,10 @@ public final class SettlementJob {
             }
         }));
         tasks.addAll(guilds);
+        if (site.country != null) tasks.add(l -> {
+            snow(l, rx0, rz0, rx1, rz1);
+            return true;
+        });
         if (Templates.RING_CITY.equals(piece.id())) {
             // ville du pape : la caserne (cour sur l'avenue de l'est), puis la garde (portes, rondes, recrues)
             BlockPos bo = new BlockPos(origin.getX() + Templates.RING_CITY_BARRACKS[0], g, origin.getZ() + Templates.RING_CITY_BARRACKS[1]);
@@ -746,6 +752,27 @@ public final class SettlementJob {
     private BlockPos findHallSpot(ServerLevel level, int g) {
         BlockPos street = findHallSpot(level, g + 1, 3, 100);
         return street != null ? street : findHallSpot(level, center.getY(), 24, 60);
+    }
+
+    /** Dans un pays enneigé, la neige couvre aussi la ville qu'on vient de bâtir (toits, prés et arbres ; pas les rues). */
+    private static void snow(ServerLevel level, int x0, int z0, int x1, int z1) {
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                BlockPos p = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
+                if (!level.getBiome(p).value().coldEnoughToSnow(p)) continue;
+                BlockState at = level.getBlockState(p), below = level.getBlockState(p.below());
+                if (below.is(Blocks.DIRT_PATH) || below.is(Blocks.GRAVEL) || below.is(BlockTags.STONE_BRICKS) || below.is(Blocks.COBBLESTONE)) continue;
+                // herbes et fleurs disparaissent sous la neige ; ni culture, ni tapis, ni lanterne
+                if (!at.isAir() && !(at.canBeReplaced() && at.getFluidState().isEmpty()) && !at.is(BlockTags.FLOWERS)) continue;
+                if (at.getBlock() instanceof net.minecraft.world.level.block.DoublePlantBlock) level.setBlock(p.above(), Blocks.AIR.defaultBlockState(), 2 | 16);
+                BlockState snow = Blocks.SNOW.defaultBlockState();
+                if (!snow.canSurvive(level, p)) continue;
+                level.setBlock(p, snow, 2 | 16);
+                if (below.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY)) {
+                    level.setBlock(p.below(), below.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY, true), 2 | 16);
+                }
+            }
+        }
     }
 
     @javax.annotation.Nullable
