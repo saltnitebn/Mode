@@ -4,6 +4,7 @@ import fr.colonie.ColonieMod;
 import fr.colonie.build.Blueprint;
 import fr.colonie.build.BuildTask;
 import fr.colonie.build.Buildings;
+import fr.colonie.build.BankHall;
 import fr.colonie.build.GuildHalls;
 import fr.colonie.build.Palette;
 import fr.colonie.build.Placer;
@@ -274,7 +275,10 @@ public final class SettlementJob {
             }
         }
         tasks.add(clearInside(S - 2));
-        town(level, 4, 1, 4, true, startQueue());
+        List<Blueprint> queue = startQueue();
+        Blueprint bank = BankHall.blueprint(level);
+        if (bank != null) queue.add(2, bank); // près de la place, à côté de l'hôtel de ville et de la garde
+        town(level, 4, 1, 4, true, queue);
         cemeteryOutside(level, S);
         tasks.add(wallTask());
         // la garde du bourg : un garde de chaque côté des portes, une ronde le long des murs
@@ -530,11 +534,15 @@ public final class SettlementJob {
         int g = hs.isEmpty() ? center.getY() : hs.get(hs.size() / 2);
         BlockPos origin = new BlockPos(center.getX() - piece.width() / 2, g - gy, center.getZ() - piece.length() / 2);
         int rx0 = origin.getX(), rz0 = origin.getZ(), rx1 = origin.getX() + piece.width() - 1, rz1 = origin.getZ() + piece.length() - 1;
-        // les deux guildes, chacune sur son terrain
+        // les deux guildes et la banque, chacune sur son terrain
         List<net.minecraft.world.level.levelgen.structure.BoundingBox> plots = new ArrayList<>();
         List<BuildTask> guilds = new ArrayList<>();
-        for (Templates.Plot plot : Templates.guildPlots(piece.id())) {
-            Blueprint bp = plot.merchants() ? GuildHalls.merchants() : GuildHalls.adventurers();
+        List<Templates.Plot> halls = new ArrayList<>(Templates.guildPlots(piece.id()));
+        Templates.Plot bank = Templates.bankPlot(piece.id());
+        Blueprint bankHall = bank == null ? null : BankHall.blueprint(level);
+        if (bankHall != null) halls.add(bank);
+        for (Templates.Plot plot : halls) {
+            Blueprint bp = plot == bank ? bankHall : plot.merchants() ? GuildHalls.merchants() : GuildHalls.adventurers();
             Rotation rot = Blueprint.rotationFor(plot.front());
             BlockPos far = Blueprint.rotate(new BlockPos(bp.w - 1, 0, bp.d - 1), rot);
             BlockPos corner = new BlockPos(origin.getX() + plot.x(), g, origin.getZ() + plot.z());
@@ -992,6 +1000,13 @@ public final class SettlementJob {
 
     /** Juste après la pose : l'hôtel de ville reçoit son rayon pour que les ateliers et le cimetière s'y rattachent. */
     private void onPlaced(ServerLevel level, Placer.Placed p) {
+        if (p.blueprint().use == Blueprint.Use.BANK) {
+            ColonyData.Colony c = hall == null ? null : ColonyData.get(level).colony(hall);
+            for (Blueprint.Marker m : p.blueprint().markers) {
+                if (c != null && m.kind() == Blueprint.MarkerKind.ROLE) c.bankDesk = p.world(m.pos());
+            }
+            ColonyData.get(level).markDirty();
+        }
         boolean merchants = p.blueprint().use == Blueprint.Use.GUILD_MERCHANT;
         if (merchants || p.blueprint().use == Blueprint.Use.GUILD_ADVENTURER) {
             // la ville retient où se tient le maître : son successeur y travaillera aussi

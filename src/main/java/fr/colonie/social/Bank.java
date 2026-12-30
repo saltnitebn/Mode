@@ -616,11 +616,28 @@ public final class Bank {
 
     // ================================================================ le guichet
 
-    /** Le maître de la guilde des marchands tient le guichet ; là où il n'y en a pas, c'est le maire. */
+    /** Le banquier tient le guichet ; le maître de la guilde des marchands et le maire le peuvent aussi. */
     private static boolean teller(ColonistEntity npc) {
         ColonyData.Colony c = npc.colony();
         NpcRole role = npc.record().role();
-        return c != null && c.bank.open && npc.isAlive() && (role == NpcRole.MERCHANT_MASTER || role == NpcRole.CHEF);
+        return c != null && c.bank.open && npc.isAlive() && (role == NpcRole.BANKER || role == NpcRole.MERCHANT_MASTER || role == NpcRole.CHEF);
+    }
+
+    /** La sonnette du guichet de la banque : ouvre l'écran, si quelqu'un est là pour servir. Faux ailleurs qu'à la banque. */
+    public static boolean ring(ServerPlayer p, BlockPos bell) {
+        ServerLevel level = p.serverLevel();
+        ColonyData data = ColonyData.get(level);
+        BlockPos hall = data.nearestTownHall(bell, 400);
+        ColonyData.Colony town = hall == null ? null : data.colony(hall);
+        if (town == null || town.bankDesk == null || town.bankDesk.distManhattan(bell) > 3) return false;
+        if (!town.bank.open) p.displayClientMessage(Component.translatable("bank.colonie.not_open"), true);
+        else if (!served(p, town)) p.displayClientMessage(Component.translatable("bank.colonie.away"), true);
+        else send(p, town, Component.empty());
+        return true;
+    }
+
+    private static boolean served(ServerPlayer p, ColonyData.Colony town) {
+        return !p.serverLevel().getEntitiesOfClass(ColonistEntity.class, p.getBoundingBox().inflate(COUNTER), n -> teller(n) && n.colony() == town).isEmpty();
     }
 
     public static List<QuestOffer> actions(ServerPlayer p, ColonistEntity npc) {
@@ -717,7 +734,7 @@ public final class Bank {
         ColonyData data = ColonyData.get(level);
         ColonyData.Colony town = data.colony(a.hall());
         if (town == null || !town.bank.open) return;
-        if (level.getEntitiesOfClass(ColonistEntity.class, p.getBoundingBox().inflate(COUNTER), n -> teller(n) && n.colony() == town).isEmpty()) {
+        if (!served(p, town)) {
             p.displayClientMessage(Component.translatable("bank.colonie.away"), true);
             return;
         }

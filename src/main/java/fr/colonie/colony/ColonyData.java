@@ -114,6 +114,9 @@ public class ColonyData extends SavedData {
         /** Place du maître dans la maison de chaque guilde bâtie par le mod (marchands, aventuriers), ou null. */
         @Nullable
         public BlockPos merchantGuild, adventurerGuild;
+        /** Derrière le guichet de la banque (voir BankHall), ou null si la ville n'a pas ce bâtiment. */
+        @Nullable
+        public BlockPos bankDesk;
         /** Ordres donnés au bâtisseur, dans l'ordre. */
         public final List<fr.colonie.construction.BuildOrder> orders = new ArrayList<>();
         /** Chantier en cours, ou null. */
@@ -215,6 +218,7 @@ public class ColonyData extends SavedData {
             t.putLong("supplyDay", lastSupplyDay);
             t.putLong("orderDay", lastOrderDay);
             t.putBoolean("laidOut", laidOut);
+            if (bankDesk != null) t.putLong("bankDesk", bankDesk.asLong());
             if (merchantGuild != null) t.putLong("merchantGuild", merchantGuild.asLong());
             if (adventurerGuild != null) t.putLong("adventurerGuild", adventurerGuild.asLong());
             ListTag ord = new ListTag();
@@ -281,6 +285,7 @@ public class ColonyData extends SavedData {
             c.lastSupplyDay = t.contains("supplyDay") ? t.getLong("supplyDay") : -1;
             c.lastOrderDay = t.contains("orderDay") ? t.getLong("orderDay") : -1;
             c.laidOut = t.getBoolean("laidOut");
+            if (t.contains("bankDesk")) c.bankDesk = BlockPos.of(t.getLong("bankDesk"));
             if (t.contains("merchantGuild")) c.merchantGuild = BlockPos.of(t.getLong("merchantGuild"));
             if (t.contains("adventurerGuild")) c.adventurerGuild = BlockPos.of(t.getLong("adventurerGuild"));
             for (Tag raw : t.getList("orders", Tag.TAG_COMPOUND)) {

@@ -284,8 +284,8 @@ final class Populator implements BuildTask {
         int keepers = 0;
         for (Placer.Placed p : job.placed) {
             Blueprint.Use use = p.blueprint().use;
-            if (use != Blueprint.Use.MARKET && use != Blueprint.Use.GUILD_MERCHANT && use != Blueprint.Use.GUILD_ADVENTURER) continue;
-            for (Blueprint.Marker m : p.blueprint().markers) if (m.kind() == Blueprint.MarkerKind.WORKER || m.data().equals("adventurer")) keepers++;
+            if (use != Blueprint.Use.MARKET && use != Blueprint.Use.GUILD_MERCHANT && use != Blueprint.Use.GUILD_ADVENTURER && use != Blueprint.Use.BANK) continue;
+            for (Blueprint.Marker m : p.blueprint().markers) if (m.kind() == Blueprint.MarkerKind.WORKER || m.data().equals("adventurer") || m.data().equals("banker")) keepers++;
         }
         int cap = (city ? CITY_PEOPLE : VILLAGE_PEOPLE) - keepers, spare = (city ? CITY_SPARE : VILLAGE_SPARE) + keepers;
         List<List<BlockPos>> homes = Lodgings.prepare(level, pl, hall, cap / 2 + spare);
