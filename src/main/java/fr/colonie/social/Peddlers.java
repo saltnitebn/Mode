@@ -326,6 +326,8 @@ public final class Peddlers {
      */
     public static Lot lot(ServerLevel level, NpcRecord merchant, AbstractChestedHorse d, Container box, @Nullable JobType workerJob, long budget) {
         SimpleContainer room = copy(d);
+        Container stall = merchant.chest() == null ? null : WorkSite.container(level, merchant.chest());
+        java.util.Map<net.minecraft.world.item.Item, Integer> got = new java.util.HashMap<>();
         List<int[]> takes = new ArrayList<>();
         int value = 0;
         for (int k = 0; k < 2 * box.getContainerSize(); k++) {
@@ -334,11 +336,15 @@ public final class Peddlers {
             if (!buyable(workerJob, s) || Trades.deals(level, merchant, s) != k < box.getContainerSize()) continue;
             int unit = Math.max(1, Economy.price(s));
             int n = (int) Math.min(s.getCount(), (budget - value) / unit);
+            // pas plus qu'il n'en écoulera, avec ce qu'il a déjà en magasin
+            int have = stall == null ? 0 : Economy.count(stall, in -> in.is(s.getItem()));
+            n = Math.min(n, Trades.stock(s) - have - got.getOrDefault(s.getItem(), 0));
             if (n <= 0) continue;
             ItemStack rest = Economy.insert(room, s.copyWithCount(n));
             n -= rest.getCount();
             if (n <= 0) continue;
             takes.add(new int[]{i, n});
+            got.merge(s.getItem(), n, Integer::sum);
             value += unit * n;
         }
         return new Lot(takes, value);
