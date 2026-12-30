@@ -539,3 +539,15 @@ marchandises, 192 vivres, stock compris ; et il garde 24 pièces en bourse, sauf
 tournées de l'âne comprises). Le refusé va au grenier, payé par le trésor, comme avant. Le joueur n'a pas cette limite.
 Essai : trois journées, marchands à 100 et 148 pièces, aucun affamé ; 128 blocs de terre donnés au forgeron, 16 achetés par
 le marchand, le reste au grenier.
+
+# Suivi : deux vraies guildes (30 décembre 2026)
+
+| Demande de Nathan | État | Où |
+| --- | --- | --- |
+| Refaire la guilde des aventuriers, façon anime | Fait, vu en jeu : grande salle ouverte jusqu'au toit, comptoir d'accueil, mur des contrats, cheminée et trophées, tables et chopes, coin des armes, galerie et dortoir à l'étage ; le maître et quatre aventuriers (épéiste, archer, mage, prêtre) y vivent | `build/GuildHalls.adventurers`, `NpcRole.ADVENTURER` |
+| Refaire la guilde des marchands | Fait, vu en jeu : haute salle, rayonnages de marchandises, tables de négociation, bureau de change, logement du maître à l'étage. Aucune échoppe dedans (elles vont au marché) | `build/GuildHalls.merchants` |
+| De nouveaux blocs 3D | Fait : tableau des contrats, sonnette, râtelier d'armes, chopes, lustre, piles de pièces, deux enseignes, trophée, caisse de marchandises (avec recettes) | `core/Reg`, `tools/gen_block_models.py` |
+| Prendre un contrat au tableau | Fait, testé en jeu : clic droit sur le tableau ou la sonnette, la fiche du maître s'ouvre (adhérer, contrats, examen de rang), même s'il est à l'autre bout de la salle | `colony/block/GuildDecorBlock` |
+
+Les deux guildes ont leur terrain réservé dans la ville ronde (avenue de l'ouest) et dans le bourg : `world/Templates.guildPlots`.
+Il faut un nouveau monde pour les voir.
