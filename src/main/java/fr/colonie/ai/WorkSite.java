@@ -56,7 +56,7 @@ public final class WorkSite {
         JobType best = null;
         double bestScore = Double.NEGATIVE_INFINITY;
         for (JobType j : JobType.values()) {
-            if (!j.autoAssignable()) continue;
+            if (!j.autoAssignable() || j == JobType.MERCHANT) continue; // marchand : seulement avec une échoppe libre
             double s = me.level(j.skill()) - 6.0 * counts.getOrDefault(j, 0);
             if (s > bestScore) {
                 bestScore = s;
@@ -348,7 +348,7 @@ public final class WorkSite {
     /** La ville a-t-elle au moins une échoppe tenue (un marchand avec son coffre) ? */
     public static boolean hasStalls(ServerLevel level, BlockPos hall) {
         for (NpcRecord r : members(level, hall)) {
-            if (r.job() == JobType.MERCHANT && r.chest() != null && container(level, r.chest()) != null) return true;
+            if (r.job() == JobType.MERCHANT && r.shopOpen() && container(level, r.chest()) != null) return true;
         }
         return false;
     }

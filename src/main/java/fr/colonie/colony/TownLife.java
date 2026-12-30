@@ -78,39 +78,23 @@ public final class TownLife {
         PLACED.add(npc.getUUID());
     }
 
-    /** À cette distance de son bloc de métier, le coffre d'un artisan est l'étal de son atelier. */
-    private static final int WORKSHOP = 6;
-    /** Écart entre le panneau d'un artisan sans atelier et celui d'une autre échoppe, en blocs. */
-    private static final int SPACING = 4;
-
-    /** Un étal : le coffre du marchand (ou de l'artisan sans atelier), ou la table de métier de l'artisan. */
+    /** Un étal : le coffre du marchand, ou la table de métier de l'artisan. */
     public static boolean isStall(ServerLevel sl, BlockPos pos) {
         return sl.getBlockState(pos).is(Blocks.CHEST)
                 || sl.getBlockEntity(pos) instanceof fr.colonie.colony.block.WorkTableBlockEntity;
     }
 
-    /** Une autre échoppe a déjà son panneau à deux pas : un artisan sans atelier n'en ajoute pas un de plus. */
-    private static boolean crowded(ServerLevel sl, BlockPos at) {
-        for (BlockPos p : BlockPos.betweenClosed(at.offset(-SPACING, -2, -SPACING), at.offset(SPACING, 2, SPACING))) {
-            if (!p.equals(at) && isStallSign(sl, p)) return true;
-        }
-        return false;
-    }
-
     /**
      * Le panneau du métier (« Forgeron », « Épicier »…, voir {@link fr.colonie.social.Trades}) au-dessus du coffre de
-     * celui qui tient échoppe : tout marchand, et l'artisan dont le coffre est à son atelier ou à son poste de travail.
+     * celui qui tient une échoppe ouverte (un vrai comptoir, voir {@link fr.colonie.social.Shops}).
      */
     public static void stallSign(ColonistEntity npc, ServerLevel sl) {
         NpcRecord r = npc.record();
         BlockPos chest = r.chest();
         if (chest == null || !sl.isLoaded(chest) || !isStall(sl, chest)) return;
         BlockPos at = chest.above();
-        boolean shop = r.job() == JobType.MERCHANT || fr.colonie.social.Trades.shopkeeper(r)
-                && (r.hut() != null ? r.hut().distSqr(chest) <= WORKSHOP * WORKSHOP
-                : r.workplace() != null && r.workplace().distSqr(chest) <= WORKSHOP * WORKSHOP && !crowded(sl, at));
-        if (!shop) {
-            if (isStallSign(sl, at)) sl.removeBlock(at, false); // il a changé de métier : l'échoppe est fermée
+        if (!fr.colonie.social.Trades.shopkeeper(r)) {
+            if (isStallSign(sl, at)) sl.removeBlock(at, false); // l'échoppe est fermée
             return;
         }
         String trade = fr.colonie.social.Trades.signId(r);
@@ -408,7 +392,7 @@ public final class TownLife {
         for (NpcRecord r : people) {
             if (r.job() != JobType.MERCHANT || r.chest() == null) continue;
             net.minecraft.world.Container ct = fr.colonie.ai.WorkSite.container(sl, r.chest());
-            if (ct != null) market = true;
+            if (ct != null && r.shopOpen()) market = true;
             if (ct != null && fr.colonie.social.Trades.deals(sl, r, new ItemStack(item))) {
                 shops.add(ct);
                 owners.add(r);
@@ -542,10 +526,11 @@ public final class TownLife {
     }
 
     /** Combien de personnes de ce métier il faut à la ville (marchands et ingénieurs selon sa taille). */
-    private static int want(JobType job, @Nullable SiteKind kind) {
+    private static int want(ServerLevel sl, ColonyData.Colony c, JobType job, @Nullable SiteKind kind) {
         boolean city = kind == SiteKind.VILLE, bourg = kind == SiteKind.BOURG;
         return switch (job) {
-            case MERCHANT -> city ? 3 : bourg ? 2 : 1;
+            // jamais plus de marchands que de vraies échoppes
+            case MERCHANT -> Math.min(city ? 3 : bourg ? 2 : 1, fr.colonie.social.Shops.places(sl, c.hall));
             case ENGINEER -> 0; // métier retiré
             case ARTISAN -> city ? 1 : 0; // un artisan dans les villes (charrettes des marchands, objets du mod)
             case BREEDER -> 1; // un éleveur partout : les ânes des marchands, les chevaux des carrosses
@@ -566,7 +551,10 @@ public final class TownLife {
         long now = ColonieCalendar.get(sl.getServer()).totalTicks();
         for (NpcRecord r : people) {
             if (r.role() != NpcRole.NONE || r.caravan() != 0 || r.clan() != 0 || r.hunting() != null || r.fence() || r.retired()) continue;
-            if (r.job() != null && r.job() != JobType.ENGINEER) byJob.computeIfAbsent(r.job(), k -> new ArrayList<>()).add(r);
+            // un marchand sans échoppe, et aucune à prendre : le maire lui trouve un autre métier
+            if (r.job() == JobType.MERCHANT && r.hut() == null && sl.getEntity(r.id()) instanceof ColonistEntity
+                    && ColonyData.get(sl).findFreeHut(sl, c.hall, c.hall, JobType.MERCHANT) == null) idle.add(r);
+            else if (r.job() != null && r.job() != JobType.ENGINEER) byJob.computeIfAbsent(r.job(), k -> new ArrayList<>()).add(r);
             else if (r.job() == JobType.ENGINEER && sl.getEntity(r.id()) instanceof ColonistEntity) idle.add(r); // l'ancien ingénieur change de métier
             else if (r.stage(now) != NpcRecord.LifeStage.ENFANT && sl.getEntity(r.id()) instanceof ColonistEntity) idle.add(r);
         }
@@ -575,14 +563,14 @@ public final class TownLife {
         for (NpcRecord r : idle) {
             JobType need = null;
             for (JobType j : VITAL) {
-                if (byJob.getOrDefault(j, List.of()).size() < want(j, kind)) {
+                if (byJob.getOrDefault(j, List.of()).size() < want(sl, c, j, kind)) {
                     need = j;
                     break;
                 }
             }
             if (need == null) {
                 // rien ne manque : le métier où il est le plus doué (hors garde et bâtisseur)
-                for (JobType j : VITAL) if (need == null || r.skills().level(j.skill()) > r.skills().level(need.skill())) need = j;
+                for (JobType j : VITAL) if (j != JobType.MERCHANT && (need == null || r.skills().level(j.skill()) > r.skills().level(need.skill()))) need = j;
             }
             if (!(sl.getEntity(r.id()) instanceof ColonistEntity e)) continue;
             e.assignJob(need);
@@ -595,13 +583,13 @@ public final class TownLife {
         // 2) un métier vital manque encore : on prend quelqu'un du métier le plus nombreux (3 ordres par jour au plus)
         int orders = 0;
         for (JobType need : VITAL) {
-            while (orders < 3 && byJob.getOrDefault(need, List.of()).size() < want(need, kind)) {
+            while (orders < 3 && byJob.getOrDefault(need, List.of()).size() < want(sl, c, need, kind)) {
                 JobType crowded = null;
                 int most = 2; // on ne prend pas le dernier d'un métier
                 for (Map.Entry<JobType, List<NpcRecord>> e : byJob.entrySet()) {
                     if (e.getKey() == JobType.GUARD || e.getKey() == JobType.BUILDER || e.getKey() == need) continue;
-                    if (e.getValue().size() - want(e.getKey(), kind) + 1 >= most) {
-                        most = e.getValue().size() - want(e.getKey(), kind) + 1;
+                    if (e.getValue().size() - want(sl, c, e.getKey(), kind) + 1 >= most) {
+                        most = e.getValue().size() - want(sl, c, e.getKey(), kind) + 1;
                         crowded = e.getKey();
                     }
                 }

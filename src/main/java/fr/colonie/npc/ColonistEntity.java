@@ -826,7 +826,7 @@ public class ColonistEntity extends PathfinderMob {
         if (home != null && r.job() != null && maintainTimer % 100 == 40) {
             if (home.npcOwned) fr.colonie.colony.TownLife.place(this, sl, home);
             // l'échoppe du marchand (comptoir, panneau, étalage), en ville de PNJ comme dans la colonie d'un joueur
-            fr.colonie.social.Shops.moveIn(this, sl, home.npcOwned);
+            fr.colonie.social.Shops.tend(this, sl, home.npcOwned);
             fr.colonie.colony.TownLife.stallSign(this, sl);
             if (r.job() == JobType.MERCHANT) refreshName(); // sa spécialité a pu changer
             fr.colonie.social.StallDisplay.refresh(this, sl);

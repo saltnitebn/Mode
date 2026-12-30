@@ -82,10 +82,10 @@ public final class Candidates {
         list.add(new fr.colonie.ai.actions.WorkShiftAction(npc));
 
         // un coffre à soi pour ranger sa production
-        // (le forgeron et le marchand en ont toujours besoin : son stock, son échoppe)
-        boolean shop = job == JobType.SMITH || job == JobType.MERCHANT || job == JobType.ARTISAN || job == JobType.HEALER;
+        // (le forgeron en a toujours besoin ; le marchand, lui, n'a que le coffre de son comptoir, voir Shops)
+        boolean shop = job == JobType.SMITH || job == JobType.ARTISAN || job == JobType.HEALER;
         // s'il va se faire sa table de métier, un coffre à part ne sert que si son sac déborde en attendant
-        if (WorkSite.utility(npc, WorkSite.Utility.CHEST) == null && (shop || DepositAction.products(npc) > 0)
+        if (job != JobType.MERCHANT && WorkSite.utility(npc, WorkSite.Utility.CHEST) == null && (shop || DepositAction.products(npc) > 0)
                 && (npc.emptySlots() <= 2 || !WorkTable.needsOwn(npc))) {
             list.add(new ObtainAction(npc, List.of(Items.CHEST), 1, true,
                     npc.emptySlots() <= 4 ? 0.75 : 0.45, "chest", WorkSite.Utility.CHEST));

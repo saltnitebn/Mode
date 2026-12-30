@@ -40,7 +40,7 @@ public final class NpcColonyProtection {
         ColonyData.Colony c = npcColonyAt(level, event.getPos());
         if (c == null) return;
         BlockState s = event.getState();
-        if (s.getBlock() instanceof TownHallBlock || s.getBlock() instanceof HutBlock || s.is(Reg.CEMETERY.get()) || s.is(Reg.GRAVE.get())) {
+        if (s.getBlock() instanceof TownHallBlock || s.getBlock() instanceof HutBlock || s.is(Reg.TRADE_COUNTER.get()) || s.is(Reg.CEMETERY.get()) || s.is(Reg.GRAVE.get())) {
             event.setCanceled(true);
             p.displayClientMessage(Component.translatable("msg.colonie.protected_block", ColonyData.displayName(c)), true);
             return;

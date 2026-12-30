@@ -94,7 +94,7 @@ public enum BuildingType {
             case CEMETERY -> Buildings.cemetery(p, r);
             case CHURCH -> Buildings.church(p, r, false);
             case TAVERN -> Buildings.tavern(p, r);
-            case STALL -> Buildings.stall(p, r);
+            case STALL -> Buildings.marketStall(p, JobType.MERCHANT, true);
             case BARRACKS -> Buildings.dormitory(p, r, 4, net.minecraft.world.level.block.Blocks.RED_BED, JobType.GUARD);
             case UPGRADE -> null;
             case FORGE -> Buildings.workshop(p, r, JobType.SMITH);

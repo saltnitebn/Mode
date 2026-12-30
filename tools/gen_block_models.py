@@ -527,6 +527,43 @@ def hut_breeder():
     return model(t, e)
 
 
+# ---------------------------------------------------------------- comptoir
+
+def trade_counter():
+    """La balance du marchand : un tapis rouge frangé d'or, un pied de laiton, le fléau et ses deux plateaux pendus,
+    un poids sur l'un, une émeraude et des pièces sur l'autre, une pile de pièces et le livre de comptes."""
+    t = {"particle": "block/gold_block", "cloth": "block/red_wool", "fringe": "block/gold_block",
+         "brass": "block/gold_block", "weight": "block/iron_block",
+         "gem": "block/emerald_block", "book": "block/spruce_planks", "page": "block/white_wool"}
+    e = [
+        box([1, 0, 1], [15, 0.5, 15], "#fringe"),
+        box([1.5, 0.5, 1.5], [14.5, 0.75, 14.5], "#cloth"),
+        # le pied, la colonne et le fléau
+        box([5.5, 0.75, 6.5], [10.5, 1.75, 11.5], "#brass"),
+        box([7.25, 1.75, 8.25], [8.75, 12, 9.75], "#brass"),
+        box([1.75, 11, 8.5], [14.25, 12, 9.5], "#brass"),
+        box([7.5, 12, 8.5], [8.5, 13, 9.5], "#gem"),
+    ]
+    for x in (3, 13):  # deux chaînettes par plateau, puis le plateau et son rebord
+        for dx in (-1.75, 1.5):
+            e.append(box([x + dx, 5.5, 8.875], [x + dx + 0.25, 11, 9.125], "#weight"))
+        e += [
+            box([x - 2.25, 5, 6.75], [x + 2.25, 5.5, 11.25], "#brass"),
+            box([x - 2.25, 5.5, 6.75], [x + 2.25, 6, 7.25], "#brass"),
+            box([x - 2.25, 5.5, 10.75], [x + 2.25, 6, 11.25], "#brass"),
+        ]
+    e += [
+        box([2, 5.5, 8], [4, 7.5, 10], "#weight"),  # le poids
+        box([12.25, 5.5, 8.25], [13.75, 7, 9.75], "#gem"),  # la marchandise
+        # devant : une pile de pièces, deux pièces tombées, le livre de comptes ouvert
+        box([2.5, 0.75, 2.5], [4.5, 2.5, 4.5], "#brass"),
+        box([5, 0.75, 3], [6.5, 1.1, 4.5], "#brass"),
+        box([9, 0.75, 2.25], [14, 1.1, 5.5], "#book"),
+        box([9.25, 1.1, 2.5], [13.75, 1.4, 5.25], "#page"),
+    ]
+    return model(t, e)
+
+
 # ---------------------------------------------------------------- cimetière
 
 def cemetery():
@@ -580,7 +617,7 @@ MODELS = {
     "town_hall": town_hall, "hut_smith": hut_smith, "hut_lumberjack": hut_lumberjack, "hut_miner": hut_miner,
     "hut_farmer": hut_farmer, "hut_cook": hut_cook, "hut_guard": hut_guard, "hut_builder": hut_builder,
     "hut_merchant": hut_merchant, "hut_engineer": hut_engineer, "hut_artisan": hut_artisan, "hut_breeder": hut_breeder,
-    "cemetery": cemetery, "grave": grave,
+    "cemetery": cemetery, "grave": grave, "trade_counter": trade_counter,
 }
 
 if __name__ == "__main__":

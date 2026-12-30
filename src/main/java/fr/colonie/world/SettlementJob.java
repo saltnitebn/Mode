@@ -344,6 +344,8 @@ public final class SettlementJob {
         // deux vraies échoppes sur la place : chaque marchand a sa boutique, son comptoir et son stock
         q.add(Buildings.shop(p, random));
         q.add(Buildings.shop(p, random));
+        // la forge, elle aussi avec son comptoir : posée après les maisons, elle ne trouvait plus de place
+        q.add(Buildings.workshop(p, random, JobType.SMITH));
         q.add(Buildings.workshop(p, random, JobType.FARMER));
         q.add(Buildings.workshop(p, random, JobType.LUMBERJACK));
         q.add(Buildings.church(p, random, false));
@@ -351,7 +353,6 @@ public final class SettlementJob {
         // dans l'enceinte, et les morts d'avant le jour 1 n'avaient pas de tombes
         q.add(Buildings.cemetery(p, random));
         for (int i = 0; i < 11 + random.nextInt(3); i++) q.add(Buildings.house(p, random));
-        q.add(Buildings.workshop(p, random, JobType.SMITH));
         q.add(Buildings.workshop(p, random, JobType.COOK));
         q.add(Buildings.farm(p, random));
         return q;
@@ -533,7 +534,7 @@ public final class SettlementJob {
             blendAround(level, rx0, rz0, rx1, rz1, g, 18);
             ColonieMod.LOGGER.debug("Raccord du terrain de {} : {} ms", site.name, System.currentTimeMillis() - t0);
             schematicHomes.add(pl);
-            hall = findHallSpot(level, pl);
+            hall = findHallSpot(level, g);
             if (hall != null) {
                 level.setBlock(hall, Reg.TOWN_HALL.get().defaultBlockState(), 3);
                 ColonyData data = ColonyData.get(level);
@@ -543,6 +544,7 @@ public final class SettlementJob {
                 c.name = site.name;
                 c.siteId = site.id;
                 data.setRadius(c, site.radius() + 8);
+                TownStalls.build(level, pl, hall, g, palette, site.kind, p -> placed.add(p));
             }
         }));
         if (Templates.RING_CITY.equals(piece.id())) {
@@ -648,11 +650,21 @@ public final class SettlementJob {
         level.setBlock(p.setY(y), skin, 2);
     }
 
-    /** Une rue à ciel ouvert près du centre, pour l'hôtel de ville. */
+    /**
+     * Une rue à ciel ouvert près du centre, pour l'hôtel de ville. D'abord de plain-pied avec la ville ({@code g}) : au
+     * centre de la ville du pape, la première place « à ciel ouvert » est un toit de la cathédrale, et les habitants
+     * vivaient tous là-haut, autour de leur mairie.
+     */
     @javax.annotation.Nullable
-    private BlockPos findHallSpot(ServerLevel level, SchematicPlacer pl) {
+    private BlockPos findHallSpot(ServerLevel level, int g) {
+        BlockPos street = findHallSpot(level, g + 1, 3, 100);
+        return street != null ? street : findHallSpot(level, center.getY(), 24, 60);
+    }
+
+    @javax.annotation.Nullable
+    private BlockPos findHallSpot(ServerLevel level, int height, int tolerance, int reach) {
         int cx = center.getX(), cz = center.getZ();
-        for (int r = 0; r < 60; r += 2) {
+        for (int r = 0; r < reach; r += 2) {
             for (int dx = -r; dx <= r; dx += 2) {
                 for (int dz = -r; dz <= r; dz += 2) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
@@ -662,7 +674,7 @@ public final class SettlementJob {
                     BlockState below = level.getBlockState(at.below());
                     if (!below.isSolidRender(level, at.below()) || !level.getFluidState(at.below()).isEmpty()) continue;
                     if (!level.getBlockState(at).isAir() || !level.getBlockState(at.above()).isAir()) continue;
-                    if (Math.abs(y - center.getY()) > 24) continue;
+                    if (Math.abs(y - height) > tolerance) continue;
                     return at;
                 }
             }
@@ -850,18 +862,9 @@ public final class SettlementJob {
         }
         lots.sort(Comparator.comparingDouble(Lot::dist));
 
-        // puits (et étals en ville) sur la place
+        // puits sur la place (les échoppes sont les vraies, dans la file)
         Blueprint well = Buildings.well(palette);
         schedule(level, well, center.offset(-2, 0, -2), Rotation.NONE, ground(level, center.getX(), center.getZ()));
-        if (site.kind == SiteKind.VILLE) {
-            int o = plaza - 3;
-            int[][] corners = {{-o, -o}, {o - 3, -o}, {-o, o - 2}, {o - 3, o - 2}};
-            for (int[] c : corners) {
-                BlockPos at = center.offset(c[0], 0, c[1]);
-                schedule(level, Buildings.stall(palette, random), at, Rotation.NONE, ground(level, at.getX(), at.getZ()));
-            }
-        }
-
         boolean first = true;
         unplaced.clear();
         for (Blueprint bp : queue) {
@@ -891,11 +894,21 @@ public final class SettlementJob {
         };
     }
 
+    /** Écart entre deux boutiques d'une même ville : des échoppes, mais pas partout. */
+    private static final int SHOP_GAP = 11;
+    private final List<BlockPos> shops = new ArrayList<>();
+
+    private boolean shopNear(BlockPos at) {
+        for (BlockPos s : shops) if (Math.hypot(s.getX() - at.getX(), s.getZ() - at.getZ()) < SHOP_GAP) return true;
+        return false;
+    }
+
     private boolean tryPlace(ServerLevel level, Blueprint bp, List<Lot> lots, int slope, int R) {
         for (Lot lot : lots) {
             Rotation rot = Blueprint.rotationFor(lot.facing);
             // la case devant la porte est la case de la parcelle
             BlockPos origin = lot.door.subtract(Blueprint.rotate(new BlockPos(bp.doorX, 0, -1), rot));
+            if (Buildings.isShop(bp) && shopNear(origin)) continue;
             int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE;
             boolean ok = true;
             List<Integer> heights = new ArrayList<>();
@@ -933,6 +946,7 @@ public final class SettlementJob {
             if (bp.use == Blueprint.Use.MINE) floor = heights.get(0);
             markRoad(lot.door.getX(), lot.door.getZ());
             schedule(level, bp, origin, rot, floor);
+            if (Buildings.isShop(bp)) shops.add(origin.immutable());
             return true;
         }
         return false;

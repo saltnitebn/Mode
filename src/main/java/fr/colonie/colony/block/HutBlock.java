@@ -144,8 +144,7 @@ public class HutBlock extends HorizontalDirectionalBlock implements EntityBlock 
         Component hint;
         if (hall == null) hint = Component.translatable("msg.colonie.no_town_hall", ColonyData.radius());
         else if (r == null) hint = Component.translatable("msg.colonie.shop_hut.no_merchant");
-        else if (!Shops.atCounter(pos, r.chest())) hint = Component.translatable("msg.colonie.shop_hut.no_chest", r.firstName());
-        else return false;
+        else if ((hint = Shops.problem(sl, pos, r)) == null) return false;
         player.sendSystemMessage(hint);
         return true;
     }

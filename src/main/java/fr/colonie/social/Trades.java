@@ -150,8 +150,9 @@ public final class Trades {
         return job == JobType.MERCHANT || own(job) != null;
     }
 
+    /** Tient-il une échoppe ouverte ? Le métier ne suffit pas : il lui faut un vrai comptoir (voir {@link Shops#check}). */
     public static boolean shopkeeper(NpcRecord r) {
-        return r.chest() != null && shopkeeper(r.job());
+        return r.chest() != null && r.shopOpen() && shopkeeper(r.job());
     }
 
     /** Le rayon d'un artisan qui vend ce qu'il fabrique, null pour les autres. */

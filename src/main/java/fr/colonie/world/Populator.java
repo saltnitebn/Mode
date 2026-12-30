@@ -272,7 +272,10 @@ final class Populator implements BuildTask {
      */
     private int households(ServerLevel level, BlockPos hall, fr.colonie.build.SchematicPlacer pl) {
         boolean city = site.kind == SiteKind.VILLE;
-        int cap = city ? CITY_PEOPLE : VILLAGE_PEOPLE, spare = city ? CITY_SPARE : VILLAGE_SPARE;
+        // ceux qui tiennent les échoppes (voir TownStalls) sont déjà là : autant de maisons à leur garder
+        int keepers = 0;
+        for (Placer.Placed p : job.placed) if (p.blueprint().use == Blueprint.Use.MARKET) keepers++;
+        int cap = (city ? CITY_PEOPLE : VILLAGE_PEOPLE) - keepers, spare = (city ? CITY_SPARE : VILLAGE_SPARE) + keepers;
         List<List<BlockPos>> homes = Lodgings.prepare(level, pl, hall, cap / 2 + spare);
         homes.sort(java.util.Comparator.comparingDouble(h -> h.get(0).distSqr(hall)));
         JobType[] jobs = {JobType.FARMER, JobType.COOK, JobType.SMITH, JobType.LUMBERJACK, JobType.GUARD, JobType.MINER, null};
