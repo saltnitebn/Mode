@@ -363,6 +363,34 @@ public final class Trades {
         return WorkSite.forSale(c, r.job(), back) > 0 ? new Offer(back, false) : null;
     }
 
+    /** Ce qu'un marchand garde en bourse quand il achète autre chose que de quoi manger : de quoi payer le client suivant. */
+    private static final int PURSE = 24;
+    /** Ce qu'il accepte d'avoir en magasin de chaque chose : vivres, marchandises, terre et gravier (qui ne se vendent guère). */
+    private static final int STOCK_FOOD = 192, STOCK_GOODS = 64, STOCK_SOIL = 16;
+
+    /** Au plus combien de ces objets un marchand veut avoir en magasin. */
+    public static int stock(ItemStack s) {
+        if (JobRules.isFood(s) || s.is(Items.WHEAT)) return STOCK_FOOD;
+        boolean soil = s.is(net.minecraft.tags.ItemTags.DIRT) || s.is(net.minecraft.tags.ItemTags.SAND) || s.is(Items.GRAVEL);
+        return soil ? STOCK_SOIL : STOCK_GOODS;
+    }
+
+    /**
+     * Combien de ces objets l'échoppe achèterait encore aux habitants : ce qu'elle peut payer, et, pour un marchand, pas
+     * plus que ce qu'il écoulera (il se ruinait en achetant des centaines de blocs de terre). Ce qu'il refuse va au
+     * grenier de la ville ou reste au producteur. Le joueur, lui, vend tant que la bourse suit.
+     */
+    public static int wants(NpcRecord shop, Container stall, ItemStack s) {
+        long purse = shop.coins();
+        long room = Integer.MAX_VALUE;
+        if (shop.job() == JobType.MERCHANT) {
+            int most = stock(s);
+            if (most != STOCK_FOOD) purse -= PURSE;
+            room = most - Economy.count(stall, in -> in.is(s.getItem()));
+        }
+        return (int) Math.max(0, Math.min(room, purse / Math.max(1, Economy.price(s))));
+    }
+
     /**
      * Un habitant vend à une échoppe jusqu'à {@code max} objets de cette pile, au cours : l'échoppe paie de sa bourse et
      * range la marchandise dans son coffre. La pile diminue d'autant. Retourne la somme payée (0 : ce n'est pas son
@@ -371,7 +399,7 @@ public final class Trades {
     public static long sell(ServerLevel level, NpcRecord seller, NpcRecord shop, Container stall, ItemStack s, int max) {
         if (s.isEmpty() || !deals(level, shop, s) || fr.colonie.player.Justice.isStolen(s)) return 0;
         int unit = Math.max(1, Economy.price(s));
-        int n = (int) Math.min(Math.min(max, s.getCount()), shop.coins() / unit);
+        int n = (int) Math.min(Math.min(max, s.getCount()), wants(shop, stall, s));
         if (n <= 0) return 0;
         ItemStack rest = Economy.insert(stall, s.copyWithCount(n));
         n -= rest.getCount();
