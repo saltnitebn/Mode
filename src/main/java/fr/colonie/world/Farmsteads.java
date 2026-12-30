@@ -34,7 +34,7 @@ public final class Farmsteads implements BuildTask {
     /** De la dernière maison (ou du rempart) au bord de la ferme la plus proche. */
     private static final int GAP = 30;
     /** Entre les centres de deux fermes ; du centre d'une ferme à l'axe d'une route. */
-    private static final int APART = 34, ROAD = 24;
+    private static final int APART = 34, CLOSE = 27, ROAD = 24;
 
     /** Un terrain possible : son centre, le côté de la ville, et sa note (plus bas = meilleur). */
     private record Spot(int x, int z, Direction front, double score) {}
@@ -74,7 +74,7 @@ public final class Farmsteads implements BuildTask {
         if (want == 0 || job.hall == null) return true;
         if (probing == null) {
             terrain = new Terrain(level);
-            probing = ring(level, site, random);
+            probing = ring(level, site, random, 0);
             return false;
         }
         if (!probing.isEmpty()) { // un terrain sondé par étape : la partie ne gèle pas
@@ -87,6 +87,12 @@ public final class Farmsteads implements BuildTask {
             return false;
         }
         if (spot == null) {
+            if (done < want && open.isEmpty() && !wide) { // montagne ou bord de mer : plus loin, un peu plus près, ou plus pentu
+                wide = true;
+                probing = ring(level, site, random, 45);
+                probing.addAll(ring(level, site, random, -14));
+                return false;
+            }
             if (done >= want || open.isEmpty()) {
                 if (done < want) ColonieMod.LOGGER.warn("{} : {} fermes sur {} (pas assez de terrain plat)", site.name, done, want);
                 return true;
@@ -97,7 +103,7 @@ public final class Farmsteads implements BuildTask {
             waited = 0;
         }
         boolean ready = true;
-        for (ChunkPos cp : chunks) ready &= level.getChunkSource().hasChunk(cp.x, cp.z);
+        for (ChunkPos cp : chunks) ready &= level.getChunkSource().getChunkNow(cp.x, cp.z) != null;
         if (!ready) {
             if (!job.canWait() || ++waited > 1200) for (ChunkPos cp : chunks) level.getChunk(cp.x, cp.z);
             else {
@@ -111,6 +117,9 @@ public final class Farmsteads implements BuildTask {
         return false;
     }
 
+    /** Second tour, moins difficile, quand les alentours sont trop accidentés. */
+    private boolean wide;
+
     private void probe(Spot s) {
         int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE, sum = 0;
         for (int dx = -10; dx <= 10; dx += 10) {
@@ -120,12 +129,19 @@ public final class Farmsteads implements BuildTask {
                 min = Math.min(min, y);
                 max = Math.max(max, y);
                 sum += y;
-                if (max - min > 9) return;
+                if (max - min > (wide ? 20 : 9)) return;
             }
         }
         double climb = Math.abs(sum / 9.0 - job.hall.getY());
-        if (climb > 26) return;
-        open.add(new Spot(s.x, s.z, s.front, s.score + (max - min) * 6 + climb * 1.5));
+        if (climb > (wide ? 60 : 26)) return;
+        // le chemin de la ville : un ruisseau passe encore, pas un bras de mer (il n'y a pas de pont)
+        double dx = site.center.getX() - s.x, dz = site.center.getZ() - s.z, l = Math.max(1, Math.hypot(dx, dz));
+        int wet = 0;
+        for (int d = 14; d <= (wide ? GAP + 104 : GAP + 50) && d < l; d += 6) {
+            int x = s.x + (int) (dx / l * d), z = s.z + (int) (dz / l * d);
+            if (terrain.water(x, z, terrain.surface(x, z)) && ++wet > 2) return;
+        }
+        open.add(new Spot(s.x, s.z, s.front, s.score + (max - min) * 6 + climb * 1.5 + wet * 15));
     }
 
     /** Terrasse le terrain, pose la ferme, et trace le chemin jusqu'à la ville. */
@@ -150,7 +166,7 @@ public final class Farmsteads implements BuildTask {
         job.terrace(level, f[0], f[1], f[2], f[3], y, 8);
         Farm farm = new Farm(at, rot, plots);
         done++;
-        open.removeIf(o -> Math.hypot(o.x - s.x, o.z - s.z) < APART);
+        open.removeIf(o -> Math.hypot(o.x - s.x, o.z - s.z) < (wide ? CLOSE : APART));
         placer = new Placer(bp, at, rot, p -> {
             job.placed.add(p);
             ColonyData data = ColonyData.get(level);
@@ -177,7 +193,7 @@ public final class Farmsteads implements BuildTask {
     // ---------------------------------------------------------------- où
 
     /** Les terrains possibles autour d'un lieu, en s'éloignant ; loin des routes, des portes et des autres lieux. */
-    private static List<Spot> ring(ServerLevel level, Site site, RandomSource random) {
+    private static List<Spot> ring(ServerLevel level, Site site, RandomSource random, int from) {
         WorldPlan plan = WorldPlan.get(level);
         int[] f = RoadNetwork.footprint(site);
         double hx = (f[2] - f[0]) / 2.0, hz = (f[3] - f[1]) / 2.0;
@@ -188,17 +204,17 @@ public final class Farmsteads implements BuildTask {
             double t = Math.toRadians(a + turn), cos = Math.cos(t), sin = Math.sin(t);
             // au bord des murs dans cette direction (un village sans plan carré est rond)
             double edge = square ? Math.min(hx / Math.max(1e-6, Math.abs(cos)), hz / Math.max(1e-6, Math.abs(sin))) : site.radius();
-            for (int d = 0; d <= 36; d += 9) {
+            for (int d = from; d <= from + (from > 0 ? 54 : 36); d += 9) {
                 double r = edge + GAP + 11 + d;
                 int x = site.center.getX() + (int) Math.round(cos * r), z = site.center.getZ() + (int) Math.round(sin * r);
                 Direction front = Math.abs(cos) >= Math.abs(sin) ? (cos > 0 ? Direction.WEST : Direction.EAST) : (sin > 0 ? Direction.NORTH : Direction.SOUTH);
-                if (free(level, plan, site, x, z)) out.add(new Spot(x, z, front, d * 0.4 + random.nextInt(4)));
+                if (free(level, plan, site, x, z, from)) out.add(new Spot(x, z, front, d * 0.4 + random.nextInt(4)));
             }
         }
         return out;
     }
 
-    private static boolean free(ServerLevel level, WorldPlan plan, Site site, int x, int z) {
+    private static boolean free(ServerLevel level, WorldPlan plan, Site site, int x, int z, int from) {
         var wb = level.getWorldBorder();
         if (x < wb.getMinX() + 48 || x > wb.getMaxX() - 48 || z < wb.getMinZ() + 48 || z > wb.getMaxZ() - 48) return false;
         // le long des sorties de la ville : la route, et parfois le cimetière
@@ -217,7 +233,7 @@ public final class Farmsteads implements BuildTask {
             for (int i = 1; path != null && i < path.size(); i++) if (distance(x, z, path.get(i - 1), path.get(i)) < ROAD) return false;
         }
         for (BlockPos hall : ColonyData.get(level).townHalls()) {
-            for (Farm o : ColonyData.farms(hall)) if (Math.hypot(o.post().getX() - x, o.post().getZ() - z) < APART) return false;
+            for (Farm o : ColonyData.farms(hall)) if (Math.hypot(o.post().getX() - x, o.post().getZ() - z) < (from != 0 ? CLOSE : APART)) return false;
         }
         return true;
     }
@@ -264,7 +280,7 @@ public final class Farmsteads implements BuildTask {
             for (int w = 0; w < 2; w++) {
                 int x = (int) Math.round(from.getX() + (to.getX() - from.getX()) * t + (Math.abs(to.getZ() - from.getZ()) > Math.abs(to.getX() - from.getX()) ? bend + w : 0));
                 int z = (int) Math.round(from.getZ() + (to.getZ() - from.getZ()) * t + (Math.abs(to.getZ() - from.getZ()) > Math.abs(to.getX() - from.getX()) ? 0 : bend + w));
-                if (!level.hasChunk(x >> 4, z >> 4)) return;
+                if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) return;
                 p.set(x, ConstructionService.ground(level, x, z), z);
                 BlockState s = level.getBlockState(p), above = level.getBlockState(p.above());
                 if (!s.getFluidState().isEmpty() || !ConstructionService.natural(s) && !s.is(Blocks.DIRT_PATH)) return;
@@ -286,7 +302,7 @@ public final class Farmsteads implements BuildTask {
     public static ConstructionService.Placed plot(ServerLevel level, ColonyData.Colony c) {
         Site site = WorldPlan.get(level).byId(c.siteId);
         if (site == null) return null;
-        List<Spot> spots = ring(level, site, level.random);
+        List<Spot> spots = ring(level, site, level.random, 0);
         spots.sort(Comparator.comparingDouble(Spot::score));
         for (Spot s : spots) {
             Rotation rot = Blueprint.rotationFor(s.front);

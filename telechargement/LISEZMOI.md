@@ -37,7 +37,18 @@ Version pour **Forge 1.21.1** (testée avec Forge 52.1.14, celle de TLauncher).
 
 ## Nouveautés de cette version
 
-### « La Terre » : un monde en forme de vraie carte (dernière mise à jour)
+### Les paysans vivent à la campagne (dernière mise à jour, créer un nouveau monde)
+
+- **Plus de champs en ville** : trois fermes au moins autour de chaque village (quatre pour une grande ville), à une
+  trentaine de blocs des dernières maisons, déjà habitées au début du monde. Au bord de la mer ou en montagne, il peut
+  y en avoir moins si la place manque.
+- **Des cultures variées** : chaque ferme a du blé et deux autres cultures parmi carottes, pommes de terre et
+  betteraves. La famille récolte et ressème toute la journée. En ville, les potagers sont devenus des massifs de fleurs.
+- **Acheter sa terre au maire** : dans le bourg et les grandes villes, un fermier sans terre paie son terrain 60 pièces,
+  avec un prêt s'il est trop pauvre ; dans un village, elle est gratuite. Le bâtisseur construit la ferme en quelques
+  jours, puis la famille y emménage. Une ferme sans héritier revient à la ville, qui la revend.
+
+### « La Terre » : un monde en forme de vraie carte
 
 - **Nouveau type de monde** : à la création, onglet *Monde*, cliquer sur « Type de monde » jusqu'à **La Terre (Colonie)**.
   Les continents, les mers et les climats sont ceux de la vraie carte, en réduit. On commence en France.
