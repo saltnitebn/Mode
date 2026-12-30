@@ -55,6 +55,16 @@ public final class Templates {
         };
     }
 
+    /** Le terrain de la banque ({@code BankHall}) : à la ville ronde, réservé par tools/expand_ring_city.py. */
+    @Nullable
+    public static Plot bankPlot(String id) {
+        return switch (id) {
+            case RING_CITY -> new Plot(107, 28, net.minecraft.core.Direction.EAST, false); // sur l'avenue du nord, devant le marché
+            case "unterlinden" -> new Plot(90, 34, net.minecraft.core.Direction.NORTH, false); // au fond de l'esplanade, entre les guildes
+            default -> null;
+        };
+    }
+
     /** Les églises, à la place des abbayes : des prêtres y vivent. */
     public static final List<Piece> CHURCHES = List.of(
             // petite église blanche à clocher pointu

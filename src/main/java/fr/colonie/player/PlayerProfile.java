@@ -38,6 +38,7 @@ public class PlayerProfile {
     private boolean welcomed;
     /** Étape du tutoriel « Premiers pas » ({@link Tutorial#DONE} quand il est fini). */
     private int tutorialStep;
+    private net.minecraft.nbt.CompoundTag tutorialHint = new net.minecraft.nbt.CompoundTag();
     /** Réputation de brigand ({@link Outlaw}) : larcins, sang versé, dernier jour compté. */
     private int larceny, blood;
     private long outlawDay;
@@ -293,6 +294,23 @@ public class PlayerProfile {
         markDirty();
     }
 
+    /** Ce que montre l'étape en cours (cible de la flèche, quête, avancement) : recalculé chaque seconde par le serveur. */
+    public net.minecraft.nbt.CompoundTag tutorialHint() {
+        return tutorialHint;
+    }
+
+    /** N'est renvoyé au client que si quelque chose a changé (une cible qui a bougé de moins de 3 blocs ne compte pas). */
+    void setTutorialHint(net.minecraft.nbt.CompoundTag hint) {
+        net.minecraft.nbt.CompoundTag old = tutorialHint;
+        if (hint.contains("pos") && old.contains("pos") && net.minecraft.core.BlockPos.of(hint.getLong("pos"))
+                .distSqr(net.minecraft.core.BlockPos.of(old.getLong("pos"))) < 9) {
+            hint.putLong("pos", old.getLong("pos"));
+        }
+        if (hint.equals(old)) return;
+        tutorialHint = hint;
+        markDirty();
+    }
+
     public boolean guideGiven() {
         return guideGiven;
     }
@@ -514,7 +532,8 @@ public class PlayerProfile {
         tag.putBoolean("guildM1", guildMember[1]);
         tag.putBoolean("guide", guideGiven);
         tag.putBoolean("welcomed", welcomed);
-        tag.putInt("tuto", tutorialStep);
+        tag.putInt("tuto2", tutorialStep);
+        tag.put("tutoHint", tutorialHint);
         tag.putInt("larceny", larceny);
         tag.putInt("blood", blood);
         tag.putLong("outlawDay", outlawDay);
@@ -562,7 +581,9 @@ public class PlayerProfile {
         p.guildMember[1] = tag.getBoolean("guildM1");
         p.guideGiven = tag.getBoolean("guide");
         p.welcomed = tag.getBoolean("welcomed");
-        p.tutorialStep = tag.getInt("tuto");
+        // avant la visite de la ville (« tuto »), le tutoriel commençait à l'hôtel de ville
+        p.tutorialStep = tag.contains("tuto2") ? tag.getInt("tuto2") : tag.getInt("tuto") > 0 ? tag.getInt("tuto") + Tutorial.CRAFT_HALL : 0;
+        p.tutorialHint = tag.getCompound("tutoHint");
         p.larceny = tag.getInt("larceny");
         p.blood = tag.getInt("blood");
         p.outlawDay = tag.getLong("outlawDay");

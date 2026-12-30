@@ -349,7 +349,7 @@ public final class TownLife {
                 c.lastSupplyDay = day;
                 data.markDirty();
             }
-            if (site.kind == SiteKind.VILLE && guildMasters(sl, c, people)) data.markDirty();
+            if ((site.kind == SiteKind.VILLE || c.bankDesk != null) && guildMasters(sl, c, people, site.kind == SiteKind.VILLE)) data.markDirty();
             NpcRecord mayor = null;
             for (NpcRecord r : people) if (r.role() == NpcRole.CHEF) mayor = r;
             if (mayor == null) {
@@ -462,16 +462,17 @@ public final class TownLife {
     /**
      * Une grande ville a ses deux guildes : si le maître de la guilde des marchands (ou des aventuriers) est mort,
      * le plus doué des habitants prend sa suite (le commerce pour les marchands, le combat pour les aventuriers),
-     * et la guilde est de nouveau signalée. Vrai si quelqu'un a été nommé.
+     * et la guilde est de nouveau signalée. De même pour le banquier, là où il y a une banque. Vrai si quelqu'un a été nommé.
      */
-    private static boolean guildMasters(ServerLevel sl, ColonyData.Colony c, List<NpcRecord> people) {
+    private static boolean guildMasters(ServerLevel sl, ColonyData.Colony c, List<NpcRecord> people, boolean guilds) {
         boolean named = false;
         long now = ColonieCalendar.get(sl.getServer()).totalTicks();
-        for (NpcRole role : new NpcRole[]{NpcRole.MERCHANT_MASTER, NpcRole.ADVENTURER_MASTER}) {
+        for (NpcRole role : new NpcRole[]{NpcRole.MERCHANT_MASTER, NpcRole.ADVENTURER_MASTER, NpcRole.BANKER}) {
+            if (role == NpcRole.BANKER ? c.bankDesk == null : !guilds) continue;
             boolean has = false;
             for (NpcRecord r : people) if (r.role() == role) has = true;
             if (has) continue;
-            Skill skill = role == NpcRole.MERCHANT_MASTER ? Skill.COMMERCE : Skill.COMBAT;
+            Skill skill = role == NpcRole.ADVENTURER_MASTER ? Skill.COMBAT : Skill.COMMERCE;
             NpcRecord best = null;
             for (NpcRecord r : people) {
                 boolean own = role == NpcRole.ADVENTURER_MASTER && r.role() == NpcRole.ADVENTURER; // un aventurier de la maison
@@ -487,7 +488,8 @@ public final class TownLife {
             e.assignJob(null);
             best.setRole(role);
             e.refreshName();
-            c.laidOut = false; // la guilde sera de nouveau signalée, et son maître y travaillera
+            if (role == NpcRole.BANKER) best.setWorkplace(c.bankDesk);
+            else c.laidOut = false; // la guilde sera de nouveau signalée, et son maître y travaillera
             named = true;
             tell(sl, c, Component.translatable("town.colonie.guild_master", best.fullName(), role.displayName(best.female()),
                     ColonyData.displayName(c)).withStyle(ChatFormatting.GOLD));

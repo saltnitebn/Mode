@@ -934,6 +934,7 @@ public class ColonistEntity extends PathfinderMob {
 
     /** Envoie (ou renvoie, après un achat) la fiche de ce PNJ au joueur : qui il est, sa confiance, ses quêtes et actions. */
     public void showSheet(ServerPlayer sp) {
+        fr.colonie.player.Tutorial.sheetOpened(sp, this);
         NpcRecord r = record();
         ColonyData.Colony c = colony();
         boolean lord = c != null && c.isLord(sp.getUUID());

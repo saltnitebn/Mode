@@ -37,6 +37,7 @@ public class IdleAction extends Action {
     private BlockPos goal;
     /** Loin de là où il veut être (sorti de chez lui, la mère partie aux champs…) : il y va d'abord. */
     private boolean travelling;
+    private boolean atDesk;
     private int strollStart;
 
     @Override
@@ -44,13 +45,16 @@ public class IdleAction extends Action {
         if (ticks == 1) {
             goal = target();
             if (goal == null) return Status.SUCCESS;
-            travelling = npc.blockPosition().distSqr(goal) > 12 * 12;
+            // le banquier ne flâne pas : il attend les clients derrière son guichet
+            atDesk = npc.record().role() == fr.colonie.npc.NpcRole.BANKER && goal.equals(npc.record().workplace());
+            travelling = atDesk || npc.blockPosition().distSqr(goal) > 12 * 12;
             if (!travelling) stroll();
         }
         if (travelling) {
-            if (!moveNear(goal, 6.0)) return ticks > travelLimit(goal) ? Status.SUCCESS : Status.RUNNING;
+            if (!moveNear(goal, atDesk ? 1.0 : 6.0)) return ticks > travelLimit(goal) ? Status.SUCCESS : Status.RUNNING;
             travelling = false;
-            stroll();
+            if (atDesk) strollStart = ticks;
+            else stroll();
         }
         return ticks - strollStart > 120 ? Status.SUCCESS : Status.RUNNING;
     }

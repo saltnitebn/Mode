@@ -60,6 +60,7 @@ public final class Status {
                 prof.setShownTitle(t);
                 ProfileService.sync(p);
             }
+            case "tuto_skip" -> Tutorial.skip(p);
             case "bag" -> {
                 if (prof.hasGift(Gift.VOID_BAG)) GiftEffects.openBag(p);
                 else p.displayClientMessage(Component.translatable("msg.colonie.bag.none"), true);
@@ -89,9 +90,7 @@ public final class Status {
         p.connection.send(new ClientboundSetSubtitleTextPacket(g.displayName().copy().withStyle(ChatFormatting.AQUA)));
         p.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("gift.colonie.granted").withStyle(ChatFormatting.GOLD)));
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1f, 1.2f);
-        p.sendSystemMessage(Component.translatable("gift.colonie.granted.chat", g.displayName(), g.description()).withStyle(ChatFormatting.AQUA));
         if (g == Gift.VOID_BAG) p.sendSystemMessage(Component.translatable("gift.colonie.void_bag.tip").withStyle(ChatFormatting.GRAY));
-        p.sendSystemMessage(Component.translatable("status.colonie.tip").withStyle(ChatFormatting.GRAY));
         ProfileService.sync(p);
     }
 

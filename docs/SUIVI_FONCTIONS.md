@@ -597,4 +597,11 @@ Il faut un nouveau monde pour voir la place.
 
 Rien ne se crée : coffre + prêts en cours = part de la ville + comptes + intérêts à partager. Un mort rend d'abord ses
 prêts ; un prêt jamais rendu est une perte pour le prêteur. Un joueur en retard perd 2 de réputation par jour.
-Commandes de test (op) : `/colonie banque` et `/colonie banque terrain <prix>`. La banque n'a pas encore de bâtiment à elle.
+Commandes de test (op) : `/colonie banque` et `/colonie banque terrain <prix>`. 
+
+Le bâtiment (30 décembre, vu en jeu) : `tools/plans/banque.yaml`, dessiné avec l'outil de construction et installé par
+`tools/batir.py tools/plans/banque.yaml --face nord --installer` (l'alerte « entrée bouchée » est fausse avec `--face nord` :
+l'outil part toujours du sud). `BankHall` en lit les repères, `Templates.bankPlot` donne le terrain dans les deux grandes villes
+(celui de la ville ronde est réservé par `tools/expand_ring_city.py`), et le bourg de départ la pose près de sa place.
+Un banquier (`NpcRole.BANKER`) attend derrière le guichet ; un clic sur la sonnette ouvre la banque (`Bank.ring`).
+S'il meurt, le plus doué des habitants en commerce le remplace (`TownLife.guildMasters`).
