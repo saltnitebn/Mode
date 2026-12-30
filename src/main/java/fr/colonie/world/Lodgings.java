@@ -35,9 +35,11 @@ final class Lodgings {
         List<List<BlockPos>> homes = new ArrayList<>();
         Set<BlockPos> pantries = new HashSet<>();
         int loose = 0;
+        fr.colonie.colony.ColonyData.Colony town = fr.colonie.colony.ColonyData.get(level).colony(hall);
         for (BlockPos bed : SettlementJob.beds(pl, Integer.MAX_VALUE)) {
             BlockState st = level.getBlockState(bed);
             if (!(st.getBlock() instanceof BedBlock) || st.getValue(BedBlock.PART) != BedPart.HEAD) continue;
+            if (town != null && town.inCathedral(bed)) continue; // la cathédrale est au clergé
             Households.House h = Households.houseAt(level, bed);
             if (h == null) {
                 homes.add(List.of(bed)); // un lit dans une pièce sans coffre ou mal fermée : la chambre d'une personne
@@ -78,6 +80,8 @@ final class Lodgings {
         BlockPos centre = new BlockPos((a.getX() + b.getX()) / 2, hall.getY(), (a.getZ() + b.getZ()) / 2);
         int half = Math.max(Math.abs(a.getX() - b.getX()), Math.abs(a.getZ() - b.getZ())) / 2 + 1;
         List<TownLayout.Room> rooms = TownLayout.rooms(level, centre, half);
+        fr.colonie.colony.ColonyData.Colony town = fr.colonie.colony.ColonyData.get(level).colony(hall);
+        if (town != null) rooms.removeIf(r -> town.inCathedral(r.spot)); // ses chapelles ne sont pas des logements
         rooms.sort(java.util.Comparator.comparingDouble(r -> r.centre.distSqr(hall)));
         for (TownLayout.Room room : rooms) {
             if (homes.size() >= want) return;

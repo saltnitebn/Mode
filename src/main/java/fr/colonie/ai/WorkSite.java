@@ -8,6 +8,7 @@ import fr.colonie.colony.block.WorkTableBlockEntity;
 import fr.colonie.npc.ColonistEntity;
 import fr.colonie.npc.NpcRecord;
 import fr.colonie.npc.NpcRegistry;
+import fr.colonie.npc.NpcRole;
 import fr.colonie.social.Trades;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -78,16 +79,33 @@ public final class WorkSite {
     /** Un coin de travail près de l'hôtel de ville (sans atelier). */
     public static BlockPos pickWorkplace(ColonistEntity npc, ServerLevel level) {
         BlockPos hall = npc.getTownHall() != null ? npc.getTownHall() : npc.blockPosition();
-        for (int i = 0; i < 20; i++) {
+        Predicate<BlockPos> allowed = openGround(npc);
+        // mairie sur la place du marché : on se répartit tout autour, dans les rues, au lieu de s'entasser au bord le plus proche
+        ColonyData.Colony c = npc.colony();
+        boolean square = c != null && c.onMarket(hall);
+        BlockPos mid = square ? c.market.getCenter() : hall;
+        for (int i = 0; i < 80; i++) {
             double a = npc.getRandom().nextDouble() * Math.PI * 2;
-            int r = 7 + npc.getRandom().nextInt(8);
-            int x = hall.getX() + (int) Math.round(Math.cos(a) * r);
-            int z = hall.getZ() + (int) Math.round(Math.sin(a) * r);
+            int r = square ? 28 + npc.getRandom().nextInt(35) : 7 + npc.getRandom().nextInt(8 + i / 2);
+            int x = mid.getX() + (int) Math.round(Math.cos(a) * r);
+            int z = mid.getZ() + (int) Math.round(Math.sin(a) * r);
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos p = new BlockPos(x, y, z);
-            if (standable(level, p) && Math.abs(y - hall.getY()) <= 6) return p;
+            if (standable(level, p) && Math.abs(y - hall.getY()) <= 6 && allowed.test(p)) return p;
         }
         return hall;
+    }
+
+    /**
+     * La place du marché n'est ni un débarras ni une carrière, et la cathédrale est au clergé. Seul celui dont l'atelier
+     * ou l'échoppe s'y trouve peut s'y installer.
+     */
+    public static Predicate<BlockPos> openGround(ColonistEntity npc) {
+        ColonyData.Colony c = npc.colony();
+        BlockPos hut = npc.record().hut();
+        if (c == null || c.market == null && c.cathedral == null || hut != null && c.onMarket(hut)) return p -> true;
+        boolean clergy = npc.record().role() == NpcRole.PRIEST || npc.record().role() == NpcRole.POPE;
+        return p -> !c.onMarket(p) && (clergy || !c.inCathedral(p));
     }
 
     public static boolean standable(Level level, BlockPos p) {
@@ -202,8 +220,8 @@ public final class WorkSite {
                 return r.house();
             }
         }
-        if (spot == null) spot = findSpot(level, base, q -> true);
-        if (spot == null && around == null) spot = findSpot(level, npc.blockPosition(), q -> true); // ex. lieu de travail au bord de l'eau
+        if (spot == null) spot = findSpot(level, base, openGround(npc));
+        if (spot == null && around == null) spot = findSpot(level, npc.blockPosition(), openGround(npc)); // ex. lieu de travail au bord de l'eau
         if (spot == null) return null;
         if (npc.remove(s -> s.is(u.item()), 1) < 1) return null;
         level.setBlockAndUpdate(spot, u.block.defaultBlockState());

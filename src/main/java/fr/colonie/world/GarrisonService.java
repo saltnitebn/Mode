@@ -367,8 +367,9 @@ public final class GarrisonService {
         }
         g.routes.add(walls);
         List<BlockPos> plaza = new ArrayList<>();
-        int hx = 37, hz = 58;
-        int[][] pts = {{0, -hz}, {hx, -hz}, {hx, 0}, {hx, hz}, {0, hz}, {-hx, hz}, {-hx, 0}, {-hx, -hz}};
+        // autour de la cathédrale (décalée de 25 au sud), puis par la place du marché
+        int hx = 37, north = -33, south = 83;
+        int[][] pts = {{0, -79}, {24, -79}, {24, north}, {hx, north}, {hx, south}, {0, south}, {-hx, south}, {-hx, north}, {-24, north}, {-24, -79}};
         for (int[] q : pts) plaza.add(stand(level, center.offset(q[0], 0, q[1])));
         g.routes.add(plaza);
         addBarracks(g, barracksOrigin);

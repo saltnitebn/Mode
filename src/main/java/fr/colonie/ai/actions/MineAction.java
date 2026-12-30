@@ -216,7 +216,7 @@ public class MineAction extends Action {
             for (BlockPos p : new BlockPos[]{c.above(2), c.above(), c}) {
                 BlockState st = level.getBlockState(p);
                 if (st.isAir() || (st.getFluidState().isEmpty() && st.getCollisionShape(level, p).isEmpty())) continue;
-                if (nearFluid(level, p) || !canBreak(level, p, st)) {
+                if (nearFluid(level, p) || !canBreak(level, p, st) || !fr.colonie.ai.WorkSite.openGround(npc).test(p)) {
                     npc.setMineDone(true);
                     return null;
                 }

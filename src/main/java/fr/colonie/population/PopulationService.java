@@ -53,7 +53,7 @@ public final class PopulationService {
             if (!sl.isLoaded(home)) return home;
             BlockState st = sl.getBlockState(home);
             if (st.getBlock() instanceof BedBlock && st.getValue(BedBlock.PART) == BedPart.HEAD) return home;
-            sl.getPoiManager().release(home);
+            freeBed(sl, home);
             Households.forget(home);
             r.setHome(null);
         }
@@ -68,10 +68,15 @@ public final class PopulationService {
         return false;
     }
 
+    /** Rend un lit libre. Un lit cassé n'est plus enregistré, et le jeu s'arrêtait net (« POI never registered »). */
+    static void freeBed(ServerLevel level, BlockPos bed) {
+        if (level.getPoiManager().exists(bed, t -> true)) level.getPoiManager().release(bed);
+    }
+
     /** Libère le lit d'un colon qui meurt ou s'en va. */
     public static void releaseHome(ServerLevel level, NpcRecord r) {
         if (r.home() != null) {
-            level.getPoiManager().release(r.home());
+            freeBed(level, r.home());
             r.setHome(null);
         }
         r.setHouse(null);
