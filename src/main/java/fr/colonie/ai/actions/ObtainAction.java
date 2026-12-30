@@ -107,8 +107,9 @@ public class ObtainAction extends Action {
         Boolean done = run(step);
         if (done == null) return Status.RUNNING;
         if (!done) {
-            // il n'en a pas autant que voulu, mais de quoi avancer le chantier
-            if (townWork && targets.stream().anyMatch(t -> npc.count(s -> s.is(t)) > 0)) return Status.SUCCESS;
+            // il n'en a pas autant que voulu, mais de quoi avancer le chantier (la palissade, elle, se fera incomplète :
+            // un succès lui ferait recommencer aussitôt, sans jamais ouvrir le chantier)
+            if (townWork && !reason.startsWith("site_") && targets.stream().anyMatch(t -> npc.count(s -> s.is(t)) > 0)) return Status.SUCCESS;
             if (step.kind() == Kind.FAIL && needed && lacksWood()) {
                 npc.brain().memory().put(MEM_WOOD, npc.level().getGameTime() + 6000);
             }
