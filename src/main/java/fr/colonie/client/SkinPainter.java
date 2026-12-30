@@ -86,7 +86,13 @@ public final class SkinPainter {
         else if (role == ROLE_CHEF) k = Kind.CHEF;
         else if (role == ROLE_MERCHANT || role == ROLE_TRADER) k = Kind.MERCHANT;
         else if (role == ROLE_BANDIT || role == ROLE_BANDIT_CHIEF) k = Kind.THIEF;
-        else if (role == ROLE_ADVENTURER || role == ROLE_GUILD_ADVENTURER) k = Kind.ADVENTURER;
+        else if (role == ROLE_ADVENTURER) k = Kind.ADVENTURER;
+        else if (role == ROLE_GUILD_ADVENTURER) k = switch (attire) {
+            case 0 -> Kind.GUARD;
+            case 2 -> Kind.MAGE;
+            case 3 -> Kind.PRIEST;
+            default -> Kind.ADVENTURER;
+        };
         else if (attire == ATTIRE_MONK && job != JOB_GUARD) k = Kind.MONK;
         else if (attire == ATTIRE_NOBLE) k = Kind.LORD;
         else k = switch (job) {

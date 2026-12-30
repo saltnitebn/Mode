@@ -4,7 +4,7 @@
  "textures": {
   "particle": "block/spruce_planks",
   "cork": "block/stripped_spruce_log",
-  "paper": "block/smooth_quartz",
+  "paper": "block/quartz_block_bottom",
   "old": "block/birch_planks",
   "ink": "block/gray_concrete",
   "pin": "block/red_concrete",

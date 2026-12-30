@@ -6,7 +6,7 @@
   "gold": "block/gold_block",
   "wood": "block/dark_oak_planks",
   "cover": "block/red_wool",
-  "page": "block/smooth_quartz",
+  "page": "block/quartz_block_bottom",
   "ink": "block/gray_concrete",
   "glass": "block/black_concrete",
   "feather": "item/feather"
