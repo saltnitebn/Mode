@@ -175,7 +175,9 @@ public final class WorkSite {
         NpcRecord r = npc.record();
         BlockPos base = around != null ? around : r.workplace() != null ? r.workplace() : npc.blockPosition();
         Level level = npc.level();
-        BlockPos spot = findSpot(level, base, q -> true);
+        // un coffre n'a rien à faire dans la rue : en ville, celui qui n'a pas d'atelier range chez lui
+        BlockPos spot = u == Utility.CHEST && around == null ? homeSpot(npc) : null;
+        if (spot == null) spot = findSpot(level, base, q -> true);
         if (spot == null && around == null) spot = findSpot(level, npc.blockPosition(), q -> true); // ex. lieu de travail au bord de l'eau
         if (spot == null) return null;
         if (npc.remove(s -> s.is(u.item()), 1) < 1) return null;
@@ -184,6 +186,30 @@ public final class WorkSite {
         if (u == Utility.TABLE) WorkTable.rememberSpareTable(npc, spot);
         npc.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
         return spot;
+    }
+
+    /**
+     * Ville de PNJ : une place pour son coffre à l'intérieur de sa maison, ou null (atelier, échoppe, pas de maison). Le
+     * garde-manger est le coffre de plus petite position (voir {@link fr.colonie.population.Households}) : on ne pose
+     * jamais avant lui, la maison changerait d'identité.
+     */
+    @Nullable
+    private static BlockPos homeSpot(ColonistEntity npc) {
+        NpcRecord r = npc.record();
+        ColonyData.Colony c = npc.colony();
+        if (c == null || !c.npcOwned || r.hut() != null || r.job() == JobType.MERCHANT || !(npc.level() instanceof ServerLevel level)) return null;
+        var house = fr.colonie.population.Households.houseOf(level, r);
+        if (house == null) return null;
+        return findSpot(level, house.chest(), q -> {
+            if (q.compareTo(house.chest()) <= 0) return false;
+            // ni devant la porte, ni au pied d'un lit
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                BlockState s = level.getBlockState(q.relative(d));
+                if (s.is(net.minecraft.tags.BlockTags.DOORS) || s.is(net.minecraft.tags.BlockTags.BEDS)) return false;
+            }
+            var at = fr.colonie.population.Households.houseAt(level, q);
+            return at != null && at.chest().equals(house.chest());
+        });
     }
 
     /** Une case libre, au sol ferme, au sec, dans un rayon de 6 blocs. */

@@ -48,12 +48,6 @@ public final class Templates {
             // Dolinni : village rond derrière une palissade, rues pavées, échoppes et champs
             new Piece("dolinni", "dolinni.schem", 0, 0, 189, 180, 96, 400));
 
-    /** Les trois maisons sombres du bourg de départ (une même schématique, découpée). */
-    public static final List<Piece> START_HOUSES = List.of(
-            new Piece("maison_sombre_1", "maisons_sombres.schem", 0, 0, 39, 50, 25, 0),
-            new Piece("maison_sombre_2", "maisons_sombres.schem", 0, 50, 39, 99, 25, 0),
-            new Piece("maison_sombre_3", "maisons_sombres.schem", 0, 99, 39, 150, 25, 0));
-
     /** Une construction, quelle que soit sa liste. */
     @Nullable
     public static Piece piece(@Nullable String id) {

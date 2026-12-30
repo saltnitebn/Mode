@@ -66,6 +66,11 @@ public class IdleAction extends Action {
         NpcRecord r = npc.record();
         if (r.hunting() != null) return r.workplace() != null ? r.workplace() : npc.getTownHall(); // chasseur de primes
         boolean work = WorkDay.workTime(npc.level());
+        if (fr.colonie.population.Corners.homeless(r) && (!work || r.job() == null)) {
+            // un sans-abri désœuvré ne traîne pas sur la place : il se tient à l'angle d'un mur
+            BlockPos corner = fr.colonie.population.Corners.find(npc);
+            if (corner != null) return corner;
+        }
         if (npc.isChild()) {
             if (work && npc.level() instanceof ServerLevel sl) {
                 // l'apprenti passe la journée à l'atelier de son maître

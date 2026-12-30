@@ -663,6 +663,11 @@ public final class Guild {
         if (homeless != null) {
             out.add(new Need(BuildingType.HOUSE, null, 1, homeless.id(), homeless.fullName(), "homeless", null, 40));
         }
+        // un jeune couple encore chez les parents, faute de maison libre : c'est ainsi que la ville s'agrandit
+        NpcRecord young = homeless != null ? null : Households.waitingForHouse(level, c.hall);
+        if (young != null) {
+            out.add(new Need(BuildingType.HOUSE, null, 1, young.id(), young.fullName(), "homeless", null, 35));
+        }
         // le refuge est plein (tous ses lits pris)
         Households.House refuge = Households.refuge(level, c.hall, c.hall);
         if (refuge != null && homeless != null) {
@@ -731,8 +736,8 @@ public final class Guild {
         fr.colonie.colony.HallMenu.ping(level, c);
     }
 
-    /** Un bébé est né dans la colonie du joueur : sa famille demande une maison. */
-    public static void onBirth(ServerLevel level, ColonyData.Colony c, NpcRecord mother) {
+    /** Colonie du joueur : une famille voudrait un enfant et n'a pas de lit pour lui ; elle demande une maison. */
+    public static void onCrowded(ServerLevel level, ColonyData.Colony c, NpcRecord mother) {
         if (c.npcOwned || !c.founded) return;
         addRequest(level, c, new Need(BuildingType.HOUSE, null, 1, mother.id(), mother.fullName(), "birth", null, 40),
                 NpcInteractions.today(level));

@@ -1419,7 +1419,7 @@
   "guild.colonie.request.accepted": "You accept %s's request: %s, paid %s coins from the treasury.",
   "guild.colonie.request.refused": "You refuse %s's request.",
   "guild.colonie.reason.homeless": "a family has no house",
-  "guild.colonie.reason.birth": "a baby was born, the family is growing",
+  "guild.colonie.reason.birth": "a family wants a child but has no bed for it",
   "guild.colonie.reason.refuge_full": "the refuge is full",
   "guild.colonie.reason.workshop": "his workshop is too small for his skill",
   "guild.colonie.reason.guards": "there are not enough guards",
