@@ -363,7 +363,7 @@ public final class WorkSite {
             if (c == null || d >= bestD) continue;
             boolean buys = false;
             for (ItemStack s : goods) {
-                if (Trades.deals(level, r, s) && r.coins() >= Economy.price(s) && room(c, s)) {
+                if (Trades.deals(level, r, s) && Trades.wants(r, c, s) > 0 && room(c, s)) {
                     buys = true;
                     break;
                 }
