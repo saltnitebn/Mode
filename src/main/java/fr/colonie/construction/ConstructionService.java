@@ -527,6 +527,7 @@ public final class ConstructionService {
         BlockState cur = level.getBlockState(s.pos);
         if (s.state == null) return cur.isAir() || (cur.canBeReplaced() && cur.getFluidState().isEmpty() && !cur.is(Blocks.WATER));
         if (s.foundation) return !cur.isAir() && cur.getFluidState().isEmpty() && !cur.canBeReplaced() && !cur.is(BlockTags.LEAVES);
+        if (s.state.is(Blocks.GLASS_PANE) && cur.is(BlockTags.WOODEN_FENCES)) return true; // fenêtre à claire-voie
         Family f = family(s.state);
         if (f != null) return cur.is(f.blocks);
         return cur.getBlock() == s.state.getBlock();

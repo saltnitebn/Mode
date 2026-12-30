@@ -20,6 +20,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -49,6 +52,7 @@ public final class Farms {
     /** Une fois par jour, dans une ville de PNJ chargée. */
     static void daily(ServerLevel level, ColonyData.Colony c, List<NpcRecord> people) {
         for (Farm f : c.farms) if (f.order == 0) inherit(level, c, f, people);
+        for (NpcRecord r : people) if (r.job() == JobType.FARMER) lendSeeds(level, c, r, people);
         boolean busy = false, farm = false;
         for (ProjectOrder o : c.guild) {
             if (!o.status.active()) continue;
@@ -178,7 +182,44 @@ public final class Farms {
             return;
         }
         moveIn(level, c, f, r);
+        lendSeeds(level, c, r, fr.colonie.ai.WorkSite.members(level, c.hall));
         tell(level, c, "farm_ready", r.fullName(), ColonyData.displayName(c), f.paid);
+    }
+
+    /** De quoi semer une parcelle, et ce qu'un paysan garde toujours pour lui. */
+    private static final int SOWING = 24, SEEDS_KEPT = 32;
+
+    /**
+     * Un paysan sans semences (terre toute neuve, mauvaise passe) en reçoit de l'hôtel de ville, puis des autres
+     * paysans qui en ont trop. Rien n'est créé : ce que l'un reçoit, un autre l'avait.
+     */
+    private static void lendSeeds(ServerLevel level, ColonyData.Colony c, NpcRecord r, List<NpcRecord> people) {
+        if (!(level.getEntity(r.id()) instanceof ColonistEntity e)) return;
+        Farm f = Farm.of(r);
+        java.util.Map<Item, Integer> need = new java.util.LinkedHashMap<>();
+        if (f == null) {
+            need.put(Items.WHEAT_SEEDS, SOWING); // sur son bout de pré, en attendant
+        } else {
+            for (BlockPos cell : f.cells()) { // seulement les cases nues
+                if (level.isLoaded(cell) && level.getBlockState(cell).isAir()) need.merge(f.seed(cell), 1, Integer::sum);
+            }
+        }
+        net.minecraft.world.Container hall = fr.colonie.ai.WorkSite.container(level, c.hall);
+        for (var n : need.entrySet()) {
+            int miss = n.getValue() - e.count(s -> s.is(n.getKey()));
+            if (hall != null) {
+                for (ItemStack got; miss > 0 && !(got = Economy.take(hall, s -> s.is(n.getKey()), miss)).isEmpty(); miss -= got.getCount()) e.storeItem(got.copy());
+            }
+            for (NpcRecord o : people) {
+                if (miss <= 0) break;
+                if (o == r || o.job() != JobType.FARMER || !(level.getEntity(o.id()) instanceof ColonistEntity giver)) continue;
+                int give = Math.min(miss, giver.count(s -> s.is(n.getKey())) - SEEDS_KEPT);
+                if (give <= 0) continue;
+                give = giver.remove(s -> s.is(n.getKey()), give);
+                e.storeItem(new ItemStack(n.getKey(), give));
+                miss -= give;
+            }
+        }
     }
 
     /** Commande annulée : le terrain redevient libre, et le prix en est rendu. */
