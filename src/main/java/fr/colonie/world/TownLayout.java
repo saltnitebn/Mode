@@ -89,7 +89,10 @@ public final class TownLayout {
         // l'église : la plus haute et la plus grande des nefs (une seule par ville)
         Room nave = church(rooms);
         List<Room> halls = new ArrayList<>(), churches = new ArrayList<>();
-        for (Room r : rooms) (r == nave ? churches : halls).add(r);
+        for (Room r : rooms) {
+            if (r == nave) churches.add(r);
+            else if (!c.inCathedral(r.spot)) halls.add(r); // ses chapelles restent aux prêtres
+        }
         // le plus grand bâtiment, de préférence vers le centre
         halls.sort(Comparator.comparingDouble((Room r) -> -r.cells.size() * (1 - Math.min(0.5, Math.sqrt(r.centre.distSqr(centre)) / (2.0 * half)))));
         if (halls.isEmpty()) return;

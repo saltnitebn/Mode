@@ -569,7 +569,10 @@ public final class SettlementJob {
             blendAround(level, rx0, rz0, rx1, rz1, g, 18);
             ColonieMod.LOGGER.debug("Raccord du terrain de {} : {} ms", site.name, System.currentTimeMillis() - t0);
             schematicHomes.add(pl);
-            hall = findHallSpot(level, g);
+            BlockPos market = Templates.RING_CITY.equals(piece.id())
+                    ? new BlockPos(origin.getX() + Templates.RING_CITY_MARKET[0], g, origin.getZ() + Templates.RING_CITY_MARKET[1]) : null;
+            // l'hôtel de ville donne sur la place du marché, entre la porte du nord et la fontaine
+            hall = market != null && level.getBlockState(market.offset(0, 1, -9)).isAir() ? market.offset(0, 1, -9) : findHallSpot(level, g);
             if (hall != null) {
                 level.setBlock(hall, Reg.TOWN_HALL.get().defaultBlockState(), 3);
                 ColonyData data = ColonyData.get(level);
@@ -579,7 +582,16 @@ public final class SettlementJob {
                 c.name = site.name;
                 c.siteId = site.id;
                 data.setRadius(c, site.radius() + 8);
-                TownStalls.build(level, pl, hall, g, palette, site.kind, plots, p -> placed.add(p));
+                if (market != null) {
+                    int w = Templates.RING_CITY_MARKET_HALF[0], l = Templates.RING_CITY_MARKET_HALF[1];
+                    c.market = new net.minecraft.world.level.levelgen.structure.BoundingBox(market.getX() - w, g - 4, market.getZ() - l, market.getX() + w, g + 12, market.getZ() + l);
+                }
+                int[] cp = s.centrePiece;
+                if (cp != null) {
+                    c.cathedral = new net.minecraft.world.level.levelgen.structure.BoundingBox(origin.getX() + cp[0], g - 4, origin.getZ() + cp[1],
+                            origin.getX() + cp[2] - 1, g + s.h, origin.getZ() + cp[3] - 1);
+                }
+                TownStalls.build(level, pl, hall, market, palette, site.kind, plots, p -> placed.add(p));
             }
         }));
         tasks.addAll(guilds);

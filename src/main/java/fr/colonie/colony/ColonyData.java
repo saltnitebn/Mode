@@ -119,6 +119,21 @@ public class ColonyData extends SavedData {
         public fr.colonie.construction.Project project;
         /** Emprise des maisons du seigneur (leurs lits ne sont pas pris par les colons). */
         public final List<net.minecraft.world.level.levelgen.structure.BoundingBox> manors = new ArrayList<>();
+        /** La place du marché, ou null : personne n'y pose son coffre, n'y ouvre une mine ni n'y prend son coin de travail. */
+        @Nullable
+        public net.minecraft.world.level.levelgen.structure.BoundingBox market;
+        /** La cathédrale, ou null : réservée au clergé (ni hôtel de ville, ni coffres, ni ateliers des autres). */
+        @Nullable
+        public net.minecraft.world.level.levelgen.structure.BoundingBox cathedral;
+
+        public boolean onMarket(BlockPos p) {
+            return market != null && market.isInside(p);
+        }
+
+        public boolean inCathedral(BlockPos p) {
+            return cathedral != null && cathedral.isInside(p);
+        }
+
         /** La garde de la ville (portes, rondes, caserne), ou null. */
         @Nullable
         public Garrison garrison;
@@ -208,6 +223,8 @@ public class ColonyData extends SavedData {
                 man.add(new net.minecraft.nbt.IntArrayTag(new int[]{b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()}));
             }
             t.put("manors", man);
+            if (market != null) t.putIntArray("market", new int[]{market.minX(), market.minY(), market.minZ(), market.maxX(), market.maxY(), market.maxZ()});
+            if (cathedral != null) t.putIntArray("cathedral", new int[]{cathedral.minX(), cathedral.minY(), cathedral.minZ(), cathedral.maxX(), cathedral.maxY(), cathedral.maxZ()});
             if (garrison != null) t.put("garrison", garrison.save());
             ListTag gl = new ListTag();
             for (fr.colonie.construction.ProjectOrder o : guild) gl.add(o.save());
@@ -271,6 +288,10 @@ public class ColonyData extends SavedData {
                 int[] a = ((net.minecraft.nbt.IntArrayTag) raw).getAsIntArray();
                 if (a.length == 6) c.manors.add(new net.minecraft.world.level.levelgen.structure.BoundingBox(a[0], a[1], a[2], a[3], a[4], a[5]));
             }
+            int[] mk = t.getIntArray("market");
+            if (mk.length == 6) c.market = new net.minecraft.world.level.levelgen.structure.BoundingBox(mk[0], mk[1], mk[2], mk[3], mk[4], mk[5]);
+            int[] ca = t.getIntArray("cathedral");
+            if (ca.length == 6) c.cathedral = new net.minecraft.world.level.levelgen.structure.BoundingBox(ca[0], ca[1], ca[2], ca[3], ca[4], ca[5]);
             if (t.contains("garrison")) c.garrison = Garrison.load(t.getCompound("garrison"));
             for (Tag raw : t.getList("guild", Tag.TAG_COMPOUND)) {
                 var o = fr.colonie.construction.ProjectOrder.load((CompoundTag) raw);

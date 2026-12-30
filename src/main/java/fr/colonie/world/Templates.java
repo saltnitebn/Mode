@@ -29,12 +29,16 @@ public final class Templates {
             // quartier alsacien à colombages, avec son couvent et son cloître : la grande ville, loin du départ
             new Piece("unterlinden", "unterlinden.schem", 0, 0, 236, 154, 120, 650),
             // ville ronde fortifiée à quatre portes, agrandie autour de sa cathédrale (tools/expand_ring_city.py) :
-            // la ville du pape
-            new Piece("ring_city", "ring_city_grande.schematic+cathedrale.schem@0,0", 0, 0, 249, 249, 128, 300));
+            // la ville du pape, avec sa place du marché devant la façade de la cathédrale
+            new Piece("ring_city", "ring_city_grande.schematic+cathedrale.schem@0,25", 0, 0, 249, 249, 128, 300));
 
     /** La ville du pape, et le coin de sa caserne dans la schématique (réservé par tools/expand_ring_city.py). */
     public static final String RING_CITY = "ring_city";
-    public static final int[] RING_CITY_BARRACKS = {211, 129};
+    public static final int[] RING_CITY_BARRACKS = {208, 129};
+    /** Le milieu de la place du marché (la fontaine), devant la façade de la cathédrale, dans la même schématique. */
+    public static final int[] RING_CITY_MARKET = {124, 65};
+    /** Sa demi-largeur (x) et sa demi-longueur (z). */
+    public static final int[] RING_CITY_MARKET_HALF = {26, 23};
 
     /** Le terrain d'une guilde ({@code GuildHalls}) dans une ville : son coin (le plus petit x et z), et où regarde sa façade. */
     public record Plot(int x, int z, net.minecraft.core.Direction front, boolean merchants) {}

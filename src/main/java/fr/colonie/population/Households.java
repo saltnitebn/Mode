@@ -395,7 +395,7 @@ public final class Households {
         r.setHouse(h.chest);
         if (r.home() != null && h.beds.contains(r.home())) return;
         if (r.home() != null) {
-            level.getPoiManager().release(r.home());
+            PopulationService.freeBed(level, r.home());
             r.setHome(null);
         }
         takeBedIn(level, r, h);

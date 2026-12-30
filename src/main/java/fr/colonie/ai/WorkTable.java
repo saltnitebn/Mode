@@ -205,7 +205,8 @@ public final class WorkTable {
         // l'établi provisoire est repris d'abord : la table ne doit pas être posée dessus
         ItemStack spare = pickUpSpareTable(level, npc);
         if (!spare.isEmpty()) npc.storeItem(spare);
-        BlockPos spot = WorkSite.findSpot(level, base, p -> !furniture(level, p.below())
+        java.util.function.Predicate<BlockPos> open = WorkSite.openGround(npc);
+        BlockPos spot = WorkSite.findSpot(level, base, p -> !furniture(level, p.below()) && open.test(p)
                 && Guild.sites(level, p).stream().noneMatch(b -> b.isInside(p)));
         if (spot == null) return false;
         Item item = item(job);
