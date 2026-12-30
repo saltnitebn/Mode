@@ -192,7 +192,7 @@ final class SignPosts {
 
     /** La ville du roi. */
     private static boolean capital(Site s) {
-        return s.template != null && Templates.cityRank(s.template) == 0;
+        return Templates.royal(s);
     }
 
     /** Un panneau tient une quinzaine de lettres : « Clairferté-des-Monts » devient « Clairferté ». */

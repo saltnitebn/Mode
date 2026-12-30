@@ -51,6 +51,17 @@ public final class Reg {
     private static RegistryObject<BlockItem> blockItem(String name, RegistryObject<? extends Block> block) {
         return ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
     }
+    /** Le terrain et les climats du type de monde « La Terre ». */
+    public static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.levelgen.DensityFunction>> DENSITY =
+            DeferredRegister.create(Registries.DENSITY_FUNCTION_TYPE, ColonieMod.MODID);
+    public static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.biome.BiomeSource>> BIOME_SOURCES =
+            DeferredRegister.create(Registries.BIOME_SOURCE, ColonieMod.MODID);
+
+    static {
+        DENSITY.register("terre", () -> fr.colonie.world.EarthDensity.MAP_CODEC);
+        BIOME_SOURCES.register("terre", () -> fr.colonie.world.EarthBiomes.CODEC);
+    }
+
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ColonieMod.MODID);
 
     // ---- blocs ----

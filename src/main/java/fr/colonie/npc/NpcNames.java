@@ -22,12 +22,39 @@ public final class NpcNames {
             "Marchand", "Meunier", "Pelletier", "Rivière", "Roussel", "Tisserand", "Vasseur", "Vigneron"
     };
 
+    /** Pays où l'on naît en ce moment (« La Terre »), ou null : noms français. Fil du serveur seulement. */
+    @javax.annotation.Nullable
+    private static fr.colonie.world.EarthMap.Country country;
+
+    /** Les noms suivants seront ceux de ce pays (null : français). */
+    public static void speak(@javax.annotation.Nullable String id) {
+        fr.colonie.world.EarthMap.Country c = fr.colonie.world.EarthMap.byId(id);
+        country = c == null || c.men().length == 0 ? null : c;
+    }
+
+    /** Le prénom d'un enfant : du pays d'où vient le nom de sa famille. */
+    public static String childName(RandomSource random, boolean female, String family) {
+        fr.colonie.world.EarthMap.Country before = country;
+        country = null;
+        if (!java.util.Arrays.asList(FAMILY).contains(family)) {
+            for (fr.colonie.world.EarthMap.Country c : fr.colonie.world.EarthMap.countries()) {
+                if (java.util.Arrays.asList(c.families()).contains(family)) country = c;
+            }
+        }
+        try {
+            return firstName(random, female);
+        } finally {
+            country = before;
+        }
+    }
+
     public static String firstName(RandomSource random, boolean female) {
-        String[] list = female ? FEMALE : MALE;
+        String[] list = country != null ? female ? country.women() : country.men() : female ? FEMALE : MALE;
         return list[random.nextInt(list.length)];
     }
 
     public static String familyName(RandomSource random) {
-        return FAMILY[random.nextInt(FAMILY.length)];
+        String[] list = country != null ? country.families() : FAMILY;
+        return list[random.nextInt(list.length)];
     }
 }

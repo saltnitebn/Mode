@@ -26,6 +26,12 @@ public final class Terrain {
         return gen.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, rs);
     }
 
+    /** Hauteur approchée du sol, bien plus rapide que {@link #surface} : là où la profondeur du générateur s'annule. */
+    double estimate(int x, int z) {
+        // le jeu la fait descendre de 1,5 à -1,5 entre -64 et 320 : 128 blocs par unité
+        return 128 * rs.router().depth().compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, 0, z));
+    }
+
     public int seaLevel() {
         return gen.getSeaLevel();
     }

@@ -79,6 +79,7 @@ public final class SitePlanner {
 
     /** {@code startTown} : place d'abord le bourg de départ, près de l'origine (là où l'on apparaît). */
     public static List<Site> plan(ServerLevel level, BlockPos origin, int size, long seed, boolean startTown) {
+        if (EarthPlanner.isEarth(level)) return EarthPlanner.plan(level, seed);
         long start = System.currentTimeMillis();
         Random random = new Random(seed ^ 0x5EED_C010L);
         Terrain terrain = new Terrain(level);
@@ -181,6 +182,12 @@ public final class SitePlanner {
      */
     @Nullable
     private static Candidate probeArea(Terrain t, int x, int z, int hx, int hz, int margin, double bound, boolean grass) {
+        return probeArea(t, x, z, hx, hz, margin, bound, grass, true);
+    }
+
+    /** {@code mild} : préférer un climat tempéré (sauf dans « La Terre », où chaque pays a le sien). */
+    @Nullable
+    static Candidate probeArea(Terrain t, int x, int z, int hx, int hz, int margin, double bound, boolean grass, boolean mild) {
         if (grass && !grassy(t, x, z, hx, hz, false)) return null;
         int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE, wet = 0, n = 0;
         int step = Math.max(16, (hx + hz + 2 * margin) / 8);
@@ -188,7 +195,8 @@ public final class SitePlanner {
         var center = t.biome(x, 64, z);
         double penalty = 0;
         // un bourg ou une ville médiévale : climat tempéré de préférence (ni désert, ni neige, ni jungle)
-        if (center.value().getBaseTemperature() >= 1.5f || center.value().getBaseTemperature() < 0.15f
+        if (!mild) penalty = 0;
+        else if (center.value().getBaseTemperature() >= 1.5f || center.value().getBaseTemperature() < 0.15f
                 || center.is(net.minecraft.tags.BiomeTags.IS_BADLANDS) || center.is(net.minecraft.tags.BiomeTags.IS_JUNGLE)) penalty = 30;
         else if (center.is(net.minecraft.tags.BiomeTags.IS_BEACH) || center.is(net.minecraft.tags.BiomeTags.IS_MOUNTAIN)) penalty = 10;
         for (int dx = -hx - margin; dx <= hx + margin; dx += step) {
@@ -210,7 +218,7 @@ public final class SitePlanner {
         return new Candidate(x, t.surface(x, z), z, score, null);
     }
 
-    private static boolean farEnough(List<Site> sites, int radius, boolean populated, int x, int z) {
+    static boolean farEnough(List<Site> sites, int radius, boolean populated, int x, int z) {
         for (Site s : sites) {
             double min = s.radius() + radius + (populated && s.kind.populated ? 90 : 40);
             double dx = s.center.getX() - x, dz = s.center.getZ() - z;
@@ -219,7 +227,7 @@ public final class SitePlanner {
         return true;
     }
 
-    private record Candidate(int x, int y, int z, double score, @Nullable Direction sea) {}
+    record Candidate(int x, int y, int z, double score, @Nullable Direction sea) {}
 
     /** Évalue un emplacement : null s'il est impossible, sinon un score (plus petit = meilleur). */
     @Nullable
@@ -248,7 +256,7 @@ public final class SitePlanner {
     }
 
     @Nullable
-    private static Candidate probe(Terrain t, SiteKind kind, int radius, int x, int z, double relax, boolean grass) {
+    static Candidate probe(Terrain t, SiteKind kind, int radius, int x, int z, double relax, boolean grass) {
         int r = (int) (radius * 0.65);
         if (grass && !grassy(t, x, z, r, r, kind == SiteKind.PORT)) return null;
         boolean strict = kind != SiteKind.RUINE && kind != SiteKind.DONJON;
