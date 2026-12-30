@@ -496,7 +496,7 @@ public class NpcRecord {
             case KING, POPE -> 1000;
             case LORD, BARON, ABBOT -> 400;
             case KNIGHT, CHEF, MERCHANT_MASTER, ADVENTURER_MASTER -> 200;
-            case PRIEST, TRADER -> 120;
+            case PRIEST, TRADER, ADVENTURER -> 120;
             case COACHMAN -> 80;
             case BANDIT, BANDIT_CHIEF -> 20;
             default -> job == null ? 32 : switch (job) {

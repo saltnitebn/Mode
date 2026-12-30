@@ -1,0 +1,45 @@
+{
+ "parent": "colonie:block/guild_chandelier",
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "scale": [
+    0.22,
+    0.22,
+    0.22
+   ]
+  },
+  "firstperson_righthand": {
+   "scale": [
+    0.15,
+    0.15,
+    0.15
+   ]
+  },
+  "thirdperson_righthand": {
+   "scale": [
+    0.15,
+    0.15,
+    0.15
+   ]
+  },
+  "ground": {
+   "scale": [
+    0.12,
+    0.12,
+    0.12
+   ]
+  },
+  "fixed": {
+   "scale": [
+    0.3,
+    0.3,
+    0.3
+   ]
+  }
+ }
+}

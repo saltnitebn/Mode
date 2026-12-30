@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "colonie:block/coin_piles"
+  },
+  "facing=east": {
+   "model": "colonie:block/coin_piles",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "colonie:block/coin_piles",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "colonie:block/coin_piles",
+   "y": 270
+  }
+ }
+}
