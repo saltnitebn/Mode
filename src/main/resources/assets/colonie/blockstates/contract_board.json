@@ -1,0 +1,57 @@
+{
+ "variants": {
+  "facing=north": [
+   {
+    "model": "colonie:block/contract_board"
+   },
+   {
+    "model": "colonie:block/contract_board_1"
+   },
+   {
+    "model": "colonie:block/contract_board_2"
+   }
+  ],
+  "facing=east": [
+   {
+    "model": "colonie:block/contract_board",
+    "y": 90
+   },
+   {
+    "model": "colonie:block/contract_board_1",
+    "y": 90
+   },
+   {
+    "model": "colonie:block/contract_board_2",
+    "y": 90
+   }
+  ],
+  "facing=south": [
+   {
+    "model": "colonie:block/contract_board",
+    "y": 180
+   },
+   {
+    "model": "colonie:block/contract_board_1",
+    "y": 180
+   },
+   {
+    "model": "colonie:block/contract_board_2",
+    "y": 180
+   }
+  ],
+  "facing=west": [
+   {
+    "model": "colonie:block/contract_board",
+    "y": 270
+   },
+   {
+    "model": "colonie:block/contract_board_1",
+    "y": 270
+   },
+   {
+    "model": "colonie:block/contract_board_2",
+    "y": 270
+   }
+  ]
+ }
+}

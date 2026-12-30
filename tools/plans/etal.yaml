@@ -1,0 +1,38 @@
+# Exemple de plan avec des blocs du mod : l'étal du marché (même modèle que Buildings.marketStall).
+nom: etal
+description: Étal de marchand avec sa balance, conforme à Shops.check.
+taille: [5, 6, 4]     # façade au sud (z=3)
+palette:
+  f: spruce_fence
+  t: barrel[facing=up]
+  c: chest[facing=south]
+  B: colonie:trade_counter[facing=south]
+  H: colonie:hut_merchant[facing=south]
+  b: barrel[facing=south]
+  R: red_wool
+  W: white_wool
+  s: spruce_slab
+  p: dirt_path
+etapes:
+  - fill p 0 0 0 4 0 3
+  - y1: |
+      fH.bf
+      f....
+      ftctf
+      f...f
+  - y2: |
+      f...f
+      .....
+      .B...
+      f...f
+  - y3: |
+      f...f
+      .....
+      .....
+      f...f
+  - y4: |
+      f...f
+      .....
+      .....
+      RWRWR
+  - fill s 0 5 0 4 5 3

@@ -1716,5 +1716,20 @@
   "screen.colonie.table.clear.tip": "Fells trees without replanting, then pulls up saplings and grass around the hut.",
   "action.colonie.build": "building",
   "action.colonie.breed": "tending the animals",
-  "action.colonie.clear_land": "clearing the land"
+  "action.colonie.clear_land": "clearing the land",
+  "role.colonie.adventurer": "Adventurer",
+  "role.colonie.adventurer.female": "Adventurer",
+  "sign.colonie.contract_board.1": "Contracts",
+  "sign.colonie.contract_board.2": "(right click)",
+  "msg.colonie.guild_nobody": "Nobody at the desk right now: the guild master is not in the hall.",
+  "block.colonie.contract_board": "Contract Board",
+  "block.colonie.weapon_rack": "Weapon Rack",
+  "block.colonie.tankards": "Tankards and Food",
+  "block.colonie.guild_chandelier": "Great Chandelier",
+  "block.colonie.coin_piles": "Money Changer's Coins",
+  "block.colonie.reception_bell": "Reception Bell",
+  "block.colonie.guild_sign_adventurers": "Adventurers' Sign",
+  "block.colonie.guild_sign_merchants": "Merchants' Sign",
+  "block.colonie.trophy": "Hunting Trophy",
+  "block.colonie.goods_crate": "Goods Crate"
 }

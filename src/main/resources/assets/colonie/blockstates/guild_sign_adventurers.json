@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "colonie:block/guild_sign_adventurers"
+  },
+  "facing=east": {
+   "model": "colonie:block/guild_sign_adventurers",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "colonie:block/guild_sign_adventurers",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "colonie:block/guild_sign_adventurers",
+   "y": 270
+  }
+ }
+}

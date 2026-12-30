@@ -4,6 +4,7 @@ import fr.colonie.ColonieMod;
 import fr.colonie.build.Blueprint;
 import fr.colonie.build.BuildTask;
 import fr.colonie.build.Buildings;
+import fr.colonie.build.GuildHalls;
 import fr.colonie.build.Palette;
 import fr.colonie.build.Placer;
 import fr.colonie.build.SchematicPlacer;
@@ -547,6 +548,22 @@ public final class SettlementJob {
         int g = hs.isEmpty() ? center.getY() : hs.get(hs.size() / 2);
         BlockPos origin = new BlockPos(center.getX() - piece.width() / 2, g - gy, center.getZ() - piece.length() / 2);
         int rx0 = origin.getX(), rz0 = origin.getZ(), rx1 = origin.getX() + piece.width() - 1, rz1 = origin.getZ() + piece.length() - 1;
+        // les deux guildes, chacune sur son terrain
+        List<net.minecraft.world.level.levelgen.structure.BoundingBox> plots = new ArrayList<>();
+        List<BuildTask> guilds = new ArrayList<>();
+        for (Templates.Plot plot : Templates.guildPlots(piece.id())) {
+            Blueprint bp = plot.merchants() ? GuildHalls.merchants() : GuildHalls.adventurers();
+            Rotation rot = Blueprint.rotationFor(plot.front());
+            BlockPos far = Blueprint.rotate(new BlockPos(bp.w - 1, 0, bp.d - 1), rot);
+            BlockPos corner = new BlockPos(origin.getX() + plot.x(), g, origin.getZ() + plot.z());
+            BlockPos o = corner.offset(-Math.min(0, far.getX()), 0, -Math.min(0, far.getZ()));
+            plots.add(new net.minecraft.world.level.levelgen.structure.BoundingBox(corner.getX() - 2, g - 1, corner.getZ() - 2,
+                    corner.getX() + Math.abs(far.getX()) + 2, g + 30, corner.getZ() + Math.abs(far.getZ()) + 2));
+            guilds.add(new Placer(bp, o, rot, p -> {
+                placed.add(p);
+                onPlaced(level, p);
+            }));
+        }
         tasks.add(new SchematicPlacer(s, origin, Rotation.NONE, piece.x0(), piece.z0(), piece.x1(), piece.z1(), pl -> {
             long t0 = System.currentTimeMillis();
             blendAround(level, rx0, rz0, rx1, rz1, g, 18);
@@ -562,9 +579,10 @@ public final class SettlementJob {
                 c.name = site.name;
                 c.siteId = site.id;
                 data.setRadius(c, site.radius() + 8);
-                TownStalls.build(level, pl, hall, g, palette, site.kind, p -> placed.add(p));
+                TownStalls.build(level, pl, hall, g, palette, site.kind, plots, p -> placed.add(p));
             }
         }));
+        tasks.addAll(guilds);
         if (Templates.RING_CITY.equals(piece.id())) {
             // ville du pape : la caserne (cour sur l'avenue de l'est), puis la garde (portes, rondes, recrues)
             BlockPos bo = new BlockPos(origin.getX() + Templates.RING_CITY_BARRACKS[0], g, origin.getZ() + Templates.RING_CITY_BARRACKS[1]);
@@ -750,8 +768,8 @@ public final class SettlementJob {
         Palette p = palette;
         List<Blueprint> q = new ArrayList<>();
         q.add(Buildings.townHall(p, random, true));
-        q.add(Buildings.guild(p, random, true));
-        q.add(Buildings.guild(p, random, false));
+        q.add(GuildHalls.merchants());
+        q.add(GuildHalls.adventurers());
         q.add(Buildings.church(p, random, false));
         q.add(Buildings.tavern(p, random));
         for (int i = 0; i < 3; i++) q.add(Buildings.shop(p, random)); // la rue des marchands, autour de la place
@@ -980,6 +998,17 @@ public final class SettlementJob {
 
     /** Juste après la pose : l'hôtel de ville reçoit son rayon pour que les ateliers et le cimetière s'y rattachent. */
     private void onPlaced(ServerLevel level, Placer.Placed p) {
+        boolean merchants = p.blueprint().use == Blueprint.Use.GUILD_MERCHANT;
+        if (merchants || p.blueprint().use == Blueprint.Use.GUILD_ADVENTURER) {
+            // la ville retient où se tient le maître : son successeur y travaillera aussi
+            ColonyData.Colony c = hall == null ? null : ColonyData.get(level).colony(hall);
+            for (Blueprint.Marker m : p.blueprint().markers) {
+                if (c == null || !m.data().endsWith("_master")) continue;
+                if (merchants) c.merchantGuild = p.world(m.pos());
+                else c.adventurerGuild = p.world(m.pos());
+                ColonyData.get(level).markDirty();
+            }
+        }
         for (var e : p.blueprint().blocks().entrySet()) {
             if (e.getValue().is(Reg.TOWN_HALL.get())) {
                 hall = p.world(e.getKey());

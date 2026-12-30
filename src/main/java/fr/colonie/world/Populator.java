@@ -54,7 +54,7 @@ final class Populator implements BuildTask {
             finish(level, null);
             return true;
         }
-        int people = 0;
+        int people = 0, adventurers = 0;
         // tous ceux qui naissent ici pendant ce peuplement : certains tombent dans des chunks dont les entités ne sont
         // pas encore accessibles, et une recherche dans le monde ne les verrait pas (ils resteraient sans passé)
         SPAWNED = new ArrayList<>();
@@ -76,6 +76,10 @@ final class Populator implements BuildTask {
                                 c.lordTitle = Nobility.Title.BARON.ordinal() + random.nextInt(3);
                                 arm(npc, pick(PlayerClass.SWORDSMAN, PlayerClass.SWORDSMAN, PlayerClass.ARCHER, PlayerClass.MAGE));
                                 lordAt = at;
+                            } else if (role == NpcRole.ADVENTURER) {
+                                PlayerClass[] party = {PlayerClass.SWORDSMAN, PlayerClass.ARCHER, PlayerClass.MAGE, PlayerClass.PRIEST};
+                                arm(npc, party[adventurers++ % party.length]);
+                                npc.record().skills().addXp(fr.colonie.skills.Skill.COMBAT, 8_000);
                             } else if (role == NpcRole.PRIEST) {
                                 arm(npc, PlayerClass.PRIEST);
                             }
@@ -91,6 +95,8 @@ final class Populator implements BuildTask {
                         }
                     }
                     case RESIDENT -> beds.add(m);
+                    case SIGN -> {
+                    }
                 }
             }
             switch (bp.use) {
@@ -169,7 +175,11 @@ final class Populator implements BuildTask {
             }
             // ceux qui tiennent les échoppes (voir TownStalls) sont déjà là : autant d'habitants de moins à loger
             for (Placer.Placed p : job.placed) {
-                if (p.blueprint().use == Blueprint.Use.MARKET && !beds.isEmpty()) beds.remove(beds.size() - 1);
+                Blueprint.Use use = p.blueprint().use;
+                if (use != Blueprint.Use.MARKET && use != Blueprint.Use.GUILD_MERCHANT && use != Blueprint.Use.GUILD_ADVENTURER) continue;
+                for (Blueprint.Marker m : p.blueprint().markers) {
+                    if ((m.kind() == Blueprint.MarkerKind.WORKER || m.data().equals("adventurer")) && !beds.isEmpty()) beds.remove(beds.size() - 1);
+                }
             }
             JobType[] jobs = {JobType.FARMER, JobType.COOK, JobType.SMITH, JobType.LUMBERJACK, JobType.GUARD, JobType.MINER, null};
             String family = null;
@@ -184,6 +194,8 @@ final class Populator implements BuildTask {
             NpcRole[] roles = site.kind == SiteKind.VILLE
                     ? new NpcRole[]{NpcRole.CHEF, NpcRole.MERCHANT_MASTER, NpcRole.ADVENTURER_MASTER} : new NpcRole[]{NpcRole.CHEF};
             for (int i = 0; i < roles.length; i++) {
+                String id = roles[i].id;
+                if (job.placed.stream().anyMatch(p -> p.blueprint().markers.stream().anyMatch(m -> m.data().equals(id)))) continue; // déjà dans sa guilde
                 if (spawn(level, hall, near(level, hall, 2, i), null, null, roles[i], null) != null) people++;
             }
         }
