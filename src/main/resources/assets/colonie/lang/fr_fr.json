@@ -1433,7 +1433,7 @@
   "guild.colonie.request.accepted": "Vous acceptez la requête de %s : %s, payé %s pièces sur le trésor.",
   "guild.colonie.request.refused": "Vous refusez la requête de %s.",
   "guild.colonie.reason.homeless": "une famille n'a pas de maison",
-  "guild.colonie.reason.birth": "un bébé est né, la famille s'agrandit",
+  "guild.colonie.reason.birth": "une famille voudrait un enfant, mais n'a pas de lit pour lui",
   "guild.colonie.reason.refuge_full": "le refuge est plein",
   "guild.colonie.reason.workshop": "son atelier est trop petit pour son savoir-faire",
   "guild.colonie.reason.guards": "il n'y a pas assez de gardes",

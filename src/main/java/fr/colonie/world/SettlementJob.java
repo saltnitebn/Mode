@@ -274,24 +274,6 @@ public final class SettlementJob {
             }
         }
         tasks.add(clearInside(S - 2));
-        // les trois maisons sombres (schématique), dans trois quartiers de l'enceinte
-        Schematic houses = Schematic.get(Templates.START_HOUSES.get(0).file(), level.holderLookup(net.minecraft.core.registries.Registries.BLOCK));
-        if (houses != null) {
-            int[][] quarters = {{-1, -1}, {1, -1}, {-1, 1}};
-            for (int k = 0; k < Templates.START_HOUSES.size(); k++) {
-                Templates.Piece piece = Templates.START_HOUSES.get(k);
-                int sx = quarters[k][0], sz = quarters[k][1];
-                // le coin de la maison le plus proche de la place est à 6 blocs des axes
-                int cx = sx > 0 ? 6 : -6 - piece.width();
-                int cz = sz > 0 ? 6 : -6 - piece.length();
-                int wx = center.getX() + cx, wz = center.getZ() + cz;
-                for (int x = -1; x <= piece.width(); x++) for (int z = -1; z <= piece.length(); z++) occupied.add(key(wx + x, wz + z));
-                int gy = houses.groundLevel(piece.x0(), piece.z0(), piece.x1(), piece.z1());
-                BlockPos origin = new BlockPos(wx, center.getY() - gy, wz);
-                tasks.add(new SchematicPlacer(houses, origin, Rotation.NONE, piece.x0(), piece.z0(), piece.x1(), piece.z1(),
-                        pl -> schematicHomes.add(pl)));
-            }
-        }
         town(level, 4, 1, 4, true, startQueue());
         cemeteryOutside(level, S);
         tasks.add(wallTask());
@@ -371,7 +353,7 @@ public final class SettlementJob {
         // le cimetière près de l'église, avant les maisons : posé en dernier, il ne trouvait souvent plus de place
         // dans l'enceinte, et les morts d'avant le jour 1 n'avaient pas de tombes
         q.add(Buildings.cemetery(p, random));
-        for (int i = 0; i < 9 + random.nextInt(4); i++) q.add(Buildings.house(p, random));
+        for (int i = 0; i < 11 + random.nextInt(3); i++) q.add(Buildings.house(p, random));
         q.add(Buildings.workshop(p, random, JobType.COOK));
         q.add(Buildings.farm(p, random));
         return q;

@@ -108,11 +108,7 @@ final class Populator implements BuildTask {
                         ColonistEntity a = spawn(level, hall, at, false, family, NpcRole.NONE, null);
                         ColonistEntity b = spawn(level, hall, at, true, family, NpcRole.NONE, null);
                         if (a != null && b != null) {
-                            a.record().addAffinity(b.getUUID(), 100);
-                            b.record().addAffinity(a.getUUID(), 100);
-                            // un couple marié : une maison = une famille
-                            a.record().setPartner(b.getUUID());
-                            b.record().setPartner(a.getUUID());
+                            marry(a, b);
                             people += 2;
                         }
                     } else if (spawn(level, hall, at, null, family, NpcRole.NONE, null) != null) people++;
@@ -147,7 +143,7 @@ final class Populator implements BuildTask {
                 }
             }
         }
-        // constructions importées (schématiques) : un foyer par paire de lits ; à défaut de lits, dans les rues
+        // constructions importées (schématiques) : un foyer par maison, personne sans logement
         for (fr.colonie.build.SchematicPlacer pl : job.schematicHomes) {
             if (site.kind == SiteKind.ABBAYE) {
                 // église : des prêtres, dedans
@@ -161,33 +157,7 @@ final class Populator implements BuildTask {
                 }
                 continue;
             }
-            boolean city = site.kind == SiteKind.VILLE;
-            List<BlockPos> beds = new java.util.ArrayList<>(SettlementJob.beds(pl, city ? 48 : site.template != null ? 32 : 4));
-            int want = city ? 24 : site.template != null ? 16 : 2;
-            for (int tries = 0; beds.size() < want && tries < 400; tries++) {
-                int x = pl.x0() + random.nextInt(Math.max(1, pl.x1() - pl.x0()));
-                int z = pl.z0() + random.nextInt(Math.max(1, pl.z1() - pl.z0()));
-                BlockPos col = pl.world(x, 0, z);
-                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, col.getX(), col.getZ());
-                BlockPos at = new BlockPos(col.getX(), y, col.getZ());
-                if (level.getFluidState(at.below()).isEmpty() && level.getBlockState(at).isAir() && level.getBlockState(at.above()).isAir()
-                        && Math.abs(y - hall.getY()) < 20) beds.add(at);
-            }
-            // ceux qui tiennent les échoppes (voir TownStalls) sont déjà là : autant d'habitants de moins à loger
-            for (Placer.Placed p : job.placed) {
-                Blueprint.Use use = p.blueprint().use;
-                if (use != Blueprint.Use.MARKET && use != Blueprint.Use.GUILD_MERCHANT && use != Blueprint.Use.GUILD_ADVENTURER) continue;
-                for (Blueprint.Marker m : p.blueprint().markers) {
-                    if ((m.kind() == Blueprint.MarkerKind.WORKER || m.data().equals("adventurer")) && !beds.isEmpty()) beds.remove(beds.size() - 1);
-                }
-            }
-            JobType[] jobs = {JobType.FARMER, JobType.COOK, JobType.SMITH, JobType.LUMBERJACK, JobType.GUARD, JobType.MINER, null};
-            String family = null;
-            for (int i = 0; i < beds.size(); i++) {
-                if (i % 2 == 0) family = NpcNames.familyName(random);
-                JobType j = jobs[random.nextInt(jobs.length)];
-                if (spawn(level, hall, beds.get(i), i % 2 == 1, family, NpcRole.NONE, j) != null) people++;
-            }
+            people += households(level, hall, pl);
         }
         if (site.template != null && site.kind != SiteKind.ABBAYE) {
             // ville : prévôt et maîtres des deux guildes autour de l'hôtel de ville ; village : le prévôt seul
@@ -296,6 +266,61 @@ final class Populator implements BuildTask {
         ColonieMod.LOGGER.info("{} ({}) peuplé : {} habitants", site.name, site.kind.id, people);
         finish(level, hall);
         return true;
+    }
+
+    /** Habitants d'une ville ou d'un village importé (au-delà, les maisons restent libres pour les familles à venir). */
+    private static final int CITY_PEOPLE = 60, VILLAGE_PEOPLE = 40;
+    /** Maisons laissées libres au départ : le maire, les maîtres, la garde et le clergé s'y logent aussitôt. */
+    private static final int CITY_SPARE = 14, VILLAGE_SPARE = 3;
+
+    /**
+     * Une famille par maison, à la mesure de ses lits : un couple (et bientôt ses enfants, voir Chronicle), ou une
+     * personne seule. D'abord près de l'hôtel de ville. Les coffres en trop sont retirés, et les pièces vides meublées
+     * s'il n'y a pas assez de maisons (voir {@link Lodgings}).
+     */
+    private int households(ServerLevel level, BlockPos hall, fr.colonie.build.SchematicPlacer pl) {
+        boolean city = site.kind == SiteKind.VILLE;
+        // ceux qui tiennent les échoppes (voir TownStalls) et les aventuriers de la guilde sont déjà là : autant de maisons à leur garder
+        int keepers = 0;
+        for (Placer.Placed p : job.placed) {
+            Blueprint.Use use = p.blueprint().use;
+            if (use != Blueprint.Use.MARKET && use != Blueprint.Use.GUILD_MERCHANT && use != Blueprint.Use.GUILD_ADVENTURER) continue;
+            for (Blueprint.Marker m : p.blueprint().markers) if (m.kind() == Blueprint.MarkerKind.WORKER || m.data().equals("adventurer")) keepers++;
+        }
+        int cap = (city ? CITY_PEOPLE : VILLAGE_PEOPLE) - keepers, spare = (city ? CITY_SPARE : VILLAGE_SPARE) + keepers;
+        List<List<BlockPos>> homes = Lodgings.prepare(level, pl, hall, cap / 2 + spare);
+        homes.sort(java.util.Comparator.comparingDouble(h -> h.get(0).distSqr(hall)));
+        JobType[] jobs = {JobType.FARMER, JobType.COOK, JobType.SMITH, JobType.LUMBERJACK, JobType.GUARD, JobType.MINER, null};
+        int n = 0;
+        int families = Math.max(1, homes.size() - spare);
+        for (int i = 0; i < Math.min(families, homes.size()) && n < cap; i++) {
+            List<BlockPos> beds = homes.get(i);
+            String family = NpcNames.familyName(random);
+            if (beds.size() >= fr.colonie.population.Households.REFUGE_BEDS) {
+                // une grande chambrée : des gens sans famille
+                for (BlockPos b : beds.subList(0, Math.min(8, beds.size()))) {
+                    if (spawn(level, hall, b, null, null, NpcRole.NONE, jobs[random.nextInt(jobs.length)]) != null) n++;
+                }
+                continue;
+            }
+            boolean couple = beds.size() >= 2;
+            ColonistEntity a = spawn(level, hall, beds.get(0), couple ? Boolean.FALSE : null, family, NpcRole.NONE, jobs[random.nextInt(jobs.length)]);
+            if (a != null) n++;
+            if (!couple || a == null) continue;
+            ColonistEntity b = spawn(level, hall, beds.get(1), true, family, NpcRole.NONE, jobs[random.nextInt(jobs.length)]);
+            if (b == null) continue;
+            n++;
+            marry(a, b);
+        }
+        return n;
+    }
+
+    /** Un couple marié : une maison = une famille. */
+    private static void marry(ColonistEntity a, ColonistEntity b) {
+        a.record().addAffinity(b.getUUID(), 100);
+        b.record().addAffinity(a.getUUID(), 100);
+        a.record().setPartner(b.getUUID());
+        b.record().setPartner(a.getUUID());
     }
 
     @Nullable
