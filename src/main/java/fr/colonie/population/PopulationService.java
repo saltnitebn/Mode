@@ -285,7 +285,7 @@ public final class PopulationService {
         }
     }
 
-    /** Un couple dont la femme est logée et nourrie peut attendre un enfant (chance quotidienne, config). */
+    /** Un couple dont la femme est logée et nourrie, et qui a un lit pour l'enfant, peut attendre un enfant (chance quotidienne, config). */
     private static void conceive(ServerLevel level, List<ColonistEntity> people, long now) {
         double perDay = ColonieConfig.BIRTH_CHANCE_PER_DAY.get();
         double perMinute = 1 - Math.pow(1 - perDay, 1.0 / MINUTES_PER_DAY);
@@ -297,8 +297,14 @@ public final class PopulationService {
             NpcRecord p = reg.find(r.partner());
             if (p == null || p.status() != NpcRecord.Status.VIVANT) continue;
             if (level.random.nextDouble() < perMinute) {
-                r.setPregnant(now, p.id());
                 ColonyData.Colony c = ColonyData.get(level).colony(n.getTownHall());
+                // pas plus d'habitants que de logements : un lit pour l'enfant d'abord (la famille en demande un au seigneur)
+                if (people.size() >= ColonieConfig.MAX_COLONISTS.get()) continue;
+                if (!Households.roomForChild(level, n.getTownHall(), r)) {
+                    if (c != null) fr.colonie.construction.Guild.onCrowded(level, c, r);
+                    continue;
+                }
+                r.setPregnant(now, p.id());
                 if (c != null) {
                     tellLord(level.getServer(), c, Component.translatable("msg.colonie.pregnant", r.fullName())
                             .withStyle(ChatFormatting.LIGHT_PURPLE));
@@ -334,8 +340,6 @@ public final class PopulationService {
         if (c != null) {
             tellLord(level.getServer(), c, Component.translatable("msg.colonie.birth", child.firstName(), r.fullName(),
                     father == null ? "?" : father.fullName()).withStyle(ChatFormatting.GREEN));
-            fr.colonie.construction.Guild.onBirth(level, c, r); // la famille demande une maison
-
         }
     }
 
@@ -376,7 +380,9 @@ public final class PopulationService {
     private static void arrival(ServerLevel level, ColonyData.Colony c, int population) {
         if (population >= ColonieConfig.MAX_COLONISTS.get()) return;
         double p = ColonieConfig.ARRIVAL_CHANCE_PER_DAY.get() * attractiveness(level, c, population);
-        if (level.random.nextDouble() < p) spawnArrival(level, c);
+        // un voyageur ne s'arrête que s'il y a un logement libre (dans une colonie de joueur, un lit libre suffit)
+        if (level.random.nextDouble() < p && (Households.vacancy(level, c.hall)
+                || !c.npcOwned && fr.colonie.construction.ConstructionService.freeBeds(level, c) > 0)) spawnArrival(level, c);
     }
 
     /** Fait arriver un voyageur adulte à l'hôtel de ville. */

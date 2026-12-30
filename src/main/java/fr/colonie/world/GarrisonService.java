@@ -181,7 +181,9 @@ public final class GarrisonService {
                 .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(at.getX(), at.getY(), at.getZ()))).orElse(null);
         boolean fromTown = recruit != null;
         if (recruit == null) {
-            // un jeune venu de la campagne se présente à la caserne
+            // un jeune venu de la campagne se présente à la caserne, s'il y a un logement pour lui
+            if (!fr.colonie.population.Households.vacancy(level, c.hall)
+                    && fr.colonie.construction.ConstructionService.freeBeds(level, c) <= 0) return null;
             recruit = Populator.spawn(level, c.hall, at, null, null, NpcRole.NONE, null);
             if (recruit == null) return null;
         }
@@ -257,7 +259,8 @@ public final class GarrisonService {
         }
         boolean fromTown = pick != null;
         if (pick == null) {
-            // un jeune de la campagne arrive par une des portes, sans être vu
+            // un jeune de la campagne arrive par une des portes, sans être vu, s'il y a un logement pour lui
+            if (!fr.colonie.population.Households.vacancy(level, c.hall)) return null;
             for (Garrison.Post post : g.posts) {
                 if (!level.isLoaded(post.pos()) || !Wanderers.unseen(level, post.pos())) continue;
                 pick = Populator.spawn(level, c.hall, post.pos(), null, null, NpcRole.NONE, null);
