@@ -527,7 +527,7 @@ Essai : six jours sans joueur (1 affamé sur 34, contre 33 sur 34 avant), puis t
 | Pas d'échoppe sans le modèle de la photo | Fait, testé en jeu : coffre simple entre deux tonneaux, balance sur l'un d'eux, auvent rouge-blanc-rouge-blanc-rouge devant et trois blocs plus haut, places libres devant et derrière. S'il manque quelque chose, l'échoppe ferme (plus de panneau, plus de vente) et la hutte ou la balance dit quoi | `social/Shops.check`, `build/Buildings.counter` et `awning` (les deux vont ensemble) |
 | Pas trois échoppes en trois centimètres | Fait : 7 blocs au moins entre deux comptoirs ouverts, 11 entre deux boutiques bâties ; les 4 étals décoratifs des places sont supprimés ; un marchand ne pose plus de coffre n'importe où ; pas plus de marchands que d'échoppes | `Shops.crowded`, `SettlementJob.tryPlace`, `TownLife.want` |
 | Tout le monde peut avoir une échoppe | Forgeron, cuisinier et artisan ont le même comptoir en façade de leur atelier : leur table de métier y tient lieu de coffre | `Buildings.workshop` |
-| De vraies échoppes dans la cathédrale | Fait, vu en jeu : six échoppes adossées aux murs des bas-côtés, la septième dehors ; trois dans le village fait à la main | `world/TownStalls` |
+| De vraies échoppes dans la cathédrale | **Retirées à la demande de Nathan** : voir « la place du marché » plus bas ; trois dans le village fait à la main | `world/TownStalls` |
 | Habitants entassés dans la cathédrale (vu en essai) | L'hôtel de ville était posé sur le toit de la cathédrale, ses habitants vivaient autour : il est maintenant à hauteur de rue | `SettlementJob.findHallSpot` |
 
 Recette de la balance : bâton, lingot de fer, bâton, sur trois planches. Les villes déjà bâties des anciens mondes gardent
@@ -551,3 +551,14 @@ le marchand, le reste au grenier.
 
 Les deux guildes ont leur terrain réservé dans la ville ronde (avenue de l'ouest) et dans le bourg : `world/Templates.guildPlots`.
 Il faut un nouveau monde pour les voir.
+
+# Suivi : la place du marché, la cathédrale aux prêtres (30 décembre 2026)
+
+| Demande de Nathan | État | Où |
+| --- | --- | --- |
+| Pas d'échoppes dans la cathédrale : « Cathédrale égale prêtre » | Fait, vu en jeu : plus une échoppe dedans, et l'hôtel de ville ne s'installe plus dans ses chapelles ; après deux jours, seuls le pape et trois prêtres s'y trouvent | `TownStalls`, `TownLayout`, `Colony.cathedral` |
+| Une place centrale avec un marché | Fait, vu en jeu : place dallée devant la façade (fontaine, bancs, arbres, lampadaires), huit échoppes en deux rangs face à face, allée libre de la porte du nord à la cathédrale, reculée de 25 blocs au sud | `tools/expand_ring_city.py` (`market_square`), `Templates.RING_CITY_MARKET` |
+
+Personne d'autre que les vendeurs n'y pose de coffre ni n'y travaille, et les mineurs n'y creusent pas (`WorkSite.openGround`,
+`Colony.market`). Plantage corrigé : un lit de PNJ cassé arrêtait le serveur (« POI never registered », `PopulationService.freeBed`).
+Il faut un nouveau monde pour voir la place.
