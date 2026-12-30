@@ -1,0 +1,28 @@
+# Poteau indicateur des routes : huit panneaux vierges, écrits par le mod (world/SignPosts).
+nom: pancarte
+description: Poteau indicateur, deux panneaux par face, lanterne au sommet.
+taille: [3, 5, 3]
+palette:
+  l: stripped_spruce_log
+  L: lantern
+  n: oak_wall_sign[facing=north]
+  s: oak_wall_sign[facing=south]
+  o: oak_wall_sign[facing=west]
+  e: oak_wall_sign[facing=east]
+etapes:
+  - y1: |
+      ...
+      .l.
+      ...
+  - y2: |
+      .n.
+      ole
+      .s.
+  - y3: |
+      .n.
+      ole
+      .s.
+  - y4: |
+      ...
+      .L.
+      ...

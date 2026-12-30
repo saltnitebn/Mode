@@ -78,6 +78,10 @@ public final class SettlementJob {
 
     /** Avance le chantier jusqu'à l'échéance. Vrai quand tout est fini. */
     public boolean run(ServerLevel level, long deadline) {
+        return LandCare.quietly(() -> advance(level, deadline));
+    }
+
+    private boolean advance(ServerLevel level, long deadline) {
         sync = deadline == Long.MAX_VALUE;
         while (!tasks.isEmpty() && System.nanoTime() < deadline) {
             BuildTask t = tasks.peekFirst();
@@ -191,8 +195,57 @@ public final class SettlementJob {
         if (site.kind == SiteKind.BOURG) palette = gloomyPalette(palette);
         if (site.template != null) schematicCity(level); // construction faite à la main (ville, église, village)
         else byKind(level);
+        cleanUp(level);
         if (site.kind.populated) tasks.add(new Populator(this, site));
     }
+
+    /** Emprise terrassée (x0, z0, x1, z1), élargie à chaque terrassement. */
+    private int[] worked;
+
+    private void worked(int x0, int z0, int x1, int z1) {
+        worked = worked == null ? new int[]{x0, z0, x1, z1}
+                : new int[]{Math.min(worked[0], x0), Math.min(worked[1], z0), Math.max(worked[2], x1), Math.max(worked[3], z1)};
+    }
+
+    /**
+     * Le ménage après le terrassement et les bâtiments, par carrés : l'eau des bassins entaillés est refermée, les
+     * morceaux d'arbres qui flottent sont enlevés.
+     */
+    private void cleanUp(ServerLevel level) {
+        tasks.add(l -> {
+            int r = site.radius() + 8;
+            worked(center.getX() - r, center.getZ() - r, center.getX() + r, center.getZ() + r);
+            Deque<BuildTask> squares = new ArrayDeque<>();
+            for (int x = worked[0]; x <= worked[2]; x += 32) {
+                for (int z = worked[1]; z <= worked[3]; z += 32) {
+                    int ax = x, az = z, bx = Math.min(worked[2], x + 31), bz = Math.min(worked[3], z + 31);
+                    squares.add(l2 -> {
+                        LandCare.clearFloating(l2, ax, az, bx, bz);
+                        LandCare.dry(l2, ax, az, bx, bz, this::builtOn);
+                        return true;
+                    });
+                }
+            }
+            // juste après cette étape, avant l'arrivée des habitants
+            tasks.pollFirst();
+            while (!squares.isEmpty()) tasks.addFirst(squares.pollLast());
+            tasks.addFirst(l2 -> true);
+            return true;
+        });
+    }
+
+    /** Une colonne bâtie (maison, puits, champ irrigué, ville faite à la main) : son eau est voulue. */
+    private boolean builtOn(int x, int z) {
+        if (occupied.contains(key(x, z))) return true;
+        for (Placer.Placed p : placed) {
+            BlockPos a = p.world(BlockPos.ZERO), b = p.world(new BlockPos(p.blueprint().w - 1, 0, p.blueprint().d - 1));
+            if (x >= Math.min(a.getX(), b.getX()) && x <= Math.max(a.getX(), b.getX()) && z >= Math.min(a.getZ(), b.getZ()) && z <= Math.max(a.getZ(), b.getZ())) return true;
+        }
+        return templateArea != null && x >= templateArea[0] && z >= templateArea[1] && x <= templateArea[2] && z <= templateArea[3];
+    }
+
+    /** Emprise de la construction faite à la main, ou null. */
+    private int[] templateArea;
 
     /** Lieu construit par le mod lui-même, selon son genre. */
     private void byKind(ServerLevel level) {
@@ -262,10 +315,10 @@ public final class SettlementJob {
         }
         for (int cx : new int[]{-S, S}) for (int cz : new int[]{-S, S})
             for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) occupied.add(key(center.getX() + cx + x, center.getZ() + cz + z));
-        // rue de chaque porte, de la place jusque dehors
+        // rue de chaque porte, de la place jusque dehors (la route prend la suite)
         for (Direction gateDir : gates) {
             BlockPos from = center.relative(gateDir, 5);
-            for (int t = 0; t <= S - 5 + 14; t++) {
+            for (int t = 0; t <= S - 5 + 4; t++) {
                 BlockPos c = from.relative(gateDir, t);
                 for (int w = -1; w <= 1; w++) {
                     BlockPos q = c.relative(gateDir.getClockWise(), w);
@@ -484,10 +537,11 @@ public final class SettlementJob {
     private void gate(ServerLevel level, BlockPos mid, int H, Direction gateDir) {
         Direction in = gateDir.getOpposite();
         for (int s : new int[]{-2, 2}) {
-            BlockPos base = mid.relative(gateDir.getClockWise(), s).relative(in, 2);
-            int g = ground(level, base.getX(), base.getZ());
+            // contre la face intérieure des tours de la porte (à deux blocs, l'échelle partait du toit de la tour, dans le vide)
+            BlockPos base = mid.relative(gateDir.getClockWise(), s).relative(in, 3);
+            int g = center.getY();
             BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, in);
-            for (int y = g + 1; y <= g + H; y++) {
+            for (int y = g + 1; y <= g + H + 4; y++) {
                 BlockPos lp = new BlockPos(base.getX(), y, base.getZ());
                 if (level.getBlockState(lp).isAir()) level.setBlock(lp, ladder, 2);
             }
@@ -530,6 +584,7 @@ public final class SettlementJob {
         int g = hs.isEmpty() ? center.getY() : hs.get(hs.size() / 2);
         BlockPos origin = new BlockPos(center.getX() - piece.width() / 2, g - gy, center.getZ() - piece.length() / 2);
         int rx0 = origin.getX(), rz0 = origin.getZ(), rx1 = origin.getX() + piece.width() - 1, rz1 = origin.getZ() + piece.length() - 1;
+        templateArea = new int[]{rx0, rz0, rx1, rz1};
         // les deux guildes, chacune sur son terrain
         List<net.minecraft.world.level.levelgen.structure.BoundingBox> plots = new ArrayList<>();
         List<BuildTask> guilds = new ArrayList<>();
@@ -600,6 +655,7 @@ public final class SettlementJob {
 
     /** Met chaque colonne du rectangle à la hauteur {@code y} (remblai de terre ou déblai), herbe en surface. */
     void levelRect(ServerLevel level, int x0, int z0, int x1, int z1, int y) {
+        worked(x0, z0, x1, z1);
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) setColumn(level, x, z, y);
     }
 
@@ -609,6 +665,7 @@ public final class SettlementJob {
      */
     void blendAround(ServerLevel level, int x0, int z0, int x1, int z1, int y, int margin) {
         int reach = margin * 2;
+        worked(x0 - reach, z0 - reach, x1 + reach, z1 + reach);
         for (int x = x0 - reach; x <= x1 + reach; x++) {
             for (int z = z0 - reach; z <= z1 + reach; z++) {
                 int dx = x < x0 ? x0 - x : x > x1 ? x - x1 : 0;
@@ -834,18 +891,14 @@ public final class SettlementJob {
         // place
         for (int x = -plaza; x <= plaza; x++) for (int z = -plaza; z <= plaza; z++) markRoad(center.getX() + x, center.getZ() + z);
         // rues principales
-        List<Direction> dirs = new ArrayList<>(List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST));
-        java.util.Collections.shuffle(dirs, new java.util.Random(site.seed));
-        if (site.sea != null) {
-            dirs.remove(site.sea);
-            dirs.add(0, site.sea);
-        }
+        List<Direction> dirs = RoadNetwork.streetOrder(site);
+        if (site.kind != SiteKind.BOURG) levelPlaza(level, plaza + 1); // le bourg est déjà mis à niveau
         List<Road> roadList = new ArrayList<>();
         BlockPos dockStart = null;
         for (int i = 0; i < Math.min(4, roadCount); i++) {
             Direction d = dirs.get(i);
             BlockPos start = center.relative(d, plaza + 1);
-            int len = 0, wetRun = 0;
+            int len = 0, wetRun = 0, before = center.getY();
             for (int t = 0; t < R - plaza; t++) {
                 BlockPos c = start.relative(d, t);
                 if (wet(level, c.getX(), c.getZ())) {
@@ -855,11 +908,15 @@ public final class SettlementJob {
                     }
                     if (++wetRun > 4) break;
                 } else wetRun = 0;
+                int h = ground(level, c.getX(), c.getZ());
+                if (site.kind != SiteKind.BOURG && t > 0 && Math.abs(h - before) > CLIFF) break;
+                before = h;
                 len = t + 1;
             }
             Road road = new Road(start, d, len, roadHalf, true);
             roadList.add(road);
             paintRoad(road);
+            if (site.kind != SiteKind.BOURG) gradeRoad(level, road, center.getY());
             if (cross) {
                 for (int at : new int[]{22, 44}) {
                     if (at >= len) continue;
@@ -868,6 +925,7 @@ public final class SettlementJob {
                         Road c = new Road(mid.relative(side, roadHalf + 1), side, 26, roadHalf, false);
                         roadList.add(c);
                         paintRoad(c);
+                        if (site.kind != SiteKind.BOURG) gradeRoad(level, c, ground(level, mid.getX(), mid.getZ()));
                     }
                 }
             }
@@ -912,6 +970,39 @@ public final class SettlementJob {
             schedule(level, dock, origin, rot, level.getSeaLevel());
         }
         tasks.add(lampTask());
+    }
+
+    /** Une marche plus haute que ceci d'un bloc à l'autre arrête une rue. */
+    private static final int CLIFF = 7;
+
+    /** La place d'un village à la hauteur de son centre : ni bosse ni trou autour du puits. */
+    private void levelPlaza(ServerLevel level, int half) {
+        for (int x = -half; x <= half; x++) for (int z = -half; z <= half; z++) {
+            int wx = center.getX() + x, wz = center.getZ() + z;
+            if (!wet(level, wx, wz)) setColumn(level, wx, wz, center.getY());
+        }
+    }
+
+    /** Une rue en pente douce depuis la hauteur {@code from} : les trous et grottes ouvertes sont comblés, les bosses rabotées. */
+    private void gradeRoad(ServerLevel level, Road road, int from) {
+        if (road.length < 2) return;
+        int[] g = new int[road.length + 1], floor = new int[road.length + 1];
+        g[0] = from;
+        floor[0] = RoadProfile.NONE;
+        for (int t = 0; t < road.length; t++) {
+            BlockPos c = road.start.relative(road.dir, t);
+            boolean w = wet(level, c.getX(), c.getZ());
+            g[t + 1] = ground(level, c.getX(), c.getZ());
+            floor[t + 1] = w ? g[t + 1] : RoadProfile.NONE;
+        }
+        int[] y = RoadProfile.smooth(g, floor);
+        for (int t = 0; t < road.length; t++) {
+            BlockPos c = road.start.relative(road.dir, t);
+            for (int w = -road.half - 1; w <= road.half + 1; w++) {
+                BlockPos p = c.relative(road.dir.getClockWise(), w);
+                if (!wet(level, p.getX(), p.getZ())) setColumn(level, p.getX(), p.getZ(), y[t + 1]);
+            }
+        }
     }
 
     private int slopeLimit(Blueprint bp) {
@@ -1092,7 +1183,9 @@ public final class SettlementJob {
 
     private void castle(ServerLevel level) {
         Blueprint bp = Buildings.castle(palette, random);
-        Direction front = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+        // la porte regarde la route qui mène au château
+        Direction road0 = RoadNetwork.castleFront(WorldPlan.get(level), site);
+        Direction front = road0 != null ? road0 : Direction.Plane.HORIZONTAL.getRandomDirection(random);
         Rotation rot = Blueprint.rotationFor(front);
         BlockPos origin = center.subtract(Blueprint.rotate(new BlockPos(bp.w / 2, 0, bp.d / 2), rot));
         List<Integer> hs = new ArrayList<>();
@@ -1109,10 +1202,19 @@ public final class SettlementJob {
         schedule(level, bp, origin, rot, floor);
         // route depuis la porte, et un hameau le long
         BlockPos gate = origin.offset(Blueprint.rotate(new BlockPos(bp.doorX, 0, -1), rot));
-        Road road = new Road(gate, front, 40, 1, true);
+        // la rue du hameau s'arrête au pied d'une falaise
+        int street = 0;
+        for (int h = floor; street < 40; street++) {
+            BlockPos c = gate.relative(front, street);
+            int g = ground(level, c.getX(), c.getZ());
+            if (street > 3 && Math.abs(g - h) > CLIFF) break;
+            h = g;
+        }
+        Road road = new Road(gate, front, street, 1, true);
         paintRoad(road);
+        gradeRoad(level, road, floor);
         List<Lot> lots = new ArrayList<>();
-        for (int t = 6; t < 40; t += 2) {
+        for (int t = 6; t < street; t += 2) {
             BlockPos c = gate.relative(front, t);
             for (Direction side : new Direction[]{front.getClockWise(), front.getCounterClockWise()}) {
                 BlockPos door = c.relative(side, 2);

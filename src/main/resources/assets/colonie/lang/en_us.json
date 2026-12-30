@@ -1719,6 +1719,8 @@
   "action.colonie.build": "building",
   "action.colonie.breed": "tending the animals",
   "action.colonie.clear_land": "clearing the land",
+  "sign.colonie.capital": "capital, %s m",
+  "sign.colonie.distance": "%s m",
   "role.colonie.adventurer": "Adventurer",
   "role.colonie.adventurer.female": "Adventurer",
   "sign.colonie.contract_board.1": "Contracts",
