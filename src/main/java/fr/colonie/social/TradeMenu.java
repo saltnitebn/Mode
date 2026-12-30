@@ -58,6 +58,7 @@ public final class TradeMenu {
             p.sendSystemMessage(Reputation.refusal(r));
             return;
         }
+        fr.colonie.player.Tutorial.shopOpened(p);
         List<TradeScreenPayload.Line> buys = new ArrayList<>(), sells = new ArrayList<>();
         for (Trades.Ware w : Trades.wares(sl, r, c)) {
             if (buys.size() >= TradeScreenPayload.MAX_LINES) break;

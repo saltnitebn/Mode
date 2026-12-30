@@ -9,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Client → serveur : un choix du joueur dans un écran ou par une touche. {@code kind} : « gift » (le don),
- * « title » (le titre affiché), « bag » (ouvrir le sac sans fond), « talk » et « bye » (fiche d'un PNJ encore ouverte, ou refermée).
+ * « title » (le titre affiché), « bag » (ouvrir le sac sans fond), « tuto_skip » (passer une étape du tutoriel), « talk » et « bye » (fiche d'un PNJ encore ouverte, ou refermée).
  */
 public record PlayerChoicePayload(String kind, String value) implements CustomPacketPayload {
     public static final Type<PlayerChoicePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(ColonieMod.MODID, "player_choice"));

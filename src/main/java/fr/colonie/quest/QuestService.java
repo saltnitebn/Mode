@@ -186,8 +186,7 @@ public final class QuestService {
         ServerLevel level = player.serverLevel();
         QuestLog.Active a = new QuestLog.Active(def.id(), def.objectives().size(), npc.getUUID(), npc.getTownHall(), today(level));
         start(player, def, a, npc.blockPosition());
-        player.sendSystemMessage(Component.translatable("msg.colonie.quest_accepted", def.title(), npc.record().firstName())
-                .withStyle(ChatFormatting.YELLOW));
+        fr.colonie.player.Status.notice(player, Component.translatable("msg.colonie.quest_accepted", def.title()), false);
     }
 
     /** Démarre une quête (crée son donjon si besoin) et l'inscrit au journal. */
@@ -312,9 +311,9 @@ public final class QuestService {
                 ColonyData.get(level).markDirty();
             }
         }
-        player.sendSystemMessage(Component.translatable("msg.colonie.quest_done", def.title()).withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
+        fr.colonie.player.Status.notice(player, Component.translatable("msg.colonie.quest_done", def.title()), true);
         Component rl = rewardsLine(rw);
-        if (rl != null) player.sendSystemMessage(rl);
+        if (rl != null) fr.colonie.player.Status.notice(player, rl, false);
         level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.2f);
         if (mine != null && rw.renown() > 0) Nobility.addRenown(level, mine, rw.renown(), "renown.colonie.quest");
         offerColonyQuests(level, player);
@@ -327,8 +326,7 @@ public final class QuestService {
         QuestLog.Active a = new QuestLog.Active(def.id(), def.objectives().size(),
                 def.giver() == QuestDef.Giver.NPC ? npc.getUUID() : null, npc.getTownHall(), today(player.serverLevel()));
         start(player, def, a, npc.blockPosition());
-        player.sendSystemMessage(Component.translatable("msg.colonie.quest_accepted", def.title(), npc.record().firstName())
-                .withStyle(ChatFormatting.YELLOW));
+        fr.colonie.player.Status.notice(player, Component.translatable("msg.colonie.quest_accepted", def.title()), false);
         return true;
     }
 

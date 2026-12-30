@@ -126,9 +126,6 @@ public final class TownEvents {
         }
         say(p, greeter, Component.translatable(mayor ? "talk.colonie.welcome.mayor" : "talk.colonie.welcome.someone",
                 ColonyData.displayName(c), greeter.record().firstName()));
-        p.sendSystemMessage(Component.translatable("talk.colonie.welcome.tip1").withStyle(ChatFormatting.GRAY));
-        p.sendSystemMessage(Component.translatable("talk.colonie.welcome.tip2").withStyle(ChatFormatting.GRAY));
-        p.sendSystemMessage(Component.translatable("talk.colonie.welcome.tip3").withStyle(ChatFormatting.GRAY));
         fr.colonie.npc.NpcInteractions.chat(p, greeter.record()); // un premier pas vers l'amitié
         NEXT.put(p.getUUID(), level.getGameTime() + 1800);
     }
@@ -142,6 +139,7 @@ public final class TownEvents {
      */
     private static void guide(ServerLevel level, ServerPlayer p, PlayerProfile prof, ColonyData.Colony c) {
         if (prof.playerClass() != fr.colonie.player.PlayerClass.MERCHANT) return;
+        if (prof.tutorialStep() <= fr.colonie.player.Tutorial.GUILD) return; // la flèche du tutoriel l'y mènera
         if (!GUIDED.computeIfAbsent(p.getUUID(), k -> new java.util.HashSet<>()).add(c.hall)) return;
         ColonistEntity master = null;
         for (ColonistEntity e : level.getEntitiesOfClass(ColonistEntity.class, new AABB(c.hall).inflate(160, 40, 160),
