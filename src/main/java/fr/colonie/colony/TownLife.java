@@ -55,7 +55,14 @@ public final class TownLife {
     public static void place(ColonistEntity npc, ServerLevel sl, ColonyData.Colony home) {
         NpcRecord r = npc.record();
         JobType job = r.job();
-        if (job == null || r.hut() != null || PLACED.contains(npc.getUUID())) return;
+        if (job == null || PLACED.contains(npc.getUUID())) return;
+        if (job == JobType.FARMER && Farm.of(r) != null) {
+            if (r.hut() == null) r.setWorkplace(Farm.of(r).post()); // il cultive la ferme où il vit
+            PLACED.add(npc.getUUID());
+            return;
+        }
+        // un fermier dont l'atelier est en ville garde l'atelier, mais son champ est dehors
+        if (r.hut() != null && (job != JobType.FARMER || gardens(sl, home))) return;
         if (job != JobType.LUMBERJACK && job != JobType.FARMER && job != JobType.MINER) {
             PLACED.add(npc.getUUID());
             return;
@@ -182,8 +189,10 @@ public final class TownLife {
                         taken.add(o.workplace());
                     }
                 }
-                BlockPos field = farmland(sl, home.hall, extent + 12, taken);
-                yield field != null ? field : ring(sl, home.hall, extent + 4, extent + 45, p -> meadow(sl, p) && free(p, taken));
+                BlockPos garden = gardens(sl, home) ? farmland(sl, home.hall, extent + 12, taken) : null;
+                // pas de terre à lui : un pré à la sortie de la ville, jamais une place ni une rue
+                yield garden != null ? garden : ring(sl, home.hall, extent + OUTSIDE, extent + OUTSIDE + 45,
+                        p -> meadow(sl, p) && free(p, taken) && ColonyData.farmAt(home.hall, p, 12) == null);
             }
             case MINER -> {
                 BlockPos rock = ring(sl, home.hall, extent + 8, extent + 60, p -> rock(sl, p, true));
@@ -193,11 +202,26 @@ public final class TownLife {
         };
     }
 
+    /** Un champ s'ouvre à cette distance des dernières maisons. */
+    private static final int OUTSIDE = 34;
+
+    /** L'abbaye et le château ont leurs jardins entre leurs murs ; ailleurs, on ne cultive pas en ville. */
+    private static boolean gardens(ServerLevel sl, ColonyData.Colony home) {
+        SiteKind kind = site(sl, home);
+        return kind == SiteKind.ABBAYE || kind == SiteKind.CHATEAU;
+    }
+
+    /** Fermier d'une ville de PNJ qui n'a pas encore son coin de campagne : il ne laboure surtout pas là où il est. */
+    public static boolean waitsForLand(ColonistEntity npc) {
+        ColonyData.Colony home = npc.colony();
+        return home != null && home.npcOwned && !PLACED.contains(npc.getUUID()) && !(npc.level() instanceof ServerLevel sl && gardens(sl, home));
+    }
+
     /** Distance des dernières maisons à l'hôtel de ville : au-delà, c'est la campagne. */
     public static int extent(ServerLevel sl, ColonyData.Colony home) {
         double max = 12;
         for (NpcRecord r : WorkSite.members(sl, home.hall)) {
-            if (r.home() != null) max = Math.max(max, Math.sqrt(r.home().distSqr(home.hall)));
+            if (r.home() != null && ColonyData.farmAt(home.hall, r.home(), 0) == null) max = Math.max(max, Math.sqrt(r.home().distSqr(home.hall)));
         }
         Site site = WorldPlan.get(sl).byId(home.siteId);
         if (site != null) max = Math.max(max, site.kind.radius * 0.6);
@@ -326,6 +350,7 @@ public final class TownLife {
             ColonyData.Colony c = data.colony(hallPos);
             if (c == null || !c.npcOwned || !sl.isLoaded(c.hall)) continue;
             Site site = plan.byId(c.siteId);
+            if (site != null && !site.built) continue; // encore en chantier : ses habitants ne sont pas arrivés
             // Guilde des bâtisseurs : chaque mois, le chef (maire, seigneur ou roi) commande ce qui manque le plus
             if (site != null && site.kind != SiteKind.RUINE && site.kind != SiteKind.DONJON) {
                 fr.colonie.construction.Guild.chiefReview(sl, c);
@@ -347,6 +372,7 @@ public final class TownLife {
                 // une ville assiégée ne reçoit plus rien des fermes des alentours : elle vit sur son grenier
                 if (!fr.colonie.politics.Politics.besieged(sl, c.hall)) supply(sl, c, people);
                 c.lastSupplyDay = day;
+                Farms.daily(sl, c, people);
                 data.markDirty();
             }
             if ((site.kind == SiteKind.VILLE || c.bankDesk != null) && guildMasters(sl, c, people, site.kind == SiteKind.VILLE)) data.markDirty();

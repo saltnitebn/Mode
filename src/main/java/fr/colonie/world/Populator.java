@@ -113,6 +113,18 @@ final class Populator implements BuildTask {
                         }
                     } else if (spawn(level, hall, at, null, family, NpcRole.NONE, null) != null) people++;
                 }
+                case FARMSTEAD -> {
+                    // une famille de paysans : le mari et la femme aux champs
+                    if (beds.size() < 2) break;
+                    String family = NpcNames.familyName(random);
+                    ColonistEntity a = spawn(level, hall, p.world(beds.get(0).pos()), false, family, NpcRole.NONE, JobType.FARMER);
+                    ColonistEntity b = spawn(level, hall, p.world(beds.get(1).pos()), true, family, NpcRole.NONE, JobType.FARMER);
+                    if (a == null || b == null) break;
+                    marry(a, b);
+                    people += 2;
+                    fr.colonie.colony.Farm farm = ColonyData.farmAt(hall, a.blockPosition(), 0);
+                    if (farm != null) farm.owner = a.getUUID();
+                }
                 case DORMITORY, BARRACKS -> {
                     JobType j = bp.use == Blueprint.Use.BARRACKS ? JobType.GUARD : (random.nextBoolean() ? JobType.FARMER : null);
                     for (int i = workers; i < beds.size(); i++) {
@@ -290,7 +302,10 @@ final class Populator implements BuildTask {
         int cap = (city ? CITY_PEOPLE : VILLAGE_PEOPLE) - keepers, spare = (city ? CITY_SPARE : VILLAGE_SPARE) + keepers;
         List<List<BlockPos>> homes = Lodgings.prepare(level, pl, hall, cap / 2 + spare);
         homes.sort(java.util.Comparator.comparingDouble(h -> h.get(0).distSqr(hall)));
-        JobType[] jobs = {JobType.FARMER, JobType.COOK, JobType.SMITH, JobType.LUMBERJACK, JobType.GUARD, JobType.MINER, null};
+        // les paysans vivent dehors, dans leurs fermes ; en ville, seulement s'il n'y a pas eu de place pour elles
+        int farms = ColonyData.farms(hall).size();
+        cap -= 2 * farms;
+        JobType[] jobs = {farms > 0 ? null : JobType.FARMER, JobType.COOK, JobType.SMITH, JobType.LUMBERJACK, JobType.GUARD, JobType.MINER, null};
         int n = 0;
         int families = Math.max(1, homes.size() - spare);
         for (int i = 0; i < Math.min(families, homes.size()) && n < cap; i++) {

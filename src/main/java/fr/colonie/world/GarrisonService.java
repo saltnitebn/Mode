@@ -45,6 +45,8 @@ public final class GarrisonService {
         for (BlockPos hall : new ArrayList<>(data.townHalls())) {
             ColonyData.Colony c = data.colony(hall);
             if (c == null || !level.isLoaded(hall)) continue;
+            Site site = WorldPlan.get(level).byId(c.siteId);
+            if (site != null && !site.built) continue; // la ville n'est pas encore peuplée
             if (c.garrison == null) {
                 c.garrison = forTown(level, c);
                 if (c.garrison == null) continue;

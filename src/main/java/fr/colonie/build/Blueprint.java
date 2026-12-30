@@ -26,7 +26,7 @@ import java.util.Map;
  * Le plan est ensuite tourné et posé par {@link Placer}.
  */
 public final class Blueprint {
-    public enum Use { HOUSE, WORKSHOP, HALL, FARM, CHURCH, TAVERN, GUILD_MERCHANT, GUILD_ADVENTURER, BANK, CASTLE, MARKET, WELL,
+    public enum Use { HOUSE, WORKSHOP, HALL, FARM, CHURCH, TAVERN, GUILD_MERCHANT, GUILD_ADVENTURER, BANK, CASTLE, MARKET, WELL, FARMSTEAD,
         CEMETERY, DOCK, MINE, RUIN, BARRACKS, DORMITORY, DECOR }
 
     /** Repères pour le peuplement : où placer qui. */

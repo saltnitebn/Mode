@@ -1,7 +1,9 @@
 package fr.colonie.ai.actions;
 
 import fr.colonie.ai.Action;
+import fr.colonie.colony.Farm;
 import fr.colonie.colony.ToolKind;
+import fr.colonie.colony.TownLife;
 import fr.colonie.npc.ColonistEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -97,16 +99,25 @@ public class FarmAction extends Action {
 
     private void plant(ServerLevel sl, BlockPos p) {
         if (!sl.getBlockState(p).isAir() || !(sl.getBlockState(p.below()).getBlock() instanceof FarmBlock)) return;
+        Farm farm = Farm.of(npc.record());
+        // la culture de cette parcelle ; à défaut, ce qu'il a sur lui
+        if (farm != null && sow(sl, p, farm.seed(p))) return;
+        sow(sl, p, null);
+    }
+
+    private boolean sow(ServerLevel sl, BlockPos p, @Nullable net.minecraft.world.item.Item wanted) {
         for (int i = 0; i < npc.getInventory().getContainerSize(); i++) {
             ItemStack s = npc.getInventory().getItem(i);
+            if (wanted != null && !s.is(wanted)) continue;
             if (s.getItem() instanceof BlockItem bi && bi.getBlock() instanceof CropBlock crop
                     && crop.defaultBlockState().canSurvive(sl, p)) {
                 sl.setBlockAndUpdate(p, crop.defaultBlockState());
                 sl.playSound(null, p, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1f, 1f);
                 s.shrink(1);
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     private boolean hasSeeds() {
@@ -125,10 +136,13 @@ public class FarmAction extends Action {
      * Choisi une fois, puis gardé.
      */
     public static BlockPos field(ColonistEntity npc) {
+        Farm farm = Farm.of(npc.record());
+        if (farm != null) return farm.post();
         Object cached = npc.brain().memory().get(MEM_FIELD);
         if (cached instanceof BlockPos p) return p;
         Level level = npc.level();
         BlockPos wp = npc.record().workplace() != null ? npc.record().workplace() : npc.blockPosition();
+        if (TownLife.waitsForLand(npc)) return wp;
         // les champs des autres fermiers du coin : chacun le sien
         java.util.List<BlockPos> others = new java.util.ArrayList<>();
         for (ColonistEntity o : level.getEntitiesOfClass(ColonistEntity.class, new net.minecraft.world.phys.AABB(wp).inflate(32),
@@ -189,7 +203,9 @@ public class FarmAction extends Action {
         Level level = npc.level();
         BlockPos c = field(npc);
         java.util.List<BlockPos> found = new java.util.ArrayList<>();
-        for (BlockPos p : BlockPos.betweenClosed(c.offset(-FIELD_HALF - 1, -2, -FIELD_HALF - 1), c.offset(FIELD_HALF + 1, 2, FIELD_HALF + 1))) {
+        Farm farm = Farm.of(npc.record());
+        for (BlockPos p : farm != null ? farm.cells()
+                : BlockPos.betweenClosed(c.offset(-FIELD_HALF - 1, -2, -FIELD_HALF - 1), c.offset(FIELD_HALF + 1, 2, FIELD_HALF + 1))) {
             BlockState st = level.getBlockState(p);
             if (st.getBlock() instanceof CropBlock cb && !cb.isMaxAge(st)) found.add(p.immutable());
         }
@@ -208,16 +224,44 @@ public class FarmAction extends Action {
                 p.getX() + 0.5, p.getY() + 0.4, p.getZ() + 0.5, 3, 0.25, 0.15, 0.25, 0);
     }
 
+    /** Le travail de sa ferme, au plus près : récolter, puis semer la terre nue, puis relabourer ce qui a été piétiné. */
+    @Nullable
+    private Target onFarm(Farm farm, Level level, boolean seeds, boolean hoe) {
+        Target best = null;
+        double bd = Double.MAX_VALUE;
+        for (BlockPos p : farm.cells()) {
+            BlockState st = level.getBlockState(p), ground = level.getBlockState(p.below());
+            Task task = null;
+            if (st.getBlock() instanceof CropBlock cb) {
+                if (cb.isMaxAge(st)) task = Task.HARVEST;
+            } else if (seeds && (st.isAir() || st.canBeReplaced() && st.getFluidState().isEmpty())) {
+                if (ground.getBlock() instanceof FarmBlock && st.isAir()) task = Task.PLANT;
+                else if (hoe && (ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.DIRT) || ground.getBlock() instanceof FarmBlock)) task = Task.TILL;
+            }
+            if (task == null) continue;
+            double d = p.distSqr(npc.blockPosition()) + task.ordinal() * 10_000;
+            if (d < bd) {
+                bd = d;
+                best = new Target(task, p);
+            }
+        }
+        return best;
+    }
+
     @Nullable
     private Target find() {
         Level level = npc.level();
+        Farm farm = Farm.of(npc.record());
+        if (farm == null && TownLife.waitsForLand(npc)) return null;
         BlockPos c = fieldCenter();
+        if (farm != null && !level.hasChunksAt(c.offset(-12, 0, -12), c.offset(12, 0, 12))) return null;
         // l'hiver, on ne sème ni ne laboure un champ à ciel ouvert : les graines y gèleraient (une serre, oui)
         boolean sow = !(level instanceof ServerLevel sl) || fr.colonie.colony.Seasons.growingSeason(sl, c.above());
         boolean seeds = sow && hasSeeds();
         boolean hoe = npc.count(ToolKind.HOE::matches) > 0;
         Target plant = null;
         Target till = null;
+        if (farm != null) return onFarm(farm, level, seeds, hoe);
         // champ et alentours proches : récolter d'abord
         for (int dx = -6; dx <= 6; dx++) {
             for (int dz = -6; dz <= 6; dz++) {

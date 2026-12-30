@@ -232,7 +232,7 @@ public final class PopulationService {
         for (BlockPos hall : data.townHalls()) {
             ColonyData.Colony c = data.colony(hall);
             if (c == null || !level.isLoaded(hall)) continue;
-            int r = ColonyData.radius(hall) + 32;
+            int r = Math.max(ColonyData.radius(hall) + 32, ColonyData.reach(hall));
             List<ColonistEntity> people = level.getEntitiesOfClass(ColonistEntity.class, new AABB(hall).inflate(r, 96, r),
                     n -> hall.equals(n.getTownHall()) && n.isAlive());
             for (ColonistEntity n : people) Households.settle(level, hall, n); // une maison par famille, le refuge pour les autres

@@ -122,6 +122,14 @@ public final class Candidates {
                 if (seeds < 6) {
                     list.add(new ObtainAction(npc, List.of(Items.WHEAT_SEEDS), seeds + 4, true, 0.55, "seeds", null));
                 }
+                // sa ferme a quatre parcelles : il se procure de quoi semer chacune
+                fr.colonie.colony.Farm farm = fr.colonie.colony.Farm.of(npc.record());
+                if (farm != null) for (Item seed : farm.seeds()) {
+                    if (npc.count(st -> st.is(seed)) == 0) {
+                        list.add(new ObtainAction(npc, List.of(seed), 1, true, 0.3, "seeds", null));
+                        break;
+                    }
+                }
             }
             case GUARD -> {
                 list.add(new PatrolAction(npc));

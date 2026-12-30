@@ -75,7 +75,8 @@ public final class NpcEvents {
         ColonyData data = ColonyData.get(sl);
         for (net.minecraft.core.BlockPos hall : data.townHalls()) {
             double r = ColonyData.radius(hall) + WATCHED, dx = event.getX() - hall.getX(), dz = event.getZ() - hall.getZ();
-            if (dx * dx + dz * dz > r * r || event.getY() < hall.getY() - 10) continue;
+            boolean town = dx * dx + dz * dz <= r * r && event.getY() >= hall.getY() - 10;
+            if (!town && ColonyData.farmAt(hall, net.minecraft.core.BlockPos.containing(event.getX(), event.getY() + 10, event.getZ()), 24) == null) continue;
             ColonyData.Colony c = data.colony(hall);
             if (c == null || !c.npcOwned) continue;
             event.setSpawnCancelled(true);

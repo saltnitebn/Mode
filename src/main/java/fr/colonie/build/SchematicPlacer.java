@@ -4,8 +4,12 @@ import fr.colonie.ColonieMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.AttachedStemBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.StemBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -69,6 +73,27 @@ public final class SchematicPlacer implements BuildTask {
         return z1;
     }
 
+    private boolean flowerBeds;
+
+    /** On ne cultive pas en ville : les potagers du modèle deviennent des massifs de fleurs. */
+    public SchematicPlacer flowerBeds(boolean yes) {
+        flowerBeds = yes;
+        return this;
+    }
+
+    private static final Block[] FLOWERS = {Blocks.POPPY, Blocks.DANDELION, Blocks.CORNFLOWER, Blocks.OXEYE_DAISY,
+            Blocks.ALLIUM, Blocks.AZURE_BLUET, Blocks.RED_TULIP, Blocks.ORANGE_TULIP, Blocks.PINK_TULIP};
+
+    private static BlockState flowers(BlockState st, int x, int z) {
+        if (st.is(Blocks.FARMLAND)) return Blocks.GRASS_BLOCK.defaultBlockState();
+        if (!(st.getBlock() instanceof CropBlock) && !(st.getBlock() instanceof StemBlock)
+                && !(st.getBlock() instanceof AttachedStemBlock)) return st;
+        // une couleur par massif, avec un peu d'herbe entre les fleurs
+        int bed = Math.floorMod((x >> 3) * 31 + (z >> 3) * 17, FLOWERS.length);
+        int spot = Math.floorMod(x * 7 + z * 13 + x * z, 6);
+        return (spot == 0 ? Blocks.SHORT_GRASS : FLOWERS[spot == 1 ? (bed + 1) % FLOWERS.length : bed]).defaultBlockState();
+    }
+
     @Override
     public boolean step(ServerLevel level) {
         int rw = x1 - x0, rl = z1 - z0;
@@ -82,6 +107,7 @@ public final class SchematicPlacer implements BuildTask {
             BlockState st = s.get(x, y, z);
             if (st.is(Blocks.STRUCTURE_VOID)) continue;
             st = st.rotate(rot);
+            if (flowerBeds) st = flowers(st, x, z);
             BlockPos w = world(x, y, z);
             p.set(w);
             if (st.isAir() && level.getBlockState(p).isAir()) continue;

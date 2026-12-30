@@ -1,0 +1,100 @@
+# La ferme hors les murs : un champ clos de quatre bandes irriguées, une chaumière et un appentis.
+# Le mod (build/FarmHouse) lit ce plan installé : la hutte = le poste du fermier, les cultures (blé ici) sont
+# tirées au sort ferme par ferme, et le bois (épicéa, chêne noir) est remplacé par celui du pays.
+nom: ferme
+description: Ferme familiale, façade au sud (z=19), champ au nord.
+taille: [15, 9, 20]
+palette:
+  c: cobblestone
+  t: spruce_planks
+  l: spruce_log
+  w: calcite
+  f: spruce_fence
+  F: farmland[moisture=7]
+  W: water
+  p: dirt_path
+  d: dirt
+  g: grass_block
+  B: wheat[age=5]
+  n: dark_oak_stairs[facing=south]
+  s: dark_oak_stairs[facing=north]
+  k: dark_oak_slab[type=bottom]
+  D: spruce_door[facing=west,half=lower]
+  E: spruce_door[facing=west,half=upper]
+  v: glass_pane
+  L: lantern
+  h: lantern[hanging=true]
+  C: chest[facing=west]
+  R: furnace[facing=west]
+  T: crafting_table
+  o: composter
+  H: hay_block
+  U: cauldron
+  M: colonie:hut_farmer[facing=south]
+  a: white_bed[facing=north,part=head]
+  b: white_bed[facing=north,part=foot]
+etapes:
+  # terrain
+  - fill g 0 0 0 14 0 19
+  # le champ : bandes de part et d'autre d'une allée, rigole au milieu
+  - fill F 1 0 1 13 0 9
+  - fill W 1 0 5 13 0 5
+  - fill p 7 0 1 7 0 19
+  - set t 7 0 5
+  - fill B 1 1 1 6 1 4
+  - fill B 1 1 6 6 1 9
+  - fill B 8 1 1 13 1 4
+  - fill B 8 1 6 13 1 9
+  - fill l 0 0 0 14 0 0
+  - fill l 0 0 10 6 0 10
+  - fill l 8 0 10 14 0 10
+  - fill l 0 0 0 0 0 10
+  - fill l 14 0 0 14 0 10
+  - walls f 0 1 0 14 1 10
+  - set . 7 1 10            # passage ouvert : les habitants n'ouvrent pas les portillons
+  - set L 0 2 0 14 2 0 0 2 10 14 2 10
+  # la chaumière : une pièce, quatre lits, un garde-manger
+  - fill c 0 0 12 6 0 18
+  - fill t 1 0 13 5 0 17
+  - walls w 0 1 12 6 3 18
+  - walls c 0 1 12 6 1 18
+  - fill l 0 1 12 0 3 12
+  - fill l 6 1 12 6 3 12
+  - fill l 0 1 18 0 3 18
+  - fill l 6 1 18 6 3 18
+  - fill t 0 4 12 6 4 18
+  - set v 0 2 15 3 2 18
+  - set D 6 1 16
+  - set E 6 2 16
+  - set a 1 1 13 2 1 13 3 1 13 4 1 13
+  - set b 1 1 14 2 1 14 3 1 14 4 1 14
+  - set C 5 1 13
+  - set T 1 1 17
+  - set R 5 1 17
+  - set h 3 3 16
+  # toit à deux pans (faîte est-ouest)
+  - fill n 0 4 11 6 4 11
+  - fill s 0 4 19 6 4 19
+  - fill n 0 5 12 6 5 12
+  - fill s 0 5 18 6 5 18
+  - fill t 0 5 13 6 5 17
+  - fill n 0 6 13 6 6 13
+  - fill s 0 6 17 6 6 17
+  - fill t 0 6 14 6 6 16
+  - fill n 0 7 14 6 7 14
+  - fill s 0 7 16 6 7 16
+  - fill t 0 7 15 6 7 15
+  - fill k 0 8 15 6 8 15
+  # l'appentis du fermier : outils, foin, compost
+  - fill c 10 0 12 14 0 14
+  - fill f 10 1 14 10 2 14
+  - fill f 14 1 14 14 2 14
+  - fill t 10 1 12 14 2 12
+  - fill k 10 3 12 14 3 14
+  - set M 12 1 13
+  - set H 14 1 13 13 1 13 14 2 13
+  - set o 10 1 13
+  - set U 10 1 17
+  - set H 13 1 17
+  - set f 14 1 19 14 1 18 9 1 19
+  - set L 9 2 19

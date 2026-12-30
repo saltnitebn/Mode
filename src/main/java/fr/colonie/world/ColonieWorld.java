@@ -153,6 +153,9 @@ public final class ColonieWorld {
         int[] bounds = {(int) wb.getMinX() + 16, (int) wb.getMinZ() + 16, (int) wb.getMaxX() - 16, (int) wb.getMaxZ() - 16};
         List<int[]> towns = new java.util.ArrayList<>();
         for (Site s : plan.sites()) towns.add(RoadNetwork.footprint(s));
+        // les routes contournent aussi les fermes hors les murs
+        ColonyData colonies = ColonyData.get(level);
+        for (BlockPos hall : colonies.townHalls()) for (fr.colonie.colony.Farm f : ColonyData.farms(hall)) towns.add(f.footprint(8));
         Site a = link[0], b = link[1];
         return new RoadJob(link, new RoadJob.Ends(RoadNetwork.inner(plan, a, b), RoadNetwork.end(plan, a, b), RoadNetwork.end(plan, b, a),
                 RoadNetwork.inner(plan, b, a)), bounds, towns, around);

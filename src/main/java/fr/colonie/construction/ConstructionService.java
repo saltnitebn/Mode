@@ -340,7 +340,7 @@ public final class ConstructionService {
                 }
             }
         }
-        int limit = bp.use == Blueprint.Use.FARM || bp.use == Blueprint.Use.CEMETERY ? 2 : 3;
+        int limit = bp.use == Blueprint.Use.FARM || bp.use == Blueprint.Use.FARMSTEAD || bp.use == Blueprint.Use.CEMETERY ? 2 : 3;
         if (hs.isEmpty() || max - min > limit) return null;
         // pas sur un autre chantier
         if (c.project != null && c.project.type != BuildingType.UPGRADE && c.project.origin != null) {
