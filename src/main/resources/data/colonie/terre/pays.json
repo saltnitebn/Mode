@@ -1,0 +1,60 @@
+{
+  "aide": "Un pays = une entrée ici, puis « python3 tools/terre.py modeles <id> ». Voir docs/PAYS.md.",
+  "projection": {
+    "x": [[-180, -6840], [-170, -6540], [-30, -2340], [-12, -1540], [30, 3080], [122, 6120], [150, 8620], [180, 9260]],
+    "z": [[84, -4000], [72, -3500], [35, 1680], [-60, 7380], [-90, 7900]]
+  },
+  "centre": [1210, 1940],
+  "taille": 16384,
+  "pays": [
+    {
+      "id": "france", "nom": "France", "iso": [250], "terre": "europe",
+      "biomes": ["plains", "flower_forest", "forest", "birch_forest"], "montagne": "meadow", "relief": 0.30,
+      "bourg": {"lon": 1.2, "lat": 47.6},
+      "capitale": {"nom": "Colmar", "lon": 5.6, "lat": 47.4, "piece": "unterlinden"},
+      "villages": {"noms": ["Rocamadour", "Honfleur", "Riquewihr", "Conques"], "nombre": 3, "pieces": ["", "dolinni"]},
+      "abbayes": [{"nom": "Cluny", "piece": "eglise_blanche"}],
+      "autres": {"CHATEAU": ["Château de Chambord"], "PORT": ["Saint-Malo"], "MINE": ["Mine de Carmaux"], "RUINE": ["Ruines d'Alésia"], "DONJON": [""]}
+    },
+    {
+      "id": "italie", "nom": "Italie", "iso": [380, 336, 674], "terre": "europe",
+      "biomes": ["sunflower_plains", "plains", "forest"], "montagne": "windswept_forest", "relief": 0.30,
+      "capitale": {"nom": "Rome", "lon": 12.2, "lat": 42.4, "piece": "ring_city"},
+      "villages": {"noms": ["Assise", "Alberobello", "Portofino"], "nombre": 1, "pieces": [""]},
+      "abbayes": [{"nom": "Mont-Cassin", "piece": "eglise"}],
+      "autres": {"MINE": ["Mine de Carrare"], "RUINE": ["Ruines de Pompéi"], "DONJON": [""]}
+    },
+    {
+      "id": "angleterre", "nom": "Angleterre", "iso": [826], "terre": "grande-bretagne",
+      "biomes": ["plains", "forest", "birch_forest", "dark_forest"], "montagne": "windswept_hills", "relief": 0.35,
+      "capitale": {"nom": "Londres", "lon": -1.2, "lat": 52.2, "roi": true,
+        "demande": "ville médiévale de 34 maisons sans remparts avec un palais Westminster"},
+      "villages": {"noms": ["Castle Combe", "Bibury", "Rye", "Lavenham"], "nombre": 3, "style": "médiéval"},
+      "autres": {"CHATEAU": ["Château de Windsor"], "PORT": ["Douvres"], "MINE": ["Mine de Cornouailles"], "RUINE": ["Ruines de Tintern"], "DONJON": [""]}
+    },
+    {
+      "id": "allemagne", "nom": "Allemagne", "iso": [276], "terre": "europe",
+      "biomes": ["forest", "dark_forest", "plains", "old_growth_birch_forest"], "montagne": "taiga", "relief": 0.30,
+      "capitale": {"nom": "Cologne", "lon": 9.2, "lat": 51.2, "roi": true, "culte": true,
+        "demande": "ville gothique de 34 maisons avec une cathédrale Cologne et des remparts"},
+      "villages": {"noms": ["Rothenburg", "Quedlinbourg", "Cochem", "Bamberg"], "nombre": 3, "style": "gothique"},
+      "autres": {"CHATEAU": ["Château d'Eltz"], "PORT": ["Lübeck"], "MINE": ["Mine de Rammelsberg"], "RUINE": ["Ruines de Heidelberg"], "DONJON": [""]}
+    },
+    {
+      "id": "norvege", "nom": "Norvège", "iso": [578], "terre": "scandinavie",
+      "biomes": ["snowy_taiga", "snowy_taiga", "snowy_plains", "snowy_taiga"], "montagne": "grove", "cote": "snowy_beach", "relief": 0.05,
+      "capitale": {"nom": "Bergen", "lon": 9.0, "lat": 61.2, "roi": true, "culte": true,
+        "demande": "ville nordique de 34 maisons sans remparts avec une cathédrale Borgund"},
+      "villages": {"noms": ["Borgund", "Flåm", "Røros", "Undredal"], "nombre": 3, "style": "nordique"},
+      "autres": {"CHATEAU": ["Château d'Akershus"], "PORT": ["Ålesund"], "MINE": ["Mine de Kongsberg"], "RUINE": ["Ruines de Hamar"], "DONJON": [""]}
+    },
+    {
+      "id": "japon", "nom": "Japon", "iso": [392], "terre": "japon",
+      "biomes": ["cherry_grove", "forest", "cherry_grove", "bamboo_jungle"], "montagne": "cherry_grove", "relief": 0.20,
+      "capitale": {"nom": "Kyoto", "lon": 138.0, "lat": 36.2, "roi": true, "culte": true,
+        "demande": "ville japonaise de 34 maisons sans remparts avec une cathédrale Kiyomizu"},
+      "villages": {"noms": ["Shirakawa", "Tsumago", "Ine", "Magome"], "nombre": 3, "style": "japonais"},
+      "autres": {"CHATEAU": ["Château de Himeji"], "PORT": ["Nagasaki"], "MINE": ["Mine d'Iwami"], "RUINE": ["Ruines d'Azuchi"], "DONJON": [""]}
+    }
+  ]
+}

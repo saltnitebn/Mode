@@ -1,0 +1,134 @@
+{
+ "capitale_angleterre": {
+  "fichier": "capitale_angleterre.schem",
+  "zone": [
+   65,
+   114,
+   291,
+   317
+  ],
+  "monument": [
+   72,
+   162,
+   138,
+   309
+  ]
+ },
+ "village_angleterre_1": {
+  "fichier": "village_angleterre_1.schem",
+  "zone": [
+   23,
+   22,
+   122,
+   117
+  ]
+ },
+ "village_angleterre_2": {
+  "fichier": "village_angleterre_2.schem",
+  "zone": [
+   27,
+   41,
+   151,
+   150
+  ]
+ },
+ "capitale_allemagne": {
+  "fichier": "capitale_allemagne.schem",
+  "zone": [
+   1,
+   24,
+   306,
+   293
+  ],
+  "monument": [
+   183,
+   109,
+   285,
+   170
+  ]
+ },
+ "village_allemagne_1": {
+  "fichier": "village_allemagne_1.schem",
+  "zone": [
+   28,
+   25,
+   117,
+   111
+  ]
+ },
+ "village_allemagne_2": {
+  "fichier": "village_allemagne_2.schem",
+  "zone": [
+   23,
+   24,
+   126,
+   130
+  ]
+ },
+ "capitale_norvege": {
+  "fichier": "capitale_norvege.schem",
+  "zone": [
+   30,
+   27,
+   209,
+   214
+  ],
+  "monument": [
+   140,
+   94,
+   194,
+   129
+  ]
+ },
+ "village_norvege_1": {
+  "fichier": "village_norvege_1.schem",
+  "zone": [
+   28,
+   27,
+   120,
+   121
+  ]
+ },
+ "village_norvege_2": {
+  "fichier": "village_norvege_2.schem",
+  "zone": [
+   43,
+   36,
+   139,
+   137
+  ]
+ },
+ "capitale_japon": {
+  "fichier": "capitale_japon.schem",
+  "zone": [
+   77,
+   69,
+   262,
+   257
+  ],
+  "monument": [
+   177,
+   166,
+   253,
+   244
+  ]
+ },
+ "village_japon_1": {
+  "fichier": "village_japon_1.schem",
+  "zone": [
+   28,
+   24,
+   135,
+   129
+  ]
+ },
+ "village_japon_2": {
+  "fichier": "village_japon_2.schem",
+  "zone": [
+   22,
+   28,
+   115,
+   127
+  ]
+ }
+}
