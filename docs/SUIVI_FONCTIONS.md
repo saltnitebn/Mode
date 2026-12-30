@@ -44,7 +44,7 @@ et ne sont pas remplacés — comportement déjà présent avant ces ajouts, à 
 
 Code : `colony/TownLife.java` (lieux de travail, grenier, maire), `world/GarrisonService.java` (garde des villages),
 `world/TownLayout.java` (bâtiments, déménagement de l'hôtel de ville, panneaux), `world/TownEvents.java` (vie de tous les jours).
-Commandes de test (op) : `/colonie activite` (ce que font les habitants), `/colonie plan` et `/colonie plan refaire`.
+Commandes de test (op) : `/colonie activite` (ce que font les habitants), `/colonie fluidite` (ce que coûte chaque partie du mod, et les pires saccades), `/colonie plan` et `/colonie plan refaire`.
 
 # Suivi : classe Marchand (troisième série)
 

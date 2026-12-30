@@ -54,7 +54,7 @@ public class BanditAction extends Action {
             if (m != null && !m.isDowned()) {
                 if (npc.distanceToSqr(m) < 14 * 14) {
                     if (npc.getTarget() == null || !npc.getTarget().isAlive()) npc.setTarget(m);
-                } else if (ticks % 20 == 1 || npc.getNavigation().isDone()) {
+                } else if (ticks % 20 == 1 || ticks % 5 == 0 && npc.getNavigation().isDone()) {
                     npc.getNavigation().moveTo(m, 1.15);
                 }
                 return Status.RUNNING;
@@ -64,7 +64,7 @@ public class BanditAction extends Action {
                 && c.prey != null && sl.getPlayerByUUID(c.prey) instanceof net.minecraft.world.entity.player.Player prey && prey.isAlive()) {
             if (npc.distanceToSqr(prey) < 16 * 16) {
                 if (npc.getTarget() == null || !npc.getTarget().isAlive()) npc.setTarget(prey);
-            } else if (ticks % 20 == 1 || npc.getNavigation().isDone()) {
+            } else if (ticks % 20 == 1 || ticks % 5 == 0 && npc.getNavigation().isDone()) {
                 npc.getNavigation().moveTo(prey, 1.15);
             }
             return Status.RUNNING;

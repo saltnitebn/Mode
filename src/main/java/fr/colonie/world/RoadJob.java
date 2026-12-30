@@ -115,8 +115,34 @@ final class RoadJob {
         return id + "@" + around.site;
     }
 
-    boolean started() {
-        return path != null;
+    /**
+     * Calcule le tracé (en arrière-plan) et le garde dans le plan du monde : les caravanes et les pancartes s'en servent
+     * bien avant que la route soit posée. Vrai quand c'est fait.
+     */
+    boolean trace(ServerLevel level) {
+        if (path == null) startTrace(level);
+        if (!path.isDone()) return false;
+        if (path.join().size() >= 2 && WorldPlan.get(level).roadPath(id) == null) WorldPlan.get(level).setRoadPath(id, path.join());
+        traced = true;
+        return true;
+    }
+
+    private boolean traced;
+
+    boolean traced() {
+        return traced;
+    }
+
+    /** Pas de chemin par la terre (à demander une fois le tracé calculé). */
+    boolean impossible() {
+        return path.join().size() < 2;
+    }
+
+    /** Passe-t-elle (ou est-elle à refaire) à moins de {@code dist} blocs d'ici ? */
+    boolean near(double x, double z, double dist) {
+        if (around != null) return Math.hypot(around.x - x, around.z - z) < dist + around.radius;
+        for (BlockPos p : path.join()) if (Math.hypot(p.getX() - x, p.getZ() - z) < dist) return true;
+        return false;
     }
 
     // ---------------------------------------------------------------- tracé
@@ -295,7 +321,8 @@ final class RoadJob {
     /** Cases de chaussée des autres routes dans la bande de celle-ci : on s'y raccorde sans y toucher. */
     private void findShared(WorldPlan plan) {
         for (String other : plan.roadPathIds()) {
-            if (other.equals(id)) continue;
+            // une route pas encore posée se raccordera à celle-ci, et non l'inverse
+            if (other.equals(id) || !plan.roadBuilt(other)) continue;
             for (double[] p : axisOf(plan.roadPath(other))) {
                 for (int cx = (int) Math.floor(p[0] - HALF); cx <= p[0] + HALF; cx++) {
                     for (int cz = (int) Math.floor(p[1] - HALF); cz <= p[1] + HALF; cz++) {

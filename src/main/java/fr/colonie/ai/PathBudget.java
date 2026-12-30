@@ -9,7 +9,7 @@ import net.minecraft.world.level.Level;
 public final class PathBudget {
     private PathBudget() {}
 
-    public static final int PER_TICK = 8;
+    public static final int PER_TICK = 5;
     private static long tick = -1;
     private static Level level;
     private static int used;

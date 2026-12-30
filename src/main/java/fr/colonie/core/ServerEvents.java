@@ -19,22 +19,22 @@ public final class ServerEvents {
         MinecraftServer server = event.getServer();
         ColonieCalendar.get(server).tick(server.overworld());
         long t = server.overworld().getGameTime();
-        if (t % 1200 == 600) ColonySimulation.run(server);
-        if (t % 1200 == 900) fr.colonie.colony.TownLife.run(server);
-        if (t % 1200 == 1000) fr.colonie.colony.Seasons.tick(server);
-        if (t % 1200 == 1150) fr.colonie.health.Epidemics.tick(server); // symptômes chaque minute, contagion chaque jour
-        if (t % 1200 == 1100) fr.colonie.politics.Politics.tick(server); // relations, traités et guerres entre villes
-        if (t % 100 == 55) fr.colonie.world.TownEvents.tick(server);
-        if (t % 1200 == 0) fr.colonie.population.PopulationService.tick(server);
-        if (t % 100 == 50) fr.colonie.world.GarrisonService.tick(server.overworld());
-        if (t % 1200 == 300) fr.colonie.player.Justice.tickFences(server.overworld());
-        if (t % 600 == 450) fr.colonie.social.Breeders.tick(server.overworld()); // écuries des éleveurs disparus
+        if (t % 1200 == 600) Perf.time("ColonySimulation", () -> ColonySimulation.run(server));
+        if (t % 1200 == 900) Perf.time("TownLife", () -> fr.colonie.colony.TownLife.run(server));
+        if (t % 1200 == 1000) Perf.time("Seasons", () -> fr.colonie.colony.Seasons.tick(server));
+        if (t % 1200 == 1150) Perf.time("Epidemics", () -> fr.colonie.health.Epidemics.tick(server)); // symptômes chaque minute, contagion chaque jour
+        if (t % 1200 == 1100) Perf.time("Politics", () -> fr.colonie.politics.Politics.tick(server)); // relations, traités et guerres entre villes
+        if (t % 100 == 55) Perf.time("TownEvents", () -> fr.colonie.world.TownEvents.tick(server));
+        if (t % 1200 == 0) Perf.time("PopulationService", () -> fr.colonie.population.PopulationService.tick(server));
+        if (t % 100 == 50) Perf.time("GarrisonService", () -> fr.colonie.world.GarrisonService.tick(server.overworld()));
+        if (t % 1200 == 300) Perf.time("Justice", () -> fr.colonie.player.Justice.tickFences(server.overworld()));
+        if (t % 600 == 450) Perf.time("Breeders", () -> fr.colonie.social.Breeders.tick(server.overworld())); // écuries des éleveurs disparus
         if (t % 20 == 7) {
-            fr.colonie.world.Caravans.tick(server.overworld());
-            fr.colonie.transport.Coaches.tick(server.overworld());
-            fr.colonie.world.Bandits.tick(server.overworld());
-            fr.colonie.player.Bounties.tick(server.overworld());
-            fr.colonie.social.Contracts.tick(server.overworld()); // contrats de la guilde des aventuriers
+            Perf.time("Caravans", () -> fr.colonie.world.Caravans.tick(server.overworld()));
+            Perf.time("Coaches", () -> fr.colonie.transport.Coaches.tick(server.overworld()));
+            Perf.time("Bandits", () -> fr.colonie.world.Bandits.tick(server.overworld()));
+            Perf.time("Bounties", () -> fr.colonie.player.Bounties.tick(server.overworld()));
+            Perf.time("Contracts", () -> fr.colonie.social.Contracts.tick(server.overworld())); // contrats de la guilde des aventuriers
         }
     }
 
