@@ -131,6 +131,9 @@ public class ColonyData extends SavedData {
         @Nullable
         public net.minecraft.world.level.levelgen.structure.BoundingBox cathedral;
 
+        /** Les fermes hors les murs (debout ou en chantier). */
+        public final List<Farm> farms = new java.util.concurrent.CopyOnWriteArrayList<>();
+
         public boolean onMarket(BlockPos p) {
             return market != null && market.isInside(p);
         }
@@ -225,6 +228,11 @@ public class ColonyData extends SavedData {
             for (fr.colonie.construction.BuildOrder o : orders) ord.add(o.save());
             t.put("orders", ord);
             if (project != null) t.put("project", project.save());
+            if (!farms.isEmpty()) {
+                ListTag fl = new ListTag();
+                for (Farm f : farms) fl.add(f.save());
+                t.put("farms", fl);
+            }
             ListTag man = new ListTag();
             for (var b : manors) {
                 man.add(new net.minecraft.nbt.IntArrayTag(new int[]{b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()}));
@@ -292,6 +300,7 @@ public class ColonyData extends SavedData {
                 var o = fr.colonie.construction.BuildOrder.load((CompoundTag) raw);
                 if (o != null) c.orders.add(o);
             }
+            for (Tag raw : t.getList("farms", Tag.TAG_COMPOUND)) c.farms.add(Farm.load((CompoundTag) raw));
             if (t.contains("project")) c.project = fr.colonie.construction.Project.load(t.getCompound("project"));
             for (Tag raw : t.getList("manors", Tag.TAG_INT_ARRAY)) {
                 int[] a = ((net.minecraft.nbt.IntArrayTag) raw).getAsIntArray();
@@ -326,6 +335,7 @@ public class ColonyData extends SavedData {
 
     public ColonyData() {
         RADII.clear();
+        FARMS.clear();
     }
 
     public static ColonyData get(ServerLevel level) {
@@ -339,6 +349,41 @@ public class ColonyData extends SavedData {
 
     /** Rayons particuliers (lieux générés), connus sans accès à la sauvegarde. */
     private static final Map<BlockPos, Integer> RADII = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Les fermes de chaque ville, connues sans accès à la sauvegarde. */
+    private static final Map<BlockPos, List<Farm>> FARMS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Les fermes hors les murs de cette ville. */
+    public static List<Farm> farms(@Nullable BlockPos hall) {
+        return hall == null ? List.of() : FARMS.getOrDefault(hall, List.of());
+    }
+
+    public void addFarm(Colony c, Farm f) {
+        c.farms.add(f);
+        FARMS.put(c.hall, c.farms);
+        setDirty();
+    }
+
+    /** La ferme de cette ville qui contient cet endroit, ou null. */
+    @Nullable
+    public static Farm farmAt(@Nullable BlockPos hall, BlockPos p, int margin) {
+        for (Farm f : farms(hall)) if (f.contains(p, margin)) return f;
+        return null;
+    }
+
+    /** L'hôtel de ville dont dépend la ferme à cet endroit, ou null. */
+    @Nullable
+    public static BlockPos farmHall(BlockPos p, int margin) {
+        for (Map.Entry<BlockPos, List<Farm>> e : FARMS.entrySet()) for (Farm f : e.getValue()) if (f.contains(p, margin)) return e.getKey();
+        return null;
+    }
+
+    /** Jusqu'où vivent ses habitants : son rayon, ou plus loin s'il y a des fermes au-delà. */
+    public static int reach(BlockPos hall) {
+        int r = radius(hall);
+        for (Farm f : farms(hall)) r = Math.max(r, (int) Math.sqrt(f.post().distSqr(hall)) + 16);
+        return r;
+    }
 
     /** Rayon de la colonie de cet hôtel de ville. */
     public static int radius(@Nullable BlockPos hall) {
@@ -396,6 +441,8 @@ public class ColonyData extends SavedData {
         Colony c = Colony.load(t);
         colonies.put(c.hall, c);
         RADII.remove(from);
+        FARMS.remove(from);
+        if (!c.farms.isEmpty()) FARMS.put(c.hall, c.farms);
         if (c.radius > 0) RADII.put(c.hall, c.radius);
         moved.put(from.immutable(), c.hall);
         for (Colony o : colonies.values()) if (from.equals(o.suzerain)) o.suzerain = c.hall;
@@ -430,6 +477,7 @@ public class ColonyData extends SavedData {
 
     public void removeTownHall(BlockPos pos) {
         RADII.remove(pos);
+        FARMS.remove(pos);
         if (colonies.remove(pos) != null) setDirty();
     }
 
@@ -500,7 +548,7 @@ public class ColonyData extends SavedData {
         int dx = townHall.getX() - other.getX();
         int dz = townHall.getZ() - other.getZ();
         int r = radius(townHall);
-        return dx * dx + dz * dz <= r * r && Math.abs(townHall.getY() - other.getY()) <= r;
+        return dx * dx + dz * dz <= r * r && Math.abs(townHall.getY() - other.getY()) <= r || farmAt(townHall, other, 0) != null;
     }
 
     public List<BlockPos> hutsOf(BlockPos townHall) {
@@ -530,6 +578,10 @@ public class ColonyData extends SavedData {
                 Entity w = level.getEntity(h.worker);
                 if (w == null || w.isAlive()) continue; // occupé (ou ouvrier simplement non chargé)
             }
+            // la ferme d'une ville de PNJ ne se prend pas comme un atelier vide : on y vit, ou on l'achète au maire
+            Farm farm = farmAt(townHall, p, 0);
+            Colony town = farm == null ? null : colonies.get(townHall);
+            if (town != null && town.npcOwned && !farm.contains(nearTo, 0)) continue;
             double d = p.distSqr(nearTo);
             if (d < bestD) {
                 bestD = d;
@@ -608,6 +660,7 @@ public class ColonyData extends SavedData {
             Colony c = Colony.load((CompoundTag) raw);
             if (c.name.isEmpty()) c.name = TownNames.generate(new java.util.Random(c.hall.asLong()), data.names());
             data.colonies.put(c.hall, c);
+            if (!c.farms.isEmpty()) FARMS.put(c.hall, c.farms);
             if (c.radius > 0) RADII.put(c.hall, c.radius);
         }
         for (Tag raw : tag.getList("moved", Tag.TAG_COMPOUND)) {

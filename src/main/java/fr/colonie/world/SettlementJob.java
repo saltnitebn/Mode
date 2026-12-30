@@ -117,6 +117,30 @@ public final class SettlementJob {
             net.minecraft.server.level.TicketType.create("colonie_chantier", Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong));
     private final List<net.minecraft.world.level.ChunkPos> held = new ArrayList<>();
 
+    /** Garde un chunk de plus jusqu'à la fin du chantier (les fermes, loin des murs). */
+    void hold(ServerLevel level, net.minecraft.world.level.ChunkPos cp) {
+        if (held.contains(cp)) return;
+        level.getChunkSource().addRegionTicket(TICKET, cp, 1, cp);
+        held.add(cp);
+    }
+
+    /** Peut-on attendre le tick suivant ? (non si le chantier est fait d'un coup) */
+    boolean canWait() {
+        return !sync;
+    }
+
+    void waitForChunks() {
+        waiting = true;
+    }
+
+    /** Un terrain à part, mis à niveau et raccordé, sans agrandir la zone de ménage de la ville. */
+    void terrace(ServerLevel level, int x0, int z0, int x1, int z1, int y, int margin) {
+        int[] keep = worked;
+        levelRect(level, x0, z0, x1, z1, y);
+        blendAround(level, x0, z0, x1, z1, y, margin);
+        worked = keep;
+    }
+
     /** Libère les chunks du chantier. */
     public void release(ServerLevel level) {
         for (var cp : held) level.getChunkSource().removeRegionTicket(TICKET, cp, 1, cp);
@@ -200,6 +224,7 @@ public final class SettlementJob {
         if (site.template != null) schematicCity(level); // construction faite à la main (ville, église, village)
         else byKind(level);
         cleanUp(level);
+        tasks.add(new Farmsteads(this)); // les paysans vivent et cultivent hors des murs
         if (site.kind.populated) tasks.add(new Populator(this, site));
     }
 
@@ -407,7 +432,6 @@ public final class SettlementJob {
         q.add(Buildings.shop(p, random));
         // la forge, elle aussi avec son comptoir : posée après les maisons, elle ne trouvait plus de place
         q.add(Buildings.workshop(p, random, JobType.SMITH));
-        q.add(Buildings.workshop(p, random, JobType.FARMER));
         q.add(Buildings.workshop(p, random, JobType.LUMBERJACK));
         q.add(Buildings.church(p, random, false));
         // le cimetière près de l'église, avant les maisons : posé en dernier, il ne trouvait souvent plus de place
@@ -415,7 +439,6 @@ public final class SettlementJob {
         q.add(Buildings.cemetery(p, random));
         for (int i = 0; i < 11 + random.nextInt(3); i++) q.add(Buildings.house(p, random));
         q.add(Buildings.workshop(p, random, JobType.COOK));
-        q.add(Buildings.farm(p, random));
         return q;
     }
 
@@ -612,7 +635,8 @@ public final class SettlementJob {
                 onPlaced(level, p);
             }));
         }
-        tasks.add(new SchematicPlacer(s, origin, Rotation.NONE, piece.x0(), piece.z0(), piece.x1(), piece.z1(), schematicHomes::add));
+        tasks.add(new SchematicPlacer(s, origin, Rotation.NONE, piece.x0(), piece.z0(), piece.x1(), piece.z1(), schematicHomes::add)
+                .flowerBeds(site.kind != SiteKind.ABBAYE && site.kind != SiteKind.CHATEAU));
         tasks.add(blending(rx0, rz0, rx1, rz1, g, 18));
         tasks.add(l0 -> {
             SchematicPlacer pl = schematicHomes.get(schematicHomes.size() - 1);
@@ -888,7 +912,6 @@ public final class SettlementJob {
         Palette p = palette;
         List<Blueprint> q = new ArrayList<>();
         q.add(Buildings.townHall(p, random, false));
-        q.add(Buildings.workshop(p, random, JobType.FARMER));
         q.add(Buildings.workshop(p, random, JobType.LUMBERJACK));
         List<JobType> extra = new ArrayList<>(List.of(JobType.MINER, JobType.SMITH, JobType.COOK));
         for (int i = 0; i < 1 + random.nextInt(2); i++) q.add(Buildings.workshop(p, random, extra.remove(random.nextInt(extra.size()))));
@@ -898,7 +921,6 @@ public final class SettlementJob {
         if (random.nextInt(10) < 3) q.add(Buildings.tavern(p, random));
         for (int i = 0; i < 5 + random.nextInt(4); i++) q.add(Buildings.house(p, random));
         q.add(Buildings.cemetery(p, random));
-        for (int i = 0; i < 2 + random.nextInt(2); i++) q.add(Buildings.farm(p, random));
         return q;
     }
 
@@ -911,14 +933,13 @@ public final class SettlementJob {
         q.add(Buildings.church(p, random, false));
         q.add(Buildings.tavern(p, random));
         for (int i = 0; i < 3; i++) q.add(Buildings.shop(p, random)); // la rue des marchands, autour de la place
-        for (JobType j : new JobType[]{JobType.SMITH, JobType.COOK, JobType.COOK, JobType.FARMER, JobType.FARMER,
+        for (JobType j : new JobType[]{JobType.SMITH, JobType.COOK, JobType.COOK,
                 JobType.LUMBERJACK, JobType.MINER, JobType.BUILDER, JobType.BREEDER, JobType.HEALER}) {
             q.add(Buildings.workshop(p, random, j));
         }
         q.add(Buildings.dormitory(p, random, 4, Blocks.RED_BED, JobType.GUARD));
         for (int i = 0; i < 14 + random.nextInt(6); i++) q.add(Buildings.house(p, random));
         q.add(Buildings.cemetery(p, random));
-        for (int i = 0; i < 3; i++) q.add(Buildings.farm(p, random));
         return q;
     }
 
@@ -935,7 +956,6 @@ public final class SettlementJob {
         q.add(Buildings.workshop(p, random, JobType.HEALER)); // la peste arrive par la mer
         for (int i = 0; i < 5 + random.nextInt(3); i++) q.add(Buildings.house(p, random));
         q.add(Buildings.cemetery(p, random));
-        q.add(Buildings.farm(p, random));
         return q;
     }
 
@@ -950,7 +970,6 @@ public final class SettlementJob {
         q.add(Buildings.workshop(p, random, JobType.COOK));
         q.add(Buildings.shop(p, random)); // le comptoir de la mine : vivres et outils contre le minerai
         for (int i = 0; i < 3 + random.nextInt(2); i++) q.add(Buildings.house(p, random));
-        q.add(Buildings.farm(p, random));
         return q;
     }
 

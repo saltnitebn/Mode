@@ -31,6 +31,12 @@ public final class ColonyCommands {
         return root
                 .then(Commands.literal("colonie").executes(ctx -> info(ctx.getSource())))
                 .then(Commands.literal("habitants").executes(ctx -> residents(ctx.getSource())))
+                .then(Commands.literal("fermes").requires(s -> s.hasPermission(2)).executes(ctx -> {
+                    ColonyData.Colony c = nearest(ctx.getSource());
+                    if (c == null) return 0;
+                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(Farms.test(ctx.getSource().getLevel(), c)), false);
+                    return 1;
+                }))
                 .then(Commands.literal("chronique").executes(ctx -> chronicle(ctx.getSource())))
                 .then(Commands.literal("degats").executes(ctx -> damage(ctx.getSource())))
                 .then(Commands.literal("guide").executes(ctx -> {

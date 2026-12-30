@@ -160,6 +160,15 @@ public class BuildAction extends Action {
         if (skipped >= 400) return Status.RUNNING;
         ConstructionService.Step s = steps.get(p.step);
         Item item = s.state() == null ? null : ConstructionService.itemFor(s.state());
+        if (item != null && s.state().is(Blocks.GLASS_PANE) && p.level < 3 && npc.count(ConstructionService.accepts(item)) == 0 && storesCount(c, item) == 0) {
+            // pas de verre : une claire-voie en bois (un trou dans le mur, et la maison ne serait plus fermée : personne n'y logerait)
+            s = new ConstructionService.Step(s.pos(), Blocks.OAK_FENCE.defaultBlockState(), false);
+            item = ConstructionService.itemFor(s.state());
+            if (npc.count(ConstructionService.accepts(item)) == 0 && storesCount(c, item) > 0) {
+                toFetch = new LinkedHashMap<>(Map.of(item, 4));
+                return Status.RUNNING;
+            }
+        }
         if (item != null && npc.count(ConstructionService.accepts(item)) == 0) {
             // au niveau 3, les décorations ne sont plus facultatives (finitions complètes)
             boolean optional = !s.foundation() && ConstructionService.optional(s.state()) && p.level < 3;

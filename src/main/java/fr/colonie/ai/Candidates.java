@@ -122,6 +122,14 @@ public final class Candidates {
                 if (seeds < 6) {
                     list.add(new ObtainAction(npc, List.of(Items.WHEAT_SEEDS), seeds + 4, true, 0.55, "seeds", null));
                 }
+                // sa ferme a quatre parcelles : il se procure de quoi semer chacune
+                fr.colonie.colony.Farm farm = fr.colonie.colony.Farm.of(npc.record());
+                if (farm != null) for (Item seed : farm.seeds()) {
+                    if (npc.count(st -> st.is(seed)) == 0) {
+                        list.add(new ObtainAction(npc, List.of(seed), 1, true, 0.3, "seeds", null));
+                        break;
+                    }
+                }
             }
             case GUARD -> {
                 list.add(new PatrolAction(npc));
@@ -239,8 +247,10 @@ public final class Candidates {
         if (own != null) have += fr.colonie.colony.Economy.count(own, isFence);
         if (hall != null) have += fr.colonie.colony.Economy.count(hall, isFence);
         if (have < fences) {
-            list.add(new ObtainAction(npc, fr.colonie.construction.ConstructionService.alternatives(Items.OAK_FENCE),
-                    Math.min(64, fences - have), true, 0.58, "site_fences", null));
+            List<net.minecraft.world.item.Item> kinds = fr.colonie.construction.ConstructionService.alternatives(Items.OAK_FENCE);
+            // le nombre demandé est celui qu'il doit porter à la fin : ce qu'il a déjà sur lui s'ajoute à ce qui manque
+            int carried = kinds.stream().mapToInt(k -> npc.count(st -> st.is(k))).max().orElse(0);
+            list.add(new ObtainAction(npc, kinds, carried + Math.min(64, fences - have), true, 0.58, "site_fences", null));
         }
         java.util.function.Predicate<ItemStack> isSign = st -> st.is(net.minecraft.tags.ItemTags.SIGNS);
         int signs = npc.count(isSign) + (own == null ? 0 : fr.colonie.colony.Economy.count(own, isSign))

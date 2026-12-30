@@ -19,6 +19,8 @@ public enum BuildingType {
     MANOR("manor", false),
     WORKSHOP("workshop", true),
     FARM("farm", false),
+    /** La ferme d'un paysan : sa maison, son appentis et son champ (voir {@link fr.colonie.colony.Farm}). */
+    FARMSTEAD("farmstead", false),
     WELL("well", false),
     CEMETERY("cemetery", false),
     CHURCH("church", false),
@@ -59,6 +61,7 @@ public enum BuildingType {
             case MANOR -> new ItemStack(Items.RED_BANNER);
             case WORKSHOP -> job == null ? new ItemStack(Items.STICK) : job.icon();
             case FARM -> new ItemStack(Items.WHEAT);
+            case FARMSTEAD -> new ItemStack(Items.IRON_HOE);
             case WELL -> new ItemStack(Items.WATER_BUCKET);
             case CEMETERY -> new ItemStack(Items.SKELETON_SKULL);
             case CHURCH -> new ItemStack(Items.BELL);
@@ -90,6 +93,7 @@ public enum BuildingType {
             case MANOR -> Buildings.manor(p, r);
             case WORKSHOP -> job == null ? null : Buildings.workshop(p, r, job);
             case FARM -> Buildings.farm(p, r);
+            case FARMSTEAD -> fr.colonie.build.FarmHouse.blueprint(p, null);
             case WELL -> Buildings.well(p);
             case CEMETERY -> Buildings.cemetery(p, r);
             case CHURCH -> Buildings.church(p, r, false);

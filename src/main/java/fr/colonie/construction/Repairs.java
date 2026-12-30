@@ -189,7 +189,7 @@ public final class Repairs extends SavedData {
         return false;
     }
 
-    static void appointBuilder(ServerLevel level, ColonyData.Colony c) {
+    public static void appointBuilder(ServerLevel level, ColonyData.Colony c) {
         if (hasBuilder(level, c.hall)) return;
         int r = Math.max(48, ColonyData.radius(c.hall) + 16);
         List<ColonistEntity> people = level.getEntitiesOfClass(ColonistEntity.class, new net.minecraft.world.phys.AABB(c.hall).inflate(r, 48, r),
@@ -200,7 +200,7 @@ public final class Repairs extends SavedData {
         for (ColonistEntity e : people) if (e.record().job() == null) pick = e;
         if (pick == null) {
             Map<fr.colonie.colony.JobType, List<ColonistEntity>> byJob = new java.util.EnumMap<>(fr.colonie.colony.JobType.class);
-            for (ColonistEntity e : people) if (e.record().job() != null) byJob.computeIfAbsent(e.record().job(), k -> new ArrayList<>()).add(e);
+            for (ColonistEntity e : people) if (e.record().job() != null && fr.colonie.colony.Farm.of(e.record()) == null) byJob.computeIfAbsent(e.record().job(), k -> new ArrayList<>()).add(e);
             List<ColonistEntity> most = null;
             for (List<ColonistEntity> l : byJob.values()) if (l.size() >= 2 && (most == null || l.size() > most.size())) most = l;
             if (most == null) return; // personne à qui confier les réparations sans laisser un métier vide

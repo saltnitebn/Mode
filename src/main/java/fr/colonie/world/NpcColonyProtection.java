@@ -27,7 +27,8 @@ public final class NpcColonyProtection {
     @Nullable
     public static ColonyData.Colony npcColonyAt(ServerLevel level, BlockPos pos) {
         ColonyData data = ColonyData.get(level);
-        BlockPos hall = data.nearestTownHall(pos, ColonyData.maxRadius());
+        BlockPos farm = ColonyData.farmHall(pos, 0); // une ferme hors les murs est encore la ville
+        BlockPos hall = farm != null ? farm : data.nearestTownHall(pos, ColonyData.maxRadius());
         ColonyData.Colony c = data.colony(hall);
         if (c == null || !c.npcOwned || !ColonyData.inColony(c.hall, pos)) return null;
         return c;

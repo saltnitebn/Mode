@@ -340,7 +340,7 @@ public final class ConstructionService {
                 }
             }
         }
-        int limit = bp.use == Blueprint.Use.FARM || bp.use == Blueprint.Use.CEMETERY ? 2 : 3;
+        int limit = bp.use == Blueprint.Use.FARM || bp.use == Blueprint.Use.FARMSTEAD || bp.use == Blueprint.Use.CEMETERY ? 2 : 3;
         if (hs.isEmpty() || max - min > limit) return null;
         // pas sur un autre chantier
         if (c.project != null && c.project.type != BuildingType.UPGRADE && c.project.origin != null) {
@@ -527,6 +527,7 @@ public final class ConstructionService {
         BlockState cur = level.getBlockState(s.pos);
         if (s.state == null) return cur.isAir() || (cur.canBeReplaced() && cur.getFluidState().isEmpty() && !cur.is(Blocks.WATER));
         if (s.foundation) return !cur.isAir() && cur.getFluidState().isEmpty() && !cur.canBeReplaced() && !cur.is(BlockTags.LEAVES);
+        if (s.state.is(Blocks.GLASS_PANE) && cur.is(BlockTags.WOODEN_FENCES)) return true; // fenêtre à claire-voie
         Family f = family(s.state);
         if (f != null) return cur.is(f.blocks);
         return cur.getBlock() == s.state.getBlock();

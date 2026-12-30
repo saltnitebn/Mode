@@ -427,8 +427,23 @@ public final class Bank {
      */
     public static boolean finance(ServerLevel level, ColonyData.Colony town, NpcRecord r, Purpose purpose, long price) {
         if (r.coins() >= price) return true;
-        if (!canBorrow(level, town, r) || loan(level, r.id()) != null) return false;
+        Loan old = loan(level, r.id());
+        if (old != null) return purpose == Purpose.LAND && refinance(level, town, r, old, price);
+        if (!canBorrow(level, town, r)) return false;
         return borrow(level, town, WorkSite.members(level, town.hall), r, purpose, price - r.coins(), NpcInteractions.today(level));
+    }
+
+    /** Il doit déjà une petite avance au maire (ses semences) : le prêt pour la terre la solde et la remplace. */
+    private static boolean refinance(ServerLevel level, ColonyData.Colony town, NpcRecord r, Loan old, long price) {
+        long day = NpcInteractions.today(level), owed = old.left();
+        if (old.from != Lender.TOWN || old.purpose != Purpose.HARVEST || day > old.due() || !town.bank.loans.remove(old)) return false;
+        if (!canBorrow(level, town, r) || !borrow(level, town, WorkSite.members(level, town.hall), r, Purpose.LAND, price - r.coins() + owed, day)) {
+            town.bank.loans.add(old);
+            return false;
+        }
+        r.addCoins(-owed);
+        town.treasury += owed;
+        return true;
     }
 
     private static boolean canLend(ColonyData.Colony town, NpcRecord o, NpcRecord borrower) {

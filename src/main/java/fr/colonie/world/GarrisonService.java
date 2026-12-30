@@ -45,6 +45,8 @@ public final class GarrisonService {
         for (BlockPos hall : new ArrayList<>(data.townHalls())) {
             ColonyData.Colony c = data.colony(hall);
             if (c == null || !level.isLoaded(hall)) continue;
+            Site site = WorldPlan.get(level).byId(c.siteId);
+            if (site != null && !site.built) continue; // la ville n'est pas encore peuplée
             if (c.garrison == null) {
                 c.garrison = forTown(level, c);
                 if (c.garrison == null) continue;
@@ -249,7 +251,7 @@ public final class GarrisonService {
             java.util.Map<JobType, List<ColonistEntity>> byJob = new java.util.EnumMap<>(JobType.class);
             for (ColonistEntity e : people) {
                 JobType j = e.record().job();
-                if (j != null && j != JobType.BUILDER) byJob.computeIfAbsent(j, k -> new ArrayList<>()).add(e);
+                if (j != null && j != JobType.BUILDER && fr.colonie.colony.Farm.of(e.record()) == null) byJob.computeIfAbsent(j, k -> new ArrayList<>()).add(e);
             }
             List<ColonistEntity> most = null;
             for (List<ColonistEntity> l : byJob.values()) if (l.size() >= 2 && (most == null || l.size() > most.size())) most = l;

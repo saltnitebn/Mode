@@ -93,6 +93,7 @@ public final class Guild {
         CATALOG.add(new Entry(BuildingType.HOUSE, null, Rank.VILLAGE));
         CATALOG.add(new Entry(BuildingType.REFUGE, null, Rank.VILLAGE));
         CATALOG.add(new Entry(BuildingType.FARM, null, Rank.VILLAGE));
+        CATALOG.add(new Entry(BuildingType.FARMSTEAD, null, Rank.VILLAGE));
         CATALOG.add(new Entry(BuildingType.WELL, null, Rank.VILLAGE));
         for (JobType j : WORKSHOP_JOBS) CATALOG.add(new Entry(BuildingType.WORKSHOP, j, Rank.VILLAGE));
         CATALOG.add(new Entry(BuildingType.STALL, null, Rank.VILLAGE));
@@ -256,7 +257,7 @@ public final class Guild {
         return king != null ? king : lord != null ? lord : mayor;
     }
 
-    static ProjectOrder.Sponsor sponsorOf(NpcRecord chief) {
+    public static ProjectOrder.Sponsor sponsorOf(NpcRecord chief) {
         return chief.role() == NpcRole.KING ? ProjectOrder.Sponsor.KING
                 : chief.role() == NpcRole.CHEF ? ProjectOrder.Sponsor.MAYOR : ProjectOrder.Sponsor.LORD;
     }
@@ -277,16 +278,23 @@ public final class Guild {
     /** Blocs posés par le plan (ce qui compte pour le prix et la durée). */
     public static int blockCount(Blueprint bp) {
         int n = 0;
-        for (BlockState s : bp.blocks().values()) if (!s.isAir() && !ConstructionService.secondary(s)) n++;
+        for (BlockState s : bp.blocks().values()) if (!s.isAir() && !ConstructionService.secondary(s) && !soil(s)) n++;
         if (bp.foundation) {
             for (int x = 0; x < bp.w; x++) for (int z = 0; z < bp.d; z++) if (bp.get(x, 0, z) == null) n++;
         }
         return n;
     }
 
+    /** La terre d'un champ ou d'une cour, déjà là : presque rien à faire. */
+    private static boolean soil(BlockState s) {
+        return s.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK) || s.is(net.minecraft.world.level.block.Blocks.FARMLAND)
+                || s.is(net.minecraft.world.level.block.Blocks.WATER);
+    }
+
     /** Prix de la main-d'œuvre : une pièce par bloc (comme les réparations), ×1,5 au niveau 2, ×2 au niveau 3. */
     public static long cost(Blueprint bp, int level) {
         double f = level >= 3 ? 2.0 : level == 2 ? 1.5 : 1.0;
+        if (bp.use == Blueprint.Use.FARMSTEAD) f *= 0.25; // une chaumière et des clôtures : la famille aide au chantier
         return Math.max(10, Math.round(blockCount(bp) * f));
     }
 
@@ -436,6 +444,7 @@ public final class Guild {
         if (!o.status.active()) return;
         long refund = o.escrow;
         c.treasury += refund;
+        fr.colonie.colony.Farms.cancelled(level, c, o);
         o.escrow = 0;
         o.status = ProjectOrder.Status.ANNULE;
         if (c.project != null && c.project.guildId == o.id) {
@@ -517,6 +526,7 @@ public final class Guild {
             }
         }
         c.guild.remove(o);
+        fr.colonie.colony.Farms.built(level, c, o);
         ColonyData.get(level).markDirty();
         Component msg = Component.translatable("guild.colonie.done", o.displayName(), ColonyData.displayName(c),
                 builder == null ? Component.translatable("guild.colonie.someone") : Component.literal(builder.record().fullName()),

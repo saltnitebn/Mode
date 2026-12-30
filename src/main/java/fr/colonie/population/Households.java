@@ -346,7 +346,7 @@ public final class Households {
         if (r.home() == null) {
             poi.take(t -> t.is(PoiTypes.HOME), (t, p) -> ColonyData.inColony(hall, p)
                             && !PopulationService.inManor(level, hall, p) && houseAt(level, p) == null,
-                    from, ColonyData.radius(hall) + 16).ifPresent(p -> r.setHome(p.immutable()));
+                    from, ColonyData.reach(hall) + 16).ifPresent(p -> r.setHome(p.immutable()));
         }
     }
 
@@ -374,12 +374,13 @@ public final class Households {
         House best = null;
         double bd = Double.MAX_VALUE;
         Set<BlockPos> looked = new HashSet<>();
-        for (PoiRecord pr : poi.getInRange(t -> t.is(PoiTypes.HOME), hall, ColonyData.radius(hall) + 16,
+        for (PoiRecord pr : poi.getInRange(t -> t.is(PoiTypes.HOME), hall, ColonyData.reach(hall) + 16,
                 PoiManager.Occupancy.HAS_SPACE).toList()) {
             BlockPos bed = pr.getPos();
             if (!ColonyData.inColony(hall, bed) || PopulationService.inManor(level, hall, bed)) continue;
             House h = houseAt(level, bed);
             if (h == null || h.refuge() || !looked.add(h.chest) || lived.contains(h.chest) || !everyBedFree(poi, h)) continue;
+            if (npcFarm(level, hall, h)) continue; // une ferme va avec sa terre : elle s'achète au maire
             int spare = h.beds.size() - need;
             double d = Math.sqrt(h.chest.distSqr(from)) + (spare < 0 ? 100_000 - 10_000 * h.beds.size() : 1000 * spare);
             if (d < bd) {
@@ -388,6 +389,41 @@ public final class Households {
             }
         }
         return best;
+    }
+
+    private static boolean npcFarm(ServerLevel level, BlockPos hall, House h) {
+        if (ColonyData.farmAt(hall, h.chest, 0) == null) return false;
+        ColonyData.Colony c = ColonyData.get(level).colony(hall);
+        return c != null && c.npcOwned;
+    }
+
+    /** Le nouveau fermier et les siens (conjoint, enfants) emménagent dans la maison où se trouve {@code bed}. Faux si elle n'est pas prête. */
+    public static boolean moveTo(ServerLevel level, BlockPos hall, NpcRecord r, BlockPos bed) {
+        forget(bed);
+        House h = houseAt(level, bed);
+        if (h == null || !everyBedFree(level.getPoiManager(), h)) return false;
+        long now = fr.colonie.time.ColonieCalendar.get(level.getServer()).totalTicks();
+        List<NpcRecord> family = new ArrayList<>();
+        family.add(r);
+        for (NpcRecord o : WorkSite.members(level, hall)) {
+            boolean child = o.stage(now) == NpcRecord.LifeStage.ENFANT && (r.id().equals(o.mother()) || r.id().equals(o.father())
+                    || r.partner() != null && (r.partner().equals(o.mother()) || r.partner().equals(o.father())));
+            if (o.id().equals(r.partner()) || child) family.add(o);
+        }
+        House old = r.house() == null ? null : houseAt(level, r.house());
+        for (NpcRecord o : family) moveIn(level, o, h);
+        // le garde-manger suit s'il ne reste personne dans l'ancienne maison
+        if (old != null && !old.refuge() && !old.chest.equals(h.chest) && occupants(level, hall, old.chest).isEmpty()) moveFood(level, old, h);
+        return true;
+    }
+
+    private static void moveFood(ServerLevel level, House a, House b) {
+        Container from = WorkSite.container(level, a.chest), to = WorkSite.container(level, b.chest);
+        if (from == null || to == null) return;
+        for (int i = 0; i < from.getContainerSize(); i++) {
+            if (!from.getItem(i).isEmpty() && JobRules.isFood(from.getItem(i))) from.setItem(i, Economy.insert(to, from.getItem(i)));
+        }
+        from.setChanged();
     }
 
     // ================= pas plus d'habitants que de logements =================
@@ -405,13 +441,7 @@ public final class Households {
         if (bigger == null || bigger.beds.size() < need || !level.isLoaded(bigger.chest) || !level.isLoaded(current.chest)) return false;
         List<NpcRecord> family = occupants(level, hall, current.chest);
         // le garde-manger suit : rien ne se perd (ce qui ne tient pas reste dans l'ancienne maison)
-        Container from = WorkSite.container(level, current.chest), to = WorkSite.container(level, bigger.chest);
-        if (from != null && to != null) {
-            for (int i = 0; i < from.getContainerSize(); i++) {
-                if (!from.getItem(i).isEmpty() && JobRules.isFood(from.getItem(i))) from.setItem(i, Economy.insert(to, from.getItem(i)));
-            }
-            from.setChanged();
-        }
+        moveFood(level, current, bigger);
         for (NpcRecord o : family) moveIn(level, o, bigger);
         return true;
     }
@@ -479,7 +509,7 @@ public final class Households {
         House best = null;
         double bd = Double.MAX_VALUE;
         Set<BlockPos> looked = new HashSet<>();
-        for (PoiRecord pr : poi.getInRange(t -> t.is(PoiTypes.HOME), hall, ColonyData.radius(hall) + 16,
+        for (PoiRecord pr : poi.getInRange(t -> t.is(PoiTypes.HOME), hall, ColonyData.reach(hall) + 16,
                 PoiManager.Occupancy.ANY).toList()) {
             BlockPos bed = pr.getPos();
             if (!ColonyData.inColony(hall, bed) || PopulationService.inManor(level, hall, bed)) continue;
